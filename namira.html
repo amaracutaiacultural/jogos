@@ -76,7 +76,7 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
    <div class="dot" id="myDot"></div>
    <p class="note" style="flex:1">Mais preciso: aponte a câmera pra sua camisa e toque em <b>Ler minha cor</b>.</p>
   </div>
-  <button class="btn alt" id="bCalib">Ler minha cor com a câmera</button>
+  <button class="btn alt" id="bCalib">Ler a cor da minha camisa</button>
   <button class="btn" id="bCreate">Criar sala</button>
   <div class="row"><input class="inp" id="code" maxlength="4" inputmode="numeric" placeholder="Código" aria-label="Código da sala"><button class="btn alt" id="bJoin">Entrar</button></div>
   <button class="btn alt" id="bSolo">Treino sozinho</button>
@@ -101,6 +101,19 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
   <p class="note" id="lWait" hidden>Esperando quem criou a sala começar…</p>
   <button class="btn alt" id="bLeave">Sair</button>
   <p class="err" id="err2"></p>
+ </div>
+</section>
+
+<section class="scr" id="sMe" hidden style="background:transparent">
+ <div class="box" style="min-height:100%;justify-content:space-between">
+  <div class="card" style="background:#000c"><b>Ler a cor da sua camisa</b><p class="note">Segure o celular longe do corpo e deixe só a camisa dentro do quadrado. Pode usar a câmera da frente.</p></div>
+  <div style="align-self:center;width:min(56vw,56vh);aspect-ratio:1;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 9999px #0006,0 0 6px #000"></div>
+  <div>
+   <div class="card" style="background:#000c;display:flex;align-items:center;gap:12px"><div class="dot" id="meSw" style="width:52px;height:52px"></div><b id="meNm" style="font-size:20px">Abrindo a câmera…</b></div>
+   <p class="err" id="err4"></p>
+   <div class="row" style="margin-top:8px"><button class="btn alt" id="meFlip">Trocar câmera</button><button class="btn alt" id="meCancel">Cancelar</button></div>
+   <button class="btn" id="meUse" style="margin-top:10px">Usar esta cor</button>
+  </div>
  </div>
 </section>
 
@@ -227,7 +240,7 @@ const colOf=p=>localCol[p.name+'|'+p.id]||localCol[p.name]||p.rgb;
 let detecting=false;
 
 /* ================= telas ================= */
-function screen(id){['sStart','sLobby','sEnd','sCal'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
+function screen(id){['sStart','sLobby','sEnd','sCal','sMe'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
 function err(id,m){$(id).textContent=m||''}
 
 $('colors').innerHTML=PRESETS.map(([n,h],i)=>`<button class="col" data-i="${i}" style="background:${h};color:${i===5||i===3?'#222':'#fff'};text-shadow:none">${n}</button>`).join('');
@@ -244,17 +257,21 @@ function saveMe(){try{localStorage.setItem('namira-eu',JSON.stringify(me))}catch
 /* ================= câmera ================= */
 function showErr(m){const e=document.querySelector('.scr:not([hidden]) .err');if(e)e.textContent=m;else feed(m)}
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent);
-async function startCam(){
-  if(stream)return true;
-  if(inApp){err('err1','Abra este link no Safari ou no Chrome: o navegador de dentro do app bloqueia a câmera. Toque em ⋯ e "Abrir no navegador".');return false}
-  if(!navigator.mediaDevices?.getUserMedia){err('err1','Este navegador não liberou a câmera. Abra o jogo pelo Chrome ou Safari, num endereço https.');return false}
+let facing='environment';
+async function startCam(want='environment'){
+  if(stream&&facing===want)return true;
+  if(inApp){showErr('Abra este link no Safari ou no Chrome: o navegador de dentro do app bloqueia a câmera. Toque em ⋯ e "Abrir no navegador".');return false}
+  if(!navigator.mediaDevices?.getUserMedia){showErr('Este navegador não liberou a câmera. Abra o jogo pelo Safari ou Chrome.');return false}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:want},width:{ideal:1280},height:{ideal:720}},audio:false});
+    facing=want;
     const v=$('cam');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=true;v.srcObject=stream;
+    v.style.transform=want==='user'?'scaleX(-1)':'';
     await new Promise(r=>{if(v.readyState>=1)r();else{v.onloadedmetadata=r;setTimeout(r,3000)}});
     await v.play().catch(()=>{});
     return true;
-  }catch(e){err('err1',e&&e.name==='NotAllowedError'?'A câmera foi bloqueada. No iPhone: Ajustes > Safari > Câmera > Permitir, e recarregue a página.':'Não consegui abrir a câmera ('+(e&&e.name||'erro')+'). Recarregue e tente de novo.');return false}
+  }catch(e){showErr(e&&e.name==='NotAllowedError'?'A câmera foi bloqueada. No iPhone: Ajustes > Safari > Câmera > Permitir, e recarregue a página.':'Não consegui abrir a câmera ('+(e&&e.name||'erro')+'). Recarregue e tente de novo.');return false}
 }
 function frameCanvas(){
   const v=$('cam'),w=v.videoWidth,h=v.videoHeight;if(!w)return null;
@@ -262,22 +279,45 @@ function frameCanvas(){
   const s=Math.min(1,320/w);c.width=Math.round(w*s);c.height=Math.round(h*s);
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);return{c,x,s};
 }
+/* cor principal de uma área: separa em 3 grupos de cor e fica com o maior (ignora fundo, braço, sombra) */
 function avgColor(x,rx,ry,rw,rh){
-  rx=Math.max(0,Math.round(rx));ry=Math.max(0,Math.round(ry));rw=Math.max(1,Math.round(rw));rh=Math.max(1,Math.round(rh));
-  const d=x.getImageData(rx,ry,rw,rh).data,R=[],G2=[],B=[];
-  for(let i=0;i<d.length;i+=4){R.push(d[i]);G2.push(d[i+1]);B.push(d[i+2])}
-  if(!R.length)return[0,0,0];
-  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};
-  return[med(R),med(G2),med(B)];
+  rx=Math.max(0,Math.round(rx));ry=Math.max(0,Math.round(ry));
+  rw=Math.max(1,Math.min(Math.round(rw),x.canvas.width-rx));rh=Math.max(1,Math.min(Math.round(rh),x.canvas.height-ry));
+  const d=x.getImageData(rx,ry,rw,rh).data,px=[];
+  const step=Math.max(1,Math.floor(d.length/4/600));
+  for(let i=0;i<d.length;i+=4*step)px.push([d[i],d[i+1],d[i+2]]);
+  if(!px.length)return[0,0,0];
+  if(px.length<6)return px[0];
+  let C=[px[0],px[px.length>>1],px[px.length-1]].map(c=>c.slice());
+  let lab_=new Array(px.length).fill(0);
+  for(let it=0;it<8;it++){
+    const S=C.map(()=>[0,0,0,0]);
+    px.forEach((p,i)=>{let b=0,bd=1e9;C.forEach((c,k)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=k}});lab_[i]=b;S[b][0]+=p[0];S[b][1]+=p[1];S[b][2]+=p[2];S[b][3]++});
+    C=S.map((s,k)=>s[3]?[s[0]/s[3],s[1]/s[3],s[2]/s[3]]:C[k]);
+  }
+  const n=[0,0,0];lab_.forEach(k=>n[k]++);
+  const k=n.indexOf(Math.max(...n));
+  return C[k].map(Math.round);
 }
+function nearestName(rgb){let b='',bd=1e9;for(const[n,h]of PRESETS){const d=dist(rgb,hex2rgb(h));if(d<bd){bd=d;b=n}}return b}
+
+/* ---- tela de ler a própria cor ---- */
+let meTimer=0,meLive=null;
 $('bCalib').onclick=async()=>{
-  err('err1');
-  const btn=$('bCalib');
-  if(!stream){if(!await startCam())return;$('sStart').style.background='linear-gradient(180deg,#0b0f0d66,#0b0f0dcc 60%)';btn.textContent='Aponte pra camisa e toque de novo';return}
-  const f=frameCanvas();if(!f){err('err1','A câmera ainda está abrindo, tente de novo.');return}
-  const {c,x}=f;me.rgb=avgColor(x,c.width*.4,c.height*.4,c.width*.2,c.height*.2).map(Math.round);saveMe();paintMe();
-  btn.textContent='Cor lida! Toque pra ler de novo';
+  err('err1');screen('sMe');err('err4');
+  if(!await startCam('user')){screen('sStart');return}
+  clearInterval(meTimer);
+  meTimer=setInterval(()=>{
+    const f=frameCanvas();if(!f)return;
+    const {c,x}=f,m=videoToScreen(),sz=Math.min(c.width,c.height,.56*Math.min(innerWidth,innerHeight)/m.s*f.s)*.9;
+    meLive=avgColor(x,c.width/2-sz/2,c.height/2-sz/2,sz,sz);
+    $('meSw').style.background=rgb2hex(meLive);$('meNm').textContent='Parece '+nearestName(meLive).toLowerCase();
+  },250);
 };
+function closeMe(){clearInterval(meTimer);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('cam').style.transform='';screen('sStart');paintMe()}
+$('meFlip').onclick=async()=>{await startCam(facing==='user'?'environment':'user')};
+$('meUse').onclick=()=>{if(!meLive){err('err4','Espere a câmera abrir.');return}me.rgb=meLive.slice();saveMe();closeMe();err('err1','✓ Cor salva: '+nearestName(me.rgb).toLowerCase()+'.')};
+$('meCancel').onclick=closeMe;
 
 /* ================= detecção de pessoas ================= */
 async function loadModel(){
@@ -316,14 +356,14 @@ function personAtCenter(){
 function shirtColor(d){
   const f=frameCanvas();if(!f)return null;
   const[x,y,w,h]=d.bbox.map(v=>v*f.s);
-  return avgColor(f.x,x+w*.35,y+h*.22,w*.3,h*.2);
+  return avgColor(f.x,x+w*.28,y+h*.2,w*.44,h*.3);
 }
 function identify(rgb){
   if(!G)return null;
   let best=null,bd=1e9,second=1e9;
   for(const p of Object.values(G.players)){if(p.id===myId)continue;const d=dist(rgb,colOf(p));if(d<bd){second=bd;bd=d;best=p}else if(d<second)second=d}
   // só acerta quando tem certeza: perto da cor e claramente mais perto que a 2ª opção
-  if(!best||bd>MATCH_DE||second-bd<10)return null;
+  if(!best||bd>MATCH_DE||bd>second*.7)return null;
   return best;
 }
 function drawFx(){
@@ -584,7 +624,7 @@ function showEnd(){
 $('bCreate').onclick=createRoom;
 $('bCal').onclick=async()=>{
   screen('sCal');err('err3');
-  if(!await startCam()){screen('sLobby');err('err2',$('err1').textContent);return}
+  if(!await startCam())return;
   detecting=true;loadModel();detectLoop();paintCal();
 };
 function paintCal(){
