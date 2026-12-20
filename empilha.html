@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Empilha</title>
+<meta name="claude:search" content="Empilha é um jogo de quebra-cabeça de combinar fichas numeradas num tabuleiro 6 por 6. O jogador coloca fichas, junta três ou mais iguais encostadas para criar uma ficha de valor maior e emenda cadeias para multiplicar os pontos, usando cartas de poder. Visual de mesa de cassino em vinho e dourado, feito para celular. Lembra jogos de combinar três e de juntar números.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0810;--felt:#5a1426;--felt2:#3a0b18;--gold:#f0c35a;--ink:#fbeee0;--mute:#c9a6a6;--card:#fff7e8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a0d1c,var(--bg) 70%);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+header{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:24px;color:var(--gold);letter-spacing:.5px;line-height:1}
+.logo small{display:block;font-size:12px;color:var(--mute);font-weight:500;letter-spacing:0}
+.score{margin-left:auto;text-align:right;line-height:1}
+.score b{font-size:32px;color:var(--gold)}
+.score span{display:block;font-size:13px;color:var(--mute)}
+.mini{background:#ffffff14;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;font-size:14px}
+</style>
+<div id="app">
+<header>
+  <button class="mini" id="bMenu" aria-label="Menu">☰</button>
+  <div class="logo">Empilha<small id="modeLbl">—</small></div>
+  <div class="score"><b id="sc">0</b><span id="sub">&nbsp;</span></div>
+</header>
+
+<style>
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#board{width:min(100%,58vh);width:min(100%,58svh);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:5px;padding:9px;border-radius:20px;background:radial-gradient(circle at 50% 40%,var(--felt),var(--felt2));box-shadow:inset 0 0 0 3px #f0c35a55,inset 0 0 40px #0008,0 12px 30px #0009}
+.cell{aspect-ratio:1;width:100%;height:100%;min-height:0;border-radius:50%;background:#00000030;box-shadow:inset 0 2px 5px #0006;position:relative;display:grid;place-items:center}
+#board.aim .cell:not(:empty){cursor:crosshair}
+#board.place .cell:empty{background:#f0c35a26;box-shadow:inset 0 0 0 2px #f0c35a66}
+.chip{width:94%;height:94%;aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;background:repeating-conic-gradient(from 8deg,#fffc 0 11deg,var(--c) 11deg 45deg);box-shadow:0 3px 0 #0007,0 5px 8px #0006}
+.chip::before{content:"";position:absolute;inset:15%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5,transparent 60%),var(--c);border:2px dashed #ffffffa0}
+.chip i{position:relative;font-style:normal;font-weight:800;font-size:clamp(14px,5.2vw,26px);color:var(--t);text-shadow:0 1px 0 #0004;line-height:1}
+.chip.x{background:repeating-conic-gradient(#555 0 22.5deg,#3a3a3a 0 45deg)}
+.chip.x::before{background:#2b2b2b;border-color:#777}
+.chip.x i{color:#999}
+.can .chip{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 3px 0 #0007,0 0 0 3px #fff8,0 0 16px 4px var(--gold)}}
+.ring::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 12px var(--gold);pointer-events:none}
+.pop .chip{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);background:#000c;border:2px solid var(--gold);color:var(--gold);padding:8px 18px;border-radius:14px;font-weight:800;font-size:22px;opacity:0;pointer-events:none;transition:.25s;text-align:center;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast small{display:block;color:var(--ink);font-size:14px;font-weight:600}
+</style>
+<div id="wrap"><div id="board"></div><div id="toast"></div></div>
+
+<style>
+#tray{display:flex;align-items:center;gap:10px;background:#00000040;border-radius:18px;padding:8px 10px}
+#tray .lbl{font-size:12px;color:var(--mute);line-height:1.1;width:58px}
+#trayChips{display:flex;align-items:center;gap:8px}
+#trayChips .chip{width:58px;height:58px}
+#trayChips .chip.s{width:38px;height:38px;opacity:.65}
+#trayChips .chip i{font-size:24px}
+#trayChips .chip.s i{font-size:16px}
+#trayChips .now{border-radius:50%;padding:3px;box-shadow:0 0 0 2px var(--gold)}
+#trayChips .pend{box-shadow:0 0 0 3px #7fe0ff;animation:glow 1.2s infinite}
+#bUndo{margin-left:auto}
+#hint{font-size:14px;color:var(--mute);text-align:center;min-height:20px}
+#hand{display:flex;gap:8px;align-items:stretch}
+.card{flex:1;max-width:84px;height:84px;background:var(--card);color:#5a1426;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #0006;padding:4px;transition:transform .15s}
+.card b{font-size:clamp(15px,4.6vw,20px);line-height:1}
+.card span{font-size:11px;line-height:1.1;color:#8a5a5a;text-align:center}
+.card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 8px 14px #0008}
+.card.empty{background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff22;color:#fff3}
+#bMore{flex:1;max-width:84px;height:84px;border-radius:10px;background:#f0c35a22;box-shadow:inset 0 0 0 2px #f0c35a88;color:var(--gold);font-weight:700;font-size:13px;line-height:1.1}
+#bMore:disabled,#bUndo:disabled{opacity:.35}
+</style>
+<div id="tray">
+  <div class="lbl" id="trayLbl">Sua ficha</div>
+  <div id="trayChips"></div>
+  <button class="mini" id="bUndo">↶ 3</button>
+</div>
+<div id="hint"></div>
+<div id="hand"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#120509ee;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);z-index:10;overflow:auto}
+.ov.on{display:flex}
+.panel{width:100%;max-width:420px;margin:auto}
+.panel h1{font-size:52px;line-height:1.05;color:var(--gold);margin:0;text-align:center}
+.panel h2{font-size:30px;margin:0 0 6px;color:var(--gold);text-align:center}
+.tag{text-align:center;color:var(--mute);margin:4px 0 20px}
+.hero{display:flex;justify-content:center;gap:6px;margin:14px 0 4px}
+.hero .chip{width:54px;height:54px}
+.hero .chip i{font-size:22px}
+.modes{display:grid;gap:10px}
+.mode{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,var(--felt),var(--felt2));border-radius:16px;padding:12px 14px;text-align:left;box-shadow:inset 0 0 0 2px #f0c35a44;min-height:64px}
+.mode b{font-size:20px;display:block;line-height:1.1}
+.mode span{font-size:14px;color:var(--mute)}
+.mode em{margin-left:auto;font-style:normal;color:var(--gold);font-weight:700;text-align:right;font-size:14px;line-height:1.1}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;min-height:50px;border-radius:14px;background:var(--gold);color:#3a0b18;font-weight:800;font-size:18px}
+.btn.alt{background:#ffffff14;color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.stats div{background:#ffffff0d;border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:24px;color:var(--gold);line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+.big{font-size:56px;font-weight:800;text-align:center;color:var(--ink);line-height:1}
+.help{font-size:16px;line-height:1.5}
+.help p{margin:0 0 10px}
+.help li{margin-bottom:6px}
+.help ul{padding-left:20px;margin:0 0 10px}
+.help b{color:var(--gold)}
+</style>
+<div class="ov on" id="ovMenu"><div class="panel">
+  <div class="hero" id="hero"></div>
+  <h1>Empilha</h1>
+  <p class="tag">Junte fichas iguais, suba o valor e emende cadeias.</p>
+  <div class="modes" id="modes"></div>
+  <div class="row"><button class="btn alt" id="bHelp">Como jogar</button><button class="btn" id="bCont" hidden>Continuar</button></div>
+  <div class="row" id="rowEnd" hidden><button class="btn alt" id="bEnd">Encerrar partida atual</button></div>
+</div></div>
+
+<div class="ov" id="ovOver"><div class="panel">
+  <h2 id="ovTitle">Fim de jogo</h2>
+  <div class="big" id="ovScore">0</div>
+  <p class="tag" id="ovBest"></p>
+  <div class="stats" id="ovStats"></div>
+  <div class="row"><button class="btn alt" id="bToMenu">Menu</button><button class="btn" id="bAgain">Jogar de novo</button></div>
+</div></div>
+
+<div class="ov" id="ovHelp"><div class="panel help">
+  <h2>Como jogar</h2>
+  <p>A cada vez, você pode fazer uma destas coisas:</p>
+  <ul>
+    <li><b>Colocar</b> a ficha da bandeja num espaço vazio. Depois, a mesa coloca uma ficha aleatória no tabuleiro.</li>
+    <li><b>Juntar</b>: toque numa ficha que tenha 3 ou mais iguais encostadas (lado a lado ou em cima/embaixo). Elas se empilham na que você tocou e viram uma ficha de valor +1. Fichas que podem ser juntadas brilham.</li>
+    <li><b>Usar uma carta</b>: toque na carta e depois na ficha (do tabuleiro ou da bandeja).</li>
+  </ul>
+  <p><b>Cadeias:</b> a ficha nova ganha um anel dourado. Se ela entrar logo na próxima junção, a cadeia cresce, os pontos multiplicam e você ganha uma carta. Colocar ficha quebra a cadeia.</p>
+  <p><b>Fichas X</b> não se juntam. Use Apagar, −1 ou +1 nelas.</p>
+  <p><b>Cartas:</b> Pegar (move uma ficha), Copiar, +1, +2, −1, Apagar, Máx (vira a maior ficha do tabuleiro) e Junta (junta todas as iguais, mesmo separadas).</p>
+  <p>Você tem 3 <b>desfazer</b> por partida. O jogo acaba quando não sobra jogada.</p>
+  <div class="row"><button class="btn" id="bHelpOk">Entendi</button></div>
+</div></div>
+
+<script>
+{
+const N=6,MAXV=15,CELLS=N*N;
+const COL=[null,['#ece6d8','#5a1426'],['#d8343f','#fff'],['#2f68d8','#fff'],['#24a058','#fff'],['#f08a1c','#fff'],['#8a3fd1','#fff'],['#17aab0','#fff'],['#e0459c','#fff'],['#caa024','#3a1a00'],['#7a5030','#fff'],['#4a5a6a','#fff'],['#ff6a3c','#fff'],['#3b2fa0','#fff'],['#b8c4cf','#222'],['#151515','#f0c35a']];
+const MODES={
+  curto:{n:'Curto',d:'40 fichas para jogar'},
+  tempo:{n:'Cronometrado',d:'2 minutos para pontuar'},
+  longo:{n:'Longo',d:'Sem limite: até travar'},
+  diario:{n:'Diário',d:'Mesmo tabuleiro para todos hoje'}
+};
+const CARDS={
+  pegar:{n:'Pegar',d:'move ficha',w:14},
+  copiar:{n:'Copiar',d:'duplica ficha',w:12},
+  mais1:{n:'+1',d:'soma 1',w:20},
+  mais2:{n:'+2',d:'soma 2',w:10},
+  menos1:{n:'−1',d:'tira 1',w:12},
+  apagar:{n:'Apagar',d:'remove ficha',w:15},
+  max:{n:'Máx',d:'vira a maior',w:7},
+  junta:{n:'Junta',d:'junta iguais',w:10}
+};
+const HAND=4;
+const $=id=>document.getElementById(id);
+let S=null,hist=[],fresh=new Set();
+
+/* ---------- utilidades ---------- */
+function rnd(){S.seed=(S.seed+0x6D2B79F5)|0;let t=S.seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+function pick(vals,ws){let s=ws.reduce((a,b)=>a+b,0),r=rnd()*s;for(let i=0;i<vals.length;i++){r-=ws[i];if(r<0)return vals[i]}return vals[0]}
+const trayChip=()=>pick([1,2,3,4],[45,30,17,8]);
+const dealerChip=()=>pick([-1,1,2,3,4],[10,38,28,16,8]);
+const randCard=()=>{const k=Object.keys(CARDS);return pick(k,k.map(x=>CARDS[x].w))};
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function hashStr(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h|0}
+function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const fmt=n=>n.toLocaleString('pt-BR');
+
+function nb(i){const r=Math.floor(i/N),c=i%N,o=[];if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);return o}
+function group(i){const v=S.board[i];if(v<1)return[];const seen=new Set([i]),st=[i];while(st.length){const k=st.pop();for(const j of nb(k))if(!seen.has(j)&&S.board[j]===v){seen.add(j);st.push(j)}}return[...seen]}
+function matchable(){const out=new Set(),done=new Set();for(let i=0;i<CELLS;i++){if(done.has(i)||S.board[i]<1)continue;const g=group(i);g.forEach(x=>done.add(x));if(g.length>=3)g.forEach(x=>out.add(x))}return out}
+const empties=()=>{const e=[];for(let i=0;i<CELLS;i++)if(S.board[i]===0)e.push(i);return e};
+
+/* ---------- som ---------- */
+let ac=null;
+function beep(f,d=.09,type='triangle',vol=.08){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+/* ---------- partida ---------- */
+function newGame(mode){
+  const daily=mode==='diario';
+  S={mode,seed:daily?hashStr('empilha'+todayStr()):(Math.random()*2**31)|0,day:daily?todayStr():null,
+    board:Array(CELLS).fill(0),tray:[],left:mode==='curto'?40:Infinity,time:mode==='tempo'?120:null,
+    score:0,combo:0,chain:0,ring:-1,lastPts:0,hand:[],more:2,undos:3,pend:null,pendRing:false,sel:null,
+    matches:0,maxChain:0,bestMove:0,placed:0,over:false};
+  // fichas iniciais sem formar grupos
+  let put=0,guard=0;
+  while(put<6&&guard++<200){const i=Math.floor(rnd()*CELLS);if(S.board[i])continue;S.board[i]=pick([1,2,3],[45,35,20]);if(group(i).length>=3){S.board[i]=0;continue}put++}
+  refillTray();
+  S.hand.push(randCard());
+  hist=[];fresh=new Set(S.board.map((v,i)=>v?i:-1).filter(i=>i>=0));
+  showOv(null);save();render();
+}
+function refillTray(){while(S.tray.length<3&&S.left-S.tray.length>0)S.tray.push(trayChip())}
+function snap(){hist.push(JSON.stringify(S));if(hist.length>12)hist.shift()}
+function save(){if(S&&!S.over)store('empilha-jogo',{S,hist});else store('empilha-jogo',null)}
+
+function place(i){
+  if(S.board[i]!==0)return;
+  if(S.pend!==null){
+    snap();S.board[i]=S.pend;if(S.pendRing)S.ring=i;S.pend=null;S.pendRing=false;fresh.add(i);beep(520);after();return;
+  }
+  if(!S.tray.length){toast('Sem fichas na bandeja');return}
+  snap();
+  S.board[i]=S.tray.shift();S.left--;S.placed++;refillTray();fresh.add(i);
+  S.combo=0;S.chain=0;S.ring=-1;S.lastPts=0;
+  const e=empties();
+  if(e.length){const j=e[Math.floor(rnd()*e.length)];S.board[j]=dealerChip();fresh.add(j)}
+  beep(440);after();
+}
+function merge(i,g,noSnap){
+  g=g||group(i);
+  if(g.length<3){shake(i);return false}
+  if(!noSnap)snap();
+  const v=S.board[i],nv=Math.min(v+1,MAXV);
+  const inChain=S.ring>=0&&g.includes(S.ring);
+  S.combo++;S.chain=inChain?S.chain+1:1;
+  let pts=Math.round(g.length*Math.pow(v,1.5)*S.combo*S.chain*10)+(inChain?S.lastPts:0);
+  S.score+=pts;S.lastPts=pts;S.bestMove=Math.max(S.bestMove,pts);S.matches++;S.maxChain=Math.max(S.maxChain,S.chain);
+  g.forEach(k=>S.board[k]=0);S.board[i]=nv;S.ring=i;fresh.add(i);
+  let msg='+'+fmt(pts),sub='';
+  if(S.chain>=2){
+    if(S.hand.length<HAND){S.hand.push(randCard());sub='Cadeia x'+S.chain+' · nova carta'}
+    else{S.score+=200;sub='Cadeia x'+S.chain+' · mão cheia, +200'}
+  }else if(S.combo>=2)sub='Combo x'+S.combo;
+  if(v===MAXV)sub='Ficha máxima!';
+  toast(msg,sub);
+  beep(500+v*60,.15);if(S.chain>=2)setTimeout(()=>beep(800+S.chain*90,.18),90);
+  return true;
+}
+function useCard(target){
+  const k=S.hand[S.sel],onTray=target==='t';
+  const val=onTray?S.tray[0]:S.board[target];
+  if(val===undefined||val===0)return fail();
+  const set=nv=>{if(onTray){if(nv===0){S.tray.shift();S.left--;refillTray()}else S.tray[0]=nv}else{S.board[target]=nv;if(nv===0&&S.ring===target)S.ring=-1;fresh.add(target)}};
+  const before=JSON.stringify(S);
+  switch(k){
+    case'mais1':set(val===-1?1:Math.min(val+1,MAXV));break;
+    case'mais2':set(val===-1?2:Math.min(val+2,MAXV));break;
+    case'menos1':set(val===-1||val===1?0:val-1);break;
+    case'apagar':set(0);break;
+    case'max':{const m=Math.max(0,...S.board);if(m<1)return fail();set(m);break}
+    case'pegar':if(onTray||S.pend!==null)return fail();S.pend=val;S.pendRing=S.ring===target;S.board[target]=0;if(S.ring===target)S.ring=-1;break;
+    case'copiar':if(val<1||S.pend!==null||!empties().length)return fail();S.pend=val;S.pendRing=false;break;
+    case'junta':{if(onTray||val<1)return fail();const g=[];S.board.forEach((x,j)=>{if(x===val)g.push(j)});if(g.length<3)return fail('Precisa de 3 iguais no tabuleiro');hist.push(before);if(hist.length>12)hist.shift();S.hand.splice(S.sel,1);S.sel=null;merge(target,g,true);after();return}
+  }
+  hist.push(before);if(hist.length>12)hist.shift();
+  S.hand.splice(S.sel,1);S.sel=null;beep(660);after();
+}
+function fail(m){toast(m||'Não dá pra usar aqui');beep(160,.12,'square',.04);return false}
+
+function after(){
+  checkEnd();save();render();
+}
+function checkEnd(){
+  if(S.over)return;
+  if(S.mode==='tempo'&&S.time<=0)return endGame('Tempo esgotado');
+  const canPlace=(S.tray.length||S.pend!==null)&&empties().length>0;
+  if(!canPlace&&!matchable().size&&!S.hand.length&&!(S.more>0&&S.mode!=='diario'))endGame(S.tray.length||S.pend!==null?'Tabuleiro travado':'Acabaram as fichas');
+}
+function endGame(why){
+  S.over=true;S.sel=null;
+  const best=load('empilha-recordes',{}),key=S.mode==='diario'?'diario-'+S.day:S.mode;
+  const prev=best[key]||0,rec=S.score>prev;
+  if(rec){best[key]=S.score;store('empilha-recordes',best)}
+  $('ovTitle').textContent=why;
+  $('ovScore').textContent=fmt(S.score);
+  $('ovBest').textContent=rec&&S.score>0?'Novo recorde no '+MODES[S.mode].n+'!':'Recorde no '+MODES[S.mode].n+': '+fmt(prev);
+  $('ovStats').innerHTML=[['Junções',S.matches],['Maior cadeia',S.maxChain],['Melhor jogada',fmt(S.bestMove)],['Fichas colocadas',S.placed]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
+  save();render();showOv('ovOver');beep(330,.3);setTimeout(()=>beep(262,.4),200);
+}
+function undo(){
+  if(!S.undos||!hist.length)return;
+  const u=S.undos-1,t=S.time;
+  S=JSON.parse(hist.pop());S.undos=u;if(S.mode==='tempo')S.time=t;S.sel=null;fresh=new Set();beep(300);save();render();
+}
+function moreCards(){
+  if(S.more<=0)return;
+  if(S.hand.length>=HAND)return fail('Sua mão está cheia');
+  snap();S.more--;S.hand.push(randCard());beep(700);after();
+}
+
+/* ---------- desenho ---------- */
+function chipHTML(v,cls=''){
+  if(v===-1)return`<div class="chip x ${cls}"><i>X</i></div>`;
+  const[c,t]=COL[v];return`<div class="chip ${cls}" style="--c:${c};--t:${t}"><i>${v}</i></div>`;
+}
+function render(){
+  if(!S)return;
+  $('sc').textContent=fmt(S.score);
+  $('modeLbl').textContent=MODES[S.mode].n;
+  let sub='';
+  if(S.mode==='curto')sub=S.left+' fichas';
+  if(S.mode==='tempo'){const t=Math.max(0,S.time);sub=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+  if(S.mode==='longo'||S.mode==='diario')sub=S.matches+' junções';
+  if(S.chain>=2)sub+=' · cadeia x'+S.chain;
+  $('sub').textContent=sub;
+  const can=matchable();
+  const b=$('board');
+  b.classList.toggle('aim',S.sel!==null);
+  b.classList.toggle('place',S.pend!==null);
+  b.innerHTML=S.board.map((v,i)=>`<div class="cell${can.has(i)?' can':''}${S.ring===i?' ring':''}${fresh.has(i)?' pop':''}" data-i="${i}">${v?chipHTML(v):''}</div>`).join('');
+  fresh=new Set();
+  const tc=$('trayChips');
+  if(S.pend!==null){$('trayLbl').textContent='Coloque esta';tc.innerHTML=`<div class="now pend">${chipHTML(S.pend)}</div>`}
+  else{$('trayLbl').textContent=S.tray.length?'Sua ficha':'Sem fichas';tc.innerHTML=S.tray.map((v,i)=>i===0?`<div class="now" data-t="1">${chipHTML(v)}</div>`:chipHTML(v,'s')).join('')}
+  const u=$('bUndo');u.textContent='↶ '+S.undos;u.disabled=!S.undos||!hist.length||S.over;u.setAttribute('aria-label','Desfazer, '+S.undos+' restantes');
+  let h='';
+  for(let i=0;i<HAND;i++){const k=S.hand[i];h+=k?`<button class="card${S.sel===i?' sel':''}" data-c="${i}"><b>${CARDS[k].n}</b><span>${CARDS[k].d}</span></button>`:`<div class="card empty"></div>`}
+  h+=`<button id="bMore" ${S.more>0&&S.mode!=='diario'&&!S.over?'':'disabled'}>Mais cartas<br>(${S.mode==='diario'?0:S.more})</button>`;
+  $('hand').innerHTML=h;
+  $('hint').textContent=S.over?'Partida encerrada':S.sel!==null?`Toque numa ficha para usar ${CARDS[S.hand[S.sel]].n}`:S.pend!==null?'Toque num espaço vazio para colocar a ficha':can.size?'Coloque uma ficha ou toque nas que brilham para juntar':'Toque num espaço vazio para jogar sua ficha';
+}
+let tt=0;
+function toast(m,sub){const t=$('toast');t.innerHTML='';t.append(m);if(sub){const s=document.createElement('small');s.textContent=sub;t.append(s)}t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1100)}
+function shake(i){const c=document.querySelector(`.cell[data-i="${i}"]`);if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}beep(160,.1,'square',.04)}
+function showOv(id){['ovMenu','ovOver','ovHelp'].forEach(o=>$(o).classList.toggle('on',o===id))}
+function menu(){
+  const best=load('empilha-recordes',{});
+  $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const r=k==='diario'?best['diario-'+todayStr()]:best[k];return`<button class="mode" data-m="${k}"><div><b>${m.n}</b><span>${m.d}</span></div><em>${r?'Recorde<br>'+fmt(r):''}</em></button>`}).join('');
+  $('bCont').hidden=$('rowEnd').hidden=!(S&&!S.over);
+  showOv('ovMenu');
+}
+
+/* ---------- eventos ---------- */
+$('board').addEventListener('click',e=>{
+  const c=e.target.closest('.cell');if(!c||!S||S.over)return;
+  const i=+c.dataset.i,v=S.board[i];
+  if(S.sel!==null){if(v===0){fail('Escolha uma ficha');return}useCard(i);return}
+  if(v===0)place(i);
+  else if(v===-1)shake(i);
+  else if(merge(i))after();
+});
+$('trayChips').addEventListener('click',e=>{if(S&&S.sel!==null&&e.target.closest('[data-t]'))useCard('t')});
+$('hand').addEventListener('click',e=>{
+  if(!S||S.over)return;
+  if(e.target.closest('#bMore')){moreCards();return}
+  const c=e.target.closest('[data-c]');if(!c)return;
+  const i=+c.dataset.c;S.sel=S.sel===i?null:i;beep(600,.05);render();
+});
+$('bUndo').onclick=undo;
+$('bMenu').onclick=menu;
+$('modes').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m)newGame(m.dataset.m)});
+$('bEnd').onclick=()=>endGame('Partida encerrada');
+$('bCont').onclick=()=>{showOv(null);render()};
+$('bHelp').onclick=()=>showOv('ovHelp');
+$('bHelpOk').onclick=()=>S&&!S.over&&!$('ovMenu').classList.contains('on')?showOv(null):menu();
+$('bAgain').onclick=()=>newGame(S.mode);
+$('bToMenu').onclick=menu;
+
+setInterval(()=>{
+  if(!S||S.over||S.mode!=='tempo'||document.hidden)return;
+  if(document.querySelector('.ov.on'))return;
+  S.time--;if(S.time<=10&&S.time>0)beep(880,.05,'sine',.05);
+  if(S.time<=0)endGame('Tempo esgotado');else{save();render()}
+},1000);
+
+$('hero').innerHTML=[1,2,3,4,5].map(v=>chipHTML(v)).join('');
+
+/* ---------- início ---------- */
+function start(d){
+  const saved=d&&d.S?d:load('empilha-jogo',null);
+  if(saved&&saved.S&&!saved.S.over&&!(saved.S.mode==='diario'&&saved.S.day!==todayStr())){S=saved.S;hist=saved.hist||[];render()}
+  menu();
+}
+window.claude?.hot?.snapshot?.(()=>({S,hist}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
