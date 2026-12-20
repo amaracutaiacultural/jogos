@@ -96,10 +96,19 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
    <label style="margin-top:10px">Tempo máximo</label>
    <div class="row" id="dur"></div>
   </div>
+  <button class="btn alt" id="bCal">Ajustar cores (mirar nos amigos)</button>
   <button class="btn" id="bStart">Começar partida</button>
   <p class="note" id="lWait" hidden>Esperando quem criou a sala começar…</p>
   <button class="btn alt" id="bLeave">Sair</button>
   <p class="err" id="err2"></p>
+ </div>
+</section>
+
+<section class="scr" id="sCal" hidden style="background:transparent;padding-top:calc(env(safe-area-inset-top) + 12px)">
+ <div class="box" style="height:100%;justify-content:space-between">
+  <div class="card" style="background:#000b"><b>Ajustar cores</b><p class="note">Mire em cada amigo, de corpo inteiro, e toque no nome dele quando o círculo ficar vermelho. Faça no lugar onde vão jogar.</p></div>
+  <div id="calCross" style="align-self:center;width:60px;height:60px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 4px #000"></div>
+  <div><div class="card" style="background:#000b" id="calList"></div><p class="err" id="err3"></p><button class="btn" id="bCalDone" style="margin-top:10px">Pronto</button></div>
  </div>
 </section>
 
@@ -195,7 +204,12 @@ function lab([r,g,b]){
   [x,y,z]=[x,y,z].map(v=>v>.008856?Math.cbrt(v):7.787*v+16/116);
   return[116*y-16,500*(x-y),200*(y-z)];
 }
-function dist(a,b){const A=lab(a),B=lab(b);return Math.hypot((A[0]-B[0])*.6,A[1]-B[1],A[2]-B[2])}
+function dist(a,b){
+  const A=lab(a),B=lab(b),cA=Math.hypot(A[1],A[2]),cB=Math.hypot(B[1],B[2]);
+  // cores sem cor (preto, branco, cinza): vale o claro/escuro; cores vivas: vale o tom, a luz pesa pouco
+  const wl=Math.min(cA,cB)<18?1:.35;
+  return Math.hypot((A[0]-B[0])*wl,A[1]-B[1],A[2]-B[2]);
+}
 
 /* ================= estado local ================= */
 let me={name:'',rgb:hex2rgb(PRESETS[0][1])};
@@ -207,9 +221,13 @@ let ammo=MAG,reloading=false,lastShot=0,endsAtLocal=0;
 let model=null,dets=[],detBusy=false,stream=null;
 let lastHp=MAXHP;
 let goal=10,dur=5;
+let localCol={};try{localCol=JSON.parse(localStorage.getItem('namira-cores')||'{}')}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('namira-cores',JSON.stringify(localCol))}catch(e){}};
+const colOf=p=>localCol[p.name+'|'+p.id]||localCol[p.name]||p.rgb;
+let detecting=false;
 
 /* ================= telas ================= */
-function screen(id){['sStart','sLobby','sEnd'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
+function screen(id){['sStart','sLobby','sEnd','sCal'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
 function err(id,m){$(id).textContent=m||''}
 
 $('colors').innerHTML=PRESETS.map(([n,h],i)=>`<button class="col" data-i="${i}" style="background:${h};color:${i===5||i===3?'#222':'#fff'};text-shadow:none">${n}</button>`).join('');
@@ -224,14 +242,19 @@ $('nome').addEventListener('input',()=>{me.name=$('nome').value.trim();saveMe()}
 function saveMe(){try{localStorage.setItem('namira-eu',JSON.stringify(me))}catch(e){}}
 
 /* ================= câmera ================= */
+function showErr(m){const e=document.querySelector('.scr:not([hidden]) .err');if(e)e.textContent=m;else feed(m)}
+const inApp=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent);
 async function startCam(){
   if(stream)return true;
+  if(inApp){err('err1','Abra este link no Safari ou no Chrome: o navegador de dentro do app bloqueia a câmera. Toque em ⋯ e "Abrir no navegador".');return false}
   if(!navigator.mediaDevices?.getUserMedia){err('err1','Este navegador não liberou a câmera. Abra o jogo pelo Chrome ou Safari, num endereço https.');return false}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-    const v=$('cam');v.srcObject=stream;await v.play().catch(()=>{});
+    const v=$('cam');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=true;v.srcObject=stream;
+    await new Promise(r=>{if(v.readyState>=1)r();else{v.onloadedmetadata=r;setTimeout(r,3000)}});
+    await v.play().catch(()=>{});
     return true;
-  }catch(e){err('err1','Não consegui abrir a câmera. Permita o acesso à câmera e tente de novo.');return false}
+  }catch(e){err('err1',e&&e.name==='NotAllowedError'?'A câmera foi bloqueada. No iPhone: Ajustes > Safari > Câmera > Permitir, e recarregue a página.':'Não consegui abrir a câmera ('+(e&&e.name||'erro')+'). Recarregue e tente de novo.');return false}
 }
 function frameCanvas(){
   const v=$('cam'),w=v.videoWidth,h=v.videoHeight;if(!w)return null;
@@ -241,9 +264,11 @@ function frameCanvas(){
 }
 function avgColor(x,rx,ry,rw,rh){
   rx=Math.max(0,Math.round(rx));ry=Math.max(0,Math.round(ry));rw=Math.max(1,Math.round(rw));rh=Math.max(1,Math.round(rh));
-  const d=x.getImageData(rx,ry,rw,rh).data;let r=0,g=0,b=0,n=0;
-  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
-  return n?[r/n,g/n,b/n]:[0,0,0];
+  const d=x.getImageData(rx,ry,rw,rh).data,R=[],G2=[],B=[];
+  for(let i=0;i<d.length;i+=4){R.push(d[i]);G2.push(d[i+1]);B.push(d[i+2])}
+  if(!R.length)return[0,0,0];
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};
+  return[med(R),med(G2),med(B)];
 }
 $('bCalib').onclick=async()=>{
   err('err1');
@@ -258,17 +283,21 @@ $('bCalib').onclick=async()=>{
 async function loadModel(){
   if(model)return;
   try{
-    if(!window.cocoSsd)throw 0;
+    if(!window.cocoSsd||!window.tf)throw 0;
+    try{await tf.setBackend('webgl');await tf.ready()}catch(e){await tf.setBackend('cpu');await tf.ready()}
     model=await cocoSsd.load({base:'lite_mobilenet_v2'});
     $('loading').hidden=true;
   }catch(e){$('loading').textContent='Não consegui carregar a mira inteligente. Verifique a internet e recarregue.'}
 }
 async function detectLoop(){
-  if($('hud').hidden){detBusy=false;return}
+  if(!detecting){detBusy=false;return}
   const v=$('cam');
   if(model&&v.videoWidth&&!detBusy){
     detBusy=true;
-    try{dets=(await model.detect(v,6,.45)).filter(d=>d.class==='person')}catch(e){}
+    try{
+      const f=frameCanvas();
+      if(f)dets=(await model.detect(f.c,6,.4)).filter(d=>d.class==='person').map(d=>({...d,bbox:d.bbox.map(n=>n/f.s)}));
+    }catch(e){showErr('Erro na mira: '+(e&&e.message||e))}
     detBusy=false;
   }
   drawFx();
@@ -287,13 +316,14 @@ function personAtCenter(){
 function shirtColor(d){
   const f=frameCanvas();if(!f)return null;
   const[x,y,w,h]=d.bbox.map(v=>v*f.s);
-  return avgColor(f.x,x+w*.3,y+h*.25,w*.4,h*.25);
+  return avgColor(f.x,x+w*.35,y+h*.22,w*.3,h*.2);
 }
 function identify(rgb){
   if(!G)return null;
   let best=null,bd=1e9,second=1e9;
-  for(const p of Object.values(G.players)){if(p.id===myId)continue;const d=dist(rgb,p.rgb);if(d<bd){second=bd;bd=d;best=p}else if(d<second)second=d}
-  if(!best||bd>MATCH_DE)return null;
+  for(const p of Object.values(G.players)){if(p.id===myId)continue;const d=dist(rgb,colOf(p));if(d<bd){second=bd;bd=d;best=p}else if(d<second)second=d}
+  // só acerta quando tem certeza: perto da cor e claramente mais perto que a 2ª opção
+  if(!best||bd>MATCH_DE||second-bd<10)return null;
   return best;
 }
 function drawFx(){
@@ -310,6 +340,7 @@ function drawFx(){
     x.stroke();
   }
   $('cross').classList.toggle('lock',!!t);
+  const cc=$('calCross');if(cc)cc.style.borderColor=t?'#ff3355':'#fff';
   const tg=$('target');
   if(t&&!solo){const rgb=shirtColor(t),p=rgb&&identify(rgb);tg.hidden=false;tg.textContent=p?p.name:'?';tg.style.color=p?'#ff3355':'#fff'}
   else if(t&&solo){tg.hidden=false;tg.textContent='Alvo';tg.style.color='#ff3355'}
@@ -348,7 +379,8 @@ function fire(){
   if(!t){if(ammo===0)reload();return}
   if(solo){showHit();G.players[myId].kills++;feed('Acertou o alvo!');paintHud();if(ammo===0)reload();return}
   const rgb=shirtColor(t),p=rgb&&identify(rgb);
-  if(p){showHit();send({t:'hit',to:p.id})}
+  if(p){showHit();send({t:'hit',to:p.id});
+    const k=p.name+'|'+p.id,o=colOf(p);localCol[k]=o.map((v,i)=>Math.round(v*.8+rgb[i]*.2));saveLocal()}
   else feed('Acertou alguém, mas não reconheci a cor');
   if(ammo===0)reload();
 }
@@ -406,6 +438,7 @@ function send(m){
 }
 function broadcast(m){for(const c of conns)if(c.open)c.send(m);clientHandle(m)}
 function leave(){
+  detecting=false;dets=[];
   try{peer&&peer.destroy()}catch(e){}
   peer=null;conns=[];hostConn=null;host=false;G=null;solo=false;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -507,7 +540,7 @@ function clientHandle(m){
   for(const p of Object.values(G.players))p.recvAt=now;
   if(G.phase==='play')endsAtLocal=now+G.endsIn;
   if(!G.players[myId]&&!host){alertBox('Você saiu da sala.');return}
-  if(G.phase==='lobby')paintLobby();
+  if(G.phase==='lobby'){paintLobby();if(!$('sCal').hidden)paintCal()}
   if(G.phase==='play'&&prevPhase!=='play')enterGame();
   if(G.phase==='end'&&prevPhase!=='end')showEnd();
   prevPhase=G.phase;
@@ -531,7 +564,7 @@ function paintLobby(){
   $('lPlayers').innerHTML=Object.values(G.players).map(p=>`<div class="pl"><div class="dot" style="background:${rgb2hex(p.rgb)}"></div><span>${esc(p.name)}${p.id===myId?' (você)':''}</span><em>${p.id===PREFIX+code?'criou a sala':'pronto'}</em></div>`).join('')||'<p class="note">Ninguém ainda</p>';
   // aviso de cores parecidas
   const ps=Object.values(G.players);let warn='';
-  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(dist(ps[i].rgb,ps[j].rgb)<MATCH_DE*1.2)warn=`${ps[i].name} e ${ps[j].name} estão com cores parecidas: o jogo pode confundir.`;
+  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(dist(colOf(ps[i]),colOf(ps[j]))<MATCH_DE*1.2)warn=`${ps[i].name} e ${ps[j].name} estão com cores parecidas: o jogo pode confundir.`;
   err('err2',warn);
 }
 
@@ -540,7 +573,7 @@ async function enterGame(){
   ammo=MAG;reloading=false;lastHp=MAXHP;$('sb').hidden=true;$('feed').innerHTML='';
   screen(null);
   if(!await startCam()){screen('sStart');return}
-  loadModel();detectLoop();paintAmmo();paintHud();
+  detecting=true;loadModel();detectLoop();paintAmmo();paintHud();
 }
 function showEnd(){
   screen('sEnd');$('eTitle').textContent=G.why||'Fim de partida';$('eBoard').innerHTML=boardHTML();
@@ -549,6 +582,24 @@ function showEnd(){
 
 /* ================= botões ================= */
 $('bCreate').onclick=createRoom;
+$('bCal').onclick=async()=>{
+  screen('sCal');err('err3');
+  if(!await startCam()){screen('sLobby');err('err2',$('err1').textContent);return}
+  detecting=true;loadModel();detectLoop();paintCal();
+};
+function paintCal(){
+  if(!G)return;
+  $('calList').innerHTML=Object.values(G.players).filter(p=>p.id!==myId).map(p=>`<div class="pl"><div class="dot" style="background:${rgb2hex(colOf(p))}"></div><span>${esc(p.name)}</span><button class="btn alt" style="width:auto;min-height:44px;margin-left:auto" data-p="${esc(p.id)}">É este</button></div>`).join('')||'<p class="note">Ainda não tem amigos na sala.</p>';
+}
+$('calList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-p]');if(!b||!G)return;
+  const p=G.players[b.dataset.p];if(!p)return;
+  $('err3').style.color='';if(!model){err('err3','A mira ainda está carregando, espere uns segundos.');return}
+  const t=personAtCenter();if(!t){err('err3','Não vi ninguém no meio da tela. Mire no corpo da pessoa.');return}
+  const rgb=shirtColor(t);if(!rgb)return;
+  localCol[p.name+'|'+p.id]=rgb.map(Math.round);saveLocal();sfx('hit');err('err3','✓ Cor de '+p.name+' salva neste celular.');$('err3').style.color='var(--ok)';paintCal();
+});
+$('bCalDone').onclick=()=>{detecting=false;dets=[];drawFx();showLobby();paintLobby()};
 $('bJoin').onclick=joinRoom;
 $('bStart').onclick=startMatch;
 $('bLeave').onclick=()=>{leave();screen('sStart')};
@@ -564,6 +615,9 @@ $('bSolo').onclick=startSolo;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!$('hud').hidden){e.preventDefault();fire()}});
 addEventListener('beforeunload',leave);
+addEventListener('error',e=>showErr('Erro: '+e.message));
+addEventListener('unhandledrejection',e=>showErr('Erro: '+(e.reason&&e.reason.message||e.reason)));
+if(inApp)err('err1','Abra este link no Safari ou no Chrome: o navegador de dentro do app bloqueia a câmera.');
 }
 </script>
 </body>
