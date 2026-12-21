@@ -107,7 +107,7 @@ details ol{padding-left:20px;margin:10px 0 0;color:var(--mute)}details li{margin
 #zoom .zn .btn{flex:1}
 #zoom .zt{color:var(--mute);font-size:14px;margin:0;text-align:center;max-width:420px}
 .net,#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:70;background:#3a2a40;border:2px solid var(--gold);color:var(--ink);font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--gold);color:#241500;font-weight:700;padding:10px 16px;border-radius:12px;z-index:60;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--gold);color:#241500;font-weight:700;padding:10px 16px;border-radius:12px;z-index:45;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center}
 .podium{display:grid;gap:8px}
 .podium .pl{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
 .podium .pl:first-child{border-color:var(--gold);background:linear-gradient(135deg,#3b2a12,#2a1d10)}
@@ -442,18 +442,14 @@ function sset(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
 const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
 let myKey=sget('miragem-key');if(!myKey){myKey=rid();sset('miragem-key',myKey)}
 const me={name:st.get('miragem-nome')||'',color:Math.min(COLORS.length-1,+(st.get('miragem-cor')||0)||0)};
-const ART_IDS=[14598,52736,15468,28560,15401,146953,16568,142526,869,16551,5848,43145,16488,49195,111559,61128,14655,146701,72801,76395,20579,4796,89503,27984,110507,154235,4758,60812,92975,76816,19339,89841,94841,196841,61523,18887,23569,4410,92251,22092,46092,36615,149138,88979,22820,40820,131661,5502,81502,36184,129866,23912,131912,12753,18753,61117,20958,86640,21322,20004,4527,13527,30050,18891,71573,197414,88937,196778,62460,131665,19347,21188,160029,180711,81552,62393,47757,3598,20598,222598,61485,19326,54167,81008,14849,13690,9372,87054,110782,111623,28146,32828,80510,81510,87510,32192,43238,81079,15761,7602,127602,69443,81535,81376,41217,53058,23740,19832,22673,51719,16560,50560,110242,21083,197083,117606,5288,192288,79334,29062,105062,77585,69041,196723,117451,59974,111656,497,65497,50020,196861,19702,81543,89748,42589,30271,127953,23635,117476,36363,207204,886,19091,6819,22819,81660,81501,21865,196865,77593,19798,32480,22844,41095,19346,19915,131915,13279,21120,158484,2166,59894,22735,88258,19668,12032,90078,23760,19806,65011,19693,43421,21195,76877,27718,94241,69287,22856,129220,24061,105061,186425,81789,19312,27881,90768,250450,97291,154496,39542,149542,41906,259839,885,33249,21090,80931,80977,16659,13956,105935,22186,22868,10550,103391,80073,21914,233437,32483,2324,19165,65847,43416,21098,102098,86780,89303,89985,13508,25872,243872,39554,84759,196282,111646,2328,220328,897,45738,32148,512,16512,151512,19717,8219,44742,197424,32311,95993,111608,86449,495,19336,129905,214269,32315,16156,30361,35361,111453,80499,863,16545,32478,44775,185775,87457,8980,867,75708,75390,19913,64754,191323,58984,25825,160030,93394,55599,21122,19804,22168,22373,896,15716,81557,88398,158921,250762,103331,57854,60695,14900,37741,86741,41310,90197,76879,15720,80925,44017,24222,14586,109314,150770,42816,22498,9021,65908,16159];
 let ART=null;
-function artURL(i,w){const a=ART&&ART[i];return a?`https://www.artic.edu/iiif/2/${a.img}/full/${w||600},/0/default.jpg`:MiragemCards.cardURL(i)}
-const cleanT=t=>String(t||'').replace(/\s*\(.*?\)\s*/g,' ').replace(/,? from (the|a|an) (series|album|book|copy|manuscript).*$/i,'').replace(/\s+/g,' ').trim().slice(0,110);
+function artURL(i){const a=ART&&ART[i];return a?`miragem-obras/${String(i+1).padStart(3,'0')}.jpg`:MiragemCards.cardURL(i)}
 async function loadArt(){
- try{const c=JSON.parse(localStorage.getItem('miragem-art-v1')||'null');if(Array.isArray(c)&&c.length===ART_IDS.length&&c.filter(Boolean).length>250){ART=c;setTimeout(refreshArt,0);return}}catch(e){}
- const out=new Array(ART_IDS.length).fill(null);
- await Promise.all([0,100,200].map(async i=>{const ids=ART_IDS.slice(i,i+100);for(let t=0;t<3;t++){try{const r=await fetch('https://api.artic.edu/api/v1/artworks?ids='+ids.join(',')+'&fields=id,title,artist_title,date_display,image_id&limit=100');const j=await r.json();const m={};for(const a of j.data||[])m[a.id]=a;ids.forEach((id,k)=>{const a=m[id];if(a&&a.image_id)out[i+k]={img:a.image_id,t:cleanT(a.title),a:a.artist_title||'Autor desconhecido',d:a.date_display||''}});return}catch(e){await new Promise(r=>setTimeout(r,1500))}}}));
- if(out.some(Boolean)){ART=out;try{localStorage.setItem('miragem-art-v1',JSON.stringify(out))}catch(e){}refreshArt()}
+ for(let t=0;t<3&&!ART;t++){try{const r=await fetch('miragem-obras/obras.json',{cache:'force-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length)ART=j}}catch(e){}if(!ART)await new Promise(r=>setTimeout(r,1500))}
+ if(ART)refreshArt();
 }
 function refreshArt(){
- const f=[11,47,93,128,160];if($('fan'))$('fan').querySelectorAll('img').forEach((im,i)=>{im.src=artURL(f[i],400)});
+ const f=[11,47,93,128,160];if($('fan'))$('fan').querySelectorAll('img').forEach((im,i)=>{im.src=artURL(f[i])});
  if(typeof V!=='undefined'&&V&&!$('sGame').hidden){$('stage')._h=null;paintGame()}
  if(typeof Z!=='undefined'&&Z)paintZoom();
 }
@@ -468,7 +464,7 @@ function err(id,m){$(id).textContent=m||''}
 setTimeout(loadArt,0);
 /* ---------- início ---------- */
 (function home(){
- const f=[11,47,93,128,160];$('fan').innerHTML=f.map((id,i)=>`<img src="${artURL(id,400)}" alt="" style="left:calc(50% - 46px + ${(i-2)*46}px);transform:rotate(${(i-2)*9}deg) translateY(${Math.abs(i-2)*10}px);z-index:${5-Math.abs(i-2)}">`).join('');
+ const f=[11,47,93,128,160];$('fan').innerHTML=f.map((id,i)=>`<img src="${artURL(id)}" alt="" style="left:calc(50% - 46px + ${(i-2)*46}px);transform:rotate(${(i-2)*9}deg) translateY(${Math.abs(i-2)*10}px);z-index:${5-Math.abs(i-2)}">`).join('');
  $('name').value=me.name;
  $('name').addEventListener('input',e=>{me.name=e.target.value.trim();st.set('miragem-nome',me.name)});
  const paint=()=>{$('colors').innerHTML=COLORS.map((c,i)=>`<button class="col ${i===me.color?'on':''}" style="background:${c}" data-c="${i}" aria-label="Cor ${i+1}" aria-pressed="${i===me.color}"></button>`).join('')};
@@ -845,8 +841,8 @@ function zMode(){
 }
 function paintZoom(){
  if(!Z||!V)return;const L=zList();if(!L.length){closeZoom();return}Z.i=(Z.i+L.length)%L.length;
- const c=L[Z.i],u=artURL(c,843);$('zImg').src=u;$('zBg').src=artURL(c,400);$('zImg').alt='Carta '+(Z.i+1);
- const A=ART&&ART[c];$('zArt').innerHTML=A?`${esc(A.t)}<br><i>${esc(A.a)}${A.d?', '+esc(A.d):''}</i>`:'';
+ const c=L[Z.i],u=artURL(c);$('zImg').src=u;$('zBg').src=u;$('zImg').alt='Carta '+(Z.i+1);
+ const A=ART&&ART[c];$('zArt').innerHTML=A?`${esc(A.t)}<br><i>${esc(A.a||'Autor desconhecido')}${A.d?', '+esc(A.d):''}</i>`:'';
  const m=zMode();$('zAct').hidden=!m;
  if(m){$('zAct').textContent=m.label;$('zAct').disabled=!m.on}
  let t=Z.src==='table'?`Carta ${Z.i+1} de ${L.length} na mesa`:`Carta ${Z.i+1} de ${L.length} da sua mão`;
