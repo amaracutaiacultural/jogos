@@ -216,6 +216,8 @@ h1 i{color:inherit}
 .podium .pl:first-child .av{animation:pulse .8s ease-in-out infinite alternate}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;width:100%;height:100%}
 #lInfo{font-size:14px}
+.rc{font-weight:800;font-size:13px;color:var(--gold);border:1px solid #f0c35a77;background:#f0c35a14;border-radius:8px;padding:3px 8px;margin-right:8px;min-height:28px}
+.top{flex-wrap:wrap;row-gap:6px}
 @media (max-width:380px){#banner b{font-size:30px}.dk .dn{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -231,6 +233,7 @@ h1 i{color:inherit}
   <p class="lead" style="text-align:center">Uma pista, várias cartas, um palpite. Jogue online com os amigos, cada um no seu celular.</p>
   <div><label for="name">Seu nome</label><input class="inp" id="name" maxlength="14" autocomplete="nickname" placeholder="Como te chamam?"></div>
   <div><label>Sua cor</label><div class="colors" id="colors"></div></div>
+  <button class="btn gold" id="bBack" hidden></button>
   <button class="btn" id="bCreate">Criar sala</button>
   <div class="row">
    <input class="inp" id="code" inputmode="numeric" maxlength="4" placeholder="Código" aria-label="Código da sala" style="text-align:center;letter-spacing:6px;font-weight:700">
@@ -287,7 +290,7 @@ h1 i{color:inherit}
 <!-- JOGO -->
 <section class="scr" id="sGame" hidden>
  <div class="box">
-  <div class="top"><span>Rodada <b id="gRound">1</b> · meta <b id="gGoal">30</b><span class="dkc"> · <span id="gDeck"></span></span></span><button class="x sp" id="bSnd" aria-label="Som">🔊</button><button class="x" id="bLeave2">Sair</button></div>
+  <div class="top"><span><button class="rc" id="gCode" aria-label="Código da sala. Toque para convidar"></button>Rodada <b id="gRound">1</b> · meta <b id="gGoal">30</b><span class="dkc"> · <span id="gDeck"></span></span></span><button class="x sp" id="bSnd" aria-label="Som">🔊</button><button class="x" id="bLeave2">Sair</button></div>
   <div class="strip" id="strip"></div>
   <div id="timer" hidden><div class="tb"><i id="tFill"></i></div><b id="tNum"></b></div>
   <div id="stage" class="box" style="gap:12px"></div>
@@ -610,13 +613,17 @@ setTimeout(loadArt,0);
 
 /* ---------- rede ---------- */
 let peer=null,host=false,conns=new Map(),keyOf=new Map(),lastSeen=new Map(),hostConn=null,pending=null,code='',V=null,closing=false,joined=false,lastMsg=0,lostSince=0,retryT=null,lastViewStr='';
-function setNet(st){const n=$('net');if(!n)return;n.hidden=st==='ok';n.textContent=st==='retry'?'Reconectando…':''}
+function setNet(st){const n=$('net');if(!n)return;n.hidden=st==='ok';n.textContent=st==='retry'?(code?'Reconectando à sala '+code+'…':'Reconectando…'):''}
 function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Error('rede'));return}
  const p=id?new Peer(id):new Peer();const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
  p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
 function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
 function leave(){DL=0;closing=true;clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;conns=new Map();keyOf=new Map();lastSeen=new Map();hostConn=null;pending=null;host=false;HS=null;V=null;sel=[];code='';joined=false;lostSince=0;lastViewStr='';backup=null;taking=false;try{wl&&wl.release()}catch(e){}wl=null;setNet('ok');setTimeout(()=>closing=false,300)}
-function bye(m){leave();screen('sHome');err('err1',m||'')}
+function bye(m){leave();screen('sHome');err('err1',m||'');showBack()}
+function saveRoom(){if(code)st.set('miragem-ultima',JSON.stringify({code,key:myKey,t:Date.now()}))}
+function lastRoom(){try{const r=JSON.parse(st.get('miragem-ultima')||'null');if(r&&/^\d{4}$/.test(r.code)&&typeof r.key==='string'&&Date.now()-r.t<3*3600e3)return r}catch(e){}return null}
+function showBack(){const r=lastRoom(),b=$('bBack');b.hidden=!r;if(r)b.textContent='Voltar para a sala '+r.code}
+$('bBack').onclick=()=>{const r=lastRoom();if(!r)return;if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}myKey=r.key;sset('miragem-key',myKey);$('code').value=r.code;joinRoom(true)};showBack();
 for(const b of ['bLeave1','bLeave2','bLeave3'])$(b).onclick=()=>{if(confirmLeave())bye()};
 function confirmLeave(){return !V||V.phase==='lobby'||V.phase==='end'||window.confirm(host?'Se você sair, a sala passa para outra pessoa em alguns segundos. Sair mesmo?':'Sair da partida?')}
 
@@ -629,7 +636,7 @@ async function createRoom(){
  for(let t=0;t<4;t++){code=String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
  $('bCreate').disabled=false;
  if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
- host=true;
+ host=true;saveRoom();
  HS={phase:'lobby',goal:30,round:0,players:{},order:[],deck:[],discard:[],decks:defDecks(),tClue:90,tPlay:60,deadline:0,dur:0,note:null,teller:null,tellerCard:null,clue:'',table:[],active:[],need:1,last:null,why:'',hostKey:myKey,code};
  addPlayer(myKey,me.name,me.color);
  setupHost(peer);keepAwake();
@@ -648,7 +655,7 @@ function dropConn(pid,c){
  if(c&&conns.get(pid)!==c)return;
  const cc=conns.get(pid);conns.delete(pid);lastSeen.delete(pid);try{cc&&cc.open&&cc.close()}catch(e){}
  const k=keyOf.get(pid);keyOf.delete(pid);
- if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}
+ if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else{const P=HS.players[k];P.online=false;P.offAt=Date.now();if(HS.phase!=='end')note(`${P.name} caiu. Para voltar: sala ${HS.code}.`)}push()}
 }
 function freeColor(c,k){c=Math.max(0,Math.min(COLORS.length-1,+c||0));const used=new Set(HS.order.filter(x=>x!==k).map(x=>HS.players[x].color));for(let i=0;i<COLORS.length;i++){const t=(c+i)%COLORS.length;if(!used.has(t))return t}return c}
 function addPlayer(k,name,color){HS.players[k]={key:k,name:String(name||'Jogador').slice(0,14),color:freeColor(color,k),score:0,hand:[],online:true,sub:null,vote:null,gained:0};HS.order.push(k)}
@@ -659,7 +666,7 @@ function onJoin(c,m){
  if(!P){if(HS.order.length>=MAXP){c.send({t:'full'});return}
   addPlayer(k,m.name,m.color);
   if(HS.phase!=='lobby'&&HS.phase!=='end')deal(HS.players[k]);
- }else{P.online=true;P.name=String(m.name||P.name).slice(0,14);P.color=freeColor(m.color,k)}
+ }else{if(!P.online&&HS.phase!=='lobby'&&HS.phase!=='end')note(`${P.name} voltou!`);P.online=true;P.name=String(m.name||P.name).slice(0,14);P.color=freeColor(m.color,k)}
  for(const [pid,kk] of keyOf)if(kk===k&&pid!==c.peer){const old=conns.get(pid);keyOf.delete(pid);try{old&&old.close()}catch(e){}}
  keyOf.set(c.peer,k);conns.set(c.peer,c);lastSeen.set(c.peer,Date.now());push();
 }
@@ -677,7 +684,7 @@ function startGame(){
 }
 function newRound(){
  const on=onlineKeys();
- if(on.length<3){HS.phase='end';HS.deadline=0;HS.why='Ficou gente de menos para continuar.';push();return}
+ if(on.length<3){HS.phase='pause';HS.deadline=0;HS.dur=0;HS.table=[];push();return}
  HS.round++;
  let i=HS.teller?HS.order.indexOf(HS.teller):-1;
  for(let n=0;n<HS.order.length;n++){i=(i+1)%HS.order.length;if(HS.players[HS.order[i]].online)break}
@@ -711,7 +718,7 @@ function hostHandle(k,m){
   const c=+m.card,t=HS.table.find(x=>x.card===c);if(!t||t.owner===k)return;
   P.vote=c;if(voters().every(g=>HS.players[g].vote!=null))reveal();else push();break}
  case 'next':if(isHost&&HS.phase==='reveal')goNext();break;
- case 'force':if(isHost)force();break;
+ case 'force':if(isHost){if(HS.phase==='pause'){HS.phase='end';HS.deadline=0;HS.why='Partida encerrada.';push()}else force()}break;
  case 'again':if(isHost&&HS.phase==='end'){HS.phase='lobby';HS.deadline=0;for(const kk of [...HS.order])if(!HS.players[kk].online){delete HS.players[kk];HS.order=HS.order.filter(x=>x!==kk)}push()}break;
  }
 }
@@ -745,6 +752,14 @@ function reveal(){
 }
 function nextRound(){HS.discard=HS.discard||[];for(const t of HS.table)HS.discard.push(t.card);HS.table=[];for(const k of HS.order)deal(HS.players[k]);newRound()}
 function goNext(){if(HS.last&&HS.last.over){HS.phase='end';HS.deadline=0;push()}else nextRound()}
+function gone(k){const P=HS.players[k];return !P||(!P.online&&Date.now()-(P.offAt||0)>6000)}
+function advance(){
+ if(!HS)return;const ph=HS.phase;
+ if(ph==='pause'){if(onlineKeys().length>=3){note('Voltou gente! O jogo continua.');newRound()}}
+ else if(ph==='clue'){if(gone(HS.teller)){const P=HS.players[HS.teller];note(`${P?P.name:'O narrador'} caiu e perdeu a vez. Para voltar: sala ${HS.code}.`);newRound()}}
+ else if(ph==='submit'){const w=guessers().filter(k=>!HS.players[k].sub);if(w.length&&w.every(gone)){if(!voters().length){HS.players[HS.teller].sub=null;newRound()}else toVote()}}
+ else if(ph==='vote'){const w=voters().filter(k=>HS.players[k].vote==null);if(w.length&&w.every(gone))reveal()}
+}
 function onTimeout(){
  if(!HS||!HS.deadline)return;const ph=HS.phase;HS.deadline=0;
  if(ph==='clue'){const P=HS.players[HS.teller];note(`Tempo esgotado! ${P?P.name:'O narrador'} perdeu a vez.`);newRound()}
@@ -769,13 +784,15 @@ function push(){
 }
 
 /* ---------- convidado ---------- */
-async function joinRoom(){
+async function joinRoom(back){back=back===true;
  err('err1');const c=$('code').value.trim();
  if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
  if(!/^\d{4}$/.test(c)){err('err1','O código tem 4 números.');return}
  $('bJoin').disabled=true;
  try{peer=await newPeer();attachPeer(peer)}catch(e){$('bJoin').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
- code=c;joined=false;lostSince=0;connectHost();
+ code=c;joined=false;lostSince=0;
+ if(back){joined=true;lastMsg=0;lostSince=Date.now();setNet('retry');$('bJoin').disabled=false}
+ connectHost();
 }
 function attachPeer(p){
  p.on('error',e=>{if(p!==peer)return;if(String(e.type)==='peer-unavailable')connFail('gone')});
@@ -789,7 +806,7 @@ function connectHost(){
  conn.on('data',m=>{if(conn!==hostConn||!m)return;lastMsg=Date.now();if(lostSince){lostSince=0;setNet('ok')}
   if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}
   if(m.t==='backup'){backup={s:m.s,rank:m.rank,at:Date.now()};return}
-  if(m.t==='view'){if(!joined){joined=true;$('bJoin').disabled=false;keepAwake()}setDL(m.tl);onView(m.v)}});
+  if(m.t==='view'){if(!joined){joined=true;$('bJoin').disabled=false}keepAwake();setDL(m.tl);onView(m.v)}});
  const lost=()=>{if(conn===hostConn&&!closing){hostConn=null;retry(400)}};
  conn.on('close',lost);conn.on('error',lost);
 }
@@ -818,7 +835,7 @@ async function reconnect(){
 /* vigia: mantém todo mundo em dia mesmo se uma mensagem se perder ou a conexão cair calada */
 setInterval(()=>{
  const now=Date.now();
- if(host&&HS){for(const [pid,t] of [...lastSeen])if(now-t>16000)dropConn(pid);push();return}
+ if(host&&HS){for(const [pid,t] of [...lastSeen])if(now-t>11000)dropConn(pid);advance();push();return}
  if(host&&peer&&peer.disconnected&&!closing){try{peer.reconnect()}catch(e){}}
  if(!code||closing||!joined)return;
  if(lostSince&&backup&&!taking&&backup.at>lastMsg-15000&&now-lastMsg>(backup.rank?22000:11000)){takeover();return}
@@ -834,7 +851,7 @@ async function takeover(){
  host=true;clearTimeout(retryT);hostConn=null;pending=null;
  const old=peer;peer=p;try{old&&old.destroy()}catch(e){}
  HS=backup.s;backup=null;const prev=HS.hostKey;HS.discard=HS.discard||[];if(HS.deadline)HS.deadline=Date.now()+(HS.dur||60)*1000;
- if(HS.players[prev]){if(HS.phase==='lobby'){delete HS.players[prev];HS.order=HS.order.filter(x=>x!==prev)}else HS.players[prev].online=false}
+ if(HS.players[prev]){if(HS.phase==='lobby'){delete HS.players[prev];HS.order=HS.order.filter(x=>x!==prev)}else{HS.players[prev].online=false;HS.players[prev].offAt=Date.now();note(`${HS.players[prev].name} caiu. A sala continua: código ${HS.code}.`)}}saveRoom();
  HS.hostKey=myKey;if(HS.players[myKey])HS.players[myKey].online=true;
  conns=new Map();keyOf=new Map();lastSeen=new Map();setupHost(p);
  lostSince=0;setNet('ok');taking=false;lastViewStr='';push();
@@ -883,14 +900,16 @@ function onView(v){
  if(!old||old.phase!==v.phase||old.round!==v.round){sel=[];if($('sGame').hidden)screen('sGame');closeZoom();window.scrollTo({top:0,behavior:'smooth'});
   const amT=v.teller===myKey,T=pOf(v.teller)||{name:'?'},stg=$('stage');
   stg.className='box enter'+(v.phase==='vote'?' flip':v.phase==='reveal'?' flip reveal':'');clearTimeout(enterT);enterT=setTimeout(()=>stg.classList.remove('enter','flip','reveal'),v.phase==='reveal'?4500:1500);
-  if(v.phase==='clue'){banner('Rodada '+v.round,amT?'Você é o narrador!':'Narrador: '+T.name);sfx('phase');if(amT)vib([60,60,60])}
+  saveRoom();
+  if(v.phase==='pause'){banner('Jogo em pausa','Esperando o pessoal voltar')}
+  else if(v.phase==='clue'){banner('Rodada '+v.round,amT?'Você é o narrador!':'Narrador: '+T.name);sfx('phase');if(amT)vib([60,60,60])}
   else if(v.phase==='submit'){banner(amT?'Pista enviada!':'“'+v.clue+'”',amT?'':'Escolha sua carta');sfx('phase');if(!amT&&pOf(myKey).active)vib(80)}
   else if(v.phase==='vote'){banner('Hora de votar',amT?'':'Qual é a carta de '+T.name+'?');sfx('phase');if(!amT&&v.mySub)vib(80)}
   else if(v.phase==='reveal'){banner('Revelação!');sfx('reveal');cntUp=true}}
  paintGame();
 }
 function paintLobby(){
- if($('sLobby').hidden)screen('sLobby');
+ if($('sLobby').hidden)screen('sLobby');saveRoom();
  $('lCode').textContent=V.code;const amHost=V.hostKey===myKey;
  const lpH=V.players.map(p=>`<div class="pl">${av(p)}<span>${esc(p.name)}${p.key===myKey?' (você)':''}</span><em>${p.key===V.hostKey?'criou a sala':p.online?'pronto':'saiu'}</em></div>`).join('');if($('lPlayers')._h!==lpH){$('lPlayers').innerHTML=lpH;$('lPlayers')._h=lpH}
  $('hostOpts').hidden=!amHost;$('bStart').hidden=!amHost;$('lWait').hidden=amHost;
@@ -914,7 +933,8 @@ $('tPlay').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(
 $('bSnd').onclick=()=>{mute=!mute;st.set('miragem-mudo',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';if(!mute)sfx('pick')};$('bSnd').textContent=mute?'🔇':'🔊';
 $('goal').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)send({t:'goal',v:+b.dataset.g})});
 $('bStart').onclick=()=>{err('err2');send({t:'start'})};
-$('bShare').onclick=async()=>{
+$('bShare').onclick=shareRoom;$('gCode').onclick=shareRoom;
+async function shareRoom(){
  const url=location.origin+location.pathname+'?sala='+V.code,text=`Bora jogar Miragem? Entra na minha sala: código ${V.code}`;
  try{if(navigator.share){await navigator.share({title:'Miragem',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+'\n'+url);toast('Convite copiado!')}catch(e){toast('Código: '+V.code)}
@@ -932,17 +952,21 @@ $('bAgain').onclick=()=>send({t:'again'});
 
 function paintGame(){
  const v=V,meP=pOf(myKey),amT=v.teller===myKey,T=pOf(v.teller)||{name:'?'},amHost=v.hostKey===myKey;
- $('gRound').textContent=v.round;$('gGoal').textContent=v.goal;$('gDeck').textContent=v.deck+' no baralho';
+ $('gCode').textContent='Sala '+v.code;$('gRound').textContent=v.round;$('gGoal').textContent=v.goal;$('gDeck').textContent=v.deck+' no baralho';
  // jogadores
 const stripH=v.players.map(p=>{let b='';
   if(p.key===v.teller)b='<span class="bd tl" title="Narrador">★</span>';
-  else if(v.phase!=='reveal'&&p.active&&v.phase!=='clue')b=p.done?'<span class="bd ok">✓</span>':'<span class="bd wt">…</span>';
+  else if(v.phase!=='reveal'&&p.active&&v.phase!=='clue'&&v.phase!=='pause')b=p.done?'<span class="bd ok">✓</span>':'<span class="bd wt">…</span>';
   return`<div class="ps ${p.online?'':'off'} ${p.key===v.teller?'tl':''} ${p.key===myKey?'me':''}"><div style="position:relative">${av(p)}${b}</div><span class="nm">${esc(p.key===myKey?'você':p.name)}</span><span class="sc"><span class="scn" data-f="${p.score-p.gained}" data-t="${p.score}">${p.score}</span>${v.phase==='reveal'&&p.gained?` <span class="gain">+${p.gained}</span>`:''}</span></div>`}).join('');
  let h='',bar='';
  const waitList=()=>{const w=v.players.filter(p=>p.active&&!p.done&&p.key!==v.teller);return w.length?`Faltam: ${w.map(p=>`<b>${esc(p.name)}</b>${p.online?'':' (saiu)'}`).join(', ')}`:''};
  const forceBtn=label=>amHost?`<button class="hostx" id="bForce">${label}</button>`:'';
  const handGrid=(pickable)=>`<p class="sec">Sua mão</p><div class="grid hand" id="hand">${v.hand.map((c,i)=>`<button class="cd ${sel.includes(c)||(v.mySub||[]).includes(c)?'sel':''}" data-i="${i}" style="--i:${i}" aria-label="Ver carta ${i+1}">${cardImg(c)}</button>`).join('')}</div>`;
- if(!meP.active&&v.phase!=='reveal'){
+ if(v.phase==='pause'){
+  const off=v.players.filter(p=>!p.online).map(p=>`<b>${esc(p.name)}</b>`).join(', ');
+  h=`<div class="clue"><small>Jogo em pausa</small><q>Esperando o pessoal voltar</q></div><p class="msg">Precisa de pelo menos 3 pessoas para continuar.${off?' Caiu: '+off+'.':''}<br>Quem caiu volta pelo botão “Voltar para a sala” ou com o código <b>${esc(v.code)}</b>. Os pontos e as cartas estão guardados.</p>${handGrid(false)}`;
+  bar=`<button class="btn gold" id="bInv">Chamar de volta</button>`+(amHost?`<button class="hostx" id="bForce">Encerrar a partida</button>`:'');
+ }else if(!meP.active&&v.phase!=='reveal'){
   h=`<div class="clue"><small>Você entrou no meio da rodada</small><q>Entra na próxima</q></div>${v.clue?`<p class="msg">Pista de <b>${esc(T.name)}</b>: “${esc(v.clue)}”</p>`:''}${handGrid(false)}`;
  }else if(v.phase==='clue'){
   if(amT){h=`<div class="clue"><small>Você é o narrador</small><q>Escolha uma carta</q></div><p class="msg">Toque numa carta para ver grande e escolher. Depois escreva a pista lá embaixo.</p>${handGrid(true)}`;
@@ -998,7 +1022,8 @@ function wire(){
  if($('bSub'))$('bSub').onclick=()=>{if(sel.length===v.need){sfx('send');send({t:'submit',cards:sel.slice()})}};
  if($('bVote'))$('bVote').onclick=()=>{if(sel.length){sfx('send');send({t:'vote',card:sel[0]})}};
  if($('bNext'))$('bNext').onclick=()=>send({t:'next'});
- if($('bForce'))$('bForce').onclick=()=>{if(window.confirm('Seguir sem esperar quem falta?'))send({t:'force'})};
+ if($('bForce'))$('bForce').onclick=()=>{if(window.confirm(V.phase==='pause'?'Encerrar a partida agora?':'Seguir sem esperar quem falta?'))send({t:'force'})};
+ if($('bInv'))$('bInv').onclick=shareRoom;
 }
 
 /* ---------- zoom ---------- */
