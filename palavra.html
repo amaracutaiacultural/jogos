@@ -188,13 +188,13 @@ function err(id,m){$(id).textContent=m||''}
 })();
 
 /* ---------- rede ---------- */
-let peer=null,host=false,conns=new Map(),keyOf=new Map(),hostConn=null,code='',V=null,closing=false,HS=null;
+let peer=null,host=false,conns=new Map(),hostConn=null,code='',V=null,closing=false,HS=null;
 function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Error('rede'));return}
  const p=id?new Peer(id):new Peer();const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
  p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
 function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
-function leave(){if(host)for(const c of conns.values())try{c.open&&c.send({t:'closed'})}catch(e){}
- closing=true;ss.set('pc-sala','');ss.set('pc-host','');recon(false);clearTimeout(retryT);const old=peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},host?400:0);peer=null;conns=new Map();keyOf=new Map();hostConn=null;host=false;HS=null;V=null;setTimeout(()=>closing=false,300)}
+function leave(){if(host)for(const c of conns.keys())try{c.open&&c.send({t:'hostleft'})}catch(e){}
+ closing=true;ss.set('pc-sala','');ss.set('pc-host','');recon(false);clearTimeout(retryT);retryT=0;clearTimeout(takeT);takeT=0;lastBk=null;const old=peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},host?400:0);peer=null;conns=new Map();hostConn=null;host=false;HS=null;V=null;setTimeout(()=>closing=false,300)}
 function bye(m){leave();screen('sHome');$('bJoin').disabled=false;$('bCreate').disabled=false;err('err1',m||'')}
 let retryT=0;
 function recon(on,t){$('recon').hidden=!on;if(on)$('reconT').textContent=t||'Conexão caiu. Reconectando…'}
@@ -203,7 +203,7 @@ let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl&&document.visib
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();
  if(peer&&!closing){try{if(peer.disconnected)peer.reconnect()}catch(e){}if(!host&&code&&!hostConn&&!retryT)retry()}}});
 $('bLeave1').onclick=()=>bye();$('reconX').onclick=()=>bye();
-$('bLeave2').onclick=()=>{if(confirmBox(host?'Se você sair, a sala fecha para todos. Sair mesmo?':'Sair da partida?'))bye()};
+$('bLeave2').onclick=()=>{if(confirmBox(host?'Outra pessoa vai assumir como anfitrião. Sair mesmo?':'Sair da partida?'))bye()};
 function confirmBox(t){try{return window.confirm(t)}catch(e){return true}}
 
 /* ---------- anfitrião ---------- */
@@ -220,13 +220,13 @@ async function createRoom(){
 function hostOn(){
  host=true;
  peer.on('connection',c=>{
-  c.on('open',()=>conns.set(c.peer,c));
-  c.on('data',m=>{if(m&&m.t==='join'){onJoin(c,m);return}const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
-  c.on('close',()=>{conns.delete(c.peer);const k=keyOf.get(c.peer);keyOf.delete(c.peer);if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
+  c.on('open',()=>{if(!conns.has(c))conns.set(c,null)});
+  c.on('data',m=>{if(m&&m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
+  c.on('close',()=>{const k=conns.get(c);conns.delete(c);if(k&&HS&&HS.players[k]&&![...conns.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
   c.on('error',()=>{});
  });
  peer.on('disconnected',()=>{if(!closing)setTimeout(()=>{try{peer&&peer.disconnected&&peer.reconnect()}catch(e){}},1000)});
- peer.on('error',()=>{});
+ peer.on('error',e=>{if(String(e.type)==='unavailable-id'&&host)demote()});
  push();
 }
 /* o anfitrião recarregou a página: reabre a mesma sala */
@@ -234,13 +234,22 @@ async function resumeHost(saved){
  code=saved.code;$('bCreate').disabled=true;$('bJoin').disabled=true;err('err1','Reabrindo a sala '+code+'…');
  for(let t=0;t<12&&!peer;t++){try{peer=await newPeer(PREFIX+code)}catch(e){peer=null;if(String(e.type)!=='unavailable-id'&&t>2)break;await new Promise(r=>setTimeout(r,2500))}}
  $('bCreate').disabled=false;$('bJoin').disabled=false;
- if(!peer){ss.set('pc-host','');err('err1','Não consegui reabrir a sala. Crie uma nova.');return}
+ if(!peer){ss.set('pc-host','');err('err1','');$('code').value=code;joinRoom(true);return}
  err('err1','');HS=saved;HS.hostKey=myKey;
  for(const k of HS.order)if(k!==myKey)HS.players[k].online=false;
  if(HS.players[myKey])HS.players[myKey].online=true;
- if(HS.phase==='lobby')for(const k of [...HS.order])if(k!==myKey){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}
- hostOn();
+ hostOn();purgeLater();
 }
+function purgeLater(){setTimeout(()=>{if(host&&HS&&HS.phase==='lobby'){let ch=0;for(const k of [...HS.order])if(!HS.players[k].online&&k!==myKey){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k);ch=1}if(ch)push()}},15000)}
+/* perdeu o código da sala para outro anfitrião: volta como convidado */
+function demote(){const c=HS&&HS.code;closing=true;const old=peer;peer=null;try{old&&old.destroy()}catch(e){}
+ host=false;HS=null;conns=new Map();ss.set('pc-host','');setTimeout(()=>{closing=false;if(c){$('code').value=c;joinRoom(true)}},300)}
+function successors(){
+ const on=HS.order.filter(k=>k!==HS.hostKey&&HS.players[k].online);
+ const chief=k=>HS.players[k].role==='spy'&&HS.players[k].team?0:1;
+ return on.sort((a,b)=>chief(a)-chief(b));
+}
+const shareBk=k=>{const P=HS.players[k];return HS.phase==='lobby'||HS.phase==='end'||(P&&P.role==='spy'&&!!P.team)};
 function addPlayer(k,name){
  const cnt=t=>HS.order.filter(x=>HS.players[x].team===t).length;
  const team=HS.phase==='lobby'?(cnt('r')<=cnt('b')?'r':'b'):null;
@@ -252,8 +261,8 @@ function onJoin(c,m){
  const P=HS.players[k];
  if(!P){if(HS.order.length>=MAXP){c.send({t:'full'});return}addPlayer(k,m.name)}
  else{P.online=true;P.name=String(m.name||P.name).slice(0,14)}
- for(const [pid,kk] of keyOf)if(kk===k&&pid!==c.peer){const old=conns.get(pid);keyOf.delete(pid);try{old&&old.close()}catch(e){}}
- keyOf.set(c.peer,k);conns.set(c.peer,c);push();
+ for(const [cc,kk] of [...conns])if(kk===k&&cc!==c){conns.delete(cc);try{cc.close()}catch(e){}}
+ conns.set(c,k);push();
 }
 const ofTeam=(t,role)=>HS.order.filter(k=>{const p=HS.players[k];return p.team===t&&(!role||p.role===role)});
 function canStart(){
@@ -328,7 +337,7 @@ function hostHandle(k,m){
  case 'skip':if(isHost&&(HS.phase==='clue'||HS.phase==='guess')){endTurn();push()}break;
  }
 }
-function tell(k,msg){if(k===myKey){toast(msg);return}for(const [pid,c] of conns)if(keyOf.get(pid)===k&&c.open)try{c.send({t:'msg',m:msg})}catch(e){}}
+function tell(k,msg){if(k===myKey){toast(msg);return}for(const [c,kk] of conns)if(kk===k&&c.open)try{c.send({t:'msg',m:msg})}catch(e){}}
 function viewFor(k){
  const P=HS.players[k]||{},spy=P.role==='spy'&&!!P.team&&HS.phase!=='lobby',all=HS.phase==='end';
  const pts={};for(const [x,i] of Object.entries(HS.points)){(pts[i]=pts[i]||[]).push(x===k?'você':(HS.players[x]?HS.players[x].name:'?'))}
@@ -336,13 +345,16 @@ function viewFor(k){
   myPoint:HS.points[k]??null,
   board:HS.board.map((c,i)=>({w:c.w,up:c.up,by:c.by,c:(c.up||spy||all)?c.c:null,pts:pts[i]||[]})),
   leftR:HS.board.length?leftOf('r'):9,leftB:HS.board.length?leftOf('b'):8,
-  log:HS.log.slice(0,30),
+  log:HS.log.slice(0,30),succ:successors(),bk:k!==myKey&&shareBk(k)?HS:null,
   players:HS.order.map(x=>{const Q=HS.players[x];return{key:x,name:Q.name,team:Q.team,role:Q.role,online:Q.online}})};
 }
+let dying=false;
+addEventListener('pagehide',()=>{dying=true});
+addEventListener('pageshow',()=>{dying=false});
 function push(){
- if(!HS)return;
+ if(!HS||dying)return;
  ss.set('pc-host',JSON.stringify(HS));
- for(const [pid,c] of conns){const k=keyOf.get(pid);if(k&&c.open)try{c.send({t:'view',v:viewFor(k)})}catch(e){}}
+ for(const [c,k] of conns){if(k&&c.open)try{c.send({t:'view',v:viewFor(k)})}catch(e){}}
  onView(viewFor(myKey));
 }
 
@@ -366,12 +378,39 @@ function connectHost(first){
  const fail=()=>{if(done)return;done=true;clearTimeout(to);pendingFail=null;try{conn.close()}catch(e){}
   if(first)bye('Não achei essa sala. Confira o código.');else retry()};
  const to=setTimeout(fail,9000);pendingFail=fail;
- conn.on('open',()=>{if(done)return;done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;recon(false);
+ conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;recon(false);clearTimeout(takeT);takeT=0;
   $('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','');ss.set('pc-sala',code);
   conn.send({t:'join',key:myKey,name:me.name})});
- conn.on('data',m=>{if(!m||conn!==hostConn)return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='view')onView(m.v)});
- conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;retry()});
+ conn.on('data',m=>{if(!m||conn!==hostConn)return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
+ conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;hostLost(false)});
  conn.on('error',()=>{});
+}
+/* o anfitrião sumiu: quem está na fila de sucessão tenta assumir a sala */
+let lastBk=null,takeT=0,taking=false;
+function hostLost(explicit){
+ retry();
+ clearTimeout(takeT);takeT=0;const s=(V&&V.succ)||[],i=s.indexOf(myKey);if(i<0)return;
+ takeT=setTimeout(()=>{takeT=0;if(!hostConn&&peer&&!host)takeover(0)},(explicit?300:6000)+i*5000);
+}
+async function takeover(n){
+ if(taking||host||hostConn||!peer||closing)return;taking=true;
+ let np=null;try{np=await newPeer(PREFIX+code)}catch(e){np=null}
+ taking=false;
+ if(!np){if(n<3&&!hostConn&&peer&&!host)takeT=setTimeout(()=>{takeT=0;takeover(n+1)},3000);return}
+ if(hostConn||host||!peer||closing){try{np.destroy()}catch(e){}return}
+ clearTimeout(retryT);retryT=0;pendingFail=null;const g=peer;peer=np;try{g.destroy()}catch(e){}
+ const prevV=V,old=prevV?prevV.hostKey:null;let restart=false;
+ if(lastBk&&lastBk.code===code){HS=JSON.parse(JSON.stringify(lastBk))}
+ else{restart=prevV&&prevV.phase!=='lobby';
+  HS={phase:'lobby',players:{},order:[],board:[],turn:'r',start:prevV&&prevV.start||'r',clue:null,left:0,guessed:0,points:{},log:[],winner:null,why:'',hostKey:myKey,code,game:1};
+  for(const p of (prevV?prevV.players:[]))if(p.key!==old){HS.players[p.key]={key:p.key,name:p.name,team:p.team,role:p.role,online:true};HS.order.push(p.key)}
+  if(!HS.players[myKey]){HS.players[myKey]={key:myKey,name:me.name,team:null,role:'agent',online:true};HS.order.push(myKey)}}
+ HS.hostKey=myKey;HS.code=code;delete HS.points[old];
+ for(const k of HS.order)HS.players[k].online=k===myKey;
+ if(old&&HS.players[old]&&HS.phase==='lobby'){delete HS.players[old];HS.order=HS.order.filter(x=>x!==old)}
+ tries=0;recon(false);ss.set('pc-sala','');
+ hostOn();purgeLater();
+ toast(restart?'Você agora é o anfitrião. Sem chefes na sala, a partida voltou para a escolha de times.':'O anfitrião saiu. Agora você é o anfitrião da sala.');
 }
 function retry(){
  if(closing||!peer||retryT)return;
@@ -385,7 +424,8 @@ function retry(){
 let lastSig='';
 const pOf=k=>V.players.find(p=>p.key===k);
 function onView(v){
- const prev=V;V=v;wake();
+ const prev=V;V=v;wake();if(!host)lastBk=v.bk||null;
+ if(prev&&prev.hostKey!==v.hostKey&&v.hostKey!==v.me){const h=v.players.find(p=>p.key===v.hostKey);if(h)toast(h.name+' agora é o anfitrião.')}
  if(v.phase==='lobby'){screen('sLobby');renderLobby();return}
  if($('sGame').hidden)screen('sGame');
  if(prev&&prev.turn!==v.turn&&v.phase==='clue'){const P=pOf(v.me);if(P&&P.team===v.turn)vib(60)}
