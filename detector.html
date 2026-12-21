@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Detector de Nervosismo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--ink:#f4ede4;--dim:#a99c8f;--red:#ff3b30;--ok:#3ddc84;--warn:#ffb020;--card:#211c19}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+h1{font:400 clamp(28px,7vw,44px)/1.05 "Archivo Black",sans-serif;margin:0}
+button{font:600 16px Archivo,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;color:var(--bg);background:var(--ink)}
+button.red{background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #4a403a}
+button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:720px;margin:0 auto;padding:16px}
+header p{color:var(--dim);margin:6px 0 0;font-size:15px}
+.stage{position:relative;margin-top:14px;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:68vh;width:100%}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mirror{transform:scaleX(-1)}
+.start{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 40%,#2b211c,#0c0a09)}
+.start p{color:var(--dim);margin:0;max-width:30ch}
+.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px}
+.look{position:absolute;left:10px;right:10px;bottom:10px;background:#000b;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.look b{font-size:20px}
+.look small{color:var(--dim);display:block;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,14px);gap:3px;flex:none}
+.grid i{width:14px;height:14px;border-radius:3px;background:#ffffff26}
+.grid i.on{background:var(--red)}
+</style>
+<main>
+<header>
+<h1>Detector de Nervosismo</h1>
+<p>Mostra para onde a pessoa olha e mede sinais de nervosismo. É brincadeira: nenhuma câmera detecta mentira de verdade.</p>
+</header>
+
+<div class="stage" id="stage">
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="ov"></canvas>
+<div class="hud" id="hud" hidden><span class="pill" id="fps">Procurando rosto…</span><span class="pill" id="blinks">0 piscadas/min</span></div>
+<div class="look" id="look" hidden>
+<div class="grid" id="grid"></div>
+<div><b id="dir">—</b><small>do ponto de vista da pessoa filmada</small></div>
+</div>
+<div class="start" id="start">
+<button class="red" id="go">Ligar câmera</button>
+<p id="msg">Funciona melhor com o rosto bem iluminado, a uns 40–60 cm da câmera.</p>
+</div>
+</div>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.controls button{flex:1 1 140px}
+.meter{margin-top:18px;background:var(--card);border-radius:18px;padding:16px}
+.meter h2{font:400 18px "Archivo Black",sans-serif;margin:0 0 4px}
+.score{display:flex;align-items:baseline;gap:10px}
+.score strong{font:400 56px/1 "Archivo Black",sans-serif}
+.score span{color:var(--dim)}
+#chart{width:100%;height:110px;display:block;margin-top:10px;border-radius:10px;background:#f4ede4}
+.sig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.sig div{background:#00000040;border-radius:12px;padding:10px 12px}
+.sig small{color:var(--dim);display:block;font-size:13px}
+.sig b{font-size:20px}
+.bar{height:6px;border-radius:3px;background:#ffffff1a;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+</style>
+<div class="controls">
+<button class="ghost" id="cal" disabled>Calibrar (6 s)</button>
+<button class="red" id="ask" disabled>Fazer pergunta (8 s)</button>
+<button class="ghost" id="flip" disabled>Trocar câmera</button>
+</div>
+
+<section class="meter">
+<h2>Índice de nervosismo</h2>
+<div class="score"><strong id="score">–</strong><span id="scoreTxt">ligue a câmera e calibre primeiro</span></div>
+<canvas id="chart"></canvas>
+<div class="sig">
+<div><small>Piscadas por minuto</small><b id="sBlink">–</b><div class="bar"><i id="bBlink"></i></div></div>
+<div><small>Olhar desviado</small><b id="sAway">–</b><div class="bar"><i id="bAway"></i></div></div>
+<div><small>Mexe a cabeça</small><b id="sHead">–</b><div class="bar"><i id="bHead"></i></div></div>
+<div><small>Lábios apertados</small><b id="sLip">–</b><div class="bar"><i id="bLip"></i></div></div>
+</div>
+</section>
+
+<style>
+.verdict{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:20px;z-index:9}
+.verdict>div{background:var(--card);border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center}
+.verdict strong{display:block;font:400 30px/1.1 "Archivo Black",sans-serif;margin:6px 0 10px}
+.verdict p{color:var(--dim);margin:0 0 16px}
+.count{font:400 64px/1 "Archivo Black",sans-serif;color:var(--red)}
+.how{margin-top:18px;color:var(--dim);font-size:15px}
+.how h2{font:400 18px "Archivo Black",sans-serif;color:var(--ink);margin:0 0 6px}
+.how ol{padding-left:20px;margin:0}
+</style>
+<div class="verdict" id="modal" hidden><div><div class="count" id="count"></div><strong id="vTitle"></strong><p id="vText"></p><button class="red" id="close">Fechar</button></div></div>
+
+<section class="how">
+<h2>Como usar</h2>
+<ol>
+<li>Ligue a câmera e enquadre o rosto da pessoa.</li>
+<li>Toque em <b>Calibrar</b> com ela olhando para a câmera e calma (pergunte algo neutro, tipo o nome dela).</li>
+<li>Toque em <b>Fazer pergunta</b>, faça a pergunta e deixe ela responder olhando para a câmera.</li>
+</ol>
+<p>O resultado compara a reação com a calibragem. Nervosismo não é prova de mentira: gente sincera fica nervosa e mentiroso treinado fica calmo.</p>
+</section>
+</main>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d');
+let lm=null,stream=null,facing='user',running=false,lastT=-1;
+let base=null,calib=null,question=null;
+const hist=[];      // {t, blink, away, motion, lip, gx, gy}
+const blinkTimes=[];let blinkOn=false;
+let prevNose=null;const scoreHist=[];
+$('grid').innerHTML='<i></i>'.repeat(9);
+
+async function loadModel(){
+  const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+  try{return await V.FaceLandmarker.createFromOptions(fs,opts('GPU'))}catch(e){return await V.FaceLandmarker.createFromOptions(fs,opts('CPU'))}
+}
+
+async function startCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:960}},audio:false});
+  vid.srcObject=stream;await vid.play();
+  const m=facing==='user';vid.classList.toggle('mirror',m);ov.classList.toggle('mirror',m);
+}
+
+$('go').onclick=async()=>{
+  const b=$('go');b.disabled=true;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('sec');
+    $('msg').textContent='Abrindo a câmera…';
+    await startCam();
+    $('msg').textContent='Carregando o reconhecimento de rosto (uns 5 MB)…';
+    lm=await loadModel();
+    $('start').hidden=true;$('hud').hidden=false;$('look').hidden=false;
+    ['cal','ask','flip'].forEach(i=>$(i).disabled=false);
+    $('scoreTxt').textContent='toque em Calibrar para começar';
+    running=true;requestAnimationFrame(loop);
+  }catch(e){
+    b.disabled=false;
+    $('msg').textContent=e.message==='sec'?'Este navegador bloqueou a câmera. Abra a página por um endereço https (não como arquivo).':'Não consegui abrir a câmera. Libere a permissão de câmera para este site e tente de novo.';
+  }
+};
+$('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await startCam()}catch(e){}};
+
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+function measure(L,bs){
+  const g=n=>bs.find(c=>c.categoryName===n)?.score||0;
+  // iris position inside each eye (raw image coords)
+  const ratio=(a,b,i)=>{const lo=Math.min(L[a].x,L[b].x),hi=Math.max(L[a].x,L[b].x);return(L[i].x-lo)/(hi-lo||1)};
+  const ex=(ratio(33,133,468)+ratio(362,263,473))/2-0.5;
+  const fw=L[454].x-L[234].x||1;
+  const hx=(L[1].x-L[234].x)/fw-0.5;
+  const fh=L[152].y-L[10].y||1;
+  const hy=(L[1].y-L[10].y)/fh-0.55;
+  const ey=(g('eyeLookDownLeft')+g('eyeLookDownRight'))/2-(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2;
+  const gx=ex*4+hx*2.2, gy=ey*1.3+hy*3;   // image space: +x = image right, +y = down
+  const blink=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2;
+  const lip=(g('mouthPressLeft')+g('mouthPressRight'))/2+g('mouthRollLower')*0.5+g('mouthRollUpper')*0.5;
+  let motion=0;if(prevNose)motion=Math.hypot(L[1].x-prevNose.x,L[1].y-prevNose.y)/Math.abs(fw)*100;
+  prevNose={x:L[1].x,y:L[1].y};
+  return{gx,gy,blink,lip,motion};
+}
+
+function stats(from,to){
+  const s=hist.filter(h=>h.t>=from&&h.t<=to);
+  if(s.length<5)return null;
+  const secs=Math.max(1,(to-from)/1000);
+  const bl=blinkTimes.filter(t=>t>=from&&t<=to).length/secs*60;
+  const ref=base?.g||{x:0,y:0};
+  const away=s.filter(h=>h.blink<0.5&&Math.hypot(h.gx-ref.x,h.gy-ref.y)>0.35).length/s.length*100;
+  return{blink:bl,away,motion:avg(s.map(h=>h.motion)),lip:avg(s.map(h=>h.lip))};
+}
+
+function nervous(st){
+  const b=base?.st||{blink:17,away:10,motion:0.4,lip:0.08};
+  const up=(v,r,k)=>clamp((v-r)/k,0,1);
+  return Math.round(100*(up(st.blink,b.blink,20)*0.3+up(st.away,b.away,40)*0.3+up(st.motion,b.motion,0.8)*0.2+up(st.lip,b.lip,0.25)*0.2));
+}
+
+function dirName(px,py){
+  const h=px>0.3?'direita':px<-0.3?'esquerda':'';
+  const v=py<-0.25?'cima':py>0.3?'baixo':'';
+  if(!h&&!v)return['Olhando para a câmera',4];
+  const col=h==='esquerda'?0:h==='direita'?2:1,row=v==='cima'?0:v==='baixo'?2:1;
+  return['Olhando para '+(v&&h?v+' e '+h:v||h),row*3+col];
+}
+
+function loop(){
+  if(!running)return;
+  requestAnimationFrame(loop);
+  if(vid.readyState<2||vid.currentTime===lastT)return;
+  lastT=vid.currentTime;
+  const W=vid.videoWidth,H=vid.videoHeight;
+  if(ov.width!==W){ov.width=W;ov.height=H}
+  const now=performance.now();
+  const r=lm.detectForVideo(vid,now);
+  ctx.clearRect(0,0,W,H);
+  const L=r.faceLandmarks?.[0];
+  if(!L){$('fps').textContent='Procurando rosto…';prevNose=null;return}
+  $('fps').textContent=question?'Gravando resposta…':calib?'Calibrando…':'Rosto encontrado';
+  const m=measure(L,r.faceBlendshapes[0].categories);
+  if(m.blink>0.5&&!blinkOn){blinkOn=true;blinkTimes.push(now)}else if(m.blink<0.3)blinkOn=false;
+  hist.push({t:now,...m});
+  while(hist.length&&hist[0].t<now-60000)hist.shift();
+  while(blinkTimes.length&&blinkTimes[0]<now-60000)blinkTimes.shift();
+
+  const ref=base?.g||{x:0,y:0};
+  const sm=hist.slice(-6);
+  const gx=avg(sm.map(h=>h.gx))-ref.x, gy=avg(sm.map(h=>h.gy))-ref.y;
+  // person looking to THEIR right moves eyes toward image left
+  const [name,cell]=dirName(-gx,gy);
+  $('dir').textContent=name;
+  [...$('grid').children].forEach((c,i)=>c.classList.toggle('on',i===cell));
+
+  // draw eyes + gaze arrow (raw image coords; canvas is mirrored with the video when needed)
+  ctx.fillStyle='#ff3b30';
+  for(const i of[468,473]){ctx.beginPath();ctx.arc(L[i].x*W,L[i].y*H,Math.max(3,W/160),0,7);ctx.fill()}
+  const cx=(L[468].x+L[473].x)/2*W,cy=(L[468].y+L[473].y)/2*H,len=W*0.35;
+  const ax=cx+clamp(gx,-1,1)*len,ay=cy+clamp(gy,-1,1)*len;
+  ctx.strokeStyle='#ff3b30';ctx.lineWidth=Math.max(3,W/180);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ax,ay);ctx.stroke();
+  ctx.beginPath();ctx.arc(ax,ay,W/45,0,7);ctx.stroke();
+
+  const st=stats(now-10000,now);
+  if(st){
+    $('blinks').textContent=Math.round(st.blink)+' piscadas/min';
+    show(st);
+    if(base){const sc=nervous(st);scoreHist.push({t:now,sc});setScore(sc)}
+  }
+  while(scoreHist.length&&scoreHist[0].t<now-30000)scoreHist.shift();
+  drawChart();
+}
+
+function show(st){
+  const set=(k,txt,p)=>{$('s'+k).textContent=txt;$('b'+k).style.width=clamp(p,0,100)+'%'};
+  set('Blink',Math.round(st.blink),st.blink/45*100);
+  set('Away',Math.round(st.away)+'% do tempo',st.away);
+  set('Head',st.motion<0.35?'pouco':st.motion<0.8?'médio':'muito',st.motion/1.2*100);
+  set('Lip',st.lip<0.1?'relaxados':st.lip<0.25?'um pouco':'apertados',st.lip/0.4*100);
+}
+function setScore(sc){
+  $('score').textContent=sc;
+  $('score').style.color=sc<30?'var(--ok)':sc<60?'var(--warn)':'var(--red)';
+  $('scoreTxt').textContent=sc<30?'calmo':sc<60?'um pouco agitado':'bem nervoso';
+}
+
+const ch=$('chart'),cc=ch.getContext('2d');
+function drawChart(){
+  const w=ch.clientWidth*devicePixelRatio,h=ch.clientHeight*devicePixelRatio;
+  if(ch.width!==w){ch.width=w;ch.height=h}
+  cc.clearRect(0,0,w,h);
+  cc.strokeStyle='#d9cdbf';cc.lineWidth=1;
+  for(let y=1;y<4;y++){cc.beginPath();cc.moveTo(0,y*h/4);cc.lineTo(w,y*h/4);cc.stroke()}
+  if(scoreHist.length<2)return;
+  const now=performance.now();
+  cc.strokeStyle='#d0021b';cc.lineWidth=2*devicePixelRatio;cc.beginPath();
+  scoreHist.forEach((p,i)=>{const x=w-(now-p.t)/30000*w,y=h-8-(p.sc/100)*(h-16);i?cc.lineTo(x,y):cc.moveTo(x,y)});
+  cc.stroke();
+}
+
+// timed sessions with countdown modal
+function session(secs,title,onDone){
+  $('modal').hidden=false;$('close').hidden=true;$('vText').textContent='';
+  $('vTitle').textContent=title;
+  const t0=performance.now();
+  const tick=()=>{
+    const left=secs-Math.floor((performance.now()-t0)/1000);
+    if(left>0){$('count').textContent=left;setTimeout(tick,200)}
+    else{$('count').textContent='';$('close').hidden=false;onDone(t0,performance.now())}
+  };tick();
+}
+$('close').onclick=()=>{$('modal').hidden=true};
+
+$('cal').onclick=()=>{
+  calib=true;
+  session(6,'Olhe para a câmera e fique tranquilo',(a,b)=>{
+    calib=null;
+    const s=hist.filter(h=>h.t>=a&&h.t<=b&&h.blink<0.5);
+    if(s.length<10){$('vTitle').textContent='Não vi o rosto direito';$('vText').textContent='Enquadre o rosto, melhore a luz e tente de novo.';return}
+    base={g:{x:avg(s.map(h=>h.gx)),y:avg(s.map(h=>h.gy))}};
+    const st=stats(a,b);
+    st.blink=Math.max(st.blink,12);st.away=Math.max(st.away,5);st.motion=Math.max(st.motion,0.2);
+    base.st=st;
+    $('vTitle').textContent='Calibrado';
+    $('vText').textContent='Agora toque em Fazer pergunta.';
+  });
+};
+
+$('ask').onclick=()=>{
+  if(!base){$('modal').hidden=false;$('count').textContent='';$('vTitle').textContent='Calibre primeiro';$('vText').textContent='A calibragem mostra como a pessoa fica quando está calma.';$('close').hidden=false;return}
+  question=true;
+  session(8,'Pergunte agora…',(a,b)=>{
+    question=null;
+    const st=stats(a,b);
+    if(!st){$('vTitle').textContent='Perdi o rosto';$('vText').textContent='Tente de novo com a pessoa de frente para a câmera.';return}
+    const sc=nervous(st);
+    const v=sc<25?['Parece verdade','Nenhum sinal de nervosismo. Ou é sincero, ou é muito frio.']
+      :sc<50?['Hmm, suspeito','Alguns sinais de nervosismo apareceram. Melhor fazer outra pergunta.']
+      :sc<75?['Ficou nervoso!','Piscou, desviou o olhar ou se mexeu bem mais do que na calibragem.']
+      :['Nervosismo total','Sinais fortes de tensão. Mentira? Vergonha? Só ele sabe.'];
+    $('count').textContent=sc;
+    $('vTitle').textContent=v[0];
+    $('vText').textContent=v[1]+' (É só brincadeira: nervosismo não prova mentira.)';
+  });
+};
+}
+</script>
+</body>
+</html>
