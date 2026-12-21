@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 canvas{display:block;border-radius:12px;box-shadow:0 12px 40px #0009}
 @media (orientation:portrait) and (max-width:700px){#g{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 56px)}}
 body.land canvas{border-radius:0;box-shadow:none}
-#fsb{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 62px);width:44px;height:44px;border-radius:12px;border:2px solid #fff4;background:#0006;z-index:5;display:none;place-items:center;padding:0}
+#fsb{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 66px);width:48px;height:48px;border-radius:12px;border:2px solid #fff4;background:#0006;z-index:5;display:none;place-items:center;padding:0}
 #fsb svg{width:22px;height:22px;fill:#fff}
 body.canfs #fsb{display:grid}
 html.ios,html.ios body{height:auto;overflow:visible;touch-action:auto;overscroll-behavior:auto}
@@ -41,12 +41,13 @@ html.ios #g,html.ios #pad{touch-action:none}
 @keyframes swu{50%{transform:translateY(-14px)}}
 #sw button{margin-top:12px;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid #ffffff55;background:none;font-size:15px}
 #sw small{display:block;margin-top:10px;font-size:13px;opacity:.8}
-#pz{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);width:44px;height:44px;border-radius:12px;border:2px solid #fff4;background:#0006;font:20px "Lilita One",sans-serif;z-index:5}
+#pz{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);width:48px;height:48px;border-radius:14px;border:2px solid #ffc46b;background:#1b1230cc;z-index:6;display:grid;place-items:center;padding:0;box-shadow:0 3px 10px #0008}
+#pz svg{width:22px;height:22px;fill:#ffc46b}
 </style>
 <div id="sw" hidden><div><i>↑</i><b>Deslize o dedo para cima</b>para esconder a barra do Safari e jogar em tela cheia<button type="button">Jogar assim mesmo</button><small>Tela cheia de verdade no iPhone: Compartilhar → Adicionar à Tela de Início</small></div></div>
 <div id="g"><canvas id="c" aria-label="Tela do jogo"></canvas></div>
 <button id="fsb" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
-<button id="pz" aria-label="Pausar">II</button>
+<button id="pz" aria-label="Pausar"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
 
 <style>
 #pad{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);padding:0 calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px);display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:4}
@@ -1566,10 +1567,10 @@ function show(h,body,btn,fn){
 function hideOv(){ov.hidden=true}
 function togglePause(){
   if(mode!=='play')return;
-  if(!paused){paused=1;show('Pausado','<p>'+LV[li].n+'</p>','Continuar',()=>{paused=0;hideOv()})}
+  if(!paused){paused=1;show('Jogo pausado','<p>'+LV[li].n+'</p>','Continuar',()=>{paused=0;hideOv()});const b2=document.createElement('button');b2.type='button';b2.textContent='Voltar ao último ponto de controle';b2.style.cssText='display:block;margin:12px auto 0;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid #ffffff44;background:none;font-size:15px';b2.addEventListener('click',()=>{initA();startLevel()});card.appendChild(b2)}
   else{paused=0;hideOv()}
 }
-pz.addEventListener('click',togglePause);
+pz.addEventListener('click',e=>{e.stopPropagation();togglePause();pz.blur()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)togglePause()});
 
 function title(){
