@@ -203,7 +203,12 @@ h1 i{color:inherit}
 @keyframes ban{0%{opacity:0;transform:scale(1.2)}14%{opacity:1;transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96)}}
 #zoom:not([hidden]) .zi{animation:zin .25s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes zin{from{transform:scale(.82);opacity:0}}
-#zoom .zi{border:2px solid #ffffff33}
+#zoom .zi{border:2px solid #ffffff33;touch-action:none;cursor:zoom-in}
+#zoom.zoomed .zi{cursor:grab}
+#zoom #zImg{transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+#zoom .zi::after{content:"Dois dedos para ampliar";position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#000a;color:#fff;font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap;pointer-events:none;animation:zh 3.2s ease both}
+#zoom.zoomed .zi::after{display:none}
+@keyframes zh{0%,70%{opacity:1}100%{opacity:0}}
 .toast{animation:tin .3s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes tin{from{opacity:0;transform:translate(-50%,20px)}}
 .podium .pl{animation:fadeUp .5s both;animation-delay:calc(var(--i,0)*130ms + 200ms);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);background:#ffffff0d}
@@ -308,7 +313,7 @@ h1 i{color:inherit}
 <!-- ZOOM -->
 <div id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carta ampliada">
  <button class="zc" id="zClose" aria-label="Fechar">✕</button>
- <div class="zi"><img class="bg" id="zBg" alt="" aria-hidden="true"><img id="zImg" alt=""></div>
+ <div class="zi" id="zBox"><img class="bg" id="zBg" alt="" aria-hidden="true"><img id="zImg" alt=""></div>
  <p class="za" id="zArt"></p>
  <p class="zt" id="zTxt"></p>
  <div class="zn"><button class="ar" id="zPrev" aria-label="Anterior">‹</button><button class="btn" id="zAct">Escolher</button><button class="ar" id="zNext" aria-label="Próxima">›</button></div>
@@ -1000,7 +1005,7 @@ function wire(){
 let Z=null;
 function zList(){return Z.src==='hand'?V.hand:V.table.map(t=>t.card)}
 function openZoom(src,i){Z={src,i};$('zoom').hidden=false;document.body.style.overflow='hidden';paintZoom()}
-function closeZoom(){if(!Z)return;Z=null;$('zoom').hidden=true;document.body.style.overflow=''}
+function closeZoom(){if(!Z)return;zReset();lastZC=-1;Z=null;$('zoom').hidden=true;document.body.style.overflow=''}
 function zMode(){
  const v=V,amT=v.teller===myKey,meP=pOf(myKey),card=zList()[Z.i];
  if(!meP.active)return null;
@@ -1015,7 +1020,7 @@ function zMode(){
 }
 function paintZoom(){
  if(!Z||!V)return;const L=zList();if(!L.length){closeZoom();return}Z.i=(Z.i+L.length)%L.length;
- const c=L[Z.i],u=artURL(c);$('zImg').src=u;$('zBg').src=u;$('zImg').alt='Carta '+(Z.i+1);
+ const c=L[Z.i],u=artURL(c);if(c!==lastZC){lastZC=c;zReset()}$('zImg').src=u;$('zBg').src=u;$('zImg').alt='Carta '+(Z.i+1);
  const A=CARDS&&CARDS[c];$('zArt').innerHTML=A?`${esc(A.t)}<br><i>${esc(A.a||'Autor desconhecido')}${A.d?', '+esc(A.d):''}</i>`:'';
  const m=zMode();$('zAct').hidden=!m;
  if(m){$('zAct').textContent=m.label;$('zAct').disabled=!m.on}
@@ -1029,8 +1034,39 @@ $('zClose').onclick=closeZoom;
 $('zPrev').onclick=()=>{Z.i--;paintZoom()};$('zNext').onclick=()=>{Z.i++;paintZoom()};
 $('zoom').addEventListener('click',e=>{if(e.target.id==='zoom')closeZoom()});
 document.addEventListener('keydown',e=>{if(!Z)return;if(e.key==='Escape')closeZoom();if(e.key==='ArrowLeft'){Z.i--;paintZoom()}if(e.key==='ArrowRight'){Z.i++;paintZoom()}});
-(function(){let x0=null,y0=0;const z=$('zoom');z.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
- z.addEventListener('touchend',e=>{if(x0==null||!Z)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){Z.i+=dx<0?1:-1;paintZoom()}},{passive:true})})();
+/* zoom com dois dedos, arrastar e toque duplo */
+let ZS=1,ZX=0,ZY=0,lastZC=-1;
+function zApply(anim){const im=$('zImg');im.style.transition=anim?'transform .22s ease':'none';im.style.transform=`translate(${ZX}px,${ZY}px) scale(${ZS})`;$('zoom').classList.toggle('zoomed',ZS>1.02)}
+function zReset(){ZS=1;ZX=ZY=0;zApply(false)}
+function zClamp(){const b=$('zBox').getBoundingClientRect(),mx=b.width*(ZS-1)/2,my=b.height*(ZS-1)/2;ZX=Math.max(-mx,Math.min(mx,ZX));ZY=Math.max(-my,Math.min(my,ZY))}
+function zAt(s,px,py,s0,x0,y0){ZS=Math.max(1,Math.min(5,s));const k=ZS/s0;ZX=px-(px-x0)*k;ZY=py-(py-y0)*k;zClamp()}
+(function(){
+ const z=$('zoom'),box=$('zBox');let sx=null,sy=0,moved=false,multi=false,pin=null,pan=null,lastTap=0;
+ const rel=(t)=>{const b=box.getBoundingClientRect();return[t.clientX-b.left-b.width/2,t.clientY-b.top-b.height/2]};
+ const mid=(a,b)=>{const p=rel(a),q=rel(b);return[(p[0]+q[0])/2,(p[1]+q[1])/2,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)]};
+ box.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){multi=true;const m=mid(e.touches[0],e.touches[1]);pin={d:m[2]||1,s:ZS,px:m[0],py:m[1],x:ZX,y:ZY};pan=null}
+  else if(e.touches.length===1&&ZS>1){pan={x:e.touches[0].clientX,y:e.touches[0].clientY,zx:ZX,zy:ZY}}
+ },{passive:true});
+ box.addEventListener('touchmove',e=>{
+  if(pin&&e.touches.length>=2){e.preventDefault();const m=mid(e.touches[0],e.touches[1]);zAt(pin.s*m[2]/pin.d,pin.px,pin.py,pin.s,pin.x,pin.y);ZX+=m[0]-pin.px;ZY+=m[1]-pin.py;zClamp();zApply(false)}
+  else if(pan&&e.touches.length===1){e.preventDefault();ZX=pan.zx+e.touches[0].clientX-pan.x;ZY=pan.zy+e.touches[0].clientY-pan.y;zClamp();zApply(false)}
+ },{passive:false});
+ box.addEventListener('touchend',e=>{
+  if(e.touches.length<2)pin=null;
+  if(e.touches.length===1&&ZS>1)pan={x:e.touches[0].clientX,y:e.touches[0].clientY,zx:ZX,zy:ZY};
+  if(e.touches.length===0){pan=null;if(ZS<1.08){ZS=1;ZX=ZY=0;zApply(true)}
+   if(!multi&&!moved){const now=Date.now();if(now-lastTap<320){const p=rel(e.changedTouches[0]);if(ZS>1){ZS=1;ZX=ZY=0}else zAt(2.6,p[0],p[1],1,0,0);zApply(true);lastTap=0}else lastTap=now}}
+ },{passive:true});
+ box.addEventListener('wheel',e=>{e.preventDefault();const b=box.getBoundingClientRect();zAt(ZS*(e.deltaY<0?1.2:1/1.2),e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2,ZS,ZX,ZY);zApply(false)},{passive:false});
+ box.addEventListener('dblclick',e=>{if('ontouchstart' in window)return;const b=box.getBoundingClientRect();if(ZS>1){ZS=1;ZX=ZY=0}else zAt(2.6,e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2,1,0,0);zApply(true)});
+ let md=null;box.addEventListener('mousedown',e=>{if(ZS>1){md={x:e.clientX,y:e.clientY,zx:ZX,zy:ZY};e.preventDefault()}});
+ window.addEventListener('mousemove',e=>{if(md){ZX=md.zx+e.clientX-md.x;ZY=md.zy+e.clientY-md.y;zClamp();zApply(false)}});window.addEventListener('mouseup',()=>{md=null});
+ /* deslizar para trocar de carta (só sem zoom) */
+ z.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;moved=false;multi=false}else{sx=null;multi=true}},{passive:true});
+ z.addEventListener('touchmove',e=>{if(sx!=null&&(Math.abs(e.touches[0].clientX-sx)>8||Math.abs(e.touches[0].clientY-sy)>8))moved=true},{passive:true});
+ z.addEventListener('touchend',e=>{if(e.touches.length)return;if(sx==null||!Z||multi||ZS>1.02){sx=null;return}const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){Z.i+=dx<0?1:-1;paintZoom()}},{passive:true});
+})();
 
 </script>
 </body>
