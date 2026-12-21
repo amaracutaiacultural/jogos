@@ -103,6 +103,7 @@ details ol{padding-left:20px;margin:10px 0 0;color:var(--mute)}details li{margin
 #zoom .zn button.ar{width:52px;height:52px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-size:22px;flex:none}
 #zoom .zn .btn{flex:1}
 #zoom .zt{color:var(--mute);font-size:14px;margin:0;text-align:center;max-width:420px}
+.net,#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:70;background:#3a2a40;border:2px solid var(--gold);color:var(--ink);font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--gold);color:#241500;font-weight:700;padding:10px 16px;border-radius:12px;z-index:60;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center}
 .podium{display:grid;gap:8px}
 .podium .pl{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -174,6 +175,7 @@ details ol{padding-left:20px;margin:10px 0 0;color:var(--mute)}details li{margin
   <div id="stage" class="box" style="gap:12px"></div>
  </div>
 </section>
+<div id="net" hidden role="status"></div>
 <div class="bar" id="bar" hidden><div class="box" id="barIn"></div></div>
 
 <!-- FIM -->
@@ -311,7 +313,7 @@ window.MiragemCards={TOTAL,card,cardURL};
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
-const PREFIX='miragem-v1-',HAND=6,MAXP=10,TOTAL=MiragemCards.TOTAL;
+const PREFIX='miragem-v2-',HAND=6,MAXP=10,TOTAL=MiragemCards.TOTAL;
 const COLORS=['#ff7a59','#f0c35a','#7bd389','#5ec8e5','#8f8cff','#e98ad8','#ff5b7f','#c5e86c','#f2a65a','#b9b0a8'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -341,12 +343,13 @@ function err(id,m){$(id).textContent=m||''}
 })();
 
 /* ---------- rede ---------- */
-let peer=null,host=false,conns=new Map(),keyOf=new Map(),hostConn=null,code='',V=null,closing=false;
+let peer=null,host=false,conns=new Map(),keyOf=new Map(),lastSeen=new Map(),hostConn=null,pending=null,code='',V=null,closing=false,joined=false,lastMsg=0,lostSince=0,retryT=null,lastViewStr='';
+function setNet(st){const n=$('net');if(!n)return;n.hidden=st==='ok';n.textContent=st==='retry'?'Reconectando…':''}
 function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Error('rede'));return}
  const p=id?new Peer(id):new Peer();const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
  p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
 function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
-function leave(){closing=true;try{peer&&peer.destroy()}catch(e){}peer=null;conns=new Map();keyOf=new Map();hostConn=null;host=false;HS=null;V=null;sel=[];setTimeout(()=>closing=false,300)}
+function leave(){closing=true;clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}peer=null;conns=new Map();keyOf=new Map();lastSeen=new Map();hostConn=null;pending=null;host=false;HS=null;V=null;sel=[];code='';joined=false;lostSince=0;lastViewStr='';setNet('ok');setTimeout(()=>closing=false,300)}
 function bye(m){leave();screen('sHome');err('err1',m||'')}
 for(const b of ['bLeave1','bLeave2','bLeave3'])$(b).onclick=()=>{if(confirmLeave())bye()};
 function confirmLeave(){return !V||V.phase==='lobby'||V.phase==='end'||window.confirm(host?'Se você sair, a sala fecha para todos. Sair mesmo?':'Sair da partida?')}
@@ -363,13 +366,22 @@ async function createRoom(){
  host=true;
  HS={phase:'lobby',goal:30,round:0,players:{},order:[],deck:[],teller:null,tellerCard:null,clue:'',table:[],active:[],need:1,last:null,why:'',hostKey:myKey,code};
  addPlayer(myKey,me.name,me.color);
- peer.on('connection',c=>{
-  c.on('open',()=>conns.set(c.peer,c));
-  c.on('data',m=>{if(m&&m.t==='join'){onJoin(c,m);return}const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
-  c.on('close',()=>{conns.delete(c.peer);const k=keyOf.get(c.peer);keyOf.delete(c.peer);if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
- });
- peer.on('disconnected',()=>{if(!closing)try{peer.reconnect()}catch(e){}});
+ setupHost(peer);
  screen('sLobby');push();
+}
+function setupHost(p){
+ p.on('connection',c=>{
+  c.on('open',()=>conns.set(c.peer,c));
+  c.on('data',m=>{lastSeen.set(c.peer,Date.now());if(m&&m.t==='join'){onJoin(c,m);return}if(m&&m.t==='ping')return;const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
+  c.on('close',()=>dropConn(c.peer,c));c.on('error',()=>dropConn(c.peer,c));
+ });
+ p.on('disconnected',()=>{if(!closing&&p===peer)try{p.reconnect()}catch(e){}});
+}
+function dropConn(pid,c){
+ if(c&&conns.get(pid)!==c)return;
+ const cc=conns.get(pid);conns.delete(pid);lastSeen.delete(pid);try{cc&&cc.open&&cc.close()}catch(e){}
+ const k=keyOf.get(pid);keyOf.delete(pid);
+ if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}
 }
 function freeColor(c,k){c=Math.max(0,Math.min(COLORS.length-1,+c||0));const used=new Set(HS.order.filter(x=>x!==k).map(x=>HS.players[x].color));for(let i=0;i<COLORS.length;i++){const t=(c+i)%COLORS.length;if(!used.has(t))return t}return c}
 function addPlayer(k,name,color){HS.players[k]={key:k,name:String(name||'Jogador').slice(0,14),color:freeColor(color,k),score:0,hand:[],online:true,sub:null,vote:null,gained:0};HS.order.push(k)}
@@ -382,7 +394,7 @@ function onJoin(c,m){
   if(HS.phase!=='lobby'&&HS.phase!=='end')deal(HS.players[k]);
  }else{P.online=true;P.name=String(m.name||P.name).slice(0,14);P.color=freeColor(m.color,k)}
  for(const [pid,kk] of keyOf)if(kk===k&&pid!==c.peer){const old=conns.get(pid);keyOf.delete(pid);try{old&&old.close()}catch(e){}}
- keyOf.set(c.peer,k);conns.set(c.peer,c);push();
+ keyOf.set(c.peer,k);conns.set(c.peer,c);lastSeen.set(c.peer,Date.now());push();
 }
 function deal(P){while(P.hand.length<HAND&&HS.deck.length)P.hand.push(HS.deck.pop())}
 function onlineKeys(){return HS.order.filter(k=>HS.players[k].online)}
@@ -481,23 +493,67 @@ async function joinRoom(){
  if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
  if(!/^\d{4}$/.test(c)){err('err1','O código tem 4 números.');return}
  $('bJoin').disabled=true;
- try{peer=await newPeer()}catch(e){$('bJoin').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
- code=c;connectHost(true);
+ try{peer=await newPeer();attachPeer(peer)}catch(e){$('bJoin').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
+ code=c;joined=false;lostSince=0;connectHost();
 }
-function connectHost(first){
- const conn=peer.connect(PREFIX+code,{reliable:true});
- const to=setTimeout(()=>{if(!conn.open){$('bJoin').disabled=false;if(first)bye('Não achei essa sala. Confira o código.');else bye('Perdi a conexão com a sala.')}},10000);
- peer.on('error',e=>{if(String(e.type)==='peer-unavailable'){clearTimeout(to);$('bJoin').disabled=false;bye(first?'Não achei essa sala. Confira o código.':'A sala foi fechada.')}});
- conn.on('open',()=>{clearTimeout(to);$('bJoin').disabled=false;hostConn=conn;conn.send({t:'join',key:myKey,name:me.name,color:me.color})});
- conn.on('data',m=>{if(!m)return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='view')onView(m.v)});
- conn.on('close',()=>{if(closing||!peer)return;hostConn=null;toast('Conexão caiu, tentando voltar…');setTimeout(()=>{if(peer&&!hostConn){try{if(peer.disconnected)peer.reconnect()}catch(e){}connectHost(false)}},1500)});
+function attachPeer(p){
+ p.on('error',e=>{if(p!==peer)return;if(String(e.type)==='peer-unavailable')connFail('gone')});
+ p.on('disconnected',()=>{if(p===peer&&!closing)try{p.reconnect()}catch(e){}});
 }
-
+function connectHost(){
+ if(!peer||closing||host)return;
+ const conn=peer.connect(PREFIX+code,{reliable:true});pending=conn;
+ const to=setTimeout(()=>{if(conn!==pending||conn.open)return;pending=null;try{conn.close()}catch(e){}connFail('timeout')},9000);
+ conn.on('open',()=>{clearTimeout(to);if(conn!==pending){try{conn.close()}catch(e){}return}pending=null;hostConn=conn;lastMsg=Date.now();conn.send({t:'join',key:myKey,name:me.name,color:me.color})});
+ conn.on('data',m=>{if(conn!==hostConn||!m)return;lastMsg=Date.now();if(lostSince){lostSince=0;setNet('ok')}
+  if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}
+  if(m.t==='view'){if(!joined){joined=true;$('bJoin').disabled=false}onView(m.v)}});
+ const lost=()=>{if(conn===hostConn&&!closing){hostConn=null;retry(400)}};
+ conn.on('close',lost);conn.on('error',lost);
+}
+function connFail(why){
+ if(closing||host)return;
+ if(!joined){$('bJoin').disabled=false;bye(why==='gone'?'Não achei essa sala. Confira o código.':'Não consegui entrar na sala. Confira o código e a internet.');return}
+ retry(2500);
+}
+function retry(ms){
+ if(host||closing||!code)return;
+ if(!lostSince)lostSince=Date.now();setNet('retry');
+ if(Date.now()-lostSince>120000){const c=code;bye('Perdi a conexão com a sala. Entre de novo com o código '+c+'.');return}
+ clearTimeout(retryT);retryT=setTimeout(reconnect,ms);
+}
+async function reconnect(){
+ if(host||closing||!code)return;
+ if(hostConn&&hostConn.open&&Date.now()-lastMsg<7000){lostSince=0;setNet('ok');return}
+ try{hostConn&&hostConn.close()}catch(e){}hostConn=null;pending=null;
+ try{
+  if(!peer||peer.destroyed){peer=await newPeer();attachPeer(peer)}
+  else if(peer.disconnected){try{peer.reconnect()}catch(e){}await new Promise(r=>{let n=0;const t=setInterval(()=>{if(!peer||!peer.disconnected||++n>25){clearInterval(t);r()}},200)});
+   if(peer&&peer.disconnected){try{peer.destroy()}catch(e){}peer=await newPeer();attachPeer(peer)}}
+ }catch(e){retry(3000);return}
+ connectHost();
+}
+/* vigia: mantém todo mundo em dia mesmo se uma mensagem se perder ou a conexão cair calada */
+setInterval(()=>{
+ const now=Date.now();
+ if(host&&HS){for(const [pid,t] of [...lastSeen])if(now-t>16000)dropConn(pid);push();return}
+ if(!code||closing||!joined)return;
+ if(hostConn&&hostConn.open)try{hostConn.send({t:'ping'})}catch(e){}
+ if((!hostConn||now-lastMsg>8000)&&!pending)retry(0);
+},3000);
+function wake(){
+ if(closing)return;
+ if(host&&peer){if(peer.destroyed){newPeer(PREFIX+code).then(p=>{peer=p;setupHost(p)}).catch(()=>{})}else if(peer.disconnected)try{peer.reconnect()}catch(e){}push();return}
+ if(code&&joined&&Date.now()-lastMsg>4000)retry(0);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+window.addEventListener('online',wake);window.addEventListener('pageshow',wake);
 /* ---------- telas ---------- */
 let sel=[],prevPhase='',prevRound=0;
 function pOf(k){return V.players.find(p=>p.key===k)}
 function av(p,big){return`<span class="av" style="background:${COLORS[p.color]}">${esc((p.name[0]||'?').toUpperCase())}</span>`}
 function onView(v){
+ const vs=JSON.stringify(v);if(vs===lastViewStr)return;lastViewStr=vs;
  const old=V;V=v;
  if(v.phase==='lobby'){paintLobby();return}
  if(v.phase==='end'){paintEnd();return}
@@ -537,7 +593,7 @@ function paintGame(){
  const v=V,meP=pOf(myKey),amT=v.teller===myKey,T=pOf(v.teller)||{name:'?'},amHost=v.hostKey===myKey;
  $('gRound').textContent=v.round;$('gGoal').textContent=v.goal;$('gDeck').textContent=v.deck+' no baralho';
  // jogadores
- $('strip').innerHTML=v.players.map(p=>{let b='';
+const stripH=v.players.map(p=>{let b='';
   if(p.key===v.teller)b='<span class="bd tl" title="Narrador">★</span>';
   else if(v.phase!=='reveal'&&p.active&&v.phase!=='clue')b=p.done?'<span class="bd ok">✓</span>':'<span class="bd wt">…</span>';
   return`<div class="ps ${p.online?'':'off'}"><div style="position:relative">${av(p)}${b}</div><span class="nm">${esc(p.key===myKey?'você':p.name)}</span><span class="sc">${p.score}${v.phase==='reveal'&&p.gained?` <span class="gain">+${p.gained}</span>`:''}</span></div>`}).join('');
@@ -573,11 +629,12 @@ function paintGame(){
   <p class="sec">Pontos da rodada</p><div class="card res">${v.players.filter(p=>p.active).sort((a,b)=>b.gained-a.gained).map(p=>`<div class="pl">${av(p)}<span>${esc(p.key===myKey?'Você':p.name)}<br><span class="why">${why(p)}</span></span><em>+${p.gained}</em></div>`).join('')}</div>`;
   bar=amHost?`<button class="btn ${L.over?'gold':''}" id="bNext">${L.over?'Ver resultado final':'Próxima rodada'}</button>`:`<p class="msg">${L.over?'Fim de jogo! Esperando o resultado…':'Esperando a próxima rodada…'}</p>`;
  }
- $('stage').innerHTML=h;
+ if($('strip')._h!==stripH){$('strip').innerHTML=stripH;$('strip')._h=stripH}
+ if($('stage')._h!==h){$('stage').innerHTML=h;$('stage')._h=h}
  // barra: preserva o campo de pista enquanto digita
  const keep=$('clueIn')&&bar.includes('id="clueIn"')?$('clueIn').value:null;
  const focused=document.activeElement&&document.activeElement.id==='clueIn';
- if(!(focused&&bar.includes('id="clueIn"'))){$('barIn').innerHTML=bar;if(keep!=null&&$('clueIn'))$('clueIn').value=keep}
+ if(!(focused&&bar.includes('id="clueIn"'))){if($('barIn')._h!==bar){$('barIn').innerHTML=bar;$('barIn')._h=bar;if(keep!=null&&$('clueIn'))$('clueIn').value=keep}}
  else{$('bClue').disabled=!sel.length}
  $('bar').hidden=!bar;
  wire();
