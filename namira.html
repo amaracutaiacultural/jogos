@@ -63,25 +63,28 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
 .calib .dot{width:44px;height:44px}
 </style>
 
+<style>
+.shots{display:flex;gap:4px;margin-left:auto;align-items:center}
+.shots i{width:12px;height:12px;border-radius:50%;background:#ffffff22;box-shadow:inset 0 0 0 1px #fff4}
+.shots i.on{background:var(--ok)}
+.mini{width:auto;min-height:44px;padding:0 12px;font-size:15px}
+#calCross{position:fixed;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;box-shadow:0 0 4px #000;pointer-events:none;z-index:21}
+</style>
+
 <section class="scr" id="sStart">
  <div class="box">
   <h1>NA <span>MIRA</span></h1>
   <p class="lead">Tiro em primeira pessoa com a câmera do celular. Mire no amigo, aperte e acerte.</p>
   <div><label for="nome">Seu nome</label><input class="inp" id="nome" maxlength="14" autocomplete="nickname" placeholder="Ex.: Ariel"></div>
-  <div>
-   <label>Cor da sua camisa (é assim que o jogo te reconhece)</label>
-   <div class="colors" id="colors"></div>
-  </div>
-  <div class="card calib">
-   <div class="dot" id="myDot"></div>
-   <p class="note" style="flex:1">Mais preciso: aponte a câmera pra sua camisa e toque em <b>Ler minha cor</b>.</p>
-  </div>
-  <button class="btn alt" id="bCalib">Ler a cor da minha camisa</button>
   <button class="btn" id="bCreate">Criar sala</button>
   <div class="row"><input class="inp" id="code" maxlength="4" inputmode="numeric" placeholder="Código" aria-label="Código da sala"><button class="btn alt" id="bJoin">Entrar</button></div>
   <button class="btn alt" id="bSolo">Treino sozinho</button>
   <p class="err" id="err1"></p>
-  <p class="note">Use camisetas de cores bem diferentes. Jogue em lugar aberto e seguro, só com quem está na brincadeira.</p>
+  <div class="card">
+   <b>Como o jogo sabe quem você acertou</b>
+   <p class="note" style="margin-top:6px">Antes da partida, alguém da sala fotografa cada jogador de corpo inteiro, de frente e de costas. O jogo aprende a roupa toda (cores, estampa, calça, boné) e reconhece a pessoa na mira.</p>
+  </div>
+  <p class="note">Jogue em lugar aberto e seguro, só com quem está na brincadeira. Não troque de roupa nem tire o casaco depois das fotos.</p>
  </div>
 </section>
 
@@ -90,13 +93,13 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
   <h2>Sala</h2>
   <div class="card"><div class="code" id="lCode">----</div><p class="note" style="text-align:center;margin-top:8px">Os amigos abrem o jogo e digitam este código</p></div>
   <div class="card" id="lPlayers"></div>
+  <button class="btn alt" id="bCal">Fotografar os jogadores</button>
   <div id="hostOpts">
    <label>Vence quem chegar a</label>
    <div class="row" id="goal"></div>
    <label style="margin-top:10px">Tempo máximo</label>
    <div class="row" id="dur"></div>
   </div>
-  <button class="btn alt" id="bCal">Ajustar cores (mirar nos amigos)</button>
   <button class="btn" id="bStart">Começar partida</button>
   <p class="note" id="lWait" hidden>Esperando quem criou a sala começar…</p>
   <button class="btn alt" id="bLeave">Sair</button>
@@ -104,24 +107,15 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
  </div>
 </section>
 
-<section class="scr" id="sMe" hidden style="background:transparent">
- <div class="box" style="min-height:100%;justify-content:space-between">
-  <div class="card" style="background:#000c"><b>Ler a cor da sua camisa</b><p class="note">Segure o celular longe do corpo e deixe só a camisa dentro do quadrado. Pode usar a câmera da frente.</p></div>
-  <div style="align-self:center;width:min(56vw,56vh);aspect-ratio:1;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 9999px #0006,0 0 6px #000"></div>
-  <div>
-   <div class="card" style="background:#000c;display:flex;align-items:center;gap:12px"><div class="dot" id="meSw" style="width:52px;height:52px"></div><b id="meNm" style="font-size:20px">Abrindo a câmera…</b></div>
-   <p class="err" id="err4"></p>
-   <div class="row" style="margin-top:8px"><button class="btn alt" id="meFlip">Trocar câmera</button><button class="btn alt" id="meCancel">Cancelar</button></div>
-   <button class="btn" id="meUse" style="margin-top:10px">Usar esta cor</button>
-  </div>
- </div>
-</section>
-
 <section class="scr" id="sCal" hidden style="background:transparent;padding-top:calc(env(safe-area-inset-top) + 12px)">
- <div class="box" style="height:100%;justify-content:space-between">
-  <div class="card" style="background:#000b"><b>Ajustar cores</b><p class="note">Mire em cada amigo, de corpo inteiro, e toque no nome dele quando o círculo ficar vermelho. Faça no lugar onde vão jogar.</p></div>
-  <div id="calCross" style="align-self:center;width:60px;height:60px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 4px #000"></div>
-  <div><div class="card" style="background:#000b" id="calList"></div><p class="err" id="err3"></p><button class="btn" id="bCalDone" style="margin-top:10px">Pronto</button></div>
+ <div class="box" style="min-height:100%;justify-content:space-between">
+  <div class="card" style="background:#000c"><b>Fotografar os jogadores</b><p class="note">Mire na pessoa de corpo inteiro, a uns 3 metros. Quando o círculo ficar vermelho, toque em <b>Foto</b>. Faça de frente, de costas e de lado: 3 fotos por pessoa é o ideal. Pra sua própria foto, passe o celular pra um amigo.</p></div>
+  <div id="calCross"></div>
+  <div>
+   <div class="card" style="background:#000c" id="calList"></div>
+   <p class="err" id="err3"></p>
+   <button class="btn" id="bCalDone" style="margin-top:10px">Pronto</button>
+  </div>
  </div>
 </section>
 
@@ -199,148 +193,88 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 /* ================= configuração ================= */
-const PRESETS=[['Vermelho','#d6262b'],['Azul','#1f55d6'],['Verde','#1f9a48'],['Amarelo','#f1cf1b'],['Preto','#1a1a1a'],['Branco','#f2f2f2'],['Rosa','#ef5aa8'],['Laranja','#f07a12']];
-const DMG=25,MAXHP=100,MAG=8,RELOAD_MS=1600,FIRE_MS=280,RESPAWN_MS=6000,MATCH_DE=42,PREFIX='namira-v1-';
+const UI_COLORS=['#ff5b1f','#3d8bff','#3ddc84','#f5c518','#e05bff','#ff3d7f','#21d4d4','#c9c9c9'];
+const DMG=25,MAXHP=100,MAG=8,RELOAD_MS=1600,FIRE_MS=280,RESPAWN_MS=6000,PREFIX='namira-v2-';
+const MAX_SHOTS=6;              // fotos guardadas por jogador
+const MIN_SCORE=.58,MIN_GAP=.04;// quão parecido precisa ser, e quanto à frente do 2º colocado
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ================= cores ================= */
-const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const rgb2hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-function lab([r,g,b]){
-  [r,g,b]=[r,g,b].map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92});
-  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
-  [x,y,z]=[x,y,z].map(v=>v>.008856?Math.cbrt(v):7.787*v+16/116);
-  return[116*y-16,500*(x-y),200*(y-z)];
-}
-function dist(a,b){
-  const A=lab(a),B=lab(b),cA=Math.hypot(A[1],A[2]),cB=Math.hypot(B[1],B[2]);
-  // cores sem cor (preto, branco, cinza): vale o claro/escuro; cores vivas: vale o tom, a luz pesa pouco
-  const wl=Math.min(cA,cB)<18?1:.35;
-  return Math.hypot((A[0]-B[0])*wl,A[1]-B[1],A[2]-B[2]);
-}
-
-/* ================= estado local ================= */
-let me={name:'',rgb:hex2rgb(PRESETS[0][1])};
-try{const s=JSON.parse(localStorage.getItem('namira-eu')||'null');if(s&&s.rgb)me=s}catch(e){}
+/* ================= estado ================= */
+let me={name:''};
+try{const s=JSON.parse(localStorage.getItem('namira-eu')||'null');if(s&&s.name)me.name=s.name}catch(e){}
 let peer=null,host=false,conns=[],hostConn=null,myId=null,code='';
-let G=null;          // estado do jogo (vem do anfitrião)
-let solo=false;
-let ammo=MAG,reloading=false,lastShot=0,endsAtLocal=0;
-let model=null,dets=[],detBusy=false,stream=null;
-let lastHp=MAXHP;
-let goal=10,dur=5;
-let localCol={};try{localCol=JSON.parse(localStorage.getItem('namira-cores')||'{}')}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('namira-cores',JSON.stringify(localCol))}catch(e){}};
-const colOf=p=>localCol[p.name+'|'+p.id]||localCol[p.name]||p.rgb;
-let detecting=false;
+let G=null,solo=false,HS=null,hostEndsAt=0,prevPhase='lobby';
+let gallery={};          // fotos (aparência) de cada jogador: {id:[{e,h}]}
+let learned={};          // aprendizado só deste celular durante a partida
+let ammo=MAG,reloading=false,lastShot=0,endsAtLocal=0,lastHp=MAXHP;
+let det=null,net=null,dets=[],detBusy=false,stream=null,detecting=false;
+let goal=10,dur=5,inRoom=false;
+let look={t:0,box:null,res:null};   // último reconhecimento do alvo
 
 /* ================= telas ================= */
-function screen(id){['sStart','sLobby','sEnd','sCal','sMe'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
-function err(id,m){$(id).textContent=m||''}
-
-$('colors').innerHTML=PRESETS.map(([n,h],i)=>`<button class="col" data-i="${i}" style="background:${h};color:${i===5||i===3?'#222':'#fff'};text-shadow:none">${n}</button>`).join('');
-function paintMe(){
-  $('myDot').style.background=rgb2hex(me.rgb);
-  document.querySelectorAll('.col').forEach(b=>b.classList.toggle('on',rgb2hex(hex2rgb(PRESETS[b.dataset.i][1]))===rgb2hex(me.rgb)));
-  $('nome').value=me.name||'';
-}
-paintMe();
-$('colors').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)return;me.rgb=hex2rgb(PRESETS[b.dataset.i][1]);saveMe();paintMe()});
-$('nome').addEventListener('input',()=>{me.name=$('nome').value.trim();saveMe()});
-function saveMe(){try{localStorage.setItem('namira-eu',JSON.stringify(me))}catch(e){}}
+function screen(id){['sStart','sLobby','sEnd','sCal'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null}
+function err(id,m){const e=$(id);if(e){e.textContent=m||'';e.style.color=''}}
+function ok(id,m){const e=$(id);if(e){e.textContent=m;e.style.color='var(--ok)'}}
+function showErr(m){const e=document.querySelector('.scr:not([hidden]) .err');if(e)e.textContent=m;else feed(m)}
+$('nome').value=me.name;
+$('nome').addEventListener('input',()=>{me.name=$('nome').value.trim();try{localStorage.setItem('namira-eu',JSON.stringify(me))}catch(e){}});
 
 /* ================= câmera ================= */
-function showErr(m){const e=document.querySelector('.scr:not([hidden]) .err');if(e)e.textContent=m;else feed(m)}
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|Twitter/i.test(navigator.userAgent);
-let facing='environment';
-async function startCam(want='environment'){
-  if(stream&&facing===want)return true;
+async function startCam(){
+  if(stream)return true;
   if(inApp){showErr('Abra este link no Safari ou no Chrome: o navegador de dentro do app bloqueia a câmera. Toque em ⋯ e "Abrir no navegador".');return false}
   if(!navigator.mediaDevices?.getUserMedia){showErr('Este navegador não liberou a câmera. Abra o jogo pelo Safari ou Chrome.');return false}
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:want},width:{ideal:1280},height:{ideal:720}},audio:false});
-    facing=want;
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
     const v=$('cam');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=true;v.srcObject=stream;
-    v.style.transform=want==='user'?'scaleX(-1)':'';
     await new Promise(r=>{if(v.readyState>=1)r();else{v.onloadedmetadata=r;setTimeout(r,3000)}});
     await v.play().catch(()=>{});
     return true;
   }catch(e){showErr(e&&e.name==='NotAllowedError'?'A câmera foi bloqueada. No iPhone: Ajustes > Safari > Câmera > Permitir, e recarregue a página.':'Não consegui abrir a câmera ('+(e&&e.name||'erro')+'). Recarregue e tente de novo.');return false}
 }
+function stopCam(){detecting=false;dets=[];if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function frameCanvas(){
   const v=$('cam'),w=v.videoWidth,h=v.videoHeight;if(!w)return null;
   const c=frameCanvas.c||(frameCanvas.c=document.createElement('canvas'));
   const s=Math.min(1,320/w);c.width=Math.round(w*s);c.height=Math.round(h*s);
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);return{c,x,s};
 }
-/* cor principal de uma área: separa em 3 grupos de cor e fica com o maior (ignora fundo, braço, sombra) */
-function avgColor(x,rx,ry,rw,rh){
-  rx=Math.max(0,Math.round(rx));ry=Math.max(0,Math.round(ry));
-  rw=Math.max(1,Math.min(Math.round(rw),x.canvas.width-rx));rh=Math.max(1,Math.min(Math.round(rh),x.canvas.height-ry));
-  const d=x.getImageData(rx,ry,rw,rh).data,px=[];
-  const step=Math.max(1,Math.floor(d.length/4/600));
-  for(let i=0;i<d.length;i+=4*step)px.push([d[i],d[i+1],d[i+2]]);
-  if(!px.length)return[0,0,0];
-  if(px.length<6)return px[0];
-  let C=[px[0],px[px.length>>1],px[px.length-1]].map(c=>c.slice());
-  let lab_=new Array(px.length).fill(0);
-  for(let it=0;it<8;it++){
-    const S=C.map(()=>[0,0,0,0]);
-    px.forEach((p,i)=>{let b=0,bd=1e9;C.forEach((c,k)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=k}});lab_[i]=b;S[b][0]+=p[0];S[b][1]+=p[1];S[b][2]+=p[2];S[b][3]++});
-    C=S.map((s,k)=>s[3]?[s[0]/s[3],s[1]/s[3],s[2]/s[3]]:C[k]);
-  }
-  const n=[0,0,0];lab_.forEach(k=>n[k]++);
-  const k=n.indexOf(Math.max(...n));
-  return C[k].map(Math.round);
-}
-function nearestName(rgb){let b='',bd=1e9;for(const[n,h]of PRESETS){const d=dist(rgb,hex2rgb(h));if(d<bd){bd=d;b=n}}return b}
 
-/* ---- tela de ler a própria cor ---- */
-let meTimer=0,meLive=null;
-$('bCalib').onclick=async()=>{
-  err('err1');screen('sMe');err('err4');
-  if(!await startCam('user')){screen('sStart');return}
-  clearInterval(meTimer);
-  meTimer=setInterval(()=>{
-    const f=frameCanvas();if(!f)return;
-    const {c,x}=f,m=videoToScreen(),sz=Math.min(c.width,c.height,.56*Math.min(innerWidth,innerHeight)/m.s*f.s)*.9;
-    meLive=avgColor(x,c.width/2-sz/2,c.height/2-sz/2,sz,sz);
-    $('meSw').style.background=rgb2hex(meLive);$('meNm').textContent='Parece '+nearestName(meLive).toLowerCase();
-  },250);
-};
-function closeMe(){clearInterval(meTimer);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('cam').style.transform='';screen('sStart');paintMe()}
-$('meFlip').onclick=async()=>{await startCam(facing==='user'?'environment':'user')};
-$('meUse').onclick=()=>{if(!meLive){err('err4','Espere a câmera abrir.');return}me.rgb=meLive.slice();saveMe();closeMe();err('err1','✓ Cor salva: '+nearestName(me.rgb).toLowerCase()+'.')};
-$('meCancel').onclick=closeMe;
-
-/* ================= detecção de pessoas ================= */
-async function loadModel(){
-  if(model)return;
-  try{
-    if(!window.cocoSsd||!window.tf)throw 0;
-    try{await tf.setBackend('webgl');await tf.ready()}catch(e){await tf.setBackend('cpu');await tf.ready()}
-    model=await cocoSsd.load({base:'lite_mobilenet_v2'});
-    $('loading').hidden=true;
-  }catch(e){$('loading').textContent='Não consegui carregar a mira inteligente. Verifique a internet e recarregue.'}
+/* ================= modelos ================= */
+let loadingP=null;
+function loadModels(){
+  if(loadingP)return loadingP;
+  $('loading').hidden=false;$('loading').textContent='Carregando a mira inteligente…';
+  loadingP=(async()=>{
+    try{
+      if(!window.tf||!window.cocoSsd||!window.mobilenet)throw new Error('sem internet');
+      try{await tf.setBackend('webgl');await tf.ready()}catch(e){await tf.setBackend('cpu');await tf.ready()}
+      [det,net]=await Promise.all([cocoSsd.load({base:'lite_mobilenet_v2'}),mobilenet.load({version:1,alpha:.25})]);
+      $('loading').hidden=true;return true;
+    }catch(e){loadingP=null;$('loading').textContent='Não consegui carregar a mira inteligente. Confira a internet e recarregue.';showErr('Não consegui carregar a mira inteligente. Confira a internet e recarregue.');return false}
+  })();
+  return loadingP;
 }
 async function detectLoop(){
   if(!detecting){detBusy=false;return}
   const v=$('cam');
-  if(model&&v.videoWidth&&!detBusy){
+  if(det&&v.videoWidth&&!detBusy){
     detBusy=true;
     try{
       const f=frameCanvas();
-      if(f)dets=(await model.detect(f.c,6,.4)).filter(d=>d.class==='person').map(d=>({...d,bbox:d.bbox.map(n=>n/f.s)}));
-    }catch(e){showErr('Erro na mira: '+(e&&e.message||e))}
+      if(f)dets=(await det.detect(f.c,6,.4)).filter(d=>d.class==='person').map(d=>({...d,bbox:d.bbox.map(n=>n/f.s)}));
+    }catch(e){}
     detBusy=false;
   }
   drawFx();
+  if(!$('hud').hidden&&!solo)updateLook();
   setTimeout(detectLoop,120);
 }
 function videoToScreen(){
@@ -353,26 +287,73 @@ function personAtCenter(){
   for(const d of dets){const[x,y,w,h]=d.bbox;if(cx>=x&&cx<=x+w&&cy>=y&&cy<=y+h){if(!best||w*h<best.bbox[2]*best.bbox[3])best=d}}
   return best;
 }
-function shirtColor(d){
-  const f=frameCanvas();if(!f)return null;
-  const[x,y,w,h]=d.bbox.map(v=>v*f.s);
-  return avgColor(f.x,x+w*.28,y+h*.2,w*.44,h*.3);
+
+/* ================= aparência ================= */
+/* recorta a pessoa da câmera e gera a "impressão digital" da aparência:
+   e = traços aprendidos pela rede (formas, estampas, texturas)
+   h = histograma de cores do tronco e das pernas, separados */
+const crop=document.createElement('canvas');crop.width=crop.height=224;
+const cx2=crop.getContext('2d',{willReadFrequently:true});
+function features(d){
+  const v=$('cam');if(!net||!v.videoWidth)return null;
+  let[x,y,w,h]=d.bbox;
+  x=Math.max(0,x);y=Math.max(0,y);w=Math.min(w,v.videoWidth-x);h=Math.min(h,v.videoHeight-y);
+  if(w<10||h<20)return null;
+  // centraliza mantendo a proporção, com fundo cinza
+  cx2.fillStyle='#808080';cx2.fillRect(0,0,224,224);
+  const k=224/Math.max(w,h),dw=w*k,dh=h*k,dx=(224-dw)/2,dy=(224-dh)/2;
+  cx2.drawImage(v,x,y,w,h,dx,dy,dw,dh);
+  const e=tf.tidy(()=>{const t=net.infer(crop,true);const n=t.norm();return t.div(n).dataSync()});
+  const hist=(ry0,ry1)=>{
+    const H=new Array(15).fill(0);
+    const X0=Math.round(dx+dw*.25),X1=Math.round(dx+dw*.75),Y0=Math.round(dy+dh*ry0),Y1=Math.round(dy+dh*ry1);
+    const px=cx2.getImageData(X0,Y0,Math.max(1,X1-X0),Math.max(1,Y1-Y0)).data;let n=0;
+    for(let i=0;i<px.length;i+=8){
+      const r=px[i]/255,g=px[i+1]/255,b=px[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;
+      let bin;
+      if(mx<.22)bin=12; else if(s<.22)bin=mx<.65?13:14;
+      else{let hh=mx===r?(g-b)/(mx-mn):mx===g?2+(b-r)/(mx-mn):4+(r-g)/(mx-mn);hh=(hh*60+360)%360;bin=Math.floor(hh/30)%12}
+      H[bin]++;n++;
+    }
+    return H.map(v=>n?v/n:0);
+  };
+  return{e:Array.from(e,v=>Math.round(v*1000)/1000),h:[...hist(.15,.5),...hist(.5,.9)]};
 }
-function identify(rgb){
-  if(!G)return null;
-  let best=null,bd=1e9,second=1e9;
-  for(const p of Object.values(G.players)){if(p.id===myId)continue;const d=dist(rgb,colOf(p));if(d<bd){second=bd;bd=d;best=p}else if(d<second)second=d}
-  // só acerta quando tem certeza: perto da cor e claramente mais perto que a 2ª opção
-  if(!best||bd>MATCH_DE||bd>second*.7)return null;
-  return best;
+function sim(a,b){
+  let c=0;for(let i=0;i<a.e.length;i++)c+=a.e[i]*b.e[i];
+  let hi=0;for(let i=0;i<a.h.length;i++)hi+=Math.min(a.h[i],b.h[i]);hi/=2;
+  return .5*c+.5*hi;
+}
+function identify(f){
+  if(!f||!G)return null;
+  const sc=[];
+  for(const p of Object.values(G.players)){
+    if(p.id===myId)continue;
+    const shots=[...(gallery[p.id]||[]),...(learned[p.id]||[])];if(!shots.length)continue;
+    const all=shots.map(s=>sim(f,s)).sort((a,b)=>b-a);
+    sc.push({p,s:all.length>1?(all[0]*.7+all[1]*.3):all[0]});   // média das 2 fotos mais parecidas
+  }
+  if(!sc.length)return null;
+  sc.sort((a,b)=>b.s-a.s);
+  const b=sc[0],second=sc[1]?sc[1].s:0;
+  if(b.s<MIN_SCORE||b.s-second<MIN_GAP)return{p:null,s:b.s,f};
+  return{p:b.p,s:b.s,f};
+}
+function updateLook(){
+  const t=personAtCenter(),tg=$('target');
+  if(!t){tg.hidden=true;look.res=null;return}
+  if(Date.now()-look.t>350){look.t=Date.now();look.res=identify(features(t))}
+  tg.hidden=false;
+  if(look.res&&look.res.p){tg.textContent=look.res.p.name;tg.style.color='#ff3355'}
+  else{tg.textContent='?';tg.style.color='#fff'}
 }
 function drawFx(){
   const cv=$('fx'),dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;
-  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const m=videoToScreen(),t=personAtCenter();
   for(const d of dets){
-    const[bx,by,bw,bh]=d.bbox;const on=d===t;
+    const[bx,by,bw,bh]=d.bbox,on=d===t;
     x.strokeStyle=on?'#ff3355':'#ffffff66';x.lineWidth=on?3:1.5;
     const X=bx*m.s+m.ox,Y=by*m.s+m.oy,Wd=bw*m.s,Hd=bh*m.s,k=Math.min(22,Wd/4);
     x.beginPath();
@@ -380,11 +361,7 @@ function drawFx(){
     x.stroke();
   }
   $('cross').classList.toggle('lock',!!t);
-  const cc=$('calCross');if(cc)cc.style.borderColor=t?'#ff3355':'#fff';
-  const tg=$('target');
-  if(t&&!solo){const rgb=shirtColor(t),p=rgb&&identify(rgb);tg.hidden=false;tg.textContent=p?p.name:'?';tg.style.color=p?'#ff3355':'#fff'}
-  else if(t&&solo){tg.hidden=false;tg.textContent='Alvo';tg.style.color='#ff3355'}
-  else tg.hidden=true;
+  $('calCross').style.borderColor=t?'#ff3355':'#fff';
 }
 
 /* ================= som e vibração ================= */
@@ -399,7 +376,7 @@ function sfx(kind){
       n.buffer=b;g.gain.value=.5;n.connect(g);n.start(t);
     }else{
       const o=ac.createOscillator();o.connect(g);
-      const f={hit:[880,1320,.12],hurt:[200,90,.3],kill:[660,1760,.35],empty:[120,120,.06],reload:[300,600,.2]}[kind];
+      const f={hit:[880,1320,.12],hurt:[200,90,.3],kill:[660,1760,.35],empty:[120,120,.06],reload:[300,600,.2],snap:[1200,1800,.08]}[kind];
       o.type=kind==='hurt'?'sawtooth':'square';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[1],t+f[2]);
       g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+f[2]);o.start(t);o.stop(t+f[2]);
     }
@@ -416,12 +393,17 @@ function fire(){
   lastShot=now;ammo--;paintAmmo();sfx('shot');vib(30);
   const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
   const t=personAtCenter();
-  if(!t){if(ammo===0)reload();return}
-  if(solo){showHit();G.players[myId].kills++;feed('Acertou o alvo!');paintHud();if(ammo===0)reload();return}
-  const rgb=shirtColor(t),p=rgb&&identify(rgb);
-  if(p){showHit();send({t:'hit',to:p.id});
-    const k=p.name+'|'+p.id,o=colOf(p);localCol[k]=o.map((v,i)=>Math.round(v*.8+rgb[i]*.2));saveLocal()}
-  else feed('Acertou alguém, mas não reconheci a cor');
+  if(t){
+    if(solo){showHit();G.players[myId].kills++;feed('Acertou o alvo!');paintHud()}
+    else{
+      const r=identify(features(t));
+      if(r&&r.p){
+        showHit();send({t:'hit',to:r.p.id});
+        // aprende com acertos bem certeiros (a luz muda durante a partida)
+        if(r.s>MIN_SCORE+.08){const L=learned[r.p.id]=learned[r.p.id]||[];L.push(r.f);if(L.length>3)L.shift()}
+      }else feed('Acertou alguém, mas não reconheci quem');
+    }
+  }
   if(ammo===0)reload();
 }
 function showHit(){sfx('hit');const h=$('hit');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),180)}
@@ -437,10 +419,11 @@ $('quit').onclick=()=>{leave();screen('sStart')};
 
 /* ================= HUD ================= */
 function feed(m){const d=document.createElement('div');d.textContent=m;$('feed').prepend(d);setTimeout(()=>d.remove(),4000)}
+const dot=p=>`<div class="dot" style="background:${UI_COLORS[p.ci%UI_COLORS.length]}"></div>`;
 function boardHTML(){
   if(!G)return'';
   const ps=Object.values(G.players).sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
-  return ps.map((p,i)=>`<div class="pl"><b>${i+1}º</b><div class="dot" style="background:${rgb2hex(p.rgb)}"></div><span>${esc(p.name)}${p.id===myId?' (você)':''}</span><em>${p.kills} abates · ${p.deaths} mortes</em></div>`).join('');
+  return ps.map((p,i)=>`<div class="pl"><b>${i+1}º</b>${dot(p)}<span>${esc(p.name)}${p.id===myId?' (você)':''}</span><em>${p.kills} abates · ${p.deaths} mortes</em></div>`).join('');
 }
 function paintHud(){
   if(!G)return;
@@ -449,6 +432,7 @@ function paintHud(){
   const b=$('hpBar');b.style.width=Math.max(0,mp.hp)+'%';b.style.background=mp.hp>50?'var(--ok)':mp.hp>25?'#f5c518':'var(--bad)';
   $('kTag').innerHTML=mp.kills+'<small>'+(solo?'acertos':'abates')+'</small>';
   if(mp.hp<lastHp&&mp.alive){const d=$('dmg');d.classList.add('on');setTimeout(()=>d.classList.remove('on'),60);sfx('hurt');vib([80,40,80])}
+  if(mp.hp<lastHp&&!mp.alive){sfx('hurt');vib([200,80,200])}
   lastHp=mp.hp;
   $('dead').hidden=mp.alive;
   if(!$('sb').hidden)$('sb').innerHTML=boardHTML();
@@ -468,46 +452,41 @@ function newPeer(id){
     if(!window.Peer){rej(new Error('rede'));return}
     const p=id?new Peer(id):new Peer();
     const t=setTimeout(()=>rej(new Error('tempo')),12000);
-    p.on('open',i=>{clearTimeout(t);res(p)});
+    p.on('open',()=>{clearTimeout(t);res(p)});
     p.on('error',e=>{clearTimeout(t);rej(e)});
   });
 }
-function send(m){
-  if(host)hostHandle(myId,m);
-  else if(hostConn&&hostConn.open)hostConn.send(m);
-}
+function send(m){if(host)hostHandle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m)}
 function broadcast(m){for(const c of conns)if(c.open)c.send(m);clientHandle(m)}
 function leave(){
-  detecting=false;dets=[];
+  stopCam();
   try{peer&&peer.destroy()}catch(e){}
-  peer=null;conns=[];hostConn=null;host=false;G=null;solo=false;
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  peer=null;conns=[];hostConn=null;host=false;inRoom=false;G=null;HS=null;solo=false;gallery={};learned={};prevPhase='lobby';
 }
 
 /* ---- anfitrião ---- */
-function newState(){return{phase:'lobby',goal,dur,players:{},endsIn:0}}
-let HS=null,hostEndsAt=0;
+let HG={};
+function player(id,name,ci){return{id,name:String(name||'Jogador').slice(0,14),ci,hp:MAXHP,alive:true,kills:0,deaths:0,deadAt:0}}
 async function createRoom(){
   err('err1');
   if(!me.name){err('err1','Digite seu nome primeiro.');return}
   $('bCreate').disabled=true;
   for(let tries=0;tries<4;tries++){
     code=String(Math.floor(1000+Math.random()*9000));
-    try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id'){break}}
+    try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}
   }
   $('bCreate').disabled=false;
   if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
-  host=true;myId=peer.id;HS=newState();
-  HS.players[myId]=player(myId,me.name,me.rgb);
+  host=true;myId=peer.id;HS={phase:'lobby',goal,dur,players:{},n:0};HG={};
+  HS.players[myId]=player(myId,me.name,HS.n++);
   peer.on('connection',c=>{
     c.on('data',m=>hostHandle(c.peer,m,c));
-    c.on('open',()=>{conns.push(c)});
-    c.on('close',()=>{conns=conns.filter(x=>x!==c);delete HS.players[c.peer];push()});
+    c.on('open',()=>{if(!conns.includes(c))conns.push(c);c.send({t:'gal',g:HG})});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);delete HS.players[c.peer];delete HG[c.peer];push();pushGal()});
   });
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  showLobby();push();
+  showLobby();push();pushGal();
 }
-function player(id,name,rgb){return{id,name:String(name).slice(0,14),rgb:rgb.map(v=>Math.max(0,Math.min(255,+v||0))),hp:MAXHP,alive:true,kills:0,deaths:0,deadAt:0}}
 function push(){
   if(!HS)return;
   const out=JSON.parse(JSON.stringify(HS));
@@ -515,20 +494,29 @@ function push(){
   for(const p of Object.values(out.players))p.backIn=p.alive?0:Math.max(0,RESPAWN_MS-(Date.now()-p.deadAt))/1000;
   broadcast({t:'state',s:out});
 }
+function pushGal(){broadcast({t:'gal',g:HG})}
 function hostHandle(from,m,c){
-  if(!m||typeof m!=='object')return;
+  if(!m||typeof m!=='object'||!HS)return;
   if(m.t==='join'){
     if(Object.keys(HS.players).length>=8&&!HS.players[from]){c&&c.send({t:'full'});return}
-    HS.players[from]=player(from,m.name||'Jogador',Array.isArray(m.rgb)?m.rgb:[128,128,128]);push();return;
+    if(c&&!conns.includes(c))conns.push(c);
+    if(!HS.players[from])HS.players[from]=player(from,m.name,HS.n++);
+    push();c&&c.send({t:'gal',g:HG});return;
   }
+  if(m.t==='shot'&&HS.players[m.to]&&m.f&&Array.isArray(m.f.e)&&Array.isArray(m.f.h)){
+    const L=HG[m.to]=HG[m.to]||[];L.push({e:m.f.e.slice(0,1024).map(Number),h:m.f.h.slice(0,30).map(Number)});
+    while(L.length>MAX_SHOTS)L.shift();pushGal();return;
+  }
+  if(m.t==='clear'&&HS.players[m.to]){delete HG[m.to];pushGal();return}
   if(m.t==='hit'&&HS.phase==='play'){
     const a=HS.players[from],b=HS.players[m.to];
     if(!a||!b||!a.alive||!b.alive||a.id===b.id)return;
     b.hp-=DMG;
-    if(b.hp<=0){b.hp=0;b.alive=false;b.deaths++;b.deadAt=Date.now();a.kills++;
-      broadcast({t:'feed',msg:a.name+' abateu '+b.name,killer:a.id,victim:b.id});
+    if(b.hp<=0){
+      b.hp=0;b.alive=false;b.deaths++;b.deadAt=Date.now();a.kills++;
+      broadcast({t:'feed',msg:a.name+' abateu '+b.name,by:a.name,killer:a.id,victim:b.id});
       if(a.kills>=HS.goal)return endMatch(a.name+' venceu!');
-    }else broadcast({t:'feed',msg:a.name+' acertou '+b.name,quiet:true,victim:b.id,killer:a.id});
+    }else broadcast({t:'feed',msg:a.name+' acertou '+b.name,quiet:true,killer:a.id,victim:b.id});
     push();
   }
 }
@@ -540,8 +528,11 @@ function hostTick(){
   if(ch)push();
 }
 function startMatch(){
-  if(Object.keys(HS.players).length<2){err('err2','Precisa de pelo menos 2 jogadores na sala.');return}
-  for(const p of Object.values(HS.players)){p.hp=MAXHP;p.alive=true;p.kills=0;p.deaths=0}
+  const ps=Object.values(HS.players);
+  if(ps.length<2){err('err2','Precisa de pelo menos 2 jogadores na sala.');return}
+  const sem=ps.filter(p=>!(HG[p.id]||[]).length).map(p=>p.name);
+  if(sem.length){err('err2','Falta fotografar: '+sem.join(', ')+'. Toque em "Fotografar os jogadores".');return}
+  for(const p of ps){p.hp=MAXHP;p.alive=true;p.kills=0;p.deaths=0}
   HS.phase='play';HS.goal=goal;HS.dur=dur;hostEndsAt=Date.now()+dur*60000;push();
 }
 function endMatch(why){HS.phase='end';HS.why=why;push()}
@@ -556,21 +547,22 @@ async function joinRoom(){
   try{peer=await newPeer()}catch(e){$('bJoin').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
   myId=peer.id;code=c;
   const conn=peer.connect(PREFIX+c,{reliable:true});
-  const to=setTimeout(()=>{if(!conn.open){$('bJoin').disabled=false;err('err1','Não achei essa sala. Confira o código.');leave()}},10000);
-  peer.on('error',e=>{if(String(e.type)==='peer-unavailable'){clearTimeout(to);$('bJoin').disabled=false;err('err1','Não achei essa sala. Confira o código.');leave()}});
-  conn.on('open',()=>{clearTimeout(to);$('bJoin').disabled=false;hostConn=conn;conn.send({t:'join',name:me.name,rgb:me.rgb});showLobby()});
+  const fail=()=>{$('bJoin').disabled=false;leave();err('err1','Não achei essa sala. Confira o código.')};
+  const to=setTimeout(()=>{if(!conn.open)fail()},10000);
+  peer.on('error',e=>{if(String(e.type)==='peer-unavailable'){clearTimeout(to);fail()}});
+  conn.on('open',()=>{clearTimeout(to);$('bJoin').disabled=false;hostConn=conn;conn.send({t:'join',name:me.name});showLobby()});
   conn.on('data',clientHandle);
-  conn.on('close',()=>{if(G&&G.phase!=='end'){alertBox('A sala foi fechada.')}});
+  conn.on('close',()=>{if(G&&G.phase!=='end')alertBox('A sala foi fechada.')});
 }
 function alertBox(m){leave();screen('sStart');err('err1',m)}
 
 /* ---- todos ---- */
-let prevPhase='lobby';
 function clientHandle(m){
   if(!m)return;
   if(m.t==='full'){alertBox('A sala está cheia (máximo 8).');return}
+  if(m.t==='gal'){gallery=m.g||{};paintLobby();if(!$('sCal').hidden)paintCal();return}
   if(m.t==='feed'){
-    if(m.victim===myId&&!m.quiet){$('deadBy').textContent='por '+m.msg.split(' abateu ')[0];}
+    if(m.victim===myId&&!m.quiet)$('deadBy').textContent='por '+m.by;
     if(m.killer===myId&&!m.quiet){sfx('kill');vib(150)}
     feed(m.msg);return;
   }
@@ -579,7 +571,8 @@ function clientHandle(m){
   const now=Date.now();
   for(const p of Object.values(G.players))p.recvAt=now;
   if(G.phase==='play')endsAtLocal=now+G.endsIn;
-  if(!G.players[myId]&&!host){alertBox('Você saiu da sala.');return}
+  if(G.players[myId])inRoom=true;
+  else if(!host&&!solo){if(inRoom)alertBox('Você saiu da sala.');return}
   if(G.phase==='lobby'){paintLobby();if(!$('sCal').hidden)paintCal()}
   if(G.phase==='play'&&prevPhase!=='play')enterGame();
   if(G.phase==='end'&&prevPhase!=='end')showEnd();
@@ -587,11 +580,11 @@ function clientHandle(m){
   if(G.phase==='play')paintHud();
 }
 
-/* ================= lobby ================= */
+/* ================= sala ================= */
 function showLobby(){
   prevPhase='lobby';screen('sLobby');$('lCode').textContent=code;
   $('hostOpts').hidden=!host;$('bStart').hidden=!host;$('lWait').hidden=host;
-  paintOpts();
+  paintOpts();paintLobby();
 }
 function paintOpts(){
   $('goal').innerHTML=[5,10,20].map(v=>`<button class="btn ${v===goal?'':'alt'}" data-g="${v}">${v} abates</button>`).join('');
@@ -599,58 +592,72 @@ function paintOpts(){
 }
 $('goal').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){goal=+b.dataset.g;paintOpts()}});
 $('dur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){dur=+b.dataset.d;paintOpts()}});
+const shotsHTML=id=>{const n=(gallery[id]||[]).length;return`<div class="shots" aria-label="${n} fotos">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`};
 function paintLobby(){
-  if(!G)return;
-  $('lPlayers').innerHTML=Object.values(G.players).map(p=>`<div class="pl"><div class="dot" style="background:${rgb2hex(p.rgb)}"></div><span>${esc(p.name)}${p.id===myId?' (você)':''}</span><em>${p.id===PREFIX+code?'criou a sala':'pronto'}</em></div>`).join('')||'<p class="note">Ninguém ainda</p>';
-  // aviso de cores parecidas
-  const ps=Object.values(G.players);let warn='';
-  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(dist(colOf(ps[i]),colOf(ps[j]))<MATCH_DE*1.2)warn=`${ps[i].name} e ${ps[j].name} estão com cores parecidas: o jogo pode confundir.`;
-  err('err2',warn);
+  if(!G||$('sLobby').hidden)return;
+  $('lPlayers').innerHTML=Object.values(G.players).map(p=>`<div class="pl">${dot(p)}<span>${esc(p.name)}${p.id===myId?' (você)':''}</span>${shotsHTML(p.id)}</div>`).join('')||'<p class="note">Ninguém ainda</p>';
+  const sem=Object.values(G.players).filter(p=>!(gallery[p.id]||[]).length);
+  if(sem.length&&Object.keys(G.players).length>1)$('err2').textContent='Falta fotografar: '+sem.map(p=>p.name).join(', ');
+  else err('err2');
 }
 
-/* ================= entrar no jogo ================= */
+/* ================= fotografar jogadores ================= */
+$('bCal').onclick=async()=>{
+  screen('sCal');err('err3');paintCal();
+  if(!await startCam())return;
+  detecting=true;detectLoop();
+  if(!det){$('err3').textContent='Carregando a mira inteligente…';if(await loadModels())err('err3')}
+};
+function paintCal(){
+  if(!G)return;
+  $('calList').innerHTML=Object.values(G.players).map(p=>`<div class="pl">${dot(p)}<span>${esc(p.name)}${p.id===myId?' (você)':''}</span>${shotsHTML(p.id)}<button class="btn mini" data-p="${esc(p.id)}">Foto</button>${(gallery[p.id]||[]).length?`<button class="btn alt mini" data-c="${esc(p.id)}" aria-label="Apagar fotos de ${esc(p.name)}">✕</button>`:''}</div>`).join('');
+}
+$('calList').addEventListener('click',e=>{
+  const c=e.target.closest('[data-c]');
+  if(c){send({t:'clear',to:c.dataset.c});return}
+  const b=e.target.closest('[data-p]');if(!b||!G)return;
+  const p=G.players[b.dataset.p];if(!p)return;
+  if(!net){err('err3','A mira ainda está carregando, espere uns segundos.');return}
+  const t=personAtCenter();if(!t){err('err3','Não vi ninguém no meio da tela. Mire no corpo da pessoa.');return}
+  const v=$('cam');
+  if(t.bbox[3]<v.videoHeight*.35){err('err3','A pessoa está muito longe. Chegue mais perto.');return}
+  if(t.bbox[1]<2&&t.bbox[1]+t.bbox[3]>v.videoHeight-2){err('err3','A pessoa está cortada. Afaste-se pra pegar o corpo inteiro.');return}
+  const f=features(t);if(!f)return;
+  // avisa se essa foto parece mais com outra pessoa já fotografada
+  let warn='';
+  for(const q of Object.values(G.players)){if(q.id===p.id)continue;for(const s of gallery[q.id]||[])if(sim(f,s)>.82)warn=' Atenção: parece muito com '+q.name+'.'}
+  send({t:'shot',to:p.id,f});sfx('snap');
+  ok('err3','Foto de '+p.name+' salva.'+warn);
+  if(warn)$('err3').style.color='#f5c518';
+});
+$('bCalDone').onclick=()=>{stopCam();drawFx();showLobby()};
+
+/* ================= partida ================= */
 async function enterGame(){
-  ammo=MAG;reloading=false;lastHp=MAXHP;$('sb').hidden=true;$('feed').innerHTML='';
+  ammo=MAG;reloading=false;lastHp=MAXHP;learned={};$('sb').hidden=true;$('feed').innerHTML='';$('target').hidden=true;
   screen(null);
-  if(!await startCam()){screen('sStart');return}
-  detecting=true;loadModel();detectLoop();paintAmmo();paintHud();
+  if(!await startCam()){screen(solo?'sStart':'sLobby');return}
+  detecting=true;detectLoop();loadModels();paintAmmo();paintHud();
 }
 function showEnd(){
+  stopCam();
   screen('sEnd');$('eTitle').textContent=G.why||'Fim de partida';$('eBoard').innerHTML=boardHTML();
   $('bAgain').hidden=!host&&!solo;
+}
+function startSolo(){
+  if(!me.name)me.name='Você';
+  solo=true;host=false;myId='eu';
+  G={phase:'play',players:{eu:player('eu',me.name,0)},endsIn:0};
+  endsAtLocal=Infinity;prevPhase='play';enterGame();
 }
 
 /* ================= botões ================= */
 $('bCreate').onclick=createRoom;
-$('bCal').onclick=async()=>{
-  screen('sCal');err('err3');
-  if(!await startCam())return;
-  detecting=true;loadModel();detectLoop();paintCal();
-};
-function paintCal(){
-  if(!G)return;
-  $('calList').innerHTML=Object.values(G.players).filter(p=>p.id!==myId).map(p=>`<div class="pl"><div class="dot" style="background:${rgb2hex(colOf(p))}"></div><span>${esc(p.name)}</span><button class="btn alt" style="width:auto;min-height:44px;margin-left:auto" data-p="${esc(p.id)}">É este</button></div>`).join('')||'<p class="note">Ainda não tem amigos na sala.</p>';
-}
-$('calList').addEventListener('click',e=>{
-  const b=e.target.closest('[data-p]');if(!b||!G)return;
-  const p=G.players[b.dataset.p];if(!p)return;
-  $('err3').style.color='';if(!model){err('err3','A mira ainda está carregando, espere uns segundos.');return}
-  const t=personAtCenter();if(!t){err('err3','Não vi ninguém no meio da tela. Mire no corpo da pessoa.');return}
-  const rgb=shirtColor(t);if(!rgb)return;
-  localCol[p.name+'|'+p.id]=rgb.map(Math.round);saveLocal();sfx('hit');err('err3','✓ Cor de '+p.name+' salva neste celular.');$('err3').style.color='var(--ok)';paintCal();
-});
-$('bCalDone').onclick=()=>{detecting=false;dets=[];drawFx();showLobby();paintLobby()};
 $('bJoin').onclick=joinRoom;
 $('bStart').onclick=startMatch;
 $('bLeave').onclick=()=>{leave();screen('sStart')};
 $('bExit').onclick=()=>{leave();screen('sStart')};
 $('bAgain').onclick=()=>{if(solo){startSolo();return}HS.phase='lobby';push();showLobby()};
-function startSolo(){
-  if(!me.name)me.name='Você';
-  solo=true;host=false;myId='eu';
-  G={phase:'play',players:{eu:player('eu',me.name,me.rgb)},endsIn:0};
-  endsAtLocal=Infinity;prevPhase='play';enterGame();
-}
 $('bSolo').onclick=startSolo;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!$('hud').hidden){e.preventDefault();fire()}});
