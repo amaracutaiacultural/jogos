@@ -389,9 +389,9 @@ function mkRS(S){const h=S.h,T=h[2]==='espelho'?2:h[2]==='mandala'?12:1,subs=[];
  return{S,subs,fed:0,Q:new Map(),P:PAINTS[h[0]]||PAINTS.oleo,B:BRUSHES[h[1]]||BRUSHES.redondo,tech:h[2],col:isHex(h[3])?h[3]:'#000000',size:clamp(+h[4]||20,1,420),op:clamp(+h[5]||1,.05,1),seed:h[6]|0}}
 /* fila de desenho: junta os pedacinhos de cada ponto num caminho só, o que alivia muito o celular */
 function qGet(rs,key,st,a,lw,comp,f){let b=rs.Q.get(key);if(!b){b={p:new Path2D(),s:st,a,w:lw,c:comp,f,lx:NaN,ly:NaN};rs.Q.set(key,b)}return b}
-function qLine(rs,key,st,a,lw,comp,x0,y0,x1,y1){const b=qGet(rs,key,st,a,lw,comp,0);if(b.lx!==x0||b.ly!==y0)b.p.moveTo(x0,y0);b.p.lineTo(x1,y1);b.lx=x1;b.ly=y1}
+function qLine(rs,key,st,a,lw,comp,x0,y0,x1,y1){const dot=Math.abs(x1-x0)+Math.abs(y1-y0)<.5,b=qGet(rs,dot?key+'.':key,st,a,lw,comp,0);b.dot=dot;if(b.lx!==x0||b.ly!==y0)b.p.moveTo(x0,y0);b.p.lineTo(x1,y1);b.lx=x1;b.ly=y1}
 function qRect(rs,key,st,a,comp,x,y,w,h){qGet(rs,key,st,a,0,comp,1).p.rect(x,y,w,h)}
-function qFlush(ctx,rs){if(!rs.Q.size)return;ctx.lineCap='round';ctx.lineJoin='round';for(const b of rs.Q.values()){ctx.globalCompositeOperation=b.c||'source-over';ctx.globalAlpha=b.a;if(b.f){ctx.fillStyle=b.s;ctx.fill(b.p)}else{ctx.strokeStyle=b.s;ctx.lineWidth=b.w;ctx.stroke(b.p)}}ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;rs.Q.clear()}
+function qFlush(ctx,rs){if(!rs.Q.size)return;ctx.lineCap='round';ctx.lineJoin='round';for(const b of rs.Q.values()){ctx.globalCompositeOperation=b.c||'source-over';ctx.globalAlpha=b.a;if(b.f){ctx.fillStyle=b.s;ctx.fill(b.p)}else{ctx.lineCap=!b.dot&&(b.c||b.a<.98)?'butt':'round';ctx.strokeStyle=b.s;ctx.lineWidth=b.w;ctx.stroke(b.p)}}ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;rs.Q.clear()}
 function feed(ctx,cv,k,rs){const p=rs.S.p;for(;rs.fed+2<p.length;rs.fed+=3){const x=p[rs.fed]/10,y=p[rs.fed+1]/10,pr=p[rs.fed+2];
  for(let t=0;t<rs.subs.length;t++){const q=xf(rs.tech,t,x,y);point(ctx,cv,k,rs,rs.subs[t],q[0],q[1],pr)}qFlush(ctx,rs)}}
 function spacing(rs,w){const B=rs.B,K=rs.P.kind;if(B.erase||B.smudge)return Math.max(1.5,w*.12);
@@ -440,6 +440,7 @@ function inner(ctx,rs,s,x0,y0,x1,y1,w,dir,col,thin){const P=rs.P,B=rs.B,op=rs.op
 function bristles(rs,s,x0,y0,x1,y1,w,dir,col,cont){const P=rs.P,B=rs.B,w1=rs.size*B.w,n=rs.subs.length>2?clamp(w1/4|0,2,8):B.fan?clamp(w1/6|0,5,13):clamp(w1/2.6|0,3,22);
  if(!s.bo){s.bo=[];for(let i=0;i<26;i++)s.bo.push([s.rnd(),s.rnd()]);s.gap=new Uint8Array(26)}
  const px=-Math.sin(dir),py=Math.cos(dir),span=w*(B.flat?1:.82),lw=B.fan?Math.max(.9,w/n*.42):Math.max(1,w/n*1.8),al=P.a*rs.op;
+ if(!cont&&Math.abs(x1-x0)+Math.abs(y1-y0)<.5){qLine(rs,'d'+s.i+col,col,al,span*(B.flat?.3:.9),null,x0,y0,x1,y1);s.bp=null;return}
  const np=new Float32Array(n*2),ok=cont&&s.bp&&s.bp.length===n*2,kq=rs.subs.length>2?'':s.i+'_';
  for(let i=0;i<n;i++){const b=s.bo[i],o=(n>1?i/(n-1)-.5:0)+(b[0]-.5)*(B.fan?.06:.02);let ex=x1+px*o*span,ey=y1+py*o*span;
   if(!B.flat){const e=1-Math.abs(o)*2;ex-=Math.cos(dir)*(1-e)*w*.12;ey-=Math.sin(dir)*(1-e)*w*.12}
