@@ -194,7 +194,7 @@ function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Err
  p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
 function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
 function leave(){if(host)for(const c of conns.keys())try{c.open&&c.send({t:'hostleft'})}catch(e){}
- closing=true;ss.set('pc-sala','');ss.set('pc-host','');recon(false);clearTimeout(retryT);retryT=0;clearTimeout(takeT);takeT=0;lastBk=null;const old=peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},host?400:0);peer=null;conns=new Map();hostConn=null;host=false;HS=null;V=null;setTimeout(()=>closing=false,300)}
+ closing=true;ss.set('pc-sala','');ss.set('pc-host','');recon(false);clearTimeout(retryT);retryT=0;clearTimeout(takeT);takeT=0;lastBk=null;const old=peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},host?400:0);peer=null;conns=new Map();seen.clear();hostConn=null;host=false;HS=null;V=null;setTimeout(()=>closing=false,300)}
 function bye(m){leave();screen('sHome');$('bJoin').disabled=false;$('bCreate').disabled=false;err('err1',m||'')}
 let retryT=0;
 function recon(on,t){$('recon').hidden=!on;if(on)$('reconT').textContent=t||'Conexão caiu. Reconectando…'}
@@ -220,9 +220,9 @@ async function createRoom(){
 function hostOn(){
  host=true;
  peer.on('connection',c=>{
-  c.on('open',()=>{if(!conns.has(c))conns.set(c,null)});
-  c.on('data',m=>{if(m&&m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
-  c.on('close',()=>{const k=conns.get(c);conns.delete(c);if(k&&HS&&HS.players[k]&&![...conns.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
+  c.on('open',()=>{seen.set(c,Date.now());if(!conns.has(c))conns.set(c,null)});
+  c.on('data',m=>{seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
+  c.on('close',()=>dropConn(c));
   c.on('error',()=>{});
  });
  peer.on('disconnected',()=>{if(!closing)setTimeout(()=>{try{peer&&peer.disconnected&&peer.reconnect()}catch(e){}},1000)});
@@ -240,6 +240,15 @@ async function resumeHost(saved){
  if(HS.players[myKey])HS.players[myKey].online=true;
  hostOn();purgeLater();
 }
+/* sinal de vida: 2 em 2 s; quem some por 12 s é desligado */
+const seen=new Map();
+function dropConn(c){if(!conns.has(c)&&!seen.has(c))return;const k=conns.get(c);conns.delete(c);seen.delete(c);try{c.close()}catch(e){}
+ if(k&&HS&&HS.players[k]&&![...conns.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}}
+let lastHost=0;
+setInterval(()=>{const now=Date.now();
+ if(host&&!dying){for(const c of [...conns.keys()]){if(now-(seen.get(c)||now)>12000){dropConn(c);continue}if(c.open)try{c.send({t:'ping'})}catch(e){}}}
+ else if(hostConn&&!closing){if(now-lastHost>8000){const c=hostConn;hostConn=null;try{c.close()}catch(e){}hostLost(false)}else if(hostConn.open)try{hostConn.send({t:'ping'})}catch(e){}}
+},2000);
 function purgeLater(){setTimeout(()=>{if(host&&HS&&HS.phase==='lobby'){let ch=0;for(const k of [...HS.order])if(!HS.players[k].online&&k!==myKey){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k);ch=1}if(ch)push()}},15000)}
 /* perdeu o código da sala para outro anfitrião: volta como convidado */
 function demote(){const c=HS&&HS.code;closing=true;const old=peer;peer=null;try{old&&old.destroy()}catch(e){}
@@ -378,10 +387,10 @@ function connectHost(first){
  const fail=()=>{if(done)return;done=true;clearTimeout(to);pendingFail=null;try{conn.close()}catch(e){}
   if(first)bye('Não achei essa sala. Confira o código.');else retry()};
  const to=setTimeout(fail,9000);pendingFail=fail;
- conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;recon(false);clearTimeout(takeT);takeT=0;
+ conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;lastHost=Date.now();recon(false);clearTimeout(takeT);takeT=0;
   $('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','');ss.set('pc-sala',code);
   conn.send({t:'join',key:myKey,name:me.name})});
- conn.on('data',m=>{if(!m||conn!==hostConn)return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
+ conn.on('data',m=>{if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
  conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;hostLost(false)});
  conn.on('error',()=>{});
 }
