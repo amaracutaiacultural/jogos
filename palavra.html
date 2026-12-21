@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151f">
+<title>Palavra-Chave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10151f;--ink:#f3eee4;--mute:#a7a39a;--line:#2a3242;--panel:#182030;--r:#e0483e;--rd:#8f231c;--b:#2f74e0;--bd:#173f86;--n:#d8c9a6;--x:#0b0b0d;--card:#f1e7d0;--cardink:#1d1a15;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:700;background:#2b3446}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select{font-size:16px;background:#0c1018;border:1px solid var(--line);border-radius:12px;min-height:46px;padding:10px 12px;width:100%}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+h1{font:900 clamp(40px,9vw,64px)/1 Archivo,system-ui,sans-serif;font-stretch:80%;margin:0;letter-spacing:-.5px}
+h2{font:800 22px/1.15 Archivo,system-ui,sans-serif;margin:0}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
+.err{color:#ff8a80;min-height:22px;font-size:15px;margin-top:8px}
+.go{background:var(--gold);color:#1b1404}
+.red{background:var(--r);color:#fff}.blue{background:var(--b);color:#fff}
+.ghost{background:transparent;box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3eee4;color:#111;padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;max-width:90vw;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<!-- início -->
+<style>
+#sHome .hero{display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;min-height:calc(100vh - 40px)}
+.mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;transform:rotate(-3deg)}
+.mini span{aspect-ratio:1.5;border-radius:7px;background:var(--card);color:var(--cardink);display:grid;place-items:center;font:800 11px Archivo,system-ui,sans-serif;font-stretch:80%;text-transform:uppercase;box-shadow:0 3px 0 #0006}
+.mini .r{background:var(--r);color:#fff}.mini .b{background:var(--b);color:#fff}.mini .n{background:var(--n)}.mini .x{background:#000;color:#eee}
+.form{background:var(--panel);border-radius:20px;padding:20px;display:grid;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.how{color:var(--mute);font-size:15px;margin:0}
+@media(max-width:720px){#sHome .hero{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:12px}.mini{order:-1;max-width:420px}}
+</style>
+<section id="sHome" class="wrap">
+ <div class="hero">
+  <div style="display:grid;gap:18px">
+   <div><h1>Palavra‑<span style="color:var(--gold)">Chave</span></h1>
+   <p class="how" style="margin-top:10px">Dois times, 25 palavras na mesa. Só o chefe de cada time sabe quais são dos seus. Ele dá uma pista de uma palavra e um número, e o time tenta achar as cartas certas sem tocar no assassino.</p></div>
+   <div class="form">
+    <div><label for="name">Seu nome</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="Como te chamam"></div>
+    <button id="bCreate" class="go">Criar sala</button>
+    <div class="row" style="align-items:end"><div><label for="code">Código da sala</label><input id="code" inputmode="numeric" maxlength="4" placeholder="0000"></div><button id="bJoin" style="flex:0 1 120px">Entrar</button></div>
+    <div id="err1" class="err" role="alert"></div>
+   </div>
+  </div>
+  <div class="mini" id="mini" aria-hidden="true"></div>
+ </div>
+</section>
+
+<!-- sala -->
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.codebox{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:16px;padding:10px 14px}
+.codebox b{font:900 34px/1 Archivo,system-ui,sans-serif;letter-spacing:4px}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.team{border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+.team.r{background:linear-gradient(160deg,#4a1714,#2a0f0e)}.team.b{background:linear-gradient(160deg,#142a52,#0e1830)}
+.team h2{display:flex;justify-content:space-between;align-items:center}
+.team ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-height:40px}
+.team li{display:flex;align-items:center;gap:8px;background:#0005;border-radius:10px;padding:7px 10px;font-weight:600}
+.tag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--gold);color:#1b1404;margin-left:auto;white-space:nowrap}
+.off{opacity:.45}
+.team .row button{flex:1 1 100px;font-size:15px}
+.team.r .on{background:var(--r)}.team.b .on{background:var(--b)}
+.unset{background:var(--panel);border-radius:14px;padding:10px 14px;color:var(--mute);font-size:15px}
+@media(max-width:560px){.teams{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="sLobby" class="wrap" hidden>
+ <div class="top">
+  <h2 style="font-size:28px">Sala</h2>
+  <div class="codebox"><span style="color:var(--mute);font-size:14px">código</span><b id="lCode">0000</b><button id="bCopy" class="ghost" style="min-height:40px;padding:6px 12px">Copiar link</button></div>
+ </div>
+ <div class="teams" id="teams"></div>
+ <div class="unset" id="unset"></div>
+ <p class="how" style="margin:14px 0">Cada time precisa de 1 chefe e pelo menos 1 agente. O chefe vê as cores de todas as cartas; os agentes, não.</p>
+ <div class="row" id="hostRow">
+  <button id="bShuffle" class="ghost">Sortear times</button>
+  <button id="bStart" class="go">Começar</button>
+ </div>
+ <p id="waitHost" class="how" hidden>Esperando o anfitrião começar…</p>
+ <div id="err2" class="err" role="alert"></div>
+ <button id="bLeave1" class="ghost" style="margin-top:8px">Sair da sala</button>
+</section>
+
+<!-- jogo -->
+<style>
+#sGame.wrap{padding-top:10px}
+.score{display:flex;gap:8px;align-items:stretch}
+.sc{flex:1;border-radius:14px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;color:#fff}
+.sc.r{background:var(--rd)}.sc.b{background:var(--bd)}
+.sc b{font:900 30px/1 Archivo,system-ui,sans-serif}
+.sc.turn{box-shadow:0 0 0 3px var(--gold)}
+.sc small{font-weight:600;opacity:.85;font-size:13px;line-height:1.15}
+.bar{margin:10px 0;background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+.bar .msg{font-weight:700;font-size:17px}
+.clue{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.clue b{font:900 30px/1.05 Archivo,system-ui,sans-serif;font-stretch:85%;text-transform:uppercase;letter-spacing:.5px}
+.clue span{color:var(--mute);font-weight:600}
+.cform{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.2vw,10px)}
+.c{position:relative;border-radius:clamp(6px,1.4vw,12px);min-height:clamp(54px,11vw,92px);padding:4px;background:var(--card);color:var(--cardink);display:flex;align-items:center;justify-content:center;text-align:center;font:800 clamp(10px,2.55vw,19px)/1.05 Archivo,system-ui,sans-serif;font-stretch:82%;text-transform:uppercase;box-shadow:0 3px 0 #0007;transition:transform .12s, background .2s;overflow:hidden;user-select:none}
+.c.long{font-size:clamp(8.5px,2.05vw,16px);font-stretch:75%}
+.c>span{white-space:nowrap;display:block;max-width:100%}
+.c.can{cursor:pointer}
+.c.can:active{transform:translateY(2px)}
+.c.k-r{box-shadow:inset 0 0 0 4px var(--r),0 3px 0 #0007;background:#f6d8d2}
+.c.k-b{box-shadow:inset 0 0 0 4px var(--b),0 3px 0 #0007;background:#d6e2f7}
+.c.k-n{background:#e6dcc3}
+.c.k-x{background:#2a2a2e;color:#f3eee4;box-shadow:inset 0 0 0 4px #000,0 3px 0 #0007}
+.c.up{color:#fff;box-shadow:none}
+.c.up.u-r{background:var(--r)}.c.up.u-b{background:var(--b)}.c.up.u-n{background:#8d826b;color:#f4ecda}.c.up.u-x{background:#000}
+.c.up span{opacity:.75}
+.c.up.u-x span::after{content:" ☠"}
+.c.pt{outline:3px solid var(--gold);outline-offset:-3px}
+.c .who{position:absolute;top:3px;left:3px;display:flex;gap:2px;flex-wrap:wrap}
+.c .who i{width:clamp(14px,3vw,20px);height:clamp(14px,3vw,20px);border-radius:50%;background:var(--gold);color:#1b1404;font:800 clamp(8px,1.8vw,11px)/clamp(14px,3vw,20px) Archivo,system-ui,sans-serif;font-style:normal;text-align:center}
+.c .ok{position:absolute;inset:auto 3px 3px 3px;min-height:0;padding:4px 2px;border-radius:7px;background:#111;color:var(--gold);font:800 clamp(9px,2.1vw,13px)/1.1 Archivo,system-ui,sans-serif;text-transform:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{flex:1 1 150px}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.box{background:var(--panel);border-radius:16px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:700}
+.pl{display:flex;flex-wrap:wrap;gap:6px}
+.pl span{border-radius:999px;padding:4px 10px;font-size:14px;font-weight:700;color:#fff}
+.pl .r{background:var(--rd)}.pl .b{background:var(--bd)}.pl .z{background:#333}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:220px;overflow:auto;font-size:15px}
+.log li b{text-transform:uppercase}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.end{border-radius:16px;padding:14px;text-align:center;font:900 26px/1.1 Archivo,system-ui,sans-serif;color:#fff}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}.cform{grid-template-columns:minmax(0,1fr) 72px}.cform button{grid-column:1/-1}}
+</style>
+<section id="sGame" class="wrap" hidden>
+ <div class="score">
+  <div class="sc r" id="scR"><small>Vermelho<br>faltam</small><b id="leftR">9</b></div>
+  <div class="sc b" id="scB"><b id="leftB">8</b><small style="text-align:right">Azul<br>faltam</small></div>
+ </div>
+ <div class="bar" id="bar"></div>
+ <div class="grid" id="board"></div>
+ <div class="acts" id="acts"></div>
+ <div class="side">
+  <div class="box"><h3>Quem está jogando</h3><div class="pl" id="plist"></div><div id="joinMid" style="margin-top:10px"></div></div>
+  <div class="box"><h3>Pistas</h3><ul class="log" id="log"></ul></div>
+ </div>
+ <button id="bLeave2" class="ghost" style="margin-top:14px">Sair da sala</button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+{
+const WORDS=`abacaxi abelha agulha água águia alface alho almofada ambulância amendoim âncora anel anjo antena apito aquário ar arame aranha arco areia armário arroz árvore asa astronauta avião azeite bailarina baleia balão banana bandeira banheira barata barba barco barril batata bateria baú bebê beijo berço bicicleta bigode biscoito bola bolo bolsa bomba borboleta bota botão braço brinco bruxa burro cabeça cabelo cabra cachorro cadeado cadeira café caixa calça cama camelo caminhão camisa campo canela caneta canguru canhão capa capacete carnaval carro carta casa casamento castelo cavalo caverna cebola cenoura cérebro cerveja chapéu chave chocolate chuva chuveiro cinema circo coco coelho cofre cola colher cometa computador concha coroa corrente coruja cozinha cristal cruz dado dente deserto diamante dinossauro disco dragão elefante elevador escada escola escova espada espelho espião esqueleto estátua estrela faca fada fantasma farol fazenda feijão festa fita flauta flecha floresta foguete fogo fone formiga forno fósforo fralda frango futebol gaiola galinha garfo garrafa gato gelo gigante girafa gol golfinho gorila gravata guarda-chuva guitarra helicóptero hospital ilha ímã janela jacaré jardim jornal juiz ladrão lagarto lâmpada lanterna lápis laranja leão leite lençol letra limão língua livro lobo lua luva maçã macaco mãe mala mapa máquina mar marte martelo máscara médico mel melancia mesa microfone milho mochila moeda montanha morango mosca moto mouse múmia museu música navio neve ninja noiva nota nuvem óculos olho ônibus onda orelha osso ouro ovo padre palhaço panela pão papagaio papel parafuso paraquedas pato pé pedra peixe pena pente pérola perfume pescoço piano pião pijama pilha pimenta pinguim pipa pipoca pirata piscina pizza planeta polícia polvo ponte porco porta praia prato presente princesa professor pulga pulseira queijo raio raposa rato rede rei relógio remédio revista rio robô roda rosa sabonete sal sapato sapo satélite sereia serpente sino sofá sol sombra sorvete submarino tambor tartaruga táxi teatro telefone telhado tesoura tigre tijolo tinta toalha tomate torre trem trevo tubarão unicórnio urso uva vaca vampiro varinha vassoura vela vento vidro vinho violão vulcão xadrez zebra zumbi agenda alarme banco bruxo carimbo chiclete circuito clube cobra código cofrinho colar copo corda cupido escorpião esquilo fantoche fivela forca gênio granada iglu inverno jaula labirinto laço lagosta leque lixo lupa marionete medalha mina míssil moinho mola múmia ninho oásis orquestra palácio paleta pantera passaporte patins pedágio picolé pinça pirâmide planta pólvora pomba quadro radar rainha recibo régua relâmpago samba selva semáforo sereno sinal skate sorriso tanque tapete tatu teia tenda terremoto tesouro toca tornado trator trono túnel urubu vagalume véu vírus xícara`.split(/\s+/).filter((w,i,a)=>w&&a.indexOf(w)===i);
+const PREFIX='palavrachave-v1-',MAXP=16;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+let myKey=ss.get('pc-key');if(!myKey){myKey=rid();ss.set('pc-key',myKey)}
+const me={name:st.get('pc-nome')||''};
+const TN={r:'Vermelho',b:'Azul'},other=t=>t==='r'?'b':'r';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function screen(id){for(const s of ['sHome','sLobby','sGame'])$(s).hidden=s!==id;window.scrollTo(0,0)}
+function err(id,m){$(id).textContent=m||''}
+
+/* ---------- início ---------- */
+(function(){
+ const pick=shuffle(WORDS.slice()).slice(0,25),k=shuffle([...'rrrrrrrrrbbbbbbbbnnnnnnnx']);
+ $('mini').innerHTML=pick.map((w,i)=>`<span class="${i%3===0?k[i]:''}">${esc(w.length>9?w.slice(0,8)+'.':w)}</span>`).join('');
+ $('name').value=me.name;
+ $('name').addEventListener('input',e=>{me.name=e.target.value.trim();st.set('pc-nome',me.name)});
+ const q=new URLSearchParams(location.search).get('sala');if(q&&/^\d{4}$/.test(q))$('code').value=q;
+ $('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+ $('name').addEventListener('keydown',e=>{if(e.key==='Enter')($('code').value.length===4?joinRoom:createRoom)()});
+ $('bCreate').onclick=createRoom;$('bJoin').onclick=joinRoom;
+})();
+
+/* ---------- rede ---------- */
+let peer=null,host=false,conns=new Map(),keyOf=new Map(),hostConn=null,code='',V=null,closing=false,HS=null;
+function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Error('rede'));return}
+ const p=id?new Peer(id):new Peer();const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
+ p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
+function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
+function leave(){closing=true;try{peer&&peer.destroy()}catch(e){}peer=null;conns=new Map();keyOf=new Map();hostConn=null;host=false;HS=null;V=null;setTimeout(()=>closing=false,300)}
+function bye(m){leave();screen('sHome');err('err1',m||'')}
+$('bLeave1').onclick=()=>bye();
+$('bLeave2').onclick=()=>{if(confirmBox(host?'Se você sair, a sala fecha para todos. Sair mesmo?':'Sair da partida?'))bye()};
+function confirmBox(t){try{return window.confirm(t)}catch(e){return true}}
+
+/* ---------- anfitrião ---------- */
+async function createRoom(){
+ err('err1');if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
+ $('bCreate').disabled=true;
+ for(let t=0;t<4;t++){code=String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
+ $('bCreate').disabled=false;
+ if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
+ host=true;
+ HS={phase:'lobby',players:{},order:[],board:[],turn:'r',start:'r',clue:null,left:0,guessed:0,points:{},log:[],winner:null,why:'',hostKey:myKey,code,game:0};
+ addPlayer(myKey,me.name);
+ peer.on('connection',c=>{
+  c.on('open',()=>conns.set(c.peer,c));
+  c.on('data',m=>{if(m&&m.t==='join'){onJoin(c,m);return}const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
+  c.on('close',()=>{conns.delete(c.peer);const k=keyOf.get(c.peer);keyOf.delete(c.peer);if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
+ });
+ peer.on('disconnected',()=>{if(!closing)try{peer.reconnect()}catch(e){}});
+ screen('sLobby');push();
+}
+function addPlayer(k,name){
+ const cnt=t=>HS.order.filter(x=>HS.players[x].team===t).length;
+ const team=HS.phase==='lobby'?(cnt('r')<=cnt('b')?'r':'b'):null;
+ HS.players[k]={key:k,name:String(name||'Jogador').slice(0,14),team,role:'agent',online:true};HS.order.push(k);
+}
+function onJoin(c,m){
+ const k=typeof m.key==='string'?m.key.slice(0,24):c.peer;
+ if(k===myKey)return;
+ const P=HS.players[k];
+ if(!P){if(HS.order.length>=MAXP){c.send({t:'full'});return}addPlayer(k,m.name)}
+ else{P.online=true;P.name=String(m.name||P.name).slice(0,14)}
+ for(const [pid,kk] of keyOf)if(kk===k&&pid!==c.peer){const old=conns.get(pid);keyOf.delete(pid);try{old&&old.close()}catch(e){}}
+ keyOf.set(c.peer,k);conns.set(c.peer,c);push();
+}
+const ofTeam=(t,role)=>HS.order.filter(k=>{const p=HS.players[k];return p.team===t&&(!role||p.role===role)});
+function canStart(){
+ for(const t of ['r','b']){
+  const s=ofTeam(t,'spy').filter(k=>HS.players[k].online).length,a=ofTeam(t,'agent').filter(k=>HS.players[k].online).length;
+  if(s!==1)return `O time ${TN[t]} precisa de exatamente 1 chefe.`;
+  if(a<1)return `O time ${TN[t]} precisa de pelo menos 1 agente.`;
+ }return '';
+}
+function newGame(){
+ const ws=shuffle(WORDS.slice()).slice(0,25);
+ HS.start=HS.game===0?(Math.random()<.5?'r':'b'):other(HS.start);HS.game++;
+ const s=HS.start,keys=shuffle([...Array(9).fill(s),...Array(8).fill(other(s)),...Array(7).fill('n'),'x']);
+ HS.board=ws.map((w,i)=>({w,c:keys[i],up:false,by:null}));
+ HS.turn=s;HS.phase='clue';HS.clue=null;HS.left=0;HS.guessed=0;HS.points={};HS.log=[];HS.winner=null;HS.why='';
+ push();
+}
+const leftOf=t=>HS.board.filter(c=>c.c===t&&!c.up).length;
+function endTurn(){HS.turn=other(HS.turn);HS.phase='clue';HS.clue=null;HS.left=0;HS.guessed=0;HS.points={}}
+function win(t,why){HS.winner=t;HS.why=why;HS.phase='end';HS.points={}}
+function hostHandle(k,m){
+ if(!HS||!m||typeof m!=='object')return;
+ const P=HS.players[k];if(!P)return;
+ const isHost=k===HS.hostKey;
+ const myTurnAgent=P.team===HS.turn&&P.role==='agent';
+ switch(m.t){
+ case 'team':{
+  const t=m.team==='r'||m.team==='b'?m.team:null,role=m.role==='spy'?'spy':'agent';if(!t)return;
+  if(HS.phase!=='lobby'&&HS.phase!=='end'){ // no meio do jogo: só quem não tem time, e só como agente
+   if(P.team||role!=='agent')return;
+  }
+  if(role==='spy')for(const x of ofTeam(t,'spy'))if(x!==k)HS.players[x].role='agent';
+  P.team=t;P.role=role;push();break}
+ case 'shuffle':{
+  if(!isHost||HS.phase!=='lobby')return;
+  const ks=shuffle(HS.order.filter(x=>HS.players[x].online));
+  ks.forEach((x,i)=>{HS.players[x].team=i%2?'b':'r';HS.players[x].role='agent'});
+  for(const t of ['r','b']){const f=ofTeam(t)[0];if(f)HS.players[f].role='spy'}
+  push();break}
+ case 'start':{
+  if(!isHost||(HS.phase!=='lobby'&&HS.phase!=='end'))return;
+  const e=canStart();if(e){if(k===myKey)err('err2',e);else if(conns.size)tell(k,e);return}
+  err('err2','');newGame();break}
+ case 'lobby':if(isHost&&HS.phase==='end'){HS.phase='lobby';for(const x of [...HS.order])if(!HS.players[x].online){delete HS.players[x];HS.order=HS.order.filter(y=>y!==x)}push()}break;
+ case 'clue':{
+  if(HS.phase!=='clue'||P.team!==HS.turn||P.role!=='spy')return;
+  const w=String(m.w||'').trim().replace(/\s+/g,' ').slice(0,24);
+  let n=m.n==='inf'?'inf':Math.max(0,Math.min(9,parseInt(m.n,10)||0));
+  if(!w)return;
+  if(HS.board.some(c=>!c.up&&norm(c.w)===norm(w))){tell(k,'A pista não pode ser uma palavra da mesa.');return}
+  HS.clue={w,n,team:HS.turn};HS.left=(n==='inf'||n===0)?99:n+1;HS.guessed=0;HS.phase='guess';HS.points={};
+  HS.log.unshift({team:HS.turn,w,n,hits:[]});push();break}
+ case 'point':{
+  if(HS.phase!=='guess'||!myTurnAgent)return;const i=+m.i,c=HS.board[i];if(!c||c.up)return;
+  if(HS.points[k]===i)delete HS.points[k];else HS.points[k]=i;push();break}
+ case 'reveal':{
+  if(HS.phase!=='guess'||!myTurnAgent)return;const i=+m.i,c=HS.board[i];if(!c||c.up)return;
+  c.up=true;c.by=P.name;HS.guessed++;HS.points={};
+  if(HS.log[0])HS.log[0].hits.push({w:c.w,c:c.c});
+  const t=HS.turn;
+  if(c.c==='x')win(other(t),`O ${TN[t]} achou o assassino.`);
+  else if(leftOf('r')===0)win('r','O Vermelho achou todas as suas palavras.');
+  else if(leftOf('b')===0)win('b','O Azul achou todas as suas palavras.');
+  else if(c.c!==t)endTurn();
+  else{HS.left--;if(HS.left<=0)endTurn()}
+  push();break}
+ case 'pass':if(HS.phase==='guess'&&myTurnAgent&&HS.guessed>0){endTurn();push()}break;
+ case 'skip':if(isHost&&(HS.phase==='clue'||HS.phase==='guess')){endTurn();push()}break;
+ }
+}
+function tell(k,msg){if(k===myKey){toast(msg);return}for(const [pid,c] of conns)if(keyOf.get(pid)===k&&c.open)try{c.send({t:'msg',m:msg})}catch(e){}}
+function viewFor(k){
+ const P=HS.players[k]||{},spy=P.role==='spy'&&!!P.team&&HS.phase!=='lobby',all=HS.phase==='end';
+ const pts={};for(const [x,i] of Object.entries(HS.points)){(pts[i]=pts[i]||[]).push(x===k?'você':(HS.players[x]?HS.players[x].name:'?'))}
+ return{phase:HS.phase,code:HS.code,me:k,hostKey:HS.hostKey,turn:HS.turn,start:HS.start,clue:HS.clue,left:HS.left,guessed:HS.guessed,winner:HS.winner,why:HS.why,
+  myPoint:HS.points[k]??null,
+  board:HS.board.map((c,i)=>({w:c.w,up:c.up,by:c.by,c:(c.up||spy||all)?c.c:null,pts:pts[i]||[]})),
+  leftR:HS.board.length?leftOf('r'):9,leftB:HS.board.length?leftOf('b'):8,
+  log:HS.log.slice(0,30),
+  players:HS.order.map(x=>{const Q=HS.players[x];return{key:x,name:Q.name,team:Q.team,role:Q.role,online:Q.online}})};
+}
+function push(){
+ if(!HS)return;
+ for(const [pid,c] of conns){const k=keyOf.get(pid);if(k&&c.open)try{c.send({t:'view',v:viewFor(k)})}catch(e){}}
+ onView(viewFor(myKey));
+}
+
+/* ---------- convidado ---------- */
+async function joinRoom(){
+ err('err1');const c=$('code').value.trim();
+ if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
+ if(!/^\d{4}$/.test(c)){err('err1','O código tem 4 números.');return}
+ $('bJoin').disabled=true;
+ try{peer=await newPeer()}catch(e){$('bJoin').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
+ code=c;connectHost(true);
+}
+function connectHost(first){
+ const conn=peer.connect(PREFIX+code,{reliable:true});
+ const to=setTimeout(()=>{if(!conn.open){$('bJoin').disabled=false;bye(first?'Não achei essa sala. Confira o código.':'Perdi a conexão com a sala.')}},10000);
+ peer.on('error',e=>{if(String(e.type)==='peer-unavailable'){clearTimeout(to);$('bJoin').disabled=false;bye(first?'Não achei essa sala. Confira o código.':'A sala foi fechada.')}});
+ conn.on('open',()=>{clearTimeout(to);$('bJoin').disabled=false;hostConn=conn;conn.send({t:'join',key:myKey,name:me.name})});
+ conn.on('data',m=>{if(!m)return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='view')onView(m.v)});
+ conn.on('close',()=>{if(closing||!peer)return;hostConn=null;toast('Conexão caiu, tentando voltar…');setTimeout(()=>{if(peer&&!hostConn){try{if(peer.disconnected)peer.reconnect()}catch(e){}connectHost(false)}},1500)});
+}
+
+/* ---------- telas ---------- */
+let lastSig='';
+const pOf=k=>V.players.find(p=>p.key===k);
+function onView(v){
+ const prev=V;V=v;
+ if(v.phase==='lobby'){screen('sLobby');renderLobby();return}
+ if($('sGame').hidden)screen('sGame');
+ if(prev&&prev.turn!==v.turn&&v.phase==='clue'){const P=pOf(v.me);if(P&&P.team===v.turn)vib(60)}
+ renderGame();
+}
+function renderLobby(){
+ $('lCode').textContent=V.code;
+ const isHost=V.me===V.hostKey,P=pOf(V.me)||{};
+ $('teams').innerHTML=['r','b'].map(t=>{
+  const ps=V.players.filter(p=>p.team===t).sort((a,b)=>(b.role==='spy')-(a.role==='spy'));
+  return`<div class="team ${t}"><h2>${TN[t]}<span style="font-size:14px;opacity:.8">${ps.length}</span></h2>
+  <ul>${ps.map(p=>`<li class="${p.online?'':'off'}">${esc(p.name)}${p.key===V.me?' <span style="opacity:.6;font-weight:500">(você)</span>':''}${p.role==='spy'?'<span class="tag">chefe</span>':''}</li>`).join('')}</ul>
+  <div class="row"><button data-t="${t}" data-r="agent" class="${P.team===t&&P.role==='agent'?'on':''}">Agente</button><button data-t="${t}" data-r="spy" class="${P.team===t&&P.role==='spy'?'on':''}">Chefe</button></div></div>`}).join('');
+ const un=V.players.filter(p=>!p.team);
+ $('unset').hidden=!un.length;$('unset').textContent=un.length?'Sem time: '+un.map(p=>p.name).join(', '):'';
+ $('hostRow').hidden=!isHost;$('waitHost').hidden=isHost;
+ const e=lobbyProblem();$('bStart').disabled=!!e;err('err2',isHost?e:'');
+}
+function lobbyProblem(){
+ for(const t of ['r','b']){const ps=V.players.filter(p=>p.team===t&&p.online);
+  if(ps.filter(p=>p.role==='spy').length!==1)return`Falta escolher o chefe do ${TN[t]}.`;
+  if(ps.filter(p=>p.role==='agent').length<1)return`O ${TN[t]} precisa de pelo menos 1 agente.`}
+ return'';
+}
+$('teams').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)send({t:'team',team:b.dataset.t,role:b.dataset.r})});
+$('bShuffle').onclick=()=>send({t:'shuffle'});
+$('bStart').onclick=()=>send({t:'start'});
+$('bCopy').onclick=async()=>{const u=location.origin+location.pathname+'?sala='+V.code;
+ try{await navigator.clipboard.writeText(u);toast('Link copiado')}catch(e){toast(u)}};
+
+function renderGame(){
+ const v=V,P=pOf(v.me)||{},isHost=v.me===v.hostKey;
+ const spy=P.role==='spy'&&P.team,myTurn=P.team===v.turn,agentTurn=v.phase==='guess'&&myTurn&&P.role==='agent';
+ $('leftR').textContent=v.leftR;$('leftB').textContent=v.leftB;
+ $('scR').classList.toggle('turn',v.phase!=='end'&&v.turn==='r');$('scB').classList.toggle('turn',v.phase!=='end'&&v.turn==='b');
+ const T=TN[v.turn],chief=v.players.find(p=>p.team===v.turn&&p.role==='spy');
+ let bar='';
+ if(v.phase==='end'){
+  bar=`<div class="end" style="background:var(--${v.winner})">${TN[v.winner]} venceu!</div><div class="msg" style="text-align:center;font-weight:600">${esc(v.why)}</div>`;
+ }else if(v.phase==='clue'){
+  if(spy&&myTurn){
+   bar=`<div class="msg">Sua vez, chefe. Dê uma pista de uma palavra e quantas cartas ela liga.</div>
+   <form class="cform" id="cform"><input id="cw" maxlength="24" placeholder="Pista" autocomplete="off" autocapitalize="characters" aria-label="Pista"><select id="cn" aria-label="Quantas cartas">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<option value="${n}">${n}</option>`).join('')}<option value="inf">∞</option></select><button class="go">Dar pista</button></form>`;
+  }else bar=`<div class="msg">Vez do <span style="color:var(--${v.turn})">${T}</span>. ${chief?esc(chief.name):'O chefe'} está pensando na pista…</div>`;
+ }else{
+  const n=v.clue.n==='inf'?'∞':v.clue.n,lf=v.left>=90?'quantas quiserem':(v.left===1?'1 tentativa':v.left+' tentativas');
+  bar=`<div class="clue"><span class="dot" style="background:var(--${v.turn})"></span><b>${esc(v.clue.w)}</b><b style="color:var(--gold)">${n}</b><span>· ${lf}</span></div>
+  <div class="msg" style="font-weight:600;font-size:15px;color:var(--mute)">${agentTurn?'Toque numa carta para apontar e confirme em “Revelar”.':myTurn&&spy?'Seu time está procurando. Nada de dar dica!':`O ${T} está procurando.`}</div>`;
+ }
+ // não refaz o formulário enquanto o chefe digita
+ const sig=v.phase+'|'+v.turn+'|'+(spy&&myTurn)+'|'+v.guessed+'|'+v.left+'|'+(v.clue&&v.clue.w)+'|'+v.winner;
+ if(sig!==lastSig||!$('cform')){$('bar').innerHTML=bar;lastSig=sig;
+  const f=$('cform');if(f){f.onsubmit=e=>{e.preventDefault();const w=$('cw').value.trim();if(!w){$('cw').focus();return}if(/\s/.test(w)){toast('A pista deve ser uma palavra só.');return}send({t:'clue',w,n:$('cn').value})}}}
+ $('board').innerHTML=v.board.map((c,i)=>{
+  const cls=['c'];if(c.w.length>9)cls.push('long');
+  if(c.up)cls.push('up','u-'+c.c);else if(c.c)cls.push('k-'+c.c);
+  if(agentTurn&&!c.up)cls.push('can');
+  if(v.myPoint===i)cls.push('pt');
+  const who=c.pts.length&&!c.up?`<div class="who">${c.pts.map(n=>`<i title="${esc(n)}">${esc((n[0]||'?').toUpperCase())}</i>`).join('')}</div>`:'';
+  const ok=agentTurn&&v.myPoint===i&&!c.up?`<button class="ok" data-ok="${i}">Revelar</button>`:'';
+  return`<div class="${cls.join(' ')}" data-i="${i}" role="${agentTurn&&!c.up?'button':'img'}" aria-label="${esc(c.w)}${c.up?' revelada':''}"${agentTurn&&!c.up?' tabindex="0"':''}><span>${esc(c.w)}</span>${who}${ok}</div>`}).join('');
+ fit();
+ const acts=[];
+ if(agentTurn)acts.push(`<button id="bPass" ${v.guessed?'':'disabled'}>Passar a vez</button>`);
+ if(v.phase==='end'&&isHost)acts.push('<button id="bAgain" class="go">Nova partida</button><button id="bLobby" class="ghost">Mudar times</button>');
+ if(v.phase==='end'&&!isHost)acts.push('<p class="how" style="margin:0">Esperando o anfitrião começar outra…</p>');
+ if(v.phase!=='end'&&isHost)acts.push('<button id="bSkip" class="ghost">Pular a vez do time</button>');
+ $('acts').innerHTML=acts.join('');
+ if($('bPass'))$('bPass').onclick=()=>send({t:'pass'});
+ if($('bAgain'))$('bAgain').onclick=()=>send({t:'start'});
+ if($('bLobby'))$('bLobby').onclick=()=>send({t:'lobby'});
+ if($('bSkip'))$('bSkip').onclick=()=>{if(confirmBox('Passar a vez para o outro time?'))send({t:'skip'})};
+ $('plist').innerHTML=v.players.map(p=>`<span class="${p.team||'z'} ${p.online?'':'off'}">${esc(p.name)}${p.role==='spy'&&p.team?' ★':''}${p.key===v.me?' (você)':''}</span>`).join('');
+ $('joinMid').innerHTML=!P.team&&v.phase!=='end'?'<div class="row"><button data-j="r" class="red">Entrar no Vermelho</button><button data-j="b" class="blue">Entrar no Azul</button></div>':'';
+ $('log').innerHTML=v.log.length?v.log.map(l=>`<li><span class="dot" style="background:var(--${l.team})"></span><b>${esc(l.w)}</b> ${l.n==='inf'?'∞':l.n}${l.hits.length?' → '+l.hits.map(h=>`<span style="color:${h.c==='r'?'#ff8a80':h.c==='b'?'#8ab4ff':h.c==='x'?'#fff':'#c9bd9f'}">${esc(h.w)}</span>`).join(', '):''}</li>`).join(''):'<li style="color:var(--mute)">Nenhuma pista ainda.</li>';
+}
+function fit(){for(const sp of document.querySelectorAll('#board .c>span')){sp.style.fontSize='';let f=parseFloat(getComputedStyle(sp).fontSize),n=0;const w=sp.parentNode.clientWidth-6;while(sp.scrollWidth>w&&n++<12&&f>7){f*=.92;sp.style.fontSize=f+'px'}}}
+addEventListener('resize',()=>{if(V&&!$('sGame').hidden)fit()});
+$('board').addEventListener('click',e=>{
+ const ok=e.target.closest('[data-ok]');if(ok){e.stopPropagation();vib(30);send({t:'reveal',i:+ok.dataset.ok});return}
+ const c=e.target.closest('.c.can');if(c)send({t:'point',i:+c.dataset.i});
+});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('.c.can');if(!c)return;e.preventDefault();const i=+c.dataset.i;send(V.myPoint===i?{t:'reveal',i}:{t:'point',i})});
+$('joinMid').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)send({t:'team',team:b.dataset.j,role:'agent'})});
+window.addEventListener('beforeunload',e=>{if(V&&V.phase!=='lobby'&&host){e.preventDefault();e.returnValue=''}});
+}
+</script>
+</body></html>
