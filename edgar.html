@@ -167,22 +167,23 @@ function snd(f,d=.1,t='square',v=.04,f2){
 
 /* ---------- fases ---------- */
 const LV=[
-  {th:0,n:'Fase 1: O quintal da piscina abandonada',seq:'fAQfPCfKSfRf',s:'Mangueiras, varal e uma piscina verde que ninguém limpa',len:3100,food:['manga','jabuticaba','banana'],en:'cao',pad:1,pz:[[.28,'pool'],[.55,'kid']],boss:'gato',bn:'Catuaba',bs:'o gato branco, dono do quintal',fala:'Miau! Esse quintal é meu!',fim:'O Catuaba pulou para o fundo da piscina abandonada. O Edgar desce atrás…'},
-  {th:7,n:'Fase 2: A piscina abandonada',seq:'fTQfDAGfLTfKSf',s:'Azulejo rachado, sapos e um registro enferrujado',len:3500,food:['manga','jabuticaba','banana'],en:'sapo',pad:1,mov:1,pz:[[.22,'tub'],[.45,'kid'],[.6,'tub']],boss:'bola',bn:'Sapo Cururu',bs:'o sapo de estimação do Catuaba',fala:'Vai, Cururu! Engole ele!',fim:'O Cururu voltou para o brejo. Da janela da cozinha vem um cheiro de coxinha…'},
-  {th:1,n:'Fase 3: A cozinha',seq:'fQBfCRfAfDKfGSf',s:'A família foi dormir e deixou tudo em cima da pia',len:3300,food:['coxinha','paodequeijo','queijo'],en:'vassoura',pad:1,vent:1,pz:[[.3,'btn'],[.6,'kid']],boss:'tayv',bn:'Tay da Vassoura',bs:'ele levanta a vassoura antes de bater: saia de perto e pule na cabeça',fala:'Sai Viado!',fim:'O Tay tropeçou na própria vassoura e correu para o bar…'},
-  {th:9,n:'Fase 4: O bar',seq:'fRQfBLfASfKGfXf',s:'Garrafas, banquetas e um balcão comprido',len:3400,food:['coxinha','queijo','paodequeijo'],en:'garrafa',pad:1,mov:1,pz:[[.3,'btn'],[.58,'kid']],boss:'taye',bn:'Tay da Espingarda',bs:'quando ele mirar, pule ou finja de morto',fala:'Sai Viado!',fim:'Acabou o chumbinho do Tay. Depois de tanto susto, o Edgar corre para o banheiro…'},
-  {th:4,n:'Fase 5: O banheiro',seq:'fTCfQBfDAfTGfKSf',s:'Chão molhado, bolhas de sabão e uma banheira vazia',len:3700,food:['banana','queijo','bolo'],en:'desent',pad:1,mov:1,pz:[[.22,'tub'],[.42,'btn'],[.6,'tub']],boss:'espuma',bn:'Catuaba Ensaboado',bs:'gato odeia água: pise na torneira e leve ele para o chuveiro',fala:'Com essa espuma ninguém me pega!',fim:'Limpinho e furioso, o Catuaba puxou a descarga… e o Edgar desceu junto pelo ralo!'},
+  {th:0,n:'Fase 1: O quintal da piscina abandonada',seq:'fAHfPSfYfGKf',hi:['osso','cao'],s:'Mangueiras, varal e uma piscina verde que ninguém limpa',len:3100,food:['manga','jabuticaba','banana'],en:'cao',pad:1,pz:[[.28,'pool'],[.55,'kid']],boss:'gato',bn:'Catuaba',bs:'o gato branco, dono do quintal',fala:'Miau! Esse quintal é meu!',fim:'O Catuaba pulou para o fundo da piscina abandonada. O Edgar desce atrás…'},
+  {th:7,n:'Fase 2: A piscina abandonada',seq:'fVfDHfAGfLMfKSf',hi:['mosca','sapo'],mi:['pilha','bomba d\'água'],s:'Azulejo rachado, sapos e um registro enferrujado',len:3500,food:['manga','jabuticaba','banana'],en:'sapo',pad:1,mov:1,pz:[[.22,'tub'],[.45,'kid'],[.6,'tub']],boss:'bola',bn:'Sapo Cururu',bs:'o sapo de estimação do Catuaba',fala:'Vai, Cururu! Engole ele!',fim:'O Cururu voltou para o brejo. Da janela da cozinha vem um cheiro de coxinha…'},
+  {th:1,n:'Fase 3: A cozinha',seq:'fBYfSMfAfDKfGLf',mi:['fosforo','fogão'],s:'A família foi dormir e deixou tudo em cima da pia',len:3300,food:['coxinha','paodequeijo','queijo'],en:'vassoura',pad:1,vent:1,pz:[[.3,'btn'],[.6,'kid']],boss:'tayv',bn:'Tay da Vassoura',bs:'ele levanta a vassoura antes de bater: saia de perto e pule na cabeça',fala:'Sai Viado!',fim:'O Tay tropeçou na própria vassoura e correu para o bar…'},
+  {th:9,n:'Fase 4: O bar',seq:'fHfBLfMSfKGfDAf',hi:['garrafa','homem'],mi:['ficha','jukebox'],s:'Garrafas, banquetas e um balcão comprido',len:3400,food:['coxinha','queijo','paodequeijo'],en:'garrafa',pad:1,mov:1,pz:[[.3,'btn'],[.58,'kid']],boss:'taye',bn:'Tay da Espingarda',bs:'quando ele mirar, pule ou finja de morto',fala:'Sai Viado!',fim:'Acabou o chumbinho do Tay. Depois de tanto susto, o Edgar corre para o banheiro…'},
+  {th:4,n:'Fase 5: O banheiro',seq:'fVfSKfBDfAYfTGf',s:'Chão molhado, bolhas de sabão e uma banheira vazia',len:3700,food:['banana','queijo','bolo'],en:'desent',pad:1,mov:1,pz:[[.22,'tub'],[.42,'btn'],[.6,'tub']],boss:'espuma',bn:'Catuaba Ensaboado',bs:'gato odeia água: pise na torneira e leve ele para o chuveiro',fala:'Com essa espuma ninguém me pega!',fim:'Limpinho e furioso, o Catuaba puxou a descarga… e o Edgar desceu junto pelo ralo!'},
   {th:5,sp:1,swim:1,noch:1,n:'Fase especial: Pelos canos',s:'Nade com o botão de pular e respire nas bolhas',len:4200,food:['queijo','manga','brigadeiro'],fim:'O cano foi dar atrás da vitrola, na sala de discos!'},
-  {th:8,n:'Fase 6: A sala de discos',seq:'fQXfKRfBGfALfSDf',s:'Estantes de vinil, caixas de som e discos rolando',len:3400,food:['brigadeiro','banana','queijo'],en:'disco',pad:1,mov:1,pz:[[.28,'kid'],[.55,'btn']],boss:'dj',bn:'DJ Catuaba',bs:'quando ele cai do pulo, o grave corre pelo chão: pule',fala:'Solta o grave!',fim:'O DJ Catuaba arranhou o disco e fugiu pela galeria de artes…'},
-  {th:10,n:'Fase 7: A galeria de artes',seq:'fBLfQAfSKfGCfBDf',s:'Quadros, pedestais e alarmes de laser',len:3500,food:['jabuticaba','queijo','bolo'],en:'busto',mov:1,laser:1,pz:[[.22,'btn'],[.42,'kid'],[.6,'btn']],boss:'maneq',bn:'Manequim Maluco',bs:'ele se desmonta sozinho: aproveite para pular nele',fala:'HAHAHA! Vem provar uma roupinha!',fim:'O manequim perdeu a cabeça de vez. No jardim, começou uma festa…'},
-  {th:2,n:'Fase 8: A festa',seq:'fXQfKRGfBDfASLfCf',s:'Bandeirinhas, brigadeiro e gente dançando até tarde',len:3500,food:['brigadeiro','bolo','coxinha'],en:'cao',pad:1,mov:1,pz:[[.3,'kid'],[.58,'btn']],boss:'rei',bn:'Rei Catuaba',bs:'o rei da festa',fala:'Ninguém come o MEU bolo!',fim:'O Rei perdeu a coroa e subiu para o sótão. Lá em cima está um breu…'},
-  {th:6,sp:1,dark:1,noch:1,n:'Fase especial: O sótão escuro',seq:'fBQfKSfDBfALfCf',s:'Quanto mais filhotes nas costas, mais luz em volta do Edgar',len:3300,food:['paodequeijo','jabuticaba','bolo'],en:'morcego',pad:1,mov:1,pz:[[.22,'btn'],[.45,'kid'],[.68,'btn']],fim:'Uma janelinha dá para o telhado, e o miado vem de lá…'},
-  {th:3,n:'Fase 9: O telhado',seq:'fLXfBGDfKRSfAQfXLf',s:'Lá no alto, só a lua, as antenas e um miado enorme',len:3500,food:['manga','brigadeiro','paodequeijo'],en:'pombo',vent:1,mov:1,pz:[[.35,'btn'],[.6,'kid']],boss:'pata',bn:'Catuaba Gigante',bs:'do tamanho do medo do Edgar',fala:'Agora você vai ver o meu tamanho de verdade!'}
+  {th:8,n:'Fase 6: A sala de discos',seq:'fMfKSfHGfALfYDf',hi:['cafe','homem'],mi:['disco','vitrola'],s:'Estantes de vinil, caixas de som e discos rolando',len:3400,food:['brigadeiro','banana','queijo'],en:'disco',pad:1,mov:1,pz:[[.28,'kid'],[.55,'btn']],boss:'dj',bn:'DJ Catuaba',bs:'quando ele cai do pulo, o grave corre pelo chão: pule',fala:'Solta o grave!',fim:'O DJ Catuaba arranhou o disco e fugiu pela galeria de artes…'},
+  {th:10,n:'Fase 7: A galeria de artes',seq:'fBLfHAfSYfGKfMDf',hi:['cafe','homem'],mi:['pilha','projetor'],s:'Quadros, pedestais e alarmes de laser',len:3500,food:['jabuticaba','queijo','bolo'],en:'busto',mov:1,laser:1,pz:[[.22,'btn'],[.42,'kid'],[.6,'btn']],boss:'maneq',bn:'Manequim Maluco',bs:'ele se desmonta sozinho: aproveite para pular nele',fala:'HAHAHA! Vem provar uma roupinha!',fim:'O manequim perdeu a cabeça de vez. No jardim, começou uma festa…'},
+  {th:2,n:'Fase 8: A festa',seq:'fHfKGfMDfASLfYBf',hi:['bolo','homem'],mi:['pilha','máquina de bolhas'],s:'Bandeirinhas, brigadeiro e gente dançando até tarde',len:3500,food:['brigadeiro','bolo','coxinha'],en:'cao',pad:1,mov:1,pz:[[.3,'kid'],[.58,'btn']],boss:'rei',bn:'Rei Catuaba',bs:'o rei da festa',fala:'Ninguém come o MEU bolo!',fim:'O Rei perdeu a coroa e subiu para o sótão. Lá em cima está um breu…'},
+  {th:6,sp:1,dark:1,noch:1,n:'Fase especial: O sótão escuro',seq:'fBMfKSfDYfALfGf',mi:['fusivel','gerador'],s:'Quanto mais filhotes nas costas, mais luz em volta do Edgar',len:3300,food:['paodequeijo','jabuticaba','bolo'],en:'morcego',pad:1,mov:1,pz:[[.22,'btn'],[.45,'kid'],[.68,'btn']],fim:'Uma janelinha dá para o telhado, e o miado vem de lá…'},
+  {th:3,n:'Fase 9: O telhado',seq:'fLMfBGDfKHSfAYfLf',hi:['cafe','homem'],mi:['pilha','antena'],s:'Lá no alto, só a lua, as antenas e um miado enorme',len:3500,food:['manga','brigadeiro','paodequeijo'],en:'pombo',vent:1,mov:1,pz:[[.35,'btn'],[.6,'kid']],boss:'pata',bn:'Catuaba Gigante',bs:'do tamanho do medo do Edgar',fala:'Agora você vai ver o meu tamanho de verdade!'}
 ];
 const MAXHP=6;
 
 let li=0,score=0,cpScore=0,eaten=0,kids=0,cpKids=0,cp=0,cpX=0,cpHit=0,xh=0,edgL=-1;
-let cps=[],spikes=[],spawners=[],targets=[],letters=[],tosses=[];
+let cps=[],spikes=[],spawners=[],targets=[],letters=[],tosses=[],items=[],recs=[],cages=[];
+const IT={osso:['um osso','Leve para o cachorrão'],mosca:['um pote de moscas','Leve para o sapo guloso'],chave:['uma chave','Leve até o cadeado'],registro:['o registro da torneira','Encaixe na torneira'],pilha:['uma pilha','Leve até a máquina'],fosforo:['uma caixa de fósforos','Leve até o fogão'],garrafa:['uma garrafa de catuaba','Leve para o segurança'],ficha:['uma ficha','Leve até a jukebox'],disco:['um disco raro','Leve até a vitrola'],cafe:['um cafezinho','Leve para quem está barrando o caminho'],bolo:['uma fatia de bolo','Leve para o convidado'],fusivel:['um fusível','Leve até o gerador']};
 const maxHp=()=>MAXHP+xh;
 let P,plats=[],foods=[],ens=[],shots=[],parts=[],babies=[],warns=[],vents=[],walls=[],waters=[],eyes=[],bugs=[],lasers=[],lockT=0,runner=null,shower=-100,tipK=0,TH=0,SW=0,tips={b:0,v:0},boss=null,lock=0,cam=0,T=0,mode='title',banner=null,chT=300,shake=0,clearT=0,paused=0,freeze=0,bubble=null;
 
@@ -241,7 +242,7 @@ function buildSwim(L,r,addF,addB){
 function build(){
   const L=LV[li],r=rng(li*7919+37),gaps=[],ex=[],tops=[],bx=[];
   TH=L.th;SW=L.swim?1:0;
-  plats=[];foods=[];ens=[];shots=[];parts=[];babies=[];warns=[];vents=[];walls=[];waters=[];eyes=[];bugs=[];lasers=[];cps=[];spikes=[];spawners=[];targets=[];letters=[];tosses=[];runner=null;shower=-100;boss=null;lock=0;clearT=0;bubble=null;
+  plats=[];foods=[];ens=[];shots=[];parts=[];babies=[];warns=[];vents=[];walls=[];waters=[];eyes=[];bugs=[];lasers=[];cps=[];spikes=[];spawners=[];targets=[];letters=[];tosses=[];items=[];recs=[];cages=[];runner=null;shower=-100;boss=null;lock=0;clearT=0;bubble=null;
   const addF=(x,y)=>foods.push({x,y,t:L.food[(foods.length*7+li)%3],b:hh(foods.length)*6});
   const addB=(x,y,p)=>babies.push({x,y,got:0,b:babies.length,p:p||{}});
   if(SW){buildSwim(L,r,addF,addB);return}
@@ -270,18 +271,36 @@ function build(){
     }
   };
   const pz=t=>{x=puzzle(t,x,addF,addB,gaps,r)};
+  const addI=(k,x,y,lock)=>{const it={k,x:x-7,y:y-14,hx:x-7,hy:y-14,w:14,h:14,vx:0,vy:0,on:1,lp:null,lock:lock?1:0,cd:0,gone:0};items.push(it);return it};
+  const hz=(x0)=>{spikes.push({x:x0+40,w:44},{x:x0+236,w:44});plats.push({x:x0+118,y:186,w:56});addF(x0+146,168);ex.push(x0+160)};
   const PC={
     f(){fill();if(r()<.55)fill()},
     K(){pz('kid')},B(){pz('btn')},T(){pz('tub')},P(){pz('pool')},
-    A(){addB(x+50,GY-12);const ci=walls.length;walls.push({x:x+350,y:-200,w:16,h:GY+200,door:1,alvo:1,open:0,o:0,ci});targets.push({x:x+268,y:140,w:ci,hit:0});for(let k=0;k<3;k++)addF(x+120+k*30,GY-14);x+=460},
-    Q(){for(let i=0;i<5;i++)walls.push({x:x+60+i*24,y:150,w:24,h:20,blk:1,q:i%2,used:0,bt:0});walls.push({x:x+108,y:72,w:24,h:20,blk:1,q:1,big:1,used:0,bt:0});for(const i of[0,2,4])addF(x+72+i*24,136);ex.push(x+120);bx.push([x+200,'barata']);x+=270},
-    C(){const hs=[40,64,48];for(let i=0;i<3;i++){const px=x+60+i*125;walls.push({x:px,y:GY-hs[i],w:36,h:hs[i],cano:1,paw:i&&(li||i>1)?i*90:null});addF(px+18,GY-hs[i]-34)}addF(x+140,GY-14);addF(x+265,GY-14);x+=430},
+    A(){if(li===0)addB(x+50,GY-12);const ci=walls.length;walls.push({x:x+350,y:-200,w:16,h:GY+200,door:1,alvo:1,open:0,o:0,ci});targets.push({x:x+268,y:140,w:ci,hit:0});for(let k=0;k<3;k++)addF(x+120+k*30,GY-14);x+=460},
     D(){gaps.push([x+50,x+310]);const ys=[196,184,196];for(let i=0;i<3;i++){plats.push({x:x+82+i*76,y:ys[i],by:ys[i],w:50,fl:1,ft:0});addF(x+107+i*76,ys[i]-18)}x+=390},
     L(){gaps.push([x+50,x+390]);plats.push({x:x+185,bx:x+185,y:200,w:70,mx:1,amp:112,ph:r()*6,sp:.018+dif()*.002});for(let k=0;k<6;k++)addF(x+90+k*52,170-(k%2)*20);x+=470},
-    X(){plats.push({x:x+10,y:GY-12,w:40,bo:1,cn:1,bt:0});gaps.push([x+90,x+310]);for(let k=0;k<7;k++)addF(x+70+k*40,150-Math.sin(k/6*Math.PI)*90);x+=420},
-    R(){spawners.push({x:x+570,t:0});plats.push({x:x+150,y:190,w:56},{x:x+340,y:186,w:56});addF(x+178,172);addF(x+368,168);for(let k=0;k<4;k++)addF(x+230+k*26,GY-14);x+=650},
     S(){for(const [sx,sw] of[[60,44],[172,64],[306,44]])spikes.push({x:x+sx,w:sw});plats.push({x:x+178,y:178,w:52});addF(x+204,160);addF(x+82,GY-50);addF(x+328,GY-50);x+=410},
-    G(){for(const [px,py] of[[60,176],[210,142]]){const q={x:x+px,y:py,w:70};plats.push(q);ens.push({x:x+px+20,x0:x+px+20,x1:x+px+20,y:py-20,w:30,h:20,vx:0,alive:1,k:'gatinho',sn:0,t:r()*140|0})}plats.push({x:x+136,y:206,w:50});addF(x+160,188);x+=350}
+    G(){for(const [px,py] of[[60,176],[210,142]]){const q={x:x+px,y:py,w:70};plats.push(q);ens.push({x:x+px+20,x0:x+px+20,x1:x+px+20,y:py-20,w:30,h:20,vx:0,alive:1,k:'gatinho',sn:0,t:r()*140|0})}plats.push({x:x+136,y:206,w:50});addF(x+160,188);x+=350},
+    // alguém barra o caminho e só sai se ganhar o que quer; o item está no alto, antes de um trecho perigoso
+    H(){const [k,skin]=L.hi;plats.push({x:x+40,y:188,w:60},{x:x+132,y:150,w:60},{x:x+224,y:112,w:66});addI(k,x+257,112);addF(x+70,170);addF(x+162,132);
+      hz(x+320);const ci=walls.length,w={x:x+700,y:-200,w:30,h:GY+200,door:1,grd:skin,want:k,open:0,o:0,ci};walls.push(w);
+      recs.push({k,x:x+690,y:GY-20,done:0,msg:'Caminho liberado!',fx(){openDoor(w)}});x+=810},
+    // um filhote busca o item dentro da gaiola; o item liga a máquina, que monta uma ponte
+    M(){const [k,nome]=L.mi;const cg={x:x+70,y:GY-38,w:46,h:38,kid:1,open:0};cg.it=addI(k,x+93,GY-6,1);cages.push(cg);
+      plats.push({x:x+190,y:178,w:66});ens.push({x:x+210,x0:x+210,x1:x+210,y:158,w:30,h:20,vx:0,alive:1,k:'gatinho',sn:0,t:r()*140|0});ex.push(x+360);
+      const br=[];for(let i=0;i<4;i++){const q={x:x+556+i*82,y:200-(i%2)*14,w:56,hid:1,brg:1};plats.push(q);br.push(q);addF(q.x+28,q.y-18)}
+      gaps.push([x+530,x+874]);recs.push({k,x:x+486,y:GY-24,mq:nome,done:0,msg:'A máquina ligou: a ponte apareceu!',fx(){for(const q of br)q.hid=0;shake=6}});x+=960},
+    // registro: a torneira está sem a roda; ela ficou lá no alto
+    V(){plats.push({x:x+30,y:188,w:60},{x:x+122,y:150,w:60},{x:x+214,y:112,w:66});addI('registro',x+247,112);hz(x+300);
+      const wi=waters.length,tp={x:x+676,y:156,w:62,tapv:wi};plats.push({x:x+600,y:192,w:56},tp);
+      const x0=x+790,x1=x0+300;gaps.push([x0,x1]);waters.push({x0,x1,lvl:H+70,on:0,need:1});
+      recs.push({k:'registro',x:x+707,y:140,done:0,msg:'Registro encaixado: a água está subindo!',fx(){waters[wi].on=1}});
+      for(let k=0;k<6;k++)addF(x0+40+k*44,GY-26-Math.sin(k/5*Math.PI)*30);x=x1+80},
+    // chave: presa numa gaiola pendurada; um filhote no alvo solta a chave, que abre o cadeado lá na frente
+    Y(){const cg={x:x+96,y:84,w:46,h:38,open:0,hang:1};cg.it=addI('chave',x+119,116,1);cages.push(cg);targets.push({x:x+196,y:126,cg:cages.length-1,hit:0});
+      gaps.push([x+300,x+560]);const ys=[196,184,196];for(let i=0;i<3;i++){plats.push({x:x+332+i*76,y:ys[i],by:ys[i],w:50,fl:1,ft:0});addF(x+357+i*76,ys[i]-18)}
+      const ci=walls.length,w={x:x+680,y:-200,w:18,h:GY+200,door:1,lockd:1,open:0,o:0,ci};walls.push(w);
+      recs.push({k:'chave',x:x+672,y:GY-24,done:0,msg:'Cadeado aberto!',fx(){openDoor(w)}});x+=780}
   };
   function dif(){return Math.min(li,5)}
   for(const ch of L.seq){PC[ch]();if(x-lastCp>1250){cps.push({x:x-34,hit:0});lastCp=x}}
@@ -296,13 +315,14 @@ function build(){
     ens.push({x:e,x0,x1,y:GY-20,w:30,h:20,vx:-.7-dif()*.09,alive:1,k:L.en,sn:0});
   }
   for(const [e,k] of bx){const sg=plats.find(p=>p.g&&e>p.x+16&&e<p.x+p.w-16);if(sg)bugs.push({x:e,x0:Math.max(sg.x+10,e-70),x1:Math.min(sg.x+sg.w-10,e+70),vx:k==='escorp'?.45:1.5,k})}
-  const tt=tops.filter(p=>p.y<176);
+  let tt=tops.filter(p=>p.y<176);if(tt.length<5)tt=plats.filter(p=>!p.g&&!p.bo&&!p.hid&&!p.fl&&!p.mx&&!p.ar&&p.y<195).sort((u,v)=>u.x-v.x);
   {const p=tt[tt.length>>1]||tops[0];if(p)addB(p.x+p.w/2,p.y-12,p)}
   for(let i=0;i<5;i++){const p=tt[Math.floor((i+.5)*tt.length/5)];if(p)letters.push({x:p.x+p.w/2,y:p.y-46,ch:'EDGAR'[i],got:0,p})}
   if(L.dark)for(let ex2=500;ex2<L.len-200;ex2+=430+r()*200)eyes.push({x:ex2,y:50+r()*70});
 }
 
 const airMax=()=>840+kids*130;
+function openCage(cg){if(cg.open)return;cg.open=1;const it=cg.it;it.lock=0;it.on=0;it.vy=cg.hang?0:-4.5;if(!cg.hang){it.x=cg.x-22;it.cd=20}shake=3;snd(500,.2,'square',.05,1200)}
 function openDoor(w){if(w.open)return;w.open=1;shake=4;snd(200,.25,'square',.05,500);setTimeout(()=>snd(660,.2,'triangle',.05),160)}
 function newP(x){return{x,y:GY-50,oy:GY-50,w:28,h:18,vx:0,vy:0,on:0,face:1,hp:3+xh,kl:0,tcd:0,inv:60,pd:0,pdT:0,cd:0,co:0,jb:0,dj:0,spin:0,safe:x,lp:null,sq:1,run:0,ox:x,air:airMax(),sc:0,tb:0}}
 
@@ -314,6 +334,7 @@ function startLevel(){
   if(cp)foods=foods.filter(f=>f.x>cp+20);
   kids=cpKids;
   if(cp)for(const b of babies)if(b.x<cp)b.got=1;
+  if(li>0&&kids<1)kids=cpKids=1;
   P=newP(cp||70);
   score=cpScore;
   banner={t:170,a:L.n,b:L.s};
@@ -339,6 +360,7 @@ function phys(o,grav){
   o.x+=o.vx;
   const pb=o.y+o.h;o.y+=o.vy;o.on=0;
   if(o.vy>=0)for(const p of plats){
+    if(p.hid)continue;
     if(o.x+o.w>p.x+3&&o.x<p.x+p.w-3&&pb<=p.y+1.5+(p.m||p.fl?Math.abs(p.dy||0):0)&&o.y+o.h>=p.y){o.y=p.y-o.h;o.vy=0;o.on=1;o.lp=p}
   }
 }
@@ -587,6 +609,7 @@ function step(){
   p.co=p.on?8:p.co-1;
   if(p.jb&&!p.pd){
     if(p.co>0){p.vy=p.tb>0?-9.5:-8.8;p.jb=0;p.co=0;p.sq=1.3;dust(p.x+14,p.y+p.h,4);snd(520,.1,'square',.035,820)}
+    else if(!p.dj&&jp&&p.item){if(!tips.c){tips.c=1;banner={t:110,a:'Rabo ocupado!',b:'Carregando algo não dá para usar o rabo-hélice (fingir de morto solta)'}}}
     else if(!p.dj&&jp){p.vy=-7.6;p.jb=0;p.dj=1;p.spin=22;puff(p.x+6,p.y+12,'#e7a1a7',6,3);snd(760,.12,'triangle',.04,1200)}
   }
   if(SW){for(const v of vents)if(Math.abs(p.x+14-v.x)<24){p.air=Math.min(airMax(),p.air+14);tips.v=1}}
@@ -617,7 +640,16 @@ function step(){
       if(dx<40&&dx>-8&&(p.on||SW)&&!runner){if(kids-tosses.length>0)runner={x:p.x+10,y:p.y+4,w,t:0};else tipK=80}}
   }
   if(tipK>0)tipK--;
-  if(runner){const w=runner.w,ty=w.hy||GY-7;runner.t++;runner.x+=(w.x+8-runner.x)*.09;runner.y+=(ty-runner.y)*.2;if(runner.t===1)snd(900,.1,'triangle',.04,1400);if(runner.t>44){openDoor(w);banner={t:80,a:'O filhote abriu a passagem!',b:''};runner=null}}
+  for(const cg of cages)if(cg.kid&&!cg.open){const dx=cg.x-(p.x+p.w);if(dx<46&&dx>-90&&p.on&&!runner){if(kids-tosses.length>0)runner={x:p.x+10,y:p.y+4,cg,t:0};else tipK=80}}
+  if(runner){const w=runner.w,cg=runner.cg,tx=cg?cg.x+22:w.x+8,ty=cg?GY-7:w.hy||GY-7;runner.t++;runner.x+=(tx-runner.x)*.09;runner.y+=(ty-runner.y)*.2;if(runner.t===1)snd(900,.1,'triangle',.04,1400);
+    if(runner.t>44){if(cg){openCage(cg);banner={t:90,a:'O filhote trouxe '+IT[cg.it.k][0]+'!',b:IT[cg.it.k][1]}}else{openDoor(w);banner={t:80,a:'O filhote abriu a passagem!',b:''}}runner=null}}
+  for(const it of items){if(it.gone)continue;if(it.cd>0)it.cd--;
+    if(p.item===it){it.x=p.x+7-p.face*20;it.y=p.y-2;continue}
+    if(it.lock)continue;
+    if(!it.on){phys(it,.4);if(it.y>H+30){it.x=it.hx;it.y=it.hy;it.vy=0;it.on=1}}
+    if(!p.item&&it.cd<=0&&!p.pd&&Math.abs(it.x+7-(p.x+14))<22&&Math.abs(it.y+7-(p.y+9))<22){p.item=it;it.on=0;banner={t:110,a:'Pegou '+IT[it.k][0],b:IT[it.k][1]};snd(660,.1,'triangle',.05,990)}}
+  if(p.item&&p.pd){const it=p.item;p.item=null;it.cd=50;it.vy=-2;it.vx=0;it.on=0;it.x=p.x+7;it.y=p.y-2}
+  for(const rc of recs)if(!rc.done&&p.item&&p.item.k===rc.k&&Math.abs(rc.x-(p.x+14))<38&&Math.abs(rc.y-(p.y+9))<50){rc.done=1;p.item.gone=1;p.item=null;rc.fx();score+=300;banner={t:110,a:rc.msg,b:''};snd(523,.12,'triangle',.05);setTimeout(()=>snd(784,.12,'triangle',.05),100);setTimeout(()=>snd(1046,.25,'triangle',.05),200)}
   if(p.on&&p.lp){const q=p.lp;
     if(q.btn!=null&&walls[q.btn]&&!walls[q.btn].open){openDoor(walls[q.btn]);banner={t:80,a:'Porta aberta!',b:''}}
     if(q.tap==='sh'){if(shower<=-60){shower=280;snd(300,.4,'sine',.05,700)}}
@@ -640,7 +672,7 @@ function step(){
   // ponto de controle
   for(const q of cps)if(!q.hit&&p.x>q.x){q.hit=1;cp=q.x;cpScore=score;cpKids=kids;snd(660,.12);setTimeout(()=>snd(990,.18),110);banner={t:90,a:'Ponto de controle',b:''};if(p.hp<3+xh)p.hp=3+xh}
   for(const q of letters)if(!q.got&&Math.abs(q.x-(p.x+14))<18&&Math.abs(q.y-(p.y+9))<20){q.got=1;score+=100;snd(1175,.12,'triangle',.05);puff(q.x,q.y,'#ffd23f',8);
-    if(letters.every(z=>z.got)&&edgL!==li){edgL=li;if(xh<3)xh++;p.hp=maxHp();score+=1000;banner={t:140,a:'E-D-G-A-R completo!',b:'Vida cheia e um coração a mais para sempre'};setTimeout(()=>snd(1568,.4,'triangle',.06),150)}}
+    if(letters.every(z=>z.got)&&edgL!==li){edgL=li;if(xh<3)xh++;p.hp=maxHp();score+=1000;banner={t:140,a:'As 5 tampinhas douradas!',b:'Vida cheia e um coração a mais para sempre'};setTimeout(()=>snd(1568,.4,'triangle',.06),150)}}
   // chefão
   if(!L.boss&&!clearT&&p.x>L.len-86){clearT=50;p.inv=200;banner={t:60,a:'Saída!',b:''};snd(660,.15);setTimeout(()=>snd(990,.25),130)}
   if(!lock&&L.boss&&p.x>L.len-AW+40){
@@ -684,7 +716,7 @@ function step(){
   for(let i=tosses.length-1;i>=0;i--){const o=tosses[i];o.t++;
     if(!o.st){o.vy+=o.g;o.x+=o.vx;o.y+=o.vy;let back=o.y>GY-8||o.t>95||o.y<-60;
       for(const e of ens)if(e.alive&&Math.abs(e.x+e.w/2-o.x)<e.w/2+8&&Math.abs(e.y+e.h/2-o.y)<e.h/2+8){e.alive=0;score+=50;snd(320,.15,'square',.05,120);puff(e.x+e.w/2,e.y+10,'#ff8fd1',10)}
-      for(const g of targets)if(!g.hit&&Math.hypot(g.x-o.x,g.y-o.y)<20){g.hit=1;openDoor(walls[g.w]);banner={t:80,a:'Na mosca!',b:''};back=1}
+      for(const g of targets)if(!g.hit&&Math.hypot(g.x-o.x,g.y-o.y)<20){g.hit=1;if(g.cg!=null)openCage(cages[g.cg]);else openDoor(walls[g.w]);banner={t:80,a:'Na mosca!',b:''};back=1}
       for(const w of walls)if(!w.open&&o.x>w.x-4&&o.x<w.x+w.w+4&&o.y>w.y-4&&o.y<w.y+w.h+4){back=1;if(w.q&&!w.used)popB(w)}
       for(let k=foods.length-1;k>=0;k--){const f=foods[k];if(Math.abs(f.x-o.x)<14&&Math.abs(f.y-o.y)<14){foods.splice(k,1);score+=10;eaten++;puff(f.x,f.y,'#ffd27a',4)}}
       if(boss&&!boss.dead&&boss.inv<=0){const rc=bossRect(boss);if(o.x>rc.x-6&&o.x<rc.x+rc.w+6&&o.y>rc.y-6&&o.y<rc.y+rc.h+6){back=1;if(boss.k==='espuma'&&boss.st==='foam'){puff(o.x,o.y,'#fff',8);if(!bubble)bubble={t:60,txt:'Escorregou!'}}else bossHit('#ff8fd1')}}
@@ -881,10 +913,62 @@ function ground2(p){
 function deco(p){
   const cx=p.x+p.w/2;
   if(p.btn!=null){const w=walls[p.btn],col=['#ff4d6d','#3a86ff','#ffd23f'][w.ci%3];RR(cx-12,p.y-4,24,5,2,'#333');if(w.open)RR(cx-9,p.y-6,18,3,1.5,'#3ec46d');else{c.fillStyle=col;c.beginPath();c.arc(cx,p.y-4,9,Math.PI,0);c.fill();C(cx-3,p.y-9,2,'#fff8');if((T>>4)%2)txt('▼',cx,p.y-22,10,'center',col,1)}}
+  else if(p.tapv!=null){const on=waters[p.tapv].on;ln('#aab6bf',5,cx,p.y,cx,p.y-18,cx+14,p.y-18,cx+14,p.y-12);if(on){c.save();c.translate(cx,p.y-20);c.rotate(T*.1);itemD('registro',0,0);c.restore();if((T>>2)%2)C(cx+14,p.y-6,2,'#7fd0ff')}else C(cx,p.y-20,2.5,'#555')}
   else if(p.tap!=null){const on=p.tap==='sh'?shower>0:waters[p.tap].on;ln('#aab6bf',5,cx,p.y,cx,p.y-18,cx+14,p.y-18,cx+14,p.y-12);C(cx,p.y-20,5,on?'#3ec46d':'#e63946');R(cx-7,p.y-21,14,2,'#fff');if(on&&(T>>2)%2)C(cx+14,p.y-6,2,'#7fd0ff');if(!on&&(T>>4)%2)txt('▼',cx,p.y-34,10,'center','#e63946',1)}
 }
+function itemD(k,x,y,dim){
+  c.save();c.translate(x,y);if(dim)c.globalAlpha=.9;
+  if(k==='osso'){c.rotate(-.5);RR(-7,-2,14,4,2,'#f4f1ea');for(const [a,b] of[[-7,-2],[-7,2],[7,-2],[7,2]])C(a,b,2.6,'#f4f1ea')}
+  else if(k==='mosca'){RR(-5,-5,10,11,2,'#bfe9ffaa');R(-5,-7,10,3,'#c0392b');C(-2,0,1.2,'#222');C(2,-2,1.2,'#222');C(1,3,1.2,'#222')}
+  else if(k==='chave'){c.strokeStyle='#ffd23f';c.lineWidth=2.4;c.beginPath();c.arc(-4,0,3.6,0,7);c.stroke();R(-1,-1.2,9,2.4,'#ffd23f');R(5,0,2,4,'#ffd23f');R(2,0,2,3,'#ffd23f')}
+  else if(k==='registro'){c.strokeStyle='#e63946';c.lineWidth=2.6;c.beginPath();c.arc(0,0,6,0,7);c.stroke();ln('#e63946',2,-6,0,6,0);ln('#e63946',2,0,-6,0,6);C(0,0,2,'#aab6bf')}
+  else if(k==='pilha'){c.rotate(-.4);RR(-7,-3.5,13,7,2,'#2b2b33');R(-7,-3.5,5,7,'#c9a23f');R(6,-1.5,2,3,'#aab6bf')}
+  else if(k==='fosforo'){RR(-7,-4,14,8,1.5,'#c0392b');R(-7,-4,14,2,'#5e3b21');R(-3,-1,6,3,'#ffd23f')}
+  else if(k==='garrafa'){c.rotate(.3);RR(-3.5,-3,7,10,2,'#6b2f1a');R(-1.5,-9,3,7,'#6b2f1a');R(-3.5,0,7,4,'#ffd23f')}
+  else if(k==='ficha'){C(0,0,6.5,'#c9a23f');C(0,0,4.5,'#ffd23f');R(-1,-3,2,6,'#b86a00')}
+  else if(k==='disco'){C(0,0,7.5,'#111');C(0,0,2.8,'#ffd23f');C(0,0,.9,'#111');c.strokeStyle='#444';c.lineWidth=.7;c.beginPath();c.arc(0,0,5,0,7);c.stroke()}
+  else if(k==='cafe'){RR(-5,-3,9,8,2,'#fff');c.strokeStyle='#fff';c.lineWidth=1.6;c.beginPath();c.arc(5,1,2.6,-1.4,1.4);c.stroke();R(-4,-3,7,2,'#5e3b21');ln('#fff9',1,-2,-6,-1,-9);ln('#fff9',1,1,-6,2,-9)}
+  else if(k==='bolo'){poly('#fff3e6',-7,5,7,5,7,-5);poly('#ff8fd1',-7,1,7,1,7,-1,-3,-1);C(5,-7,2,'#e63946')}
+  else{RR(-6,-2.5,12,5,2,'#bfe9ffcc');R(-8,-1.5,3,3,'#aab6bf');R(5,-1.5,3,3,'#aab6bf');ln('#e63946',1.2,-3,0,3,0)}
+  c.restore();
+}
+function wantD(k,x,y){RR(x-13,y-13,26,24,8,'#fff');poly('#fff',x-4,y+10,x+4,y+10,x,y+17);itemD(k,x,y-1);if((T>>4)%2)txt('?',x+13,y-12,11,'center','#e63946',1)}
+function guardD(w){
+  const cx=w.x+15,ok=w.open,b=ok?0:Math.sin(T*.1)*1.2;
+  if(w.grd==='cao'){c.save();c.translate(cx,GY);E(0,-2,26,5,'#0003');E(-6,-20,22,19,'#8a5526');E(-4,-12,13,10,'#c78b52');C(10,-40+b,15,'#a8672f');E(20,-35+b,9,7,'#c78b52');C(27,-38+b,3,'#222');E(1,-44+b,5,11,'#6b3d1a');
+    if(ok){ln('#222',1.6,10,-44,15,-43);E(22,-29,3,5,'#ff6f91');c.rotate(0);itemD(w.want,34,-24)}else{C(13,-43+b,2.2,'#111');ln('#222',2,8,-49+b,17,-46+b);poly('#fff',16,-31+b,19,-27+b,22,-31+b);poly('#fff',23,-31+b,26,-27+b,28,-31+b)}
+    RR(-24,-8,8,8,3,'#6a3c16');RR(6,-8,8,8,3,'#6a3c16');R(2,-28+b,16,4,'#e63946');C(10,-24+b,2.5,'#ffd23f');c.restore()}
+  else if(w.grd==='sapo'){c.save();c.translate(cx,GY);const r=24;E(0,-2,28,5,'#0003');E(-20,-5,11,5,'#3f8535');E(20,-5,11,5,'#3f8535');E(0,-20+b,r,r*.82,'#4a9a3f');E(0,-14+b,r*.7,r*.48,'#b7dd8a');
+    for(const k of[-1,1]){C(k*11,-38+b,7.5,'#4a9a3f');C(k*11,-39+b,5,'#fff');E(k*11,-39+b,1.5,ok?1:4,'#111')}
+    c.strokeStyle='#2b5e25';c.lineWidth=2;c.beginPath();if(ok)c.arc(0,-24+b,13,.2,Math.PI-.2);else{c.moveTo(-13,-20+b);c.lineTo(13,-20+b)}c.stroke();if(ok)itemD(w.want,30,-12);c.restore()}
+  else{const col=['#1b3a6b','#2b2b33','#6b2d5c','#3a5fa0'][TH%4];c.save();c.translate(cx,GY);if(ok)c.translate(14,0);E(0,-1,15,3.5,'#0003');
+    RR(-9,-26,8,26,2,'#22242c');RR(1,-26,8,26,2,'#2c2f3a');RR(-10,-4,10,4,2,'#111');RR(0,-4,10,4,2,'#111');
+    RR(-12,-52,24,28,6,col);R(-12,-40,24,3,'#ffffff22');C(0,-61+b,10,'#b9835a');RR(-10,-72+b,20,8,3,col);R(-12,-66+b,24,3,'#111');
+    C(-4,-61+b,1.3,'#111');C(4,-61+b,1.3,'#111');
+    if(ok){c.strokeStyle='#5a2a14';c.lineWidth=1.6;c.beginPath();c.arc(0,-58+b,4.5,.2,Math.PI-.2);c.stroke();ln('#b9835a',5,10,-46,20,-40);itemD(w.want,24,-42)}
+    else{ln('#111',1.8,-7,-65+b,-1,-63.5+b);ln('#111',1.8,7,-65+b,1,-63.5+b);ln('#5a2a14',1.6,-4,-55+b,4,-55+b);ln('#b9835a',5,-12,-44,2,-38);ln('#b9835a',5,12,-44,-2,-38);
+      c.save();c.translate(20,-50);RR(-3,-12,6,24,2,'#e63946');C(0,-18,9,'#e63946');C(0,-18,6.5,'#fff');R(-5,-19.5,10,3,'#e63946');c.restore()}
+    c.restore()}
+  if(!ok)wantD(w.want,cx-4,GY-(w.grd==='homem'?96:76)+Math.sin(T*.08)*2);
+}
+function cageD(cg){
+  if(cg.x+cg.w<cam-10||cg.x>cam+W+10)return;
+  if(cg.hang)ln('#9aa3a8',2,cg.x+cg.w/2,0,cg.x+cg.w/2,cg.y);
+  R(cg.x-2,cg.y-4,cg.w+4,5,'#5a6470');if(!cg.hang||!cg.open)R(cg.x-2,cg.y+cg.h-3,cg.w+4,4,'#5a6470');else{c.save();c.translate(cg.x-2,cg.y+cg.h-3);c.rotate(1.2);R(0,0,cg.w+4,4,'#5a6470');c.restore()}
+  for(let x=cg.x+2;x<cg.x+cg.w;x+=7)R(x,cg.y,2,cg.h-2,'#9aa3a8');
+  if(cg.kid){c.fillStyle='#120a1c';c.beginPath();c.ellipse(cg.x+3,GY-6,5,7,0,0,7);c.fill();if(!cg.open){RR(cg.x-34,cg.y-26,30,22,5,'#fff');poly('#fff',cg.x-10,cg.y-10,cg.x-2,cg.y,cg.x-16,cg.y-6);baby(cg.x-19,cg.y-14,.75,1,0);if(tipK>0)say('Só um filhote cabe aí dentro!',cg.x,cg.y-34)}}
+}
+function recD(rc){
+  if(rc.x<cam-60||rc.x>cam+W+60)return;
+  if(rc.mq){const x=rc.x,on=rc.done;RR(x-18,GY-44,36,44,5,'#4a5360');RR(x-14,GY-40,28,16,3,on?'#3ec46d':'#1b2330');R(x-18,GY-8,36,3,'#2f3640');
+    c.save();c.translate(x-8,GY-15);c.rotate(on?T*.15:0);for(let k=0;k<6;k++){c.rotate(Math.PI/3);R(-1.5,-8,3,5,'#aab6bf')}C(0,0,5.5,'#aab6bf');C(0,0,2,'#4a5360');c.restore();
+    C(x+9,GY-15,4,on?'#3ec46d':(T>>4)%2?'#e63946':'#7a2f3d');ln('#4a5360',3,x+18,GY-30,x+34,GY-30,x+34,GY-4);
+    if(on){for(let k=0;k<3;k++){const q=(T+k*12)%36;c.globalAlpha=1-q/36;txt('♪',x-6+k*8,GY-50-q*.7,11,'center','#ffd23f',1)}c.globalAlpha=1}else{wantD(rc.k,x,GY-64+Math.sin(T*.08)*2);txt(rc.mq,x,GY-86,10,'center','#fff',1)}}
+  else if(!rc.done&&!walls.some(w=>w.grd&&Math.abs(w.x-rc.x)<40))wantD(rc.k,rc.x,rc.y-34+Math.sin(T*.08)*2);
+}
 function wallD(w){
-  if(w.x+w.w<cam-12||w.x>cam+W+12)return;
+  if(w.x+w.w<cam-40||w.x>cam+W+40)return;
+  if(w.grd){guardD(w);return}
   if(w.blk){const y=w.y-(w.bt>0?Math.sin(w.bt/10*Math.PI)*6:0);if(w.bt>0)w.bt--;
     if(w.q&&!w.used){RR(w.x,y,w.w,w.h,3,'#b86a00');RR(w.x+1.5,y+1.5,w.w-3,w.h-3,2,(T>>4)%4?'#ffb02e':'#ffd27a');txt('?',w.x+w.w/2,y+w.h/2+1,13,'center','#fff',1)}
     else if(w.q){RR(w.x,y,w.w,w.h,3,'#5e4530');RR(w.x+1.5,y+1.5,w.w-3,w.h-3,2,'#8a6442')}
@@ -902,7 +986,8 @@ function wallD(w){
   else{RR(w.x,top-off,w.w,hgt,3,w.kid?'#8a6442':'#6b4a33');R(w.x+3,top-off,3,hgt,'#ffffff22');for(let y=top+30;y<GY;y+=40)R(w.x,y-off,w.w,3,'#3f2a1d')}
   if(w.kid){c.fillStyle='#120a1c';c.beginPath();c.ellipse(cx,hy-off-(w.hy?0:1),7,w.hy?8:9,0,0,7);c.fill()}
   c.restore();
-  C(cx,top-12,4.5,w.open?'#3ec46d':w.kid||w.alvo?'#ff8fd1':col);C(cx-1.5,top-13.5,1.3,'#fff9');
+  C(cx,top-12,4.5,w.open?'#3ec46d':w.kid||w.alvo?'#ff8fd1':col);
+  if(w.lockd&&!w.open){RR(cx-8,GY-64,16,13,3,'#ffd23f');c.strokeStyle='#c9a23f';c.lineWidth=2.5;c.beginPath();c.arc(cx,GY-64,5,Math.PI,0);c.stroke();C(cx,GY-58,2,'#7a3d00')}C(cx-1.5,top-13.5,1.3,'#fff9');
   if(w.kid&&!w.open){const sy=(w.hy||GY-30)-34;RR(w.x-34,sy,30,22,5,'#fff');poly('#fff',w.x-10,sy+16,w.x-2,sy+26,w.x-16,sy+20);baby(w.x-19,sy+12,.75,1,0);
     if(tipK>0)say('Só um filhote passa por esse buraquinho!',cx-40,sy-4)}
 }
@@ -910,7 +995,7 @@ function tubBack(){
   for(const w of waters){if(w.x1<cam||w.x0>cam+W)continue;
     R(w.x0,GY-4,w.x1-w.x0,H,TH===4?'#d5e6e8':'#3d7f8c');R(w.x0,GY+18,w.x1-w.x0,H,TH===4?'#c3d9dc':'#346f7b');
     C((w.x0+w.x1)/2,H-6,5,'#7c8f99');
-    if(!w.on&&(T>>5)%2)say(TH===4?'Banheira vazia… cadê a torneira?':'Parte funda e vazia… cadê o registro?',(w.x0+w.x1)/2,GY-30)}
+    if(!w.on&&(T>>5)%2)say(w.need?'Está seco… a torneira ficou sem o registro':TH===4?'Banheira vazia… cadê a torneira?':'Parte funda e vazia… cadê o registro?',(w.x0+w.x1)/2,GY-30)}
 }
 function tubWater(){
   for(const w of waters){if(w.x1<cam||w.x0>cam+W)continue;
@@ -1039,6 +1124,7 @@ function vent(v){
 
 function ground(p){
   if(p.x+p.w<cam||p.x>cam+W)return;
+  if(p.brg){const col=['#ffd23f','#ff8fd1','#7fd0ff','#9bff6a'][TH%4];if(p.hid){c.setLineDash([3,4]);c.strokeStyle='#ffffff40';c.lineWidth=1;c.strokeRect(p.x,p.y,p.w,8);c.setLineDash([]);return}c.shadowColor=col;c.shadowBlur=8;RR(p.x,p.y+Math.sin(T*.1+p.x)*1,p.w,8,4,col);c.shadowBlur=0;R(p.x+4,p.y+2,p.w-8,2,'#fff9');return}
   if(p.fl){const j=p.ft>0&&p.ft<=24?Math.sin(T*2)*1.5:0;RR(p.x+j,p.y,p.w,8,2,'#c9a26a');for(let x=p.x+6;x<p.x+p.w-6;x+=12)poly('#7a4a24',x+j,p.y,x+6+j,p.y,x+2+j,p.y+8,x-4+j,p.y+8);ln('#5e3b21',1,p.x+p.w*.4+j,p.y,p.x+p.w*.5+j,p.y+8);return}
   if(p.mx){ln('#ffffff30',1.5,p.bx-p.amp,p.y+4,p.bx+p.amp+p.w,p.y+4);RR(p.x,p.y,p.w,10,4,'#8d99ae');R(p.x+3,p.y+2,p.w-6,2,'#cfd6e6');C(p.x+8,p.y+5,2,'#ffd23f');C(p.x+p.w-8,p.y+5,2,'#ffd23f');return}
   if(TH>3){ground2(p);return}
@@ -1365,7 +1451,7 @@ function hud(){
   const rm=RM;
   const got=babies.filter(b=>b.got).length;
   baby(W-rm-134,17,1,1,0);txt('×'+(kids-tosses.length),W-rm-122,16,15);
-  for(let i=0;i<letters.length;i++)txt(letters[i].ch,14+i*12,46,12,'left',letters[i].got?'#ffd23f':'#ffffff40',1);
+  for(let i=0;i<letters.length;i++){C(18+i*12,46,5,'#1b1230');C(18+i*12,46,3.8,letters[i].got?'#ffd23f':'#ffffff40')}
   if(p.sc>0){RR(12,27,72,7,3.5,'#1b1230');RR(13.5,28.5,69*p.sc/560,4,2,'#9bff6a');txt('escorpião',90,31,10,'left','#9bff6a',1)}
   else if(p.tb>0){RR(12,27,72,7,3.5,'#1b1230');RR(13.5,28.5,69*p.tb/420,4,2,'#ffd23f');txt('turbo',90,31,10,'left','#ffd23f',1)}
   if(SW){const r=p.air/airMax();RR(12,27,72,7,3.5,'#1b1230');RR(13.5,28.5,69*r,4,2,r<.25&&(T>>3)%2?'#ff4d6d':'#7fd0ff');txt('ar',92,31,10,'left','#bfe9ff',1)}
@@ -1398,7 +1484,10 @@ function draw(){
   tubBack();
   for(const p of plats)if(!p.g)ground(p);
   for(const p of plats)if(p.g)ground(p);
-  for(const p of plats)if(p.btn!=null||p.tap!=null)deco(p);
+  for(const p of plats)if(p.btn!=null||p.tap!=null||p.tapv!=null)deco(p);
+  for(const cg of cages)cageD(cg);
+  for(const rc of recs)recD(rc);
+  for(const it of items)if(!it.gone&&it.x>cam-20&&it.x<cam+W+20){const hd=P.item===it;if(!hd&&!it.lock){c.globalAlpha=.35+.2*Math.sin(T*.15);C(it.x+7,it.y+7,13,'#fff');c.globalAlpha=1}itemD(it.k,it.x+7,it.y+7+(hd?Math.sin(T*.3)*1.5:it.lock?0:Math.sin(T*.1)*2))}
   for(const w of walls)wallD(w);
   for(const z of lasers){if(z.x<cam-10||z.x>cam+W+10)continue;const q=(T+z.ph)%150,on=q<86,warn=q>128;R(z.x-6,0,12,8,'#333');C(z.x,8,3,on||warn?'#ff3344':'#555');R(z.x-6,GY-4,12,4,'#333');if(on){c.fillStyle='#ff334455';c.fillRect(z.x-5,8,10,GY-12);R(z.x-1.5,8,3,GY-12,'#ff6b78')}else if(warn&&(T>>1)%2)R(z.x-.5,8,1,GY-12,'#ff334488')}
   for(const b of bugs)bugD(b);
@@ -1406,7 +1495,7 @@ function draw(){
   for(const z of spawners){if(z.x<cam-60||z.x>cam+W+60)continue;RR(z.x-14,GY-44,58,44,8,'#3a2a22');R(z.x-14,GY-34,58,3,'#222');R(z.x-14,GY-14,58,3,'#222');E(z.x-10,GY-22,9,17,'#120a1c');if((T+z.x|0)%150>10){E(z.x-12,GY-27,2.6,2,'#7ff5e6');E(z.x-6,GY-27,2.6,2,'#7ff5e6')}}
   for(const g of targets){if(g.x<cam-30||g.x>cam+W+30)continue;ln('#9aa3a8',1.5,g.x,0,g.x,g.y-14);C(g.x,g.y,15,g.hit?'#3ec46d':'#e63946');C(g.x,g.y,10.5,'#fff');C(g.x,g.y,6.5,g.hit?'#3ec46d':'#e63946');C(g.x,g.y,2.5,'#fff');
     if(!g.hit&&P.x>g.x-330&&P.x<g.x&&(T>>5)%2)say(kids?(isTouch()?'Toque em Lançar filhote e acerte o alvo!':'Aperte X e acerte o alvo com um filhote!'):'O alvo abre a porta… falta um filhote',g.x-40,g.y-18)}
-  for(const q of letters)if(!q.got&&q.x>cam-20&&q.x<cam+W+20){const y=q.y+Math.sin(T*.1+q.x)*3;C(q.x,y,11,'#b86a00');C(q.x,y,9.5,'#ffd23f');C(q.x-3,y-3,2.5,'#fff8');txt(q.ch,q.x,y+1,12,'center','#7a3d00',1)}
+  for(const q of letters)if(!q.got&&q.x>cam-20&&q.x<cam+W+20){const y=q.y+Math.sin(T*.1+q.x)*3;for(let k=0;k<12;k++){const a=k*.524+T*.03;C(q.x+Math.cos(a)*10,y+Math.sin(a)*10,2,'#b86a00')}C(q.x,y,9.5,'#ffd23f');C(q.x,y,6,'#ffe98a');C(q.x-3,y-3,2,'#fff')}
   for(const o of tosses){c.save();c.translate(o.x,o.y);if(!o.st)c.rotate(o.t*.45);baby(0,0,.85,o.st?(P.x+14>o.x?1:-1):1,0);c.restore()}
   if(TH===4&&lock){const cx=LV[li].len-AW/2;R(cx-3,0,6,30,'#aab6bf');E(cx,33,22,6,'#aab6bf');E(cx,35,18,3,'#7c8f99');if(shower>0){c.fillStyle='#7fd0ff44';c.fillRect(cx-40,38,80,GY-38);for(let k=0;k<12;k++){const q=(T*9+k*37)%(GY-40);ln('#e8f8ff',1.5,cx-36+k*6.5,40+q,cx-36+k*6.5,52+q)}}}
   for(const v of vents)vent(v);
@@ -1468,7 +1557,7 @@ function title(){
   show('EDGAR AVENTUREIRO',
     '<p>Edgar é um saruê faminto que invade a casa à noite atrás da comida das pessoas e dos filhotes que se perderam. Só que o Catuaba, o gato branco da casa, acha que tudo ali é dele. No caminho ainda tem o Tay, um sapo e um manequim maluco.</p>'+
     (isTouch()?'<div class="ctl"><b>Andar</b><span>setas na esquerda (dá para escorregar o dedo)</span><b>Pular</b><span>botão Pular ou qualquer toque na direita; aperte de novo no ar para o rabo-hélice</span><b>Fingir de morto</b><span>segure: nada te machuca e o gato fica confuso</span><b>Lançar filhote</b><span>acerta inimigos, alvos, blocos e chefões, e depois volta</span></div>':'<div class="ctl"><b>Andar</b><span>setas ou A / D</span><b>Pular</b><span>seta para cima ou espaço; aperte de novo no ar para o rabo-hélice</span><b>Fingir de morto</b><span>segure a seta para baixo: nada te machuca e o gato fica confuso</span><b>Lançar filhote</b><span>X: acerta inimigos, alvos, blocos e chefões, e depois volta</span><b>Pausar</b><span>P ou Esc</span></div>')+
-    '<p style="font-size:14px;opacity:.85">São 11 fases grandes. Bata a cabeça nos blocos de interrogação, junte as letras E-D-G-A-R para ganhar um coração a mais, coma baratas (turbo) e escorpiões (veneno). Os filhotes são sua munição: lance para abrir portas e derrubar inimigos.</p>'+
+    '<p style="font-size:14px;opacity:.85">São 11 fases grandes cheias de enigmas: ache o objeto certo e leve até quem (ou o que) precisa dele. O Edgar carrega com o rabo; fingir de morto solta. Os filhotes buscam coisas em gaiolas, acertam alvos e abrem passagens. Junte as 5 tampinhas douradas de cada fase.</p>'+
     (isTouch()&&!canFS&&!navigator.standalone?'<p style="font-size:13px;opacity:.75">No iPhone, para jogar em tela cheia: toque em Compartilhar e depois em Adicionar à Tela de Início.</p>':''),
     cont?'Continuar: '+LV[li].n.split(':')[0]:'Jogar',startLevel);
   if(cont){const b2=document.createElement('button');b2.type='button';b2.textContent='Começar do início';b2.style.cssText='display:block;margin:12px auto 0;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid #ffffff44;background:none;font-size:15px';b2.addEventListener('click',()=>{li=0;cp=0;cpScore=score=0;cpKids=kids=0;eaten=0;xh=0;edgL=-1;initA();if(isTouch())goFS();startLevel()});card.appendChild(b2)}
