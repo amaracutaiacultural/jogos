@@ -22,12 +22,13 @@ function onMsg(m) {
   if (state !== 'play') return;
   if (m.t === 's') {
     if (!Array.isArray(m.p) || !m.p.every(fin) || !Array.isArray(m.r) || !m.r.every(fin)) return;
-    let o = others[m.i];
+    const sid = (typeof m.bid === 'string' && m.bid) ? m.bid.slice(0, 24) : m.i; if (sid === me.id || (others[sid] && others[sid].bot)) return;
+    let o = others[sid];
     if (!o) {
       if (Object.keys(others).length >= 11) return;
-      const name = String(m.n || 'Amigo').slice(0, 12); let h = 0; for (let k = 0; k < m.i.length; k++) h = (h * 31 + m.i.charCodeAt(k)) >>> 0;
-      o = others[m.i] = { id: m.i, name, ci: h % COLORS.length, x: m.p[0], y: m.p[1], z: m.p[2], yaw: m.r[0], sq: 0, walk: 0 };
-      o.av = mkAvatar(o.ci, name); toast(name + ' entrou na casa');
+      const name = String(m.n || 'Amigo').slice(0, 12); let h = 0; for (let k = 0; k < sid.length; k++) h = (h * 31 + sid.charCodeAt(k)) >>> 0;
+      o = others[sid] = { id: sid, name, ci: h % COLORS.length, x: m.p[0], y: m.p[1], z: m.p[2], yaw: m.r[0], sq: 0, walk: 0, rbot: !!m.bid };
+      o.av = mkAvatar(o.ci, name); if (!m.bid) toast(name + ' entrou na casa');
     }
     if (m.q < o.sq) return; o.sq = m.q;
     o.tx = m.p[0]; o.ty = m.p[1]; o.tz = m.p[2]; o.tyaw = m.r[0]; o.pitch = m.r[1]; o.weapon = m.w | 0; o.hp = +m.hp || 0; o.k = m.k | 0; o.d = m.d | 0; o.alive = !!m.al; o.last = now;
@@ -38,19 +39,24 @@ function onMsg(m) {
     else if (w.type === 'spray') { sprayFx(a[0], a[1], a[2], a[3], a[4], a[5]); if (Math.random() < .5) sfxAt(w.snd, a[0], a[1], a[2]); }
     else sfxAt(w.snd, a[0], a[1], a[2]);
   } else if (m.t === 'h') {
-    if (m.to === me.id && fin(m.dmg) && WEAPONS[m.w]) { const o = others[m.i]; hurtMe(Math.max(0, Math.min(150, m.dmg)), m.i, m.w, o ? o.x : me.x, o ? o.z : me.z); }
+    if (!fin(m.dmg) || !WEAPONS[m.w]) return; const dmg = Math.max(0, Math.min(150, m.dmg));
+    if (m.to === me.id) { const by = (typeof m.by === 'string' && others[m.by]) ? m.by : m.i, o = others[by]; hurtMe(dmg, by, m.w, o ? o.x : me.x, o ? o.z : me.z); }
+    else { const b = others[m.to]; if (b && b.bot) botDamage(b, dmg, others[m.i] || null, m.w); }
   } else if (m.t === 'k') {
     if (!WEAPONS[m.w]) return; feed(nameOf(m.by), nameOf(m.v), m.w);
     if (others[m.v]) { others[m.v].alive = false; sfxAt('die', others[m.v].x, others[m.v].y, others[m.v].z); }
     if (m.by === me.id && m.v !== me.id) gotKill();
+    const kb = others[m.by]; if (kb && kb.bot && m.v !== m.by) { kb.k++; checkBotWin(kb); }
   } else if (m.t === 'win') handleWin(String(m.n || '?').slice(0, 12));
   else if (m.t === 'bye') dropOther(m.i, true);
 }
 function dropOther(id, say) { const o = others[id]; if (!o) return; if (say && !o.bot) toast(o.name + ' saiu'); rmAvatar(o.av); delete others[id]; }
+let botTick = false;
 function netState() {
   if (!Net.on) return;
   netSend({ t: 's', n: me.name, p: [r2(me.x), r2(me.y), r2(me.z)], r: [r2(me.yaw), r2(me.pitch)], w: me.weapon, hp: Math.round(me.hp), k: me.k, d: me.d, al: me.alive ? 1 : 0 });
-  for (const id in others) { const o = others[id]; if (!o.bot && now - o.last > 6) dropOther(id, true); }
+  botTick = !botTick;
+  for (const id in others) { const o = others[id]; if (o.bot) { if (botTick) netSend({ t: 's', bid: o.id, n: o.name, p: [r2(o.x), r2(o.y), r2(o.z)], r: [r2(o.yaw), r2(o.pitch)], w: o.weapon, hp: Math.round(o.hp), k: o.k, d: o.d, al: o.alive ? 1 : 0 }); } else if (now - o.last > 6) dropOther(id, !o.rbot); }
   badge();
 }
 function badge() {
@@ -117,7 +123,7 @@ function initInput() {
       if (role === 'jump') { inp.jump = true; el.dataset.tid = t.identifier; continue; }
       if (role === 'w') { setWeapon(+el.dataset.w); continue; }
       if (role === 'menu') { pause(true); continue; }
-      if (role === 'full') continue;
+      if (role === 'full' || role === 'gyro') continue;
       if (role === 'fire') { inp.fire = true; el.dataset.tid = t.identifier; if (!lk) lk = { id: t.identifier, x: t.clientX, y: t.clientY }; continue; }
       if (t.clientX < window.innerWidth * .42 && !mv) { mv = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.display = 'block'; stick.style.left = (t.clientX - R) + 'px'; stick.style.top = (t.clientY - R) + 'px'; knob.style.transform = 'translate(0,0)'; }
       else if (!lk) lk = { id: t.identifier, x: t.clientX, y: t.clientY };
@@ -144,6 +150,30 @@ function initInput() {
   document.addEventListener('gesturestart', e => e.preventDefault());
   // cliques de mouse nos botões do HUD (computador)
   layer.addEventListener('click', e => { const el = e.target, role = el.dataset ? el.dataset.role : null; if (TOUCH) return; if (role === 'w') setWeapon(+el.dataset.w); if (role === 'menu') pause(true); });
+}
+/* mira pelo movimento do aparelho (giroscópio). A tela continua funcionando para giros grandes. */
+const GYRO_OK = typeof window.DeviceOrientationEvent !== 'undefined';
+let aimMode = 'tela', gyroOn = false, gPrev = null;
+const _ge = new THREE.Euler(), _gq = new THREE.Quaternion(), _gq1 = new THREE.Quaternion(-Math.sqrt(.5), 0, 0, Math.sqrt(.5)), _gq0 = new THREE.Quaternion(), _gz = new THREE.Vector3(0, 0, 1), _gf = new THREE.Vector3();
+function onGyro(e) {
+  if (aimMode !== 'mov' || state !== 'play' || e.alpha === null || e.beta === null || e.gamma === null) { gPrev = null; return; }
+  const D = Math.PI / 180, so = ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) * D;
+  _ge.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ'); _gq.setFromEuler(_ge).multiply(_gq1).multiply(_gq0.setFromAxisAngle(_gz, -so));
+  _gf.set(0, 0, -1).applyQuaternion(_gq); const yw = Math.atan2(-_gf.x, -_gf.z), pt = Math.asin(Math.max(-1, Math.min(1, _gf.y)));
+  if (gPrev && $('pause').style.display !== 'flex') {
+    let dy = yw - gPrev[0]; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; const dp = pt - gPrev[1];
+    if (Math.abs(dy) < .6 && Math.abs(dp) < .6 && Math.abs(pt) < 1.35) { me.yaw += dy * Math.min(1.6, Math.max(.6, sens)); me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + dp)); }
+  }
+  gPrev = [yw, pt];
+}
+function setAim(mode, quiet) {
+  const apply = m => { aimMode = m; LS.set('aim', m); gPrev = null; document.querySelectorAll('#aimSeg button').forEach(b => b.classList.toggle('on', b.dataset.aim === m)); $('bGyro').classList.toggle('on', m === 'mov'); if (!quiet) toast(m === 'mov' ? 'Mira pelo movimento do celular' : 'Mira pela tela'); };
+  if (mode !== 'mov' || !GYRO_OK) { apply('tela'); return; }
+  const start = () => { if (!gyroOn) { window.addEventListener('deviceorientation', onGyro); gyroOn = true; } apply('mov'); };
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') start(); else { apply('tela'); toast('Permita o sensor de movimento para usar essa mira'); } }).catch(() => { apply('tela'); if (!quiet) toast('Toque de novo para liberar o sensor de movimento'); });
+    else start();
+  } catch (e) { apply('tela'); }
 }
 /* mira automática no toque: atira sozinho quando a mira está em cima de alguém */
 function autoFireCheck() {
@@ -173,25 +203,29 @@ function goFull() {
   if (STANDALONE) return;
   try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f && !fsEl()) { const p = f.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lockLand, () => { }); else lockLand(); } } catch (e) { }
 }
+let wantFull = true;
+/* se o Android sair da tela cheia (gesto de voltar, notificação), o próximo toque no jogo entra de novo */
+document.addEventListener('touchend', e => { if (TOUCHDEV && wantFull && state === 'play' && !fsEl() && !(e.target && e.target.id === 'bFull')) goFull(); }, true);
 function lockLand() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }
 function exitFull() { try { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && fsEl()) f.call(document); } catch (e) { } }
 function startGame(m) {
   mode = m; state = 'play'; me.k = me.d = 0; winUntil = 0;
   let h = 0; for (let k = 0; k < me.id.length; k++) h = (h * 31 + me.id.charCodeAt(k)) >>> 0; me.ci = h % COLORS.length;
   $('menu').style.display = 'none'; $('hud').style.display = 'block'; setWeapon(0); spawnMe(); camY = me.y;
-  if (m === 'solo') for (let i = 0; i < 4; i++) addBot(i);
+  const nb = m === 'solo' ? Math.max(1, botN) : (isHost ? botN : 0); for (let i = 0; i < nb; i++) addBot(i);
+  setAim(aimMode, true);
   badge();
   if (m === 'online') toast('Sala ' + Net.code + ' — chame os amigos!');
 }
 function quit() {
-  netClose(); for (const id in others) dropOther(id, false); for (const p of projs) killProj(p); projs.length = 0;
+  netClose(); isHost = false; for (const id in others) dropOther(id, false); for (const p of projs) killProj(p); projs.length = 0;
   state = 'menu'; pause(false); $('hud').style.display = 'none'; $('menu').style.display = 'flex'; $('dead').style.display = 'none'; $('win').style.display = 'none';
 
 }
 async function goOnline(code) {
   const msg = $('mMsg'); msg.textContent = 'Conectando…'; document.querySelectorAll('#menu button').forEach(b => b.disabled = true);
   try { await netOpen(code); msg.textContent = ''; startGame('online'); }
-  catch (e) { msg.textContent = 'Não consegui conectar. Confira a internet e tente de novo.'; }
+  catch (e) { msg.textContent = 'Não consegui conectar. Confira a internet e tente de novo.'; isHost = false; }
   document.querySelectorAll('#menu button').forEach(b => b.disabled = false);
 }
 function initUI() {
@@ -199,11 +233,11 @@ function initUI() {
   const getName = () => { const v = (nm.value || '').trim().slice(0, 12) || 'Jogador' + ((Math.random() * 90 + 10) | 0); me.name = v; LS.set('name', nm.value.trim().slice(0, 12)); };
   const pre = (Q.get('sala') || '').replace(/\D/g, '').slice(0, 4); if (pre) $('mCode').value = pre;
   $('bSolo').onclick = () => { audioInit(); if (TOUCHDEV) goFull(); getName(); startGame('solo'); };
-  $('bCreate').onclick = () => { audioInit(); if (TOUCHDEV) goFull(); getName(); goOnline(String(1000 + ((Math.random() * 9000) | 0))); };
-  $('bJoin').onclick = () => { audioInit(); getName(); const c = ($('mCode').value || '').replace(/\D/g, ''); if (c.length !== 4) { $('mMsg').textContent = 'Digite o código de 4 números da sala.'; return; } if (TOUCHDEV) goFull(); goOnline(c); };
+  $('bCreate').onclick = () => { audioInit(); if (TOUCHDEV) goFull(); getName(); isHost = true; goOnline(String(1000 + ((Math.random() * 9000) | 0))); };
+  $('bJoin').onclick = () => { audioInit(); getName(); const c = ($('mCode').value || '').replace(/\D/g, ''); if (c.length !== 4) { $('mMsg').textContent = 'Digite o código de 4 números da sala.'; return; } if (TOUCHDEV) goFull(); isHost = false; goOnline(c); };
   $('bResume').onclick = () => { pause(false); if (!TOUCH) { try { const p = $('cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } else goFull(); };
   if (TOUCHDEV && fsCan() && !STANDALONE) $('bFull').style.display = 'flex';
-  const tgFull = e => { if (e) e.preventDefault(); if (fsEl()) exitFull(); else goFull(); }; $('bFull').addEventListener('touchend', tgFull); $('bFull').addEventListener('click', () => { if (!TOUCH) tgFull(); });
+  const tgFull = e => { if (e) e.preventDefault(); if (fsEl()) { wantFull = false; exitFull(); } else { wantFull = true; goFull(); } }; $('bFull').addEventListener('touchend', tgFull); $('bFull').addEventListener('click', () => { if (!TOUCH) tgFull(); });
   if (IOS && !STANDALONE && !fsCan()) $('iosTip').style.display = 'block';
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => setTimeout(resize, 120)));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(resize, 60));
@@ -211,6 +245,16 @@ function initUI() {
   $('bCopy').onclick = () => { const l = shareLink(); const done = () => toast('Link copiado!'); try { navigator.clipboard.writeText(l).then(done, () => { $('pLink').textContent = l; }); } catch (e) { $('pLink').textContent = l; } };
   const sr = $('pSens'); sr.value = sens; sr.oninput = () => { sens = parseFloat(sr.value) || 1; LS.set('sens', String(sens)); };
   const af = $('pAuto'); af.checked = autoFire; af.onchange = () => { autoFire = af.checked; LS.set('auto', autoFire ? '1' : '0'); };
+  botN = Math.max(0, Math.min(8, parseInt(LS.get('botn', '4'), 10) || 0)); botLv = Math.max(0, Math.min(2, parseInt(LS.get('botlv', '1'), 10) || 0));
+  const updBots = () => { $('bN').textContent = botN; document.querySelectorAll('#lvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.lv === botLv)); LS.set('botn', String(botN)); LS.set('botlv', String(botLv)); };
+  $('bMinus').onclick = () => { botN = Math.max(0, botN - 1); updBots(); }; $('bPlus').onclick = () => { botN = Math.min(8, botN + 1); updBots(); };
+  document.querySelectorAll('#lvSeg button').forEach(b => b.onclick = () => { botLv = +b.dataset.lv; updBots(); }); updBots();
+  showOthers = LS.get('radar', '1') === '1'; const pr = $('pRadar'); pr.checked = showOthers; pr.onchange = () => { showOthers = pr.checked; LS.set('radar', showOthers ? '1' : '0'); };
+  aimMode = LS.get('aim', 'tela') === 'mov' ? 'mov' : 'tela';
+  if (!GYRO_OK) { $('pAimRow').style.display = 'none'; aimMode = 'tela'; }
+  document.querySelectorAll('#aimSeg button').forEach(b => b.onclick = () => setAim(b.dataset.aim));
+  const tgAim = e => { if (e) e.preventDefault(); setAim(aimMode === 'mov' ? 'tela' : 'mov'); }; $('bGyro').addEventListener('touchend', tgAim); $('bGyro').addEventListener('click', () => { if (!TOUCH) tgAim(); });
+  if (TOUCHDEV && GYRO_OK) $('bGyro').style.display = 'flex';
   const row = $('wrow'); WEAPONS.forEach((w, i) => { const b = document.createElement('div'); b.className = 'wbtn'; b.dataset.role = 'w'; b.dataset.w = i; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + w.svg + '</svg><span>' + (i + 1) + '</span>'; row.appendChild(b); });
 }
 window.addEventListener('DOMContentLoaded', () => {
@@ -220,8 +264,8 @@ window.addEventListener('DOMContentLoaded', () => {
   let lmax = 0; LOADMGR.onProgress = (u, n, t) => { if (!assetsReady) { lmax = Math.max(lmax, n / t * 100); $('lfill').style.width = lmax + '%'; } };
   let shown = false; const showMenu = () => { if (shown) return; shown = true; $('lfill').style.width = '100%'; const l = $('load'); l.style.opacity = 0; setTimeout(() => { l.style.display = 'none'; }, 520); };
   window.onAssets = () => { let n = 0; const wait = () => { if (LOADMGR_BUSY() && n++ < 80) setTimeout(wait, 100); else showMenu(); }; wait(); };
-  document.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.q === QUALITY); b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('casacaiu_q', b.dataset.q); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('q'); if (state === 'play' && mode === 'online') u.searchParams.set('sala', Net.code); netClose(); location.href = u.toString(); }; });
-  window.__G = { get ready() { return assetsReady; }, me, others, solids, WAYPTS, SPAWNS, Net, projs, get state() { return state; }, get now() { return now; }, step, overlapTop, los, fire, setWeapon, hurtMe, inp, areaName };
+  document.querySelectorAll('.seg button[data-q]').forEach(b => { b.classList.toggle('on', b.dataset.q === QUALITY); b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('casacaiu_q', b.dataset.q); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('q'); if (state === 'play' && mode === 'online') u.searchParams.set('sala', Net.code); netClose(); location.href = u.toString(); }; });
+  window.__G = { get ready() { return assetsReady; }, onGyro, setAim, get aim() { return aimMode; }, me, others, solids, WAYPTS, SPAWNS, Net, projs, get state() { return state; }, get now() { return now; }, step, overlapTop, los, fire, setWeapon, hurtMe, inp, areaName };
   setInterval(() => { if (state === 'play') autoFireCheck(); }, 60);
   requestAnimationFrame(frame);
 });

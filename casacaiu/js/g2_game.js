@@ -7,7 +7,11 @@ const WEAPONS = [
   { name: 'Vinil', svg: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6"/>', cd: .95, dmg: 60, type: 'proj', speed: 23, grav: 3, bounce: 2, snd: 'vinyl' },
   { name: 'Vassoura', svg: '<path d="M21 3l-9 9M12 12l-6 1-3 8 8-3 1-6z"/><path d="M7 17l-1 2M10 15l-1 2" stroke-width="1.4"/>', cd: .55, dmg: 50, type: 'melee', range: 2.4, snd: 'broom' }];
 const COLORS = [0xe84a3c, 0x3c8ce8, 0xf2c230, 0x45b86a, 0xb45ce0, 0xf08a2e, 0x2fc4c0, 0xe85fa8];
-const BOTNAMES = ['Edgar', 'Catuaba', 'Zé Roberto', 'Berenice', 'Bento', 'Jibóia'];
+const BOTNAMES = ['Edgar', 'Catuaba', 'Zé Roberto', 'Berenice', 'Bento', 'Jibóia', 'Maritaca', 'Pomba'];
+/* nível dos bots: erro de mira, espera entre tiros, dano, velocidade, reação, giro, vassourada */
+const BOTLV = [{ err: .15, cd: 1.1, dmg: .38, spd: .72, think: .5, turn: 3.2, melee: 11 }, { err: .07, cd: .5, dmg: .55, spd: .85, think: .28, turn: 5, melee: 18 }, { err: .03, cd: .12, dmg: .8, spd: 1, think: .16, turn: 8, melee: 26 }];
+let botLv = 1, botN = 4, isHost = false;
+const LV = () => BOTLV[botLv] || BOTLV[1];
 
 let renderer, scene, camera, now = 0, state = 'menu', mode = 'solo', TOUCH = false;
 const me = { id: Math.random().toString(36).slice(2, 10), name: 'Jogador', ci: 0, x: 4, y: 0, z: 2.5, vy: 0, yaw: Math.PI, pitch: 0, onGround: false, hp: 100, alive: true, weapon: 0, k: 0, d: 0, respawn: 0, lastHurt: -99 };
@@ -237,13 +241,13 @@ function updProjs(dt) {
       if (p.kind === 'vis') continue;
       const tg = [];
       if (p.kind === 'me') { for (const id in others) tg.push(others[id]); }
-      else { tg.push(me); for (const id in others) if (others[id].bot && id !== p.owner) tg.push(others[id]); }
+      else { tg.push(me); for (const id in others) if (id !== p.owner) tg.push(others[id]); }
       for (const o of tg) {
         if (!o.alive) continue;
         if (Math.hypot(o.x - p.x, o.z - p.z) < .48 && p.y > o.y - .05 && p.y < o.y + 1.85) {
           const head = p.y > o.y + 1.42; let dmg = WEAPONS[p.wi].dmg * (head ? 1.5 : 1);
           if (p.kind === 'me') dealDamage(o, dmg, p.wi, head);
-          else { dmg *= .55; if (o === me) hurtMe(dmg, p.owner, p.wi, p.x - p.vx, p.z - p.vz); else botDamage(o, dmg, others[p.owner], p.wi); }
+          else { dmg *= LV().dmg; if (o === me) hurtMe(dmg, p.owner, p.wi, p.x - p.vx, p.z - p.vz); else if (o.bot) botDamage(o, dmg, others[p.owner], p.wi); else netSend({ t: 'h', to: o.id, dmg: Math.round(dmg), w: p.wi, by: p.owner }); }
           puff(p.x, p.y, p.z, 8, [.9, .85, .7], 3); killProj(p); break;
         }
       }
@@ -357,7 +361,7 @@ function handleWin(name) {
 
 /* ---------- bots (modo treino) ---------- */
 function addBot(i) {
-  const id = 'bot' + i, b = { id, bot: true, name: BOTNAMES[i % BOTNAMES.length], ci: i + 1, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, onGround: false, hp: 100, alive: true, weapon: 0, k: 0, d: 0, wp: null, wpi: 0, cur: null, vis: {}, think: 0, enemy: null, cd: 1, lx: 0, lz: 0, stuck: 0, jump: false, str: 1, respawn: 0, walk: 0 };
+  const id = 'bot' + i + (mode === 'online' ? '_' + me.id.slice(0, 5) : ''), b = { id, bot: true, name: BOTNAMES[i % BOTNAMES.length], ci: i + 1, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, onGround: false, hp: 100, alive: true, weapon: 0, k: 0, d: 0, wp: null, wpi: 0, cur: null, vis: {}, think: 0, enemy: null, cd: 1, lx: 0, lz: 0, stuck: 0, jump: false, str: 1, respawn: 0, walk: 0 };
   b.av = mkAvatar(b.ci, b.name); others[id] = b; botSpawn(b);
 }
 function botSpawn(b) { const s = spawnPoint(); b.x = s[0]; b.y = s[1] + .01; b.z = s[2]; b.vy = 0; b.hp = 100; b.alive = true; b.wp = null; b.cur = null; b.enemy = null; b.cd = .8; }
@@ -367,10 +371,11 @@ function botDamage(b, dmg, by, wi) {
   if (b.hp <= 0) {
     b.alive = false; b.d++; b.respawn = now + RESPAWN; sfxAt('die', b.x, b.y, b.z);
     feed(by ? by.name : '?', b.name, wi);
+    if (mode === 'online') netSend({ t: 'k', v: b.id, by: by ? by.id : '', w: wi });
     if (by === me) gotKill(); else if (by && by.bot) { by.k++; checkBotWin(by); }
   }
 }
-function checkBotWin(b) { if (b.k >= GOAL) handleWin(b.name); }
+function checkBotWin(b) { if (b.k >= GOAL) { if (mode === 'online') netSend({ t: 'win', n: b.name }); handleWin(b.name); } }
 let ADJ = null;
 function buildNav() {
   ADJ = WAYPTS.map(() => []);
@@ -409,8 +414,8 @@ function botUpdate(b, dt) {
   if (now < winUntil) return;
   b.think -= dt;
   if (b.think <= 0) {
-    b.think = .28 + Math.random() * .15; b.enemy = null; let bd = 24;
-    const cs = [me]; for (const id in others) if (others[id].bot && others[id] !== b) cs.push(others[id]);
+    b.think = LV().think + Math.random() * .15; b.enemy = null; let bd = 24;
+    const cs = [me]; for (const id in others) if (others[id] !== b) cs.push(others[id]);
     for (const o of cs) { if (!o.alive) continue; const d = Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) * (o === me ? .8 : 1); if (d < bd && los(b.x, b.y + 1.5, b.z, o.x, o.y + 1.3, o.z)) { bd = d; b.enemy = o; } }
     const mv = Math.hypot(b.x - b.lx, b.z - b.lz); b.lx = b.x; b.lz = b.z;
     if (mv < .2) { b.stuck++; if (b.stuck >= 2) { b.jump = true; b.str = -b.str; } if (b.stuck >= 4) { b.wp = null; b.cur = null; b.stuck = 0; } } else b.stuck = 0;
@@ -421,21 +426,22 @@ function botUpdate(b, dt) {
   let wx = 0, wz = 0, tx, tz;
   if (b.enemy && b.enemy.alive) {
     const e = b.enemy, dx = e.x - b.x, dz = e.z - b.z, d = Math.hypot(dx, dz) || 1, dy = e.y + 1.1 - (b.y + 1.5);
-    const ty = Math.atan2(-dx, -dz); b.yaw = turnTo(b.yaw, ty, dt * 5); b.pitch = Math.atan2(dy, d);
+    const ty = Math.atan2(-dx, -dz); b.yaw = turnTo(b.yaw, ty, dt * LV().turn); b.pitch = Math.atan2(dy, d);
     const fx = dx / d, fz = dz / d; let f = d > 6.5 ? 1 : d < 2.2 ? -.2 : .25; if (d < 3.2 && Math.abs(e.y - b.y) < 1) f = d > 1.5 ? .9 : -.3;
-    wx = (fx * f + -fz * b.str * .7) * SPEED * .8; wz = (fz * f + fx * b.str * .7) * SPEED * .8;
+    wx = (fx * f + -fz * b.str * .7) * SPEED * .94 * LV().spd; wz = (fz * f + fx * b.str * .7) * SPEED * .94 * LV().spd;
     b.cd -= dt; let dyaw = ty - b.yaw; while (dyaw > Math.PI) dyaw -= 2 * Math.PI; while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
     if (b.cd <= 0 && Math.abs(dyaw) < .25) {
-      if (d < 2.3 && Math.abs(e.y - b.y) < 1.2) { b.weapon = 4; b.cd = 1.1; sfxAt('broom', b.x, b.y, b.z); if (e === me) hurtMe(18, b.id, 4, b.x, b.z); else botDamage(e, 28, b, 4); }
+      if (d < 2.3 && Math.abs(e.y - b.y) < 1.2) { b.weapon = 4; b.cd = 1.1; sfxAt('broom', b.x, b.y, b.z); netSend({ t: 'f', w: 4, a: [r2(b.x), r2(b.y + 1.4), r2(b.z), 0, 0, 0] }); if (e === me) hurtMe(LV().melee, b.id, 4, b.x, b.z); else if (e.bot) botDamage(e, 28, b, 4); else netSend({ t: 'h', to: e.id, dmg: LV().melee, w: 4, by: b.id }); }
       else {
-        b.weapon = Math.random() < .3 ? 3 : 0; const w = WEAPONS[b.weapon]; b.cd = w.cd + .5 + Math.random() * .7;
-        const L = Math.hypot(dx, dy, dz), tt = L / w.speed, er = .07;
+        b.weapon = Math.random() < .3 ? 3 : 0; const w = WEAPONS[b.weapon]; b.cd = w.cd + LV().cd + Math.random() * .7;
+        const L = Math.hypot(dx, dy, dz), tt = L / w.speed, er = LV().err;
         const ax = dx / L + (Math.random() - .5) * er, ay = (dy + .5 * w.grav * tt * tt) / L + (Math.random() - .5) * er, az = dz / L + (Math.random() - .5) * er;
         spawnProj('bot', b.weapon, b.id, b.x + ax * .5, b.y + 1.45, b.z + az * .5, ax * w.speed, ay * w.speed, az * w.speed); sfxAt(w.snd, b.x, b.y, b.z);
+        netSend({ t: 'f', w: b.weapon, a: [r2(b.x + ax * .5), r2(b.y + 1.45), r2(b.z + az * .5), r2(ax * w.speed), r2(ay * w.speed), r2(az * w.speed)] });
       }
     }
   } else if (b.wp) {
-    const dx = b.wp[0] - b.x, dz = b.wp[2] - b.z, d = Math.hypot(dx, dz) || 1; wx = dx / d * SPEED * .85; wz = dz / d * SPEED * .85;
+    const dx = b.wp[0] - b.x, dz = b.wp[2] - b.z, d = Math.hypot(dx, dz) || 1; wx = dx / d * SPEED * LV().spd; wz = dz / d * SPEED * LV().spd;
     b.yaw = turnTo(b.yaw, Math.atan2(-dx, -dz), dt * 6); b.pitch = 0;
   }
   physics(b, wx, wz, b.jump, dt); b.jump = false; b.walk += Math.hypot(wx, wz) * dt;
@@ -481,6 +487,7 @@ function step(dt) {
     updProjs(dt);
     netAcc += dt; if (netAcc > .085) { netAcc = 0; netState(); }
     hudAcc += dt; if (hudAcc > .15) { hudAcc = 0; hud(); }
+    mmAcc += dt; if (mmAcc > .07) { mmAcc = 0; drawMini(); }
   }
   updFx(dt); updLights(dt);
   if (flashLight && flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 60);
@@ -507,7 +514,27 @@ function allPlayers() { const l = [{ name: me.name, k: me.k, d: me.d, ci: me.ci,
 function renderScore(el) {
   el.innerHTML = ''; for (const p of allPlayers()) { const r = document.createElement('div'); r.className = 'srow' + (p.me ? ' sme' : ''); const n = document.createElement('span'); n.textContent = p.name; n.style.color = '#' + ('00000' + COLORS[p.ci % COLORS.length].toString(16)).slice(-6); const v = document.createElement('b'); v.textContent = p.k + ' / ' + p.d; r.appendChild(n); r.appendChild(v); el.appendChild(r); }
 }
-let lastArea = '';
+let lastArea = '', mmLayers = null, showOthers = true, mmAcc = 0;
+function buildMini() {
+  const S = 8; mmLayers = [0, 1].map(l => {
+    const c = document.createElement('canvas'); c.width = 26 * S; c.height = 48 * S; const g = c.getContext('2d'), y0 = l ? -2.8 : .2, y1 = l ? -1.2 : 1.8;
+    g.fillStyle = 'rgba(255,255,255,.13)'; AREAS.forEach(a => { if (l ? a[5] < -1 : a[5] >= -1) g.fillRect((a[1] + 1) * S, (a[2] + 1) * S, (a[3] - a[1]) * S, (a[4] - a[2]) * S); });
+    g.fillStyle = 'rgba(255,255,255,.85)'; solids.forEach(s => { if (s[1] <= y0 && s[4] >= y1) g.fillRect((s[0] + 1) * S, (s[2] + 1) * S, Math.max(1.5, (s[3] - s[0]) * S), Math.max(1.5, (s[5] - s[2]) * S)); });
+    return c;
+  });
+}
+function drawMini() {
+  const cv = $('mini'); if (!cv || cv.style.display === 'none') return; if (!mmLayers) buildMini();
+  const g = cv.getContext('2d'), W = cv.width, C = W / 2, k = W / 30, S = 8, low = me.y < -1.5, cs = Math.cos(me.yaw), sn = Math.sin(me.yaw);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.fillStyle = 'rgba(10,12,16,.62)'; g.fillRect(0, 0, W, W);
+  g.translate(C, C); g.rotate(me.yaw); g.scale(k / S, k / S); g.drawImage(mmLayers[low ? 1 : 0], -(me.x + 1) * S, -(me.z + 1) * S); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (showOthers) for (const id in others) {
+    const o = others[id]; if (!o.alive) continue; const dx = o.x - me.x, dz = o.z - me.z; let rx = (dx * cs - dz * sn) * k, ry = (dx * sn + dz * cs) * k; const d = Math.hypot(rx, ry), R = C - 7; if (d > R) { rx *= R / d; ry *= R / d; }
+    const col = '#' + ('00000' + COLORS[o.ci % COLORS.length].toString(16)).slice(-6), same = Math.abs(o.y - me.y) < 2;
+    g.beginPath(); g.arc(C + rx, C + ry, W * .032, 0, 7); if (same) { g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke(); } else { g.lineWidth = W * .014; g.strokeStyle = col; g.stroke(); }
+  }
+  g.fillStyle = '#e9b949'; g.beginPath(); g.moveTo(C, C - W * .055); g.lineTo(C + W * .038, C + W * .04); g.lineTo(C - W * .038, C + W * .04); g.closePath(); g.fill();
+}
 function hud() {
   $('hpf').style.width = Math.max(0, me.hp) + '%'; $('hpf').style.background = me.hp > 30 ? '' : '#e8463a'; $('hpn').style.color = me.hp > 30 ? '' : '#ff6a5c'; $('hpn').textContent = Math.ceil(me.hp);
   const l = allPlayers(); $('score').textContent = me.k + ' / ' + GOAL + (l.length > 1 ? ' · líder: ' + l[0].name + ' ' + l[0].k : '');
