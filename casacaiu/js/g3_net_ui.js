@@ -117,6 +117,7 @@ function initInput() {
       if (role === 'jump') { inp.jump = true; el.dataset.tid = t.identifier; continue; }
       if (role === 'w') { setWeapon(+el.dataset.w); continue; }
       if (role === 'menu') { pause(true); continue; }
+      if (role === 'full') continue;
       if (role === 'fire') { inp.fire = true; el.dataset.tid = t.identifier; if (!lk) lk = { id: t.identifier, x: t.clientX, y: t.clientY }; continue; }
       if (t.clientX < window.innerWidth * .42 && !mv) { mv = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.display = 'block'; stick.style.left = (t.clientX - R) + 'px'; stick.style.top = (t.clientY - R) + 'px'; knob.style.transform = 'translate(0,0)'; }
       else if (!lk) lk = { id: t.identifier, x: t.clientX, y: t.clientY };
@@ -162,19 +163,30 @@ function pause(on) {
   if (on) { renderScore($('pScore')); $('pCode').style.display = mode === 'online' ? 'block' : 'none'; $('pCodeN').textContent = Net.code; if (document.pointerLockElement) document.exitPointerLock(); }
 }
 function shareLink() { return location.origin + location.pathname + '?sala=' + Net.code; }
-function goFull() { try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const p = f.call(el); if (p && p.catch) p.catch(() => { }); } } catch (e) { } try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }
+const TOUCHDEV = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+const STANDALONE = !!navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches);
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsCan = () => { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); };
+/* tela cheia: precisa ser chamada dentro de um toque/clique */
+function goFull() {
+  if (STANDALONE) return;
+  try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f && !fsEl()) { const p = f.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lockLand, () => { }); else lockLand(); } } catch (e) { }
+}
+function lockLand() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }
+function exitFull() { try { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && fsEl()) f.call(document); } catch (e) { } }
 function startGame(m) {
   mode = m; state = 'play'; me.k = me.d = 0; winUntil = 0;
   let h = 0; for (let k = 0; k < me.id.length; k++) h = (h * 31 + me.id.charCodeAt(k)) >>> 0; me.ci = h % COLORS.length;
   $('menu').style.display = 'none'; $('hud').style.display = 'block'; setWeapon(0); spawnMe(); camY = me.y;
   if (m === 'solo') for (let i = 0; i < 4; i++) addBot(i);
-  badge(); if (TOUCH) goFull();
+  badge();
   if (m === 'online') toast('Sala ' + Net.code + ' — chame os amigos!');
 }
 function quit() {
   netClose(); for (const id in others) dropOther(id, false); for (const p of projs) killProj(p); projs.length = 0;
   state = 'menu'; pause(false); $('hud').style.display = 'none'; $('menu').style.display = 'flex'; $('dead').style.display = 'none'; $('win').style.display = 'none';
-  if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } }
+
 }
 async function goOnline(code) {
   const msg = $('mMsg'); msg.textContent = 'Conectando…'; document.querySelectorAll('#menu button').forEach(b => b.disabled = true);
@@ -186,10 +198,15 @@ function initUI() {
   const nm = $('mName'); nm.value = LS.get('name', '');
   const getName = () => { const v = (nm.value || '').trim().slice(0, 12) || 'Jogador' + ((Math.random() * 90 + 10) | 0); me.name = v; LS.set('name', nm.value.trim().slice(0, 12)); };
   const pre = (Q.get('sala') || '').replace(/\D/g, '').slice(0, 4); if (pre) $('mCode').value = pre;
-  $('bSolo').onclick = () => { audioInit(); getName(); startGame('solo'); };
-  $('bCreate').onclick = () => { audioInit(); getName(); goOnline(String(1000 + ((Math.random() * 9000) | 0))); };
-  $('bJoin').onclick = () => { audioInit(); getName(); const c = ($('mCode').value || '').replace(/\D/g, ''); if (c.length !== 4) { $('mMsg').textContent = 'Digite o código de 4 números da sala.'; return; } goOnline(c); };
+  $('bSolo').onclick = () => { audioInit(); if (TOUCHDEV) goFull(); getName(); startGame('solo'); };
+  $('bCreate').onclick = () => { audioInit(); if (TOUCHDEV) goFull(); getName(); goOnline(String(1000 + ((Math.random() * 9000) | 0))); };
+  $('bJoin').onclick = () => { audioInit(); getName(); const c = ($('mCode').value || '').replace(/\D/g, ''); if (c.length !== 4) { $('mMsg').textContent = 'Digite o código de 4 números da sala.'; return; } if (TOUCHDEV) goFull(); goOnline(c); };
   $('bResume').onclick = () => { pause(false); if (!TOUCH) { try { const p = $('cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } else goFull(); };
+  if (TOUCHDEV && fsCan() && !STANDALONE) $('bFull').style.display = 'flex';
+  const tgFull = e => { if (e) e.preventDefault(); if (fsEl()) exitFull(); else goFull(); }; $('bFull').addEventListener('touchend', tgFull); $('bFull').addEventListener('click', () => { if (!TOUCH) tgFull(); });
+  if (IOS && !STANDALONE && !fsCan()) $('iosTip').style.display = 'block';
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => setTimeout(resize, 120)));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(resize, 60));
   $('bQuit').onclick = quit;
   $('bCopy').onclick = () => { const l = shareLink(); const done = () => toast('Link copiado!'); try { navigator.clipboard.writeText(l).then(done, () => { $('pLink').textContent = l; }); } catch (e) { $('pLink').textContent = l; } };
   const sr = $('pSens'); sr.value = sens; sr.oninput = () => { sens = parseFloat(sr.value) || 1; LS.set('sens', String(sens)); };
