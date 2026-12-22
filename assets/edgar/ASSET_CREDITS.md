@@ -63,6 +63,14 @@ A licença CC0 do Kenney foi conferida também na página de suporte do próprio
 
 A OFL pede que o aviso de direitos autorais e a licença acompanhem a fonte. Os dois arquivos estão em `assets/edgar/licenses/`.
 
+## Biblioteca do modo online — licença MIT
+
+| Arquivo no jogo | Biblioteca | Autor | Origem | Licença | Modificações |
+|---|---|---|---|---|---|
+| `lib/mqtt.min.js` | MQTT.js 5.10.1 | contribuidores do MQTT.js | pacote npm `mqtt` 5.10.1 (https://github.com/mqttjs/MQTT.js) | MIT, em `licenses/mqtt-MIT-LICENSE.md` | nenhuma |
+
+A corrida online troca as mensagens por servidores MQTT públicos e gratuitos (broker.emqx.io e broker.hivemq.com). Só passam por eles o nome digitado, a posição na fase e os contadores da corrida.
+
 ## Bancos consultados e não usados
 
 - OpenGameArt: a busca por cenários de bar, interiores de casa e gambá em CC0 e vista lateral não trouxe nada compatível com o estilo do jogo.
