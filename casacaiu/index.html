@@ -7,11 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d0f13">
-<link rel="icon" href="data:,">
+<link rel="icon" href="assets/ui/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/ui/icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A Casa Caiu">
 <style>
 :root{--amb:#e9b949;--pan:rgba(12,14,18,.62);--line:rgba(255,255,255,.14);--txt:#eef0f2;--dim:rgba(238,240,242,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0d0f13;color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;height:100dvh;width:100%;position:fixed;inset:0;overflow:hidden;background:#0d0f13;color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
 /* HUD */
@@ -31,6 +35,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0f13;color:var(--tx
 #shade{inset:0;pointer-events:none;box-shadow:inset 0 0 160px 30px rgba(0,0,0,.28)}
 #topL{left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
 #bMenu{pointer-events:auto;width:36px;height:36px;border-radius:8px;background:var(--pan);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#bFull{display:none;pointer-events:auto;width:36px;height:36px;border-radius:8px;background:var(--pan);border:1px solid var(--line);align-items:center;justify-content:center;cursor:pointer;color:#fff}#bFull svg{width:18px;height:18px;pointer-events:none}
+#iosTip{display:none;position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(290px,42vw);padding:9px 11px;border:1px solid var(--amb);border-radius:6px;font-size:12px;line-height:1.45;color:var(--txt);background:rgba(40,30,6,.55)}
 #bMenu:before{content:"";width:14px;height:2px;background:#fff;box-shadow:0 -5px 0 #fff,0 5px 0 #fff;pointer-events:none}
 #area{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
 #topR{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));text-align:right;pointer-events:none}
@@ -96,7 +102,7 @@ label.opt input[type=range]{flex:1;accent-color:var(--amb)}label.opt input[type=
 #lbar{width:min(300px,70vw);height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin-top:22px}
 #lfill{height:100%;width:0;background:var(--amb);transition:width .2s}
 #ltxt{margin-top:10px}
-@media (orientation:portrait){#area{top:calc(54px + env(safe-area-inset-top))}body.touch #vital{top:calc(78px + env(safe-area-inset-top))}#toast{top:30%}#menu{background:rgba(8,9,12,.72);padding:0 16px;justify-content:center}}
+@media (orientation:portrait){#iosTip{position:static;width:auto;margin-top:12px}#area{top:calc(54px + env(safe-area-inset-top))}body.touch #vital{top:calc(78px + env(safe-area-inset-top))}#toast{top:30%}#menu{background:rgba(8,9,12,.72);padding:0 16px;justify-content:center}}
 @media (max-height:430px){h1{font-size:30px}#menu .card{padding:8px 0}.sub{margin:4px 0 8px}.tip{display:none}button{padding:9px 12px}input[type=text],input[type=tel]{padding:8px 10px}.gq{margin-top:8px}}
 .gq{margin-top:14px}
 </style>
@@ -107,7 +113,7 @@ label.opt input[type=range]{flex:1;accent-color:var(--amb)}label.opt input[type=
 <div id="hud">
   <div id="shade"></div><div id="vig"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div><div id="cd"><div id="cdf"></div></div><div id="hitm"></div>
-  <div id="topL"><div id="bMenu" data-role="menu"></div></div>
+  <div id="topL"><div id="bMenu" data-role="menu"></div><div id="bFull" data-role="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div></div>
   <div id="area"></div>
   <div id="topR"><div id="scoreBox"><div id="score">0 / 15</div><div id="net"></div></div><div id="feed"></div></div>
   <div id="vital"><div><div class="lbl">Vida</div><div id="hpn">100</div><div id="hp"><div id="hpf"></div></div></div></div>
@@ -140,6 +146,7 @@ label.opt input[type=range]{flex:1;accent-color:var(--amb)}label.opt input[type=
   <button id="bSolo" class="alt">Treino contra bots</button>
   <div class="gq"><div class="lbl">Gráficos</div><div class="seg" id="qSegM"><button class="alt" data-q="baixa">Baixa</button><button class="alt" data-q="media">Média</button><button class="alt" data-q="alta">Alta</button></div></div>
   <div id="mMsg"></div>
+  <div id="iosTip"><b>Tela cheia no iPhone:</b> toque em Compartilhar <span style="color:var(--amb)">⬆︎</span> e escolha “Adicionar à Tela de Início”. Depois abra o jogo pelo ícone.</div>
   <div class="tip">Celular: deite o aparelho. Esquerda anda, direita olha.<br>Computador: WASD, mouse, espaço pula, 1–5 troca de arma.<br>Quem derrubar 15 primeiro vence.</div>
 </div></div>
 
