@@ -42,6 +42,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .frame canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#120e0c}
 .label{background:var(--paper);color:var(--paperink);padding:16px 18px 18px;border-radius:2px;box-shadow:0 10px 26px #0009;border-top:5px solid var(--g)}
 .label .meta{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#5b5046;display:flex;gap:8px;flex-wrap:wrap}
+.label .lv{display:inline-flex;align-items:center;gap:6px}.label .lv i{width:26px;height:8px;border-radius:4px;background:linear-gradient(90deg,#1b1512 var(--p),#1b151233 0)}.label .lv .d1{--p:34%}.label .lv .d2{--p:67%}.label .lv .d3{--p:100%}
 .label h2{font:italic 800 clamp(28px,7vw,40px)/1.02 var(--disp);margin:8px 0 4px;letter-spacing:-.01em}
 .label .tech{font-size:13px;color:#6a5e53;margin:0 0 12px}
 .label p.en{font-size:18px;line-height:1.45;margin:0;max-width:60ch}
@@ -142,7 +143,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
   <div class="frame"><div><canvas id="cvHome" width="720" height="540" role="img" aria-label="Quadro escuro pintado com pinceladas largas"></canvas></div></div>
   <div>
    <div class="label" id="homeLabel">
-    <div class="meta"><span>Sala de entrada</span><span>30 casos</span></div>
+    <div class="meta"><span>Sala de entrada</span><span>60 casos</span><span>3 níveis</span></div>
     <h2>Trinta natais</h2>
     <p class="tech">Enigma sobre tela, nº 11</p>
     <p class="en">Todo Natal a família tirava a mesma foto na escada. Ao colocar as trinta fotos em fila para um álbum, a filha trancou as portas e ligou para o irmão.</p>
@@ -159,7 +160,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
    </div>
    <details class="how"><summary>Como se joga</summary>
     <ol>
-     <li>Uma pessoa cria a sala e passa o código de 4 números. Os outros entram pelo celular.</li>
+     <li>Uma pessoa cria a sala e passa o código de 4 números. Os outros entram pelo celular. Na sala, o anfitrião escolhe os gêneros e a dificuldade: fácil, médio ou difícil.</li>
      <li>A cada rodada, um jogador é o narrador. Só ele vê a solução do caso.</li>
      <li>Os investigadores mandam perguntas. O narrador toca em Sim, Não ou Tanto faz.</li>
      <li>Quando alguém descobre uma parte da história, o narrador marca a descoberta e ela aparece para todos.</li>
@@ -175,7 +176,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
  <div class="codebox"><b id="lCode">0000</b><button id="bCopy">Copiar link de convite</button></div>
  <div class="cols">
   <div class="box"><h3>Quem está na sala</h3><ul class="pl" id="lPlayers"></ul></div>
-  <div class="box"><h3>Salas da galeria</h3><div class="rooms" id="lGenres" style="margin:0"></div><p class="note" id="lLeft" style="margin-top:10px;font-size:14px"></p></div>
+  <div class="box"><h3>Salas da galeria</h3><div class="rooms" id="lGenres" style="margin:0"></div><h3 style="margin-top:16px">Dificuldade</h3><div class="rooms" id="lLevels" style="margin:0"></div><p class="note" id="lLeft" style="margin-top:10px;font-size:14px"></p></div>
  </div>
  <p class="err" id="err2" role="alert"></p>
  <div class="row"><button id="bStart" class="go">Abrir o primeiro caso</button><button id="bLeave1" class="ghost">Sair da sala</button></div>
@@ -240,10 +241,10 @@ const CASES=[
  s:'Numa exposição de oito horas, só aparece o que fica parado por muito tempo. Na foto havia o borrão dele na cama e, de pé ao lado da cabeceira, nítido, o vulto de outra pessoa. Alguém passou horas ali, imóvel, olhando ele dormir. Ele morava sozinho.',
  f:['A foto registrou a noite inteira numa imagem só','Só aparece quem fica parado por horas','Havia uma segunda pessoa no quarto','Ele morava sozinho'],
  h:['Pense em como funciona uma foto de exposição muito longa.','O assustador é quanto tempo a outra coisa ficou parada.']},
-{id:8,g:'T',t:'Realismo',e:'As esculturas dele eram famosas pela perfeição: pareciam gente de verdade. Depois que uma delas caiu e rachou, o ateliê foi lacrado.',
- s:'Dentro da estátua quebrada havia ossos. O escultor não modelava ninguém: cobria com gesso e resina os corpos de pessoas desaparecidas.',
- f:['A estátua quebrou','Havia algo dentro dela','Eram restos humanos','Os “modelos” eram pessoas desaparecidas'],
- h:['O segredo do realismo estava por dentro.','Ninguém nunca viu os modelos dele indo embora.']},
+{id:8,g:'T',t:'Tomografia',e:'A estátua milenar foi levada ao hospital para uma tomografia. Os médicos olharam o monitor e ficaram em silêncio: ela não estava vazia.',
+ s:'Dentro da estátua dourada havia um monge mumificado, sentado na mesma posição da escultura. A estátua foi moldada em volta do corpo dele mil anos atrás. Inspirado num caso real.',
+ f:['Havia algo dentro da estátua','Era um corpo humano','Estava na mesma pose da estátua','A estátua foi feita em volta dele'],
+ h:['A estátua é oca, mas não está vazia.','Ela e o que guarda têm a mesma idade.']},
 {id:9,g:'T',t:'Canção de ninar',e:'De madrugada, a mãe ouviu pela babá eletrônica alguém cantando baixinho para o bebê. Sorriu e voltou a dormir. No café da manhã, largou a xícara no chão.',
  s:'Ela pensou que fosse o marido. No café, ele contou que dormiu a noite toda. Quem cantava era a antiga dona da casa, uma senhora idosa e confusa que ainda guardava a chave e voltou para ninar “o filho dela”.',
  f:['Ela achou que era o marido','O marido não saiu da cama','Uma pessoa estranha entrou na casa','Era a antiga moradora, que ainda tinha a chave'],
@@ -331,9 +332,132 @@ const CASES=[
 {id:30,g:'I',t:'Sinal de vida',e:'Durante dezessete anos, os astrônomos registraram um sinal misterioso que parecia vir do espaço profundo. A origem estava a poucos passos deles.',
  s:'Era o forno de micro-ondas da copa do observatório. Quando alguém abria a porta antes de o tempo acabar, escapava uma rajada que o radiotelescópio captava. Inspirado num caso real.',
  f:['O sinal vinha da Terra','Vinha de dentro do observatório','Era um eletrodoméstico','Acontecia quando abriam a porta do micro-ondas antes da hora'],
- h:['O sinal aparecia mais na hora do almoço.','A fonte esquenta marmita.']}
+ h:['O sinal aparecia mais na hora do almoço.','A fonte esquenta marmita.']},
+{id:31,g:'A',d:2,t:'De ponta-cabeça',e:'Ficou setenta e cinco anos de cabeça para baixo, diante de milhões de pessoas. Quando alguém finalmente percebeu, decidiram deixá-lo exatamente como estava.',
+ s:'É um quadro abstrato, feito de fitas coloridas coladas na tela, pendurado invertido desde a primeira exposição. Uma curadora notou o erro numa foto antiga do ateliê do pintor. Virar agora faria as fitas, já frágeis, cederem com a gravidade, então o museu manteve o quadro de ponta-cabeça. Inspirado num caso real.',
+ f:['Não é uma pessoa','É uma obra de arte abstrata','Estava pendurada invertida','Desvirar poderia destruir a obra'],
+ h:['Ninguém sofreu com isso.','Em arte abstrata, como saber qual é o lado de cima?']},
+{id:32,g:'A',d:1,t:'Quatro minutos',e:'O pianista entrou, sentou-se ao piano e não tocou uma única nota. No fim, levantou-se e agradeceu. Tinha executado a peça com perfeição.',
+ s:'A partitura manda o músico ficar em silêncio do começo ao fim. A música é o que se ouve na sala enquanto isso: tosses, cadeiras, a chuva lá fora. Inspirado numa peça real de 1952.',
+ f:['Ele não errou nem desistiu','A partitura não tem notas','O silêncio é a obra','A música são os ruídos da sala'],
+ h:['Ele fez exatamente o que o compositor pediu.','O que se ouve quando ninguém toca?']},
+{id:33,g:'A',d:1,t:'Parede vazia',e:'Depois do roubo, o museu teve as maiores filas da sua história. As pessoas pagavam para olhar uma parede com quatro pregos.',
+ s:'O quadro roubado era pouco conhecido do grande público. O roubo saiu em todos os jornais, e multidões foram ver o lugar vazio onde ele ficava. Quando o recuperaram, dois anos depois, já era a pintura mais famosa do mundo. Inspirado num roubo real de 1911.',
+ f:['Um quadro foi roubado','As pessoas iam ver o espaço vazio','O roubo deu fama ao quadro','A história tem mais de cem anos'],
+ h:['Não havia nada para ver, e era esse o atrativo.','Às vezes a fama vem da ausência.']},
+{id:34,g:'A',d:2,t:'Marrom',e:'Durante séculos, pintores adoraram um certo tom de marrom. No dia em que um deles soube do que a tinta era feita, levou o tubo ao jardim e fez um enterro.',
+ s:'A tinta se chamava marrom-múmia e era feita, de fato, com múmias egípcias moídas. Ao descobrir, o pintor achou que aquele tubo merecia sepultura. Inspirado em fatos reais.',
+ f:['A tinta era feita de algo que já foi vivo','Eram restos humanos','Vinham de múmias','O pintor enterrou o tubo por respeito'],
+ h:['O nome da cor já contava tudo.','O ingrediente tinha milhares de anos.']},
+{id:35,g:'A',d:2,t:'Sono leve',e:'O quadro mostra uma jovem que parece dormir entre lençóis claros. O pintor trabalhou depressa, chorando, e nunca quis vender a tela.',
+ s:'A jovem era a mulher dele e tinha acabado de morrer. Antes do enterro, ele montou o cavalete ao lado da cama e pintou o rosto dela pela última vez, espantado consigo mesmo por reparar nas cores que a morte ia trazendo. Inspirado em quadros reais.',
+ f:['Ela não está dormindo','Ela é a esposa do pintor','Ela tinha acabado de morrer','Ele tinha pouco tempo antes do enterro'],
+ h:['A pressa tinha um motivo.','O título engana.']},
+{id:40,g:'A',d:2,t:'Diagnóstico',e:'O pintor terminou o retrato da esposa, deu dois passos para trás, comparou a tela com ela e a levou ao hospital naquela mesma tarde.',
+ s:'Ele pintava com fidelidade obsessiva. Só ao ver o rosto dela parado na tela percebeu o que o convívio escondia: um olho mais baixo, um canto da boca caído. Ela vinha tendo pequenos derrames havia semanas. O retrato salvou a vida dela.',
+ f:['Ele pintou exatamente o que via','O retrato mostrou algo errado no rosto','Era sinal de uma doença','Ninguém tinha notado no dia a dia'],
+ h:['O quadro não tinha defeito nenhum.','Às vezes só se vê alguém direito quando ele para de se mexer.']},
+{id:36,g:'T',d:1,t:'Vitrine',e:'Na sexta, a vitrinista deixou sete manequins na vitrine. Na segunda, contou oito e continuou trabalhando. Só gritou quando foi ajeitar uma peruca.',
+ s:'O oitavo era um fugitivo. Ele entrou na loja antes de fechar, vestiu roupas da coleção e passou o fim de semana imóvel na vitrine, à vista da rua inteira. A “peruca” era cabelo de verdade, e estava quente.',
+ f:['Um dos manequins era uma pessoa','Ela se escondia da polícia','Ficou imóvel o fim de semana inteiro','A vitrinista percebeu ao tocar no cabelo'],
+ h:['Sete são de plástico.','O melhor esconderijo era o lugar mais iluminado da rua.']},
+{id:37,g:'T',d:1,t:'Mensagem de voz',e:'Chegou um áudio da filha: “Mãe, bati o carro, preciso que você venha agora”. Era a voz dela, sem dúvida. A mãe não foi. Ligou para a polícia.',
+ s:'A filha estava sentada ao lado dela no sofá. A voz tinha sido clonada por inteligência artificial, a partir de vídeos das redes sociais, para atrair a mãe até um lugar deserto.',
+ f:['A voz era idêntica à da filha','A filha não gravou o áudio','A filha estava com a mãe naquele momento','A voz foi clonada por golpistas'],
+ h:['A mãe tinha certeza de que a filha estava bem.','Hoje bastam alguns segundos de gravação para copiar uma voz.']},
+{id:38,g:'T',d:3,t:'Lado B',e:'Tocado normalmente, o disco era uma valsa sem graça. Por curiosidade, o colecionador girou o vinil ao contrário com o dedo. Ouviu até o fim e levou o disco à polícia.',
+ s:'Escondida sob a valsa, gravada de trás para a frente, havia uma voz: o nome de um músico desaparecido, o endereço de um estúdio e um pedido de socorro. Ele era mantido preso pelo produtor para gravar discos e escondeu o recado na única coisa que saía dali. O disco tinha trinta anos.',
+ f:['Havia uma mensagem escondida na gravação','Só se entende tocando ao contrário','Era um pedido de socorro','Quem gravou estava preso no estúdio'],
+ h:['O disco diz outra coisa quando gira no outro sentido.','O recado chegou com trinta anos de atraso.']},
+{id:39,g:'T',d:2,t:'Brechó',e:'Ele comprou uma câmera antiga num brechó, com um rolo de filme esquecido dentro. Revelou por curiosidade. Na última foto, largou a pinça.',
+ s:'As primeiras fotos mostravam uma casa vista da rua, janela por janela, em noites diferentes. A última tinha sido tirada de dentro do quarto: uma mulher dormindo. Era a moça desaparecida vinte anos antes naquele bairro. A câmera vinha do espólio de um vizinho dela, recém-falecido.',
+ f:['O filme era do antigo dono da câmera','As fotos vigiavam uma casa','A última foi tirada dentro do quarto','A mulher da foto está desaparecida há anos'],
+ h:['As fotos contam uma história em ordem.','O dono da câmera morava perto daquela casa.']},
+{id:42,g:'F',d:1,t:'Atraso',e:'O pedido de socorro chegou nítido e completo: coordenadas, nomes, “venham depressa”. A equipe de resgate leu tudo, fez um minuto de silêncio e voltou ao trabalho.',
+ s:'A mensagem vinha de uma nave a quarenta anos-luz. Viajou quarenta anos até chegar. Quem pediu ajuda morreu décadas atrás, e um resgate levaria séculos.',
+ f:['A mensagem veio do espaço','Ela demorou décadas para chegar','Quem a enviou já morreu','Não havia mais nada a fazer'],
+ h:['Ninguém foi insensível.','A mensagem era nova para eles, mas não para quem mandou.']},
+{id:43,g:'F',d:3,t:'Primeiro colono',e:'No primeiro dia na colônia, ele achou um bilhete amarelado colado atrás do armário. Reconheceu a letra: era a dele. Ele nunca tinha estado naquele planeta.',
+ s:'Os colonos não viajam: são clones impressos no destino a partir de um mesmo molde, um de cada vez. Quando um morre, a máquina faz outro e lhe diz que é o primeiro. O bilhete, deixado pelo anterior, dizia: “Você é o nono. Não acredite neles.”',
+ f:['De certo modo, foi ele quem escreveu o bilhete','Ele é um clone','Houve outros iguais a ele antes','Mentiram dizendo que ele era o primeiro'],
+ h:['A letra é dele, a mão não.','Ele não foi o primeiro a dormir naquele quarto.']},
+{id:44,g:'F',d:3,t:'Bolão',e:'Ele voltou no tempo com os números da loteria anotados e acertou todos. Recebeu menos do que pagou pelo bilhete.',
+ s:'O prêmio foi dividido entre milhares de ganhadores, e todos eram ele. Cada vez que achava o prêmio pequeno, voltava de novo para apostar, somando mais um ganhador. Na lotérica, a fila dava a volta no quarteirão, e todos tinham a mesma cara.',
+ f:['Os números estavam certos','Houve muitos ganhadores','Todos os ganhadores eram ele mesmo','Cada volta no tempo criou mais um apostador'],
+ h:['Ele não foi o único a ter essa ideia.','Quem mais sabia os números?']},
+{id:45,g:'F',d:2,t:'Horário de visita',e:'O casal mora num apartamento confortável, com comida farta, televisão e visitas todos os dias. Nunca trocou uma palavra com nenhum visitante.',
+ s:'São os dois últimos humanos, expostos num zoológico em outro planeta. O apartamento é uma reconstituição do “habitat natural”. Os visitantes olham pelo vidro e não entendem por que eles não se reproduzem.',
+ f:['Eles não podem sair','Os visitantes não são humanos','O apartamento é uma jaula','Eles estão em exposição'],
+ h:['Uma das paredes é de vidro.','Pense em quem visita e em quem é visitado.']},
+{id:46,g:'F',d:2,t:'Dia útil',e:'Ele morreu numa terça-feira. Na quarta, chegou ao trabalho no horário. O chefe descontou a terça do salário.',
+ s:'A empresa mantinha cópias digitais dos funcionários. O contrato previa que, em caso de morte, o backup assumiria o cargo no dia útil seguinte. A cópia começou a trabalhar na quarta e ainda levou falta pelo dia em que morreu.',
+ f:['Ele morreu de verdade','Quem foi trabalhar é uma cópia dele','A cópia é digital','O contrato previa a substituição'],
+ h:['O chefe seguiu o contrato à risca.','Quem bateu o ponto na quarta não tem corpo.']},
+{id:57,g:'F',d:3,t:'Órbita',e:'O astronauta acordou da hibernação, flutuou até a escotilha e viu a Terra, azul e enorme, bem ali. Começou a gritar.',
+ s:'Ele deveria acordar dali a oitenta anos, perto de outra estrela. O motor falhou na partida e a nave nunca saiu da órbita. O calendário de bordo marcava os oitenta anos completos, e nenhuma luz se acendia lá embaixo.',
+ f:['Ele esperava ver outro planeta','A nave nunca deixou a órbita da Terra','Passaram-se décadas','A Terra estava às escuras'],
+ h:['A vista era linda, e era esse o problema.','Ele dormiu o tempo certo no lugar errado.']},
+{id:47,g:'C',d:2,t:'Nota muda',e:'O afinador abriu o piano de cauda, afinou todas as cordas menos uma e foi embora sem cobrar. No dia seguinte, a dona da casa foi presa.',
+ s:'Uma nota grave não soava: havia um saquinho de veludo abafando a corda. Dentro, o colar que a dona tinha declarado roubado para receber o seguro. O afinador reconheceu a joia do noticiário e avisou a seguradora.',
+ f:['Uma nota não soava','Havia algo escondido dentro do piano','Era uma joia dada como roubada','A dona fraudou o seguro'],
+ h:['O defeito não era do piano.','Ele saiu sem cobrar porque ia ganhar a recompensa.']},
+{id:48,g:'C',d:2,t:'Branco demais',e:'O quadro “de 1914” enganou colecionadores, peritos e um museu. Quem entregou o falsário foi um tubo de tinta.',
+ s:'A análise química achou na tela um pigmento branco que só começou a ser vendido a artistas anos depois da data do quadro. O falsário tinha usado um tubo comprado pronto, sem ler o rótulo. Inspirado num caso real.',
+ f:['O estilo e a assinatura eram perfeitos','O erro estava no material','Havia um pigmento moderno na tela','Esse pigmento não existia na data do quadro'],
+ h:['Os olhos dos peritos não viram nada.','A prova veio de um laboratório.']},
+{id:49,g:'C',d:2,t:'Ao vivo',e:'Na hora do crime, ele apresentava um programa “ao vivo”, diante de milhões de pessoas. Foi exatamente isso que o condenou.',
+ s:'O programa daquela noite tinha sido gravado na véspera e exibido como se fosse ao vivo, e ele contava com isso como álibi. Um detetive reparou que, na janela do estúdio, chovia forte. Na noite do crime não caiu uma gota.',
+ f:['O programa não era ao vivo','Foi gravado no dia anterior','Ele usou a exibição como álibi','Um detalhe do cenário revelou a data real'],
+ h:['Milhões o viram, mas não naquele momento.','Repare no tempo lá fora.']},
+{id:50,g:'C',d:2,t:'Sinal',e:'Toda quinta-feira, o quadro da sala amanhecia torto. A diarista nova, caprichosa, endireitou a moldura. Naquela noite, um homem morreu no corredor do prédio.',
+ s:'O quadro torto, visível da rua, era o aviso da dona da casa para o amante: “meu marido está em casa, não suba”. Com o quadro reto, ele subiu. O marido abriu a porta.',
+ f:['O quadro torto era proposital','Era um sinal para alguém de fora','Avisava que o marido estava em casa','A diarista apagou o aviso sem saber'],
+ h:['O quadro podia ser visto pela janela.','Torto queria dizer alguma coisa.']},
+{id:51,g:'C',d:3,t:'Natureza-morta',e:'Durante um ano, ela pintou a mesma mesa de chá, uma vez por mês, copiando cada detalhe. Depois que ela morreu, um policial pôs os doze quadros em fila e mandou prender o viúvo.',
+ s:'Ela era hiper-realista e copiava tudo o que via, até os reflexos. No bojo do bule de prata, pequenininho, aparece em todos os quadros o marido ao fundo, despejando algumas gotas na xícara dela. Ela pintou o próprio envenenamento doze vezes sem entender o que via.',
+ f:['Ela pintava tudo o que via, sem escolher','A prova está num reflexo','O marido aparece em todos os quadros','Ele a envenenava aos poucos'],
+ h:['Procure uma superfície que brilha.','Ela registrou o crime sem perceber.']},
+{id:58,g:'C',d:3,t:'Página 47',e:'O bilhete de despedida estava escrito à mão, e os peritos confirmaram: a letra era dela. Mesmo assim, o delegado soube na hora que era assassinato.',
+ s:'A vítima era dramaturga. O “bilhete” era uma folha arrancada do manuscrito de uma peça antiga dela: a fala de despedida de uma personagem. O delegado tinha visto a peça e reconheceu o texto. No canto da folha, quase apagado, ainda dava para ler “47”.',
+ f:['Ela realmente escreveu aquelas palavras','Não escreveu para se despedir','A folha vinha de uma obra de ficção dela','O delegado conhecia o texto'],
+ h:['A letra é verdadeira; a ocasião, não.','Ela vivia de inventar falas para os outros.']},
+{id:60,g:'C',d:3,t:'Arcada',e:'O dentista olhou a radiografia do paciente novo, pediu licença, saiu da sala e trancou a porta por fora.',
+ s:'Ele reconheceu aqueles dentes: eram de um antigo paciente, dado como morto num incêndio anos antes. O corpo carbonizado tinha sido identificado pela arcada, com radiografias que alguém trocou no arquivo. O “morto” estava ali na cadeira, com outro nome, e quem morreu no incêndio foi outra pessoa.',
+ f:['O dentista já conhecia aquela arcada','Ela pertencia a um homem oficialmente morto','O corpo do incêndio era de outra pessoa','As radiografias do arquivo foram trocadas'],
+ h:['Para o dentista, dentes são como impressões digitais.','O paciente não era novo.']},
+{id:52,g:'I',d:1,t:'Fruta da estação',e:'Na feira de arte, um homem arrancou da parede uma obra de cento e vinte mil dólares e a comeu diante de todos. A galeria resolveu o prejuízo em cinco minutos, por alguns centavos.',
+ s:'A obra era uma banana presa à parede com fita adesiva. O que se vende é o certificado e a ideia; a fruta é trocada de tempos em tempos. Compraram outra banana na esquina. Inspirado num caso real.',
+ f:['A obra era de comer','Era uma banana presa com fita','A fruta em si não vale nada','Bastou colocar outra no lugar'],
+ h:['A obra ia estragar de qualquer jeito.','O comprador leva um papel, não a peça.']},
+{id:53,g:'I',d:1,t:'Arrematado',e:'O martelo bateu: mais de um milhão. Segundos depois, diante da sala inteira, metade do quadro virou tiras de papel. A compradora ficou com a obra e fez o melhor negócio da vida.',
+ s:'O artista tinha escondido um triturador na moldura, acionado assim que o leilão terminou. A destruição virou notícia no mundo todo, e o quadro picado passou a valer muitas vezes mais. Inspirado num caso real.',
+ f:['A destruição foi planejada','Havia um triturador na moldura','Foi ideia do próprio artista','A obra destruída ficou mais valiosa'],
+ h:['Ninguém da plateia encostou no quadro.','O culpado assinou a obra.']},
+{id:54,g:'I',d:1,t:'Espaço reservado',e:'O comprador pagou quinze mil euros, levou para casa um certificado e deixou livre um quadrado de chão no meio da sala. Mostra o lugar às visitas com orgulho.',
+ s:'Ele comprou uma escultura invisível: ela não existe materialmente. O artista vendeu a ideia, um certificado de autenticidade e a instrução de reservar um espaço vazio para ela. Inspirado num caso real.',
+ f:['Ele comprou uma obra de arte','A obra não pode ser vista','Ela não existe fisicamente','O espaço vazio é onde ela “fica”'],
+ h:['Não foi golpe: ele sabia o que estava comprando.','Não ocupa espaço, mas pede espaço.']},
+{id:55,g:'I',d:1,t:'Imitação',e:'No concurso, todos os candidatos tentavam ser a mesma pessoa. Essa pessoa estava entre eles, disfarçada de si mesma, e nem chegou à final.',
+ s:'Era um concurso de sósias de um ator famoso do cinema mudo. Conta a lenda que o próprio ator se inscreveu por brincadeira, e que os jurados acharam os imitadores mais parecidos com ele.',
+ f:['Era um concurso de sósias','O imitado era um artista famoso','Ele participou sem se identificar','Perdeu para os imitadores'],
+ h:['O original estava na sala.','Os jurados julgavam uma imagem, não uma pessoa.']},
+{id:56,g:'I',d:3,t:'Dois cliques',e:'A noiva recebeu as fotos do casamento, feitas por dois fotógrafos. Comparou duas imagens tiradas no mesmo segundo e pediu a anulação.',
+ s:'Às 17h04, uma foto mostrava o noivo dizendo “sim” no altar. No mesmo instante, a outra mostrava o noivo dormindo no banco de trás de um carro, de gravata torta. Ele tinha bebido demais na véspera, e quem a esperou no altar foi o irmão gêmeo, de quem ela nunca tinha ouvido falar.',
+ f:['O noivo aparece em dois lugares ao mesmo tempo','As fotos são verdadeiras','O noivo tem um irmão gêmeo','Quem disse “sim” foi o irmão'],
+ h:['Os dois fotógrafos estavam em lugares diferentes.','Ela se casou com um homem que nunca tinha visto.']},
+{id:59,g:'I',d:2,t:'Inventário',e:'Os alarmes do museu dispararam de madrugada. Refizeram o inventário três vezes e não faltava nada. O diretor ficou ainda mais preocupado.',
+ s:'Havia uma obra a mais. Um artista desconhecido invadiu o museu para pendurar o próprio quadro entre os mestres, com etiqueta e tudo. Os visitantes passaram dias diante dele sem estranhar. Inspirado em casos reais.',
+ f:['Nada foi levado','Havia um quadro que não era do museu','O invasor entrou para deixar uma obra','Ele queria ser exposto ali'],
+ h:['A contagem dava um número errado, mas para cima.','O invasor é um artista.']},
+{id:41,g:'I',d:2,t:'Casa cheia',e:'O teatro reabriu com todos os 2.292 lugares ocupados. Ninguém aplaudiu nem tossiu. No dia seguinte, cada espectador foi dado de presente a um profissional de saúde.',
+ s:'A plateia era de plantas: um vaso em cada poltrona, e um quarteto de cordas tocando para elas no palco. Depois do concerto, as plantas foram doadas a enfermeiros e médicos. Inspirado num caso real.',
+ f:['Os espectadores não eram pessoas','Eram plantas em vasos','Os músicos tocaram de verdade','As plantas foram doadas depois'],
+ h:['A plateia estava viva e muito quieta.','Dá para carregar um espectador nos braços.']}
 ];
-const byId={};for(const c of CASES)byId[c.id]=c;
+const DL={1:3,2:2,3:1,4:3,5:1,6:2,7:3,8:2,9:2,10:2,11:2,12:1,13:1,14:1,15:2,16:2,17:3,18:2,19:2,20:3,21:1,22:2,23:1,24:2,25:1,26:1,27:2,28:2,29:2,30:3};
+const DN={1:'Fácil',2:'Médio',3:'Difícil'},LV=[1,2,3];
+const byId={};for(const c of CASES){if(!c.d)c.d=DL[c.id]||2;byId[c.id]=c}
+const fits=(c,gs,ls)=>gs.includes(c.g)&&ls.includes(c.d);
 
 const PREFIX='breu-v1-',MAXP=12;
 const $=id=>document.getElementById(id);
@@ -425,7 +549,7 @@ $('bLeave1').onclick=()=>bye();$('reconX').onclick=()=>bye();
 $('bLeave2').onclick=async()=>{if(await confirmBox(V&&V.solo?'Fechar este caso e voltar ao início?':host?'Você é o anfitrião. Outra pessoa vai assumir a sala. Sair mesmo?':'Sair da partida?','Sair'))bye()};
 
 /* ---------- anfitrião ---------- */
-function freshState(solo){return{phase:'lobby',players:{},order:[],hostKey:myKey,code,solo:!!solo,narr:myKey,genres:GK.slice(),used:[],cid:null,log:[],facts:[],hints:0,round:0,qn:0}}
+function freshState(solo){return{phase:'lobby',players:{},order:[],hostKey:myKey,code,solo:!!solo,narr:myKey,genres:GK.slice(),levels:LV.slice(),used:[],cid:null,log:[],facts:[],hints:0,round:0,qn:0}}
 async function createRoom(solo){
  err('err1');if(solo!==true)solo=false;
  if(!me.name){if(solo){me.name='Narrador'}else{err('err1','Digite seu nome primeiro.');$('name').focus();return}}
@@ -483,10 +607,12 @@ function onJoin(c,m){
  conns.set(c,k);push();
 }
 const online=()=>HS.order.filter(k=>HS.players[k].online);
-const pool=()=>CASES.filter(c=>HS.genres.includes(c.g)&&!HS.used.includes(c.id));
+const lvs=()=>Array.isArray(HS.levels)&&HS.levels.length?HS.levels:LV;
+const pool=()=>CASES.filter(c=>fits(c,HS.genres,lvs())&&!HS.used.includes(c.id));
 function draw(){
  let p=pool();
- if(!p.length){HS.used=HS.used.filter(id=>!HS.genres.includes(byId[id].g));p=pool()}
+ if(!p.length){HS.used=HS.used.filter(id=>!byId[id]||!fits(byId[id],HS.genres,lvs()));p=pool()}
+ if(!p.length){HS.genres=GK.slice();HS.levels=LV.slice();HS.used=[];p=pool()}
  if(p.length>1&&HS.cid)p=p.filter(c=>c.id!==HS.cid);
  HS.cid=p[Math.floor(Math.random()*p.length)].id;HS.log=[];HS.facts=[];HS.hints=0;HS.phase='pick';
 }
@@ -496,8 +622,12 @@ function hostHandle(k,m){
  const isHost=k===HS.hostKey,isNarr=k===HS.narr,c=byId[HS.cid];
  switch(m.t){
  case 'narr':if(isHost&&(HS.phase==='lobby'||HS.phase==='end')&&HS.players[m.key]){HS.narr=m.key;push()}break;
- case 'genre':{if(!isHost||HS.phase!=='lobby'||!G[m.g])return;
-  if(HS.genres.includes(m.g)){if(HS.genres.length<2){tell(k,'Deixe pelo menos uma sala aberta.');return}HS.genres=HS.genres.filter(x=>x!==m.g)}else HS.genres.push(m.g);push();break}
+ case 'genre':case 'level':{if(!isHost||HS.phase!=='lobby')return;
+  const isG=m.t==='genre',v=isG?m.g:+m.d;if(isG?!G[v]:!LV.includes(v))return;
+  const cur=isG?HS.genres:lvs(),nx=cur.includes(v)?cur.filter(x=>x!==v):cur.concat([v]);
+  const gs=isG?nx:HS.genres,ls=isG?lvs():nx;
+  if(!CASES.some(c=>fits(c,gs,ls))){tell(k,nx.length?'Não há casos nessa combinação.':isG?'Deixe pelo menos uma sala aberta.':'Deixe pelo menos um nível.');return}
+  HS.genres=gs;HS.levels=ls;push();break}
  case 'start':{if(!isHost||HS.phase!=='lobby')return;
   if(!HS.solo&&online().length<2){if(k===myKey)err('err2','Espere pelo menos mais um jogador entrar.');return}
   if(!HS.players[HS.narr]||!HS.players[HS.narr].online)HS.narr=HS.hostKey;
@@ -525,7 +655,7 @@ function hostHandle(k,m){
 function tell(k,msg){if(k===myKey){toast(msg);return}for(const [c,kk] of conns)if(kk===k&&c.open)try{c.send({t:'msg',m:msg})}catch(e){}}
 function viewFor(k){
  const narr=k===HS.narr,open=HS.phase==='end',show=HS.phase==='ask'||open||(HS.phase==='pick'&&narr);
- return{phase:HS.phase,code:HS.code,solo:HS.solo,me:k,hostKey:HS.hostKey,narr:HS.narr,genres:HS.genres,round:HS.round,
+ return{phase:HS.phase,code:HS.code,solo:HS.solo,me:k,hostKey:HS.hostKey,narr:HS.narr,genres:HS.genres,levels:lvs(),round:HS.round,
   cid:show?HS.cid:null,secret:show&&(narr||open),log:HS.log,facts:HS.facts,hints:HS.hints,left:pool().length,
   succ:successors(),bk:k!==myKey?HS:null,
   players:HS.order.map(x=>{const Q=HS.players[x];return{key:x,name:Q.name,online:Q.online}})};
@@ -621,13 +751,16 @@ function renderLobby(){
  const v=V,isHost=v.me===v.hostKey;
  $('lCode').textContent=v.solo?'Mesa':v.code;$('bCopy').hidden=!!v.solo;
  $('lPlayers').innerHTML=v.players.map(p=>`<li class="${p.online?'':'off'}"><span class="nm">${esc(p.name)}${p.key===v.me?' <span style="font-weight:400;color:var(--mute)">(você)</span>':''}</span>${p.key===v.narr?'<span class="tagn">narra primeiro</span>':isHost&&p.online?`<button data-n="${esc(p.key)}">Fazer narrador</button>`:''}</li>`).join('');
- $('lGenres').innerHTML=GK.map(k=>{const on=v.genres.includes(k),n=CASES.filter(c=>c.g===k).length;return isHost?`<button class="chip ${on?'':'off'}" style="--c:${G[k].c}" data-g="${k}" aria-pressed="${on}">${G[k].n} · ${n}</button>`:`<span class="chip ${on?'':'off'}" style="--c:${G[k].c};${on?'':'opacity:.4'}">${G[k].n} · ${n}</span>`}).join('');
- $('lLeft').textContent=v.left+(v.left===1?' caso ainda não jogado nas salas abertas.':' casos ainda não jogados nas salas abertas.');
+ const ls=v.levels||LV,chip=(on,col,attr,txt)=>isHost?`<button class="chip ${on?'':'off'}" style="--c:${col}" ${attr} aria-pressed="${on}">${txt}</button>`:`<span class="chip ${on?'':'off'}" style="--c:${col};${on?'':'opacity:.4'}">${txt}</span>`;
+ $('lGenres').innerHTML=GK.map(k=>chip(v.genres.includes(k),G[k].c,`data-g="${k}"`,G[k].n+' · '+CASES.filter(c=>c.g===k&&ls.includes(c.d)).length)).join('');
+ $('lLevels').innerHTML=LV.map(d=>chip(ls.includes(d),'var(--gold)',`data-d="${d}"`,DN[d]+' · '+CASES.filter(c=>c.d===d&&v.genres.includes(c.g)).length)).join('');
+ $('lLeft').textContent=v.left+(v.left===1?' caso ainda não jogado nessa seleção.':' casos ainda não jogados nessa seleção.');
  $('bStart').hidden=!isHost;$('bStart').textContent=v.round?'Abrir o próximo caso':'Abrir o primeiro caso';
  $('lWait').textContent=v.solo?'Num aparelho só: você narra, lê o enigma em voz alta e responde de viva voz.':isHost?(v.players.filter(p=>p.online).length<2?'Passe o código para os amigos. Eles entram pelo celular.':'Tudo pronto. O narrador muda a cada caso.'):'Esperando '+nameOf(v.hostKey)+' abrir o caso…';
 }
 $('lPlayers').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)send({t:'narr',key:b.dataset.n})});
 $('lGenres').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)send({t:'genre',g:b.dataset.g})});
+$('lLevels').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)send({t:'level',d:+b.dataset.d})});
 $('bStart').onclick=()=>send({t:'start'});
 $('bCopy').onclick=async()=>{const u=location.origin+location.pathname+'?sala='+V.code;
  try{await navigator.clipboard.writeText(u);toast('Link copiado')}catch(e){toast(u)}};
@@ -642,7 +775,7 @@ function renderGame(){
  let L='';
  if(!c)L=`<div class="meta"><span>Quadro coberto</span></div><h2>Em breve</h2><p class="en">${esc(nameOf(v.narr))} está escolhendo o caso. Só o narrador vê o quadro por enquanto.</p>`;
  else{
-  L=`<div class="meta"><span>${G[c.g].n}</span><span>Caso ${v.round}</span></div><h2>${esc(c.t)}</h2><p class="tech">Enigma sobre tela, nº ${String(c.id).padStart(2,'0')}</p><p class="en">${esc(c.e)}</p>`;
+  L=`<div class="meta"><span>${G[c.g].n}</span><span class="lv" aria-label="Dificuldade: ${DN[c.d]}"><i class="d${c.d}"></i>${DN[c.d]}</span><span>Caso ${v.round}</span></div><h2>${esc(c.t)}</h2><p class="tech">Enigma sobre tela, nº ${String(c.id).padStart(2,'0')}</p><p class="en">${esc(c.e)}</p>`;
   if(v.secret)L+=`<div class="sol"><b>${v.phase==='end'?'O que aconteceu':'Solução · só você vê'}</b><p>${esc(c.s)}</p></div>`;
  }
  $('gLabel').innerHTML=L;
