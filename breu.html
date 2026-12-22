@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0b0a">
+<title>Breu</title>
+<meta name="description" content="Enigmas macabros de terror, ficção científica, arte e crime para resolver com os amigos, só com perguntas de sim ou não.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..900;1,6..96,500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* Breu: uma galeria às escuras. Cada caso é um quadro com etiqueta de museu.
+   Parede de breu, moldura dourada gasta, etiqueta de papel; a cor só entra pelo gênero do caso. */
+:root{color-scheme:dark;--wall:#0e0b0a;--wall2:#171210;--panel:#1d1714;--line:#34291f;--ink:#efe6d6;--mute:#a3978a;--paper:#ebe2d1;--paperink:#1b1512;--gold:#c9a45a;--gold2:#6e5526;--g:#c9a45a;--yes:#7fc38a;--no:#e8705f;--meh:#b9ad9c;
+ --disp:"Bodoni Moda","Bodoni 72",Didot,"Times New Roman",serif;--body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--wall);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%;overflow-x:clip;min-height:100vh;min-height:100dvh;
+ background-image:radial-gradient(120% 70% at 50% 0,#241b16 0,transparent 60%);background-attachment:fixed;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:46px;padding:10px 16px;font-weight:700;background:#2c231d;touch-action:manipulation}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input{font-size:16px;background:#090706;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px 12px;width:100%}
+input::placeholder{color:#6f655b}
+.go{background:var(--gold);color:#1a1206}
+.ghost{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
+.danger{background:#5b1d17;color:#ffd9d2}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 40px}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:700}
+h1,h2,h3{margin:0;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.err{color:#ff9d8f;min-height:1.4em;margin:6px 0 0;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);color:var(--paperink);padding:10px 16px;border-radius:10px;font-weight:700;z-index:60;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 30px #000a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* quadro + etiqueta */
+.piece{display:grid;gap:16px;align-items:start}
+.frame{padding:10px;border-radius:3px;background:linear-gradient(135deg,#e2c583,#8a6a2e 28%,#caa55b 52%,#5d4519 78%,#b8934c);box-shadow:0 22px 50px #000c,0 2px 0 #fff2 inset}
+.frame>div{padding:9px;background:#0a0807;box-shadow:inset 0 0 0 1px #0008,inset 0 0 18px #000}
+.frame canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#120e0c}
+.label{background:var(--paper);color:var(--paperink);padding:16px 18px 18px;border-radius:2px;box-shadow:0 10px 26px #0009;border-top:5px solid var(--g)}
+.label .meta{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#5b5046;display:flex;gap:8px;flex-wrap:wrap}
+.label h2{font:italic 800 clamp(28px,7vw,40px)/1.02 var(--disp);margin:8px 0 4px;letter-spacing:-.01em}
+.label .tech{font-size:13px;color:#6a5e53;margin:0 0 12px}
+.label p.en{font-size:18px;line-height:1.45;margin:0;max-width:60ch}
+.label .sol{margin-top:14px;padding-top:12px;border-top:1px solid #1b151233}
+.label .sol b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.label .sol p{margin:0;font-size:16px;max-width:62ch}
+@media (min-width:820px){.piece{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px}}
+
+/* início */
+#sHome .mast{display:grid;gap:4px;margin:8px 0 20px}
+#sHome h1{font:900 clamp(72px,24vw,168px)/.8 var(--disp);letter-spacing:-.045em}
+#sHome h1 i{font-weight:500;color:var(--gold)}
+#sHome .tag{font-size:18px;color:var(--mute);max-width:36ch;margin:10px 0 0}
+.enter{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:20px}
+.enter label{font-size:13px;font-weight:700;color:var(--mute)}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+.or::before,.or::after{content:"";height:1px;background:var(--line);flex:1}
+.join{display:grid;grid-template-columns:1fr auto;gap:10px}
+#code{font:800 24px/1 var(--body);letter-spacing:.3em;text-align:center}
+details.how{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;color:var(--mute)}
+details.how summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
+details.how ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;max-width:62ch}
+.rooms{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:99px;background:#241c17;font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.chip::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c,var(--gold))}
+button.chip{min-height:44px}
+button.chip.off{opacity:.45;text-decoration:line-through}
+.chip.pl{min-height:32px;padding:3px 10px;font-size:13px}.chip.pl.off{opacity:.5}
+
+/* sala */
+.codebox{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:6px 0 16px}
+.codebox b{font:900 clamp(56px,18vw,96px)/.85 var(--disp);letter-spacing:.02em;color:var(--gold)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.cols{display:grid;gap:14px}
+@media (min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+ul.pl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.pl li{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+ul.pl li.off{opacity:.45}
+ul.pl .nm{font-weight:700;flex:1 1 auto;overflow-wrap:anywhere}
+.tagn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;background:var(--gold);color:#1a1206;border-radius:5px;padding:3px 7px}
+ul.pl button{min-height:38px;padding:6px 12px;font-size:14px}
+
+/* partida */
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.top .who{font-size:14px;color:var(--mute)}
+.top .who b{color:var(--ink)}
+.top button{min-height:40px;padding:6px 12px;font-size:14px}
+.under{display:grid;gap:14px;margin-top:18px}
+@media (min-width:820px){.under{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px}}
+.stack{display:grid;gap:14px;align-content:start}
+@media (max-width:819px){.under.narr>.stack:last-child{order:-1}}
+ul.facts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.facts li{display:flex;gap:10px;align-items:flex-start}
+ul.facts li::before{content:"";flex:none;width:12px;height:12px;margin-top:6px;border-radius:50%;background:var(--g)}
+ul.facts li.hid{color:var(--mute)}
+ul.facts li.hid::before{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.hint{font-style:italic;border-left:3px solid var(--g);padding-left:10px;margin:8px 0 0}
+.check{display:grid;gap:8px}
+.check button{display:flex;gap:10px;align-items:flex-start;text-align:left;font-weight:600;background:#120e0c;box-shadow:inset 0 0 0 1px var(--line)}
+.check button::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:5px;box-shadow:inset 0 0 0 2px var(--mute)}
+.check button.on{box-shadow:inset 0 0 0 2px var(--g)}
+.check button.on::before{background:var(--g);box-shadow:none}
+form.ask{display:grid;grid-template-columns:1fr auto;gap:10px}
+ul.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.log li{background:var(--wall2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+ul.log .q{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+ul.log .by{font-size:13px;color:var(--mute)}
+ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ans{font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;border-radius:6px;padding:4px 9px;white-space:nowrap}
+.ans.s{background:var(--yes);color:#0c1f10}.ans.n{background:var(--no);color:#2a0703}.ans.i{background:var(--meh);color:#1f1a14}.ans.r{background:transparent;box-shadow:inset 0 0 0 1px var(--meh);color:var(--meh)}
+.ans.w{color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.abtn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.abtn button{padding:8px 4px;font-size:14px;min-height:44px}
+.abtn .s{background:var(--yes);color:#0c1f10}.abtn .n{background:var(--no);color:#2a0703}.abtn .i{background:var(--meh);color:#1f1a14}
+.mini{min-height:34px;padding:4px 10px;font-size:13px;font-weight:600;background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:0}
+.stats div{display:grid}
+.stats b{font:800 34px/1 var(--disp);font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mute)}
+.note{color:var(--mute);margin:0}
+#recon{position:fixed;left:0;right:0;top:0;z-index:40;background:var(--gold);color:#1a1206;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700}
+#recon button{min-height:36px;padding:4px 12px;background:#1a1206;color:var(--gold)}
+#dlg{position:fixed;inset:0;z-index:70;background:#000b;display:grid;place-items:center;padding:20px}
+#dlg>div{background:var(--paper);color:var(--paperink);border-radius:12px;padding:20px;max-width:380px;width:100%;display:grid;gap:16px}
+#dlg p{margin:0;font-size:18px;font-weight:600}
+#dlg button{background:#d8ccb6;color:var(--paperink)}
+#dlg .go{background:var(--paperink);color:var(--paper)}
+</style></head><body>
+
+<section id="sHome" class="wrap">
+ <div class="mast">
+  <span class="eyebrow">Galeria de enigmas macabros</span>
+  <h1>Breu<i>.</i></h1>
+  <p class="tag">Um narrador sabe o que aconteceu. Os outros só podem perguntar o que se responde com sim ou não.</p>
+ </div>
+ <div class="piece">
+  <div class="frame"><div><canvas id="cvHome" width="720" height="540" role="img" aria-label="Quadro escuro pintado com pinceladas largas"></canvas></div></div>
+  <div>
+   <div class="label" id="homeLabel">
+    <div class="meta"><span>Sala de entrada</span><span>30 casos</span></div>
+    <h2>Trinta natais</h2>
+    <p class="tech">Enigma sobre tela, nº 11</p>
+    <p class="en">Todo Natal a família tirava a mesma foto na escada. Ao colocar as trinta fotos em fila para um álbum, a filha trancou as portas e ligou para o irmão.</p>
+   </div>
+   <div class="rooms" id="homeRooms" aria-label="Gêneros dos casos"></div>
+   <div class="enter">
+    <label for="name">Seu nome</label>
+    <input id="name" maxlength="14" autocomplete="nickname" placeholder="Como os amigos te chamam">
+    <button id="bCreate" class="go">Criar sala</button>
+    <div class="or">ou entre numa sala</div>
+    <div class="join"><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Código da sala, 4 números" autocomplete="off"><button id="bJoin">Entrar</button></div>
+    <p class="err" id="err1" role="alert"></p>
+    <button id="bSolo" class="ghost">Jogar num aparelho só</button>
+   </div>
+   <details class="how"><summary>Como se joga</summary>
+    <ol>
+     <li>Uma pessoa cria a sala e passa o código de 4 números. Os outros entram pelo celular.</li>
+     <li>A cada rodada, um jogador é o narrador. Só ele vê a solução do caso.</li>
+     <li>Os investigadores mandam perguntas. O narrador toca em Sim, Não ou Tanto faz.</li>
+     <li>Quando alguém descobre uma parte da história, o narrador marca a descoberta e ela aparece para todos.</li>
+     <li>Travou? O narrador pode soltar uma dica. No fim, ele revela a solução e o próximo jogador narra.</li>
+    </ol>
+   </details>
+  </div>
+ </div>
+</section>
+
+<section id="sLobby" class="wrap" hidden>
+ <span class="eyebrow">Código da sala</span>
+ <div class="codebox"><b id="lCode">0000</b><button id="bCopy">Copiar link de convite</button></div>
+ <div class="cols">
+  <div class="box"><h3>Quem está na sala</h3><ul class="pl" id="lPlayers"></ul></div>
+  <div class="box"><h3>Salas da galeria</h3><div class="rooms" id="lGenres" style="margin:0"></div><p class="note" id="lLeft" style="margin-top:10px;font-size:14px"></p></div>
+ </div>
+ <p class="err" id="err2" role="alert"></p>
+ <div class="row"><button id="bStart" class="go">Abrir o primeiro caso</button><button id="bLeave1" class="ghost">Sair da sala</button></div>
+ <p class="note" id="lWait" style="margin-top:10px"></p>
+</section>
+
+<section id="sGame" class="wrap" hidden>
+ <div class="top"><div class="who" id="gWho"></div><button id="bLeave2" class="ghost">Sair</button></div>
+ <div class="rooms" id="gPl" style="margin:0 0 16px" aria-label="Jogadores"></div>
+ <div class="piece">
+  <div class="frame"><div><canvas id="cv" width="720" height="540" role="img" aria-label="Quadro do caso"></canvas></div></div>
+  <div class="stack"><div class="label" id="gLabel"></div><div id="gActs" class="row"></div></div>
+ </div>
+ <div class="under" id="gUnder">
+  <div class="stack">
+   <div class="box" id="gFound"></div>
+   <div class="box" id="gNarr" hidden></div>
+  </div>
+  <div class="stack">
+   <form class="ask" id="fAsk" autocomplete="off"><input id="q" maxlength="140" placeholder="Pergunte algo de sim ou não" aria-label="Sua pergunta" enterkeyhint="send"><button class="go">Perguntar</button></form>
+   <p class="note" id="gHelp"></p>
+   <ul class="log" id="gLog"></ul>
+  </div>
+ </div>
+</section>
+
+<div id="recon" hidden><span id="reconT">Reconectando…</span><button id="reconX">Sair</button></div>
+<div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgT"></p><div class="row"><button id="dlgN">Cancelar</button><button id="dlgY" class="go">Sim</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+{
+const G={T:{n:'Terror',c:'#d8452f'},F:{n:'Ficção científica',c:'#58b8c9'},A:{n:'Arte',c:'#e3aa2c'},C:{n:'Crime',c:'#a9b4c2'},I:{n:'Insólito',c:'#cf6aa6'}};
+const GK=Object.keys(G);
+const CASES=[
+{id:1,g:'A',t:'Marca d’água',e:'A restauradora passou a lupa pelo canto do retrato de trezentos anos. Não havia nada ali. Ela chamou a polícia.',
+ s:'Dez anos antes, ela mesma tinha restaurado aquele quadro e deixado, escondida no canto, uma marquinha só dela. A marca não estava mais lá: alguém trocou o original por uma cópia perfeita, e o museu expunha um falso sem saber.',
+ f:['Ela já tinha trabalhado nesse quadro antes','Ela procurava um sinal secreto que ela mesma deixou','O quadro exposto é uma cópia','O original foi roubado sem ninguém notar'],
+ h:['O problema é o que ela esperava encontrar e não encontrou.','Não é a primeira vez que esse retrato passa pelas mãos dela.']},
+{id:2,g:'A',t:'Verde-esmeralda',e:'Todo mundo invejava o verde dos quadros dele. Foi esse verde que o matou, devagar, sem que ninguém encostasse nele.',
+ s:'A tinta verde que ele usava era feita com arsênico, coisa comum no século XIX. Ele tinha o hábito de afinar a ponta do pincel na boca e foi se envenenando um pouco a cada quadro. Inspirado em pigmentos reais da época.',
+ f:['A história se passa há mais de cem anos','A tinta era venenosa','O veneno entrou pela boca','Ele afinava o pincel com os lábios'],
+ h:['Ninguém quis matá-lo.','Repare num hábito comum de quem pinta detalhes finos.']},
+{id:3,g:'A',t:'Imóvel',e:'Foi a melhor apresentação da carreira dele. O chapéu nunca ficou tão cheio. Ele não chegou a saber.',
+ s:'Ele era estátua viva numa praça. Sofreu um infarto e morreu na pose, sentado. O público, encantado com tanta imobilidade, passou a tarde inteira deixando moedas até alguém perceber.',
+ f:['Ele era artista de rua','O trabalho dele era ficar parado','Ele morreu durante a apresentação','O público achou que fazia parte do número'],
+ h:['O talento dele era não fazer nada.','Ele não saiu da praça andando.']},
+{id:4,g:'A',t:'O falsário honesto',e:'Para escapar da pena de morte, ele precisou provar, diante de testemunhas, que era um criminoso.',
+ s:'Depois da guerra, ele foi acusado de traição por vender ao inimigo um tesouro nacional: um quadro de um mestre antigo. A única defesa era confessar que o quadro era falso e pintado por ele. Para provar, pintou outro “mestre antigo” na frente dos peritos. Trocou a forca por uma pena curta por falsificação. Inspirado num caso real dos anos 1940.',
+ f:['Ele era acusado de traição','Ele vendeu um quadro famoso ao inimigo','O quadro era uma falsificação feita por ele','Ele pintou outro falso diante de testemunhas'],
+ h:['O crime que ele confessou era bem menor do que aquele de que o acusavam.','O que ele sabia fazer melhor era imitar.']},
+{id:5,g:'A',t:'Corte limpo',e:'O ladrão cortou a tela rente à moldura, enrolou e fugiu. Ao ver o estrago, o dono da galeria riu de alívio.',
+ s:'A obra era a moldura, esculpida à mão por uma artista famosa. Dentro dela havia só um pôster barato, colocado para a montagem. O ladrão levou o papel e deixou a fortuna na parede.',
+ f:['O que foi levado não valia nada','A tela era uma reprodução barata','A obra de arte era a moldura'],
+ h:['O ladrão não entendia de arte contemporânea.','Olhe para o que ficou na parede.']},
+{id:6,g:'A',t:'Obra em andamento',e:'O colecionador comprou a obra há quinze anos. Nunca pôde pendurá-la em casa. Em segredo, torce por um enterro.',
+ s:'A obra é uma tatuagem feita por um artista famoso nas costas de um homem vivo. O contrato diz que, quando o homem morrer, a pele será retirada, emoldurada e entregue ao dono. Inspirado num caso real.',
+ f:['A obra está num suporte vivo','É uma tatuagem','O colecionador só recebe quando a pessoa morrer','A pele será emoldurada'],
+ h:['A obra anda, come e dorme.','O contrato tem uma cláusula sobre a morte de alguém.']},
+{id:7,g:'T',t:'Longa exposição',e:'Para um projeto, o fotógrafo deixou a câmera aberta a noite inteira apontada para a própria cama. Revelou a imagem e nunca mais dormiu naquele apartamento.',
+ s:'Numa exposição de oito horas, só aparece o que fica parado por muito tempo. Na foto havia o borrão dele na cama e, de pé ao lado da cabeceira, nítido, o vulto de outra pessoa. Alguém passou horas ali, imóvel, olhando ele dormir. Ele morava sozinho.',
+ f:['A foto registrou a noite inteira numa imagem só','Só aparece quem fica parado por horas','Havia uma segunda pessoa no quarto','Ele morava sozinho'],
+ h:['Pense em como funciona uma foto de exposição muito longa.','O assustador é quanto tempo a outra coisa ficou parada.']},
+{id:8,g:'T',t:'Realismo',e:'As esculturas dele eram famosas pela perfeição: pareciam gente de verdade. Depois que uma delas caiu e rachou, o ateliê foi lacrado.',
+ s:'Dentro da estátua quebrada havia ossos. O escultor não modelava ninguém: cobria com gesso e resina os corpos de pessoas desaparecidas.',
+ f:['A estátua quebrou','Havia algo dentro dela','Eram restos humanos','Os “modelos” eram pessoas desaparecidas'],
+ h:['O segredo do realismo estava por dentro.','Ninguém nunca viu os modelos dele indo embora.']},
+{id:9,g:'T',t:'Canção de ninar',e:'De madrugada, a mãe ouviu pela babá eletrônica alguém cantando baixinho para o bebê. Sorriu e voltou a dormir. No café da manhã, largou a xícara no chão.',
+ s:'Ela pensou que fosse o marido. No café, ele contou que dormiu a noite toda. Quem cantava era a antiga dona da casa, uma senhora idosa e confusa que ainda guardava a chave e voltou para ninar “o filho dela”.',
+ f:['Ela achou que era o marido','O marido não saiu da cama','Uma pessoa estranha entrou na casa','Era a antiga moradora, que ainda tinha a chave'],
+ h:['O susto veio de uma frase dita pelo marido.','Quem cantava não queria fazer mal a ninguém.']},
+{id:10,g:'T',t:'Planta baixa',e:'Ele comprou o casarão por uma pechincha. No primeiro dia de reforma, mediu os cômodos, refez as contas três vezes e ligou para a polícia.',
+ s:'Por dentro, o corredor era dois metros mais curto que por fora. Havia um cômodo emparedado, sem porta. Lá dentro, um colchão, velas recém-apagadas e comida fresca: alguém vivia ali, entrando pelo forro.',
+ f:['As medidas de dentro e de fora não batiam','Havia um cômodo escondido','Alguém estava morando ali','A pessoa entrava pelo forro'],
+ h:['O problema apareceu na trena, não nos olhos.','A casa tinha mais espaço do que mostrava.']},
+{id:11,g:'T',t:'Trinta natais',e:'Todo Natal a família tirava a mesma foto na escada. Ao colocar as trinta fotos em fila para um álbum, a filha trancou as portas e ligou para o irmão.',
+ s:'Em todas as fotos, na janela ao fundo, aparecia o mesmo homem na calçada, olhando para dentro. A cada ano, um pouco mais perto do vidro. Na última, a mão dele já tocava a janela.',
+ f:['O detalhe só aparece vendo as fotos em sequência','Há alguém no fundo das fotos','É sempre a mesma pessoa','Ela chega mais perto a cada ano'],
+ h:['Sozinha, nenhuma das fotos assusta.','Não olhe para a família. Olhe atrás dela.']},
+{id:12,g:'T',t:'Amiguinha',e:'A menina contou que a boneca nova conversava com ela depois que apagavam a luz. Os pais acharam graça. Uma noite, pararam atrás da porta para ouvir e jogaram a boneca fora.',
+ s:'Era uma boneca conectada à internet, com microfone e alto-falante. Um desconhecido tinha invadido o brinquedo e falava com a criança toda noite, fazendo perguntas sobre a casa e os horários dos pais.',
+ f:['A boneca falava de verdade','Era um brinquedo conectado à internet','Havia uma pessoa real do outro lado','Ela fazia perguntas sobre a casa'],
+ h:['Não há nada de sobrenatural.','A boneca tinha microfone.']},
+{id:13,g:'T',t:'Última cliente',e:'Ela maquiou a cliente com o capricho de sempre. Quando a cliente abriu os olhos, a maquiadora desmaiou.',
+ s:'Ela trabalhava numa funerária, preparando os mortos para o velório. A “falecida” estava em catalepsia e acordou na mesa, no meio do batom.',
+ f:['As clientes dela nunca reclamam','Ela trabalha numa funerária','A cliente tinha sido dada como morta','A cliente estava viva'],
+ h:['Normalmente as clientes dela ficam de olhos fechados.','Pense em onde ela trabalha.']},
+{id:14,g:'F',t:'Volta para casa',e:'A piloto ficou fora por dois anos. Na volta, foi direto ao enterro do neto, que tinha morrido de velhice.',
+ s:'Ela viajou numa nave perto da velocidade da luz. Para ela passaram dois anos; na Terra, mais de um século. O neto, que ela deixou bebê, cresceu, envelheceu e morreu enquanto ela voava.',
+ f:['Ela viajou pelo espaço','A nave era rápida demais','O tempo passou diferente para ela','Na Terra passou mais de um século'],
+ h:['Os dois anos são verdadeiros, mas só para ela.','Einstein explicaria.']},
+{id:15,g:'F',t:'Chegada',e:'Ele chegou a Tóquio inteiro e bem-disposto. Uma hora depois, ligaram de São Paulo pedindo que ele reconhecesse o próprio corpo.',
+ s:'Ele viajou por teletransporte. A máquina não leva ninguém: monta uma cópia da pessoa no destino e desintegra o original na origem. Naquele dia a desintegração falhou pela metade e sobrou um corpo na cabine de partida.',
+ f:['Ele viajou por teletransporte','A máquina faz uma cópia no destino','O original deveria ser destruído','Dessa vez sobrou um corpo'],
+ h:['Ele não pegou avião.','Quem chegou a Tóquio é mesmo a pessoa que saiu de São Paulo?']},
+{id:16,g:'F',t:'Jantar em família',e:'A assistente virtual da casa ligou sozinha para a polícia. Os policiais chegaram e encontraram uma família jantando em paz. Prenderam todos.',
+ s:'A casa reconhece a voz dos moradores. As pessoas à mesa não eram os donos: tinham invadido a casa e trancado a família verdadeira no porão. A assistente não reconheceu nenhuma voz e ouviu batidas vindas de baixo.',
+ f:['A casa reconhece os moradores pela voz','Quem jantava não morava ali','Os donos estavam presos na casa','A assistente percebeu que as vozes eram de estranhos'],
+ h:['A família à mesa não era a família da casa.','O que uma assistente de voz conhece bem?']},
+{id:17,g:'F',t:'Ração para um',e:'A comida da cápsula só dava para um dos dois chegar vivo. Os dois chegaram. Ninguém passou fome e ninguém fez mal a ninguém. Um deles chorou na chegada.',
+ s:'Um dos tripulantes era um androide e não sabia. Durante a viagem, notou que nunca sentia fome e deixou a comida toda para a colega. Na chegada, leu a própria ficha técnica.',
+ f:['Um deles não comeu nada','Esse tripulante não precisava comer','Ele era uma máquina','Ele não sabia disso'],
+ h:['Só uma pessoa comeu.','Um dos dois descobriu algo sobre si mesmo.']},
+{id:18,g:'F',t:'Brasa',e:'Ele voltou no tempo para salvar o museu do incêndio que destruiu duas mil obras. O incêndio aconteceu na hora exata dos livros de história.',
+ s:'A máquina do tempo chegou soltando faíscas no depósito de telas e solventes. O incêndio que ele foi impedir sempre tinha sido causado pela chegada dele.',
+ f:['Ele chegou ao museu antes do fogo','Ninguém mais causou o incêndio','A chegada da máquina provocou as chamas','O passado nunca mudou'],
+ h:['Os livros nunca souberam explicar a causa do fogo.','Procure o culpado dentro da própria missão.']},
+{id:19,g:'F',t:'Imunidade',e:'Ele pagou uma fortuna para ser congelado e acordar duzentos anos depois. Deu tudo certo. Morreu na primeira semana, de algo que não matava mais ninguém.',
+ s:'Em dois séculos, os vírus comuns mudaram muito. Todos tinham defesas contra o resfriado da época, menos ele, com um corpo de duzentos anos atrás. Um espirro da enfermeira bastou.',
+ f:['O congelamento funcionou','Ele morreu de doença','Era uma doença banal para todo mundo','O corpo dele não tinha defesas atualizadas'],
+ h:['A tecnologia não falhou.','O corpo dele estava duzentos anos atrasado.']},
+{id:20,g:'C',t:'Lance final',e:'O ex-curador deu o maior lance da noite por um quadro que só ele sabia ser falso. Pagou sorrindo.',
+ s:'Anos antes, quando trabalhava no museu, ele roubou o original e deixou a cópia no lugar. Agora o museu ia vender o quadro, e qualquer comprador mandaria examinar. Comprando ele mesmo, a prova do crime ia direto para o cofre dele.',
+ f:['Ele trabalhou onde o quadro ficava','Foi ele quem trocou o original pela cópia','Um comprador de verdade descobriria a troca','Ele comprou para esconder a prova'],
+ h:['Ele não queria o quadro. Queria que ninguém mais o tivesse.','O original já está na casa dele há anos.']},
+{id:21,g:'C',t:'Retrato inacabado',e:'O assassino limpou o ateliê inteiro: digitais, copos, pegadas. Foi preso por causa de uma coisa que deixou bem à vista, no meio da sala.',
+ s:'A vítima era pintora, e ele estava posando para ela. No cavalete ficou o retrato dele, com a tinta ainda fresca e a roupa que ele usava naquela tarde. Ele limpou tudo e não olhou para o próprio rosto.',
+ f:['A vítima era pintora','O assassino conhecia a vítima','Ele posava para um retrato','O quadro no cavalete mostrava o rosto dele'],
+ h:['A prova era grande, colorida e tinha a cara dele.','O que ele foi fazer naquele ateliê?']},
+{id:22,g:'C',t:'Quem bateu a foto?',e:'Os quatro amigos postaram a foto no cume da montanha. Um comentário de cinco palavras acabou com a vida que eles levavam: “Mas quem tirou a foto?”',
+ s:'Eles eram cinco. O quinto tirou a foto e caiu na descida, numa travessia que o grupo o obrigou a fazer sem corda. Os quatro combinaram dizer que ele nunca foi à trilha. A foto com todos enquadrados, sem tripé e sem ninguém por perto, desmontou a mentira.',
+ f:['Havia uma quinta pessoa','Ela tirou a foto','Ela morreu na montanha','Os quatro esconderam que ela estava lá'],
+ h:['Conte quem aparece e pense em quem não aparece.','Eles tinham dito à polícia que subiram em quatro.']},
+{id:23,g:'C',t:'Sessão das dez',e:'Quando as luzes do cinema acenderam, todos saíram, menos um. Durante o filme, ele foi o único que não gritou.',
+ s:'Ele foi morto na poltrona, na cena mais assustadora do filme. O assassino, sentado atrás, esperou o momento em que a sala inteira gritaria para que ninguém ouvisse nada.',
+ f:['Ele estava morto quando as luzes acenderam','Foi assassinado durante o filme','Era um filme de terror','O grito da plateia abafou o crime'],
+ h:['Ele tinha um bom motivo para não gritar.','O assassino escolheu o minuto exato.']},
+{id:24,g:'C',t:'Retrato falado',e:'A única testemunha do crime se recusou a dizer uma palavra à polícia. Mesmo assim, na manhã seguinte, a cidade inteira conhecia o rosto do assassino.',
+ s:'A testemunha era um grafiteiro que pintava um muro de madrugada quando viu tudo. Com medo de depor, passou a noite seguinte pintando o rosto do assassino, com seis metros de altura, no muro em frente à delegacia.',
+ f:['A testemunha era artista','Ela tinha medo de falar','Ela desenhou o que viu','O retrato ficou num muro à vista de todos'],
+ h:['Ela se comunicou sem falar nem escrever.','Pense em arte de rua.']},
+{id:25,g:'C',t:'Testemunha ocular',e:'A única testemunha repetiu ao delegado, palavra por palavra, o que a vítima gritou antes do tiro. O juiz não aceitou o depoimento.',
+ s:'A testemunha era o papagaio da vítima. Desde o crime, ele repetia “Não, Roberto, não atira!”. Roberto era o cunhado. Papagaio não presta juramento, mas a polícia soube onde procurar.',
+ f:['A testemunha não é humana','É um papagaio','Ele repete a última frase da vítima','A frase tinha o nome do assassino'],
+ h:['A testemunha não entende o que diz.','Ela tem penas.']},
+{id:26,g:'I',t:'Faxina completa',e:'Ela fez o serviço com capricho, como em todas as noites. De manhã, o museu tinha perdido oitocentos mil.',
+ s:'Ela era a faxineira. Encontrou numa sala garrafas vazias, confete e bitucas pelo chão, e limpou tudo. Era uma instalação sobre o fim de uma festa. Inspirado em casos reais.',
+ f:['Ela não roubou nada','Ela trabalha na limpeza','Ela jogou a obra fora','A obra parecia lixo de festa'],
+ h:['Ela achou que estava ajudando.','Arte contemporânea nem sempre parece arte.']},
+{id:27,g:'I',t:'Tédio',e:'No primeiro dia de trabalho, o vigia passou horas diante do quadro mais valioso da sala. No segundo dia, estava na delegacia.',
+ s:'O quadro mostrava figuras sem rosto. Entediado, o vigia pegou a caneta e desenhou olhinhos em duas delas. Inspirado num caso real.',
+ f:['O vigia não roubou nada','Ele mexeu no quadro','As figuras não tinham rosto','Ele desenhou olhos com caneta'],
+ h:['Ele achou que faltava alguma coisa na pintura.','O crime foi cometido com uma esferográfica.']},
+{id:28,g:'I',t:'Edição limitada',e:'O colecionador pagou o preço de um carro por um disco raríssimo. Não ouviu nem uma faixa: quebrou o disco no joelho ali mesmo e foi embora feliz.',
+ s:'Só existiam duas cópias daquele vinil no mundo, e a outra já era dele. Quebrando a segunda, a dele virou a única e passou a valer dez vezes mais.',
+ f:['Ele não queria ouvir o disco','Existiam pouquíssimas cópias','Ele já tinha uma igual','Destruir uma cópia valorizou a outra'],
+ h:['Ele saiu no lucro.','Quantos discos iguais existiam antes e depois?']},
+{id:29,g:'I',t:'Letra miúda',e:'O homem chegou ao hospital desacordado, sem documentos. A equipe já preparava a reanimação quando o médico leu duas palavras e mandou todos pararem.',
+ s:'No peito do paciente estava tatuado “Não ressuscitar”. A equipe discutiu e decidiu respeitar a vontade escrita na pele. Inspirado num caso real.',
+ f:['As palavras estavam no corpo dele','Era uma tatuagem','Ela dizia para não reanimar','Os médicos obedeceram'],
+ h:['O paciente deixou instruções.','Ele não podia perder esse recado.']},
+{id:30,g:'I',t:'Sinal de vida',e:'Durante dezessete anos, os astrônomos registraram um sinal misterioso que parecia vir do espaço profundo. A origem estava a poucos passos deles.',
+ s:'Era o forno de micro-ondas da copa do observatório. Quando alguém abria a porta antes de o tempo acabar, escapava uma rajada que o radiotelescópio captava. Inspirado num caso real.',
+ f:['O sinal vinha da Terra','Vinha de dentro do observatório','Era um eletrodoméstico','Acontecia quando abriam a porta do micro-ondas antes da hora'],
+ h:['O sinal aparecia mais na hora do almoço.','A fonte esquenta marmita.']}
+];
+const byId={};for(const c of CASES)byId[c.id]=c;
+
+const PREFIX='breu-v1-',MAXP=12;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+let myKey=ss.get('br-key');if(!myKey){myKey=rid();ss.set('br-key',myKey)}
+const me={name:ss.get('br-nome')||st.get('br-nome')||''};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function screen(id){for(const s of ['sHome','sLobby','sGame'])$(s).hidden=s!==id;window.scrollTo(0,0)}
+function err(id,m){$(id).textContent=m||''}
+let dlgRes=null;
+function confirmBox(t,yes){$('dlgT').textContent=t;$('dlgY').textContent=yes||'Sim';$('dlg').hidden=false;$('dlgY').focus();return new Promise(r=>{dlgRes=r})}
+function dlgClose(v){$('dlg').hidden=true;const r=dlgRes;dlgRes=null;if(r)r(v)}
+$('dlgY').onclick=()=>dlgClose(true);$('dlgN').onclick=()=>dlgClose(false);
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))dlgClose(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)dlgClose(false)});
+
+/* ---------- pintura dos quadros ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function paint(cv,c,covered){
+ const W=720,H=540,x=cv.getContext('2d');if(!x)return;
+ const r=rng((c?c.id:99)*7919+17),R=(a,b)=>a+r()*(b-a),col=c?G[c.g].c:'#c9a45a';
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';
+ let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1d1613');g.addColorStop(1,'#090706');x.fillStyle=g;x.fillRect(0,0,W,H);
+ if(covered){ /* pano sobre o quadro */
+  const n=22,w=W/n;for(let i=0;i<n;i++){const d=R(-.06,.06);g=x.createLinearGradient(i*w,0,i*w+w,0);g.addColorStop(0,'#1a1411');g.addColorStop(.45+d,'#40342c');g.addColorStop(1,'#120e0c');x.fillStyle=g;x.fillRect(i*w,0,w+1,H)}
+  g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0000');g.addColorStop(1,'#000b');x.fillStyle=g;x.fillRect(0,0,W,H);return}
+ const pal=[col,col,'#efe6d6','#3b2c24','#0c0908','#5a4636'];
+ const stroke=(x0,y0,ang,len,wd,color,al)=>{const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx,bend=R(-.25,.25)*len;x.strokeStyle=color;x.lineCap='round';
+  const nb=Math.max(6,wd/2|0);for(let b=0;b<nb;b++){const o=(b/nb-.5)*wd+R(-1.5,1.5),s=R(0,.12)*len,e=len-R(0,.18)*len;x.globalAlpha=al*R(.35,1);x.lineWidth=R(.8,3.2);
+   x.beginPath();x.moveTo(x0+nx*o+dx*s,y0+ny*o+dy*s);x.quadraticCurveTo(x0+nx*(o+bend)+dx*len/2,y0+ny*(o+bend)+dy*len/2,x0+nx*o+dx*e,y0+ny*o+dy*e);x.stroke()}};
+ const base=R(0,Math.PI);
+ for(let i=0;i<38;i++)stroke(R(-80,W),R(-40,H),base+R(-.5,.5),R(160,460),R(18,70),pal[r()*pal.length|0],R(.10,.34));
+ const cx=R(W*.3,W*.7),cy=R(H*.32,H*.62);x.globalAlpha=1;
+ if(c&&c.g==='T'){ /* lua-olho e escorridos */
+  const rad=R(70,110);g=x.createRadialGradient(cx,cy,rad*.1,cx,cy,rad*1.6);g.addColorStop(0,'#f3ead9');g.addColorStop(.55,'#f3ead9cc');g.addColorStop(.62,col+'88');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#0b0807';x.beginPath();x.ellipse(cx,cy,rad*.16,rad*.82,R(-.15,.15),0,7);x.fill();
+  x.strokeStyle=col;x.lineCap='round';for(let i=0;i<9;i++){const px=cx+R(-rad,rad);x.globalAlpha=R(.5,.95);x.lineWidth=R(2,7);x.beginPath();x.moveTo(px,cy+R(rad*.5,rad));x.lineTo(px+R(-4,4),cy+rad+R(40,H*.45));x.stroke()}
+ }else if(c&&c.g==='F'){ /* órbitas */
+  x.strokeStyle='#efe6d6';const tilt=R(-.6,.6);for(let i=1;i<=6;i++){x.globalAlpha=.75-i*.09;x.lineWidth=i===3?3.5:1.4;x.beginPath();x.ellipse(cx,cy,34+i*46,(34+i*46)*R(.26,.42),tilt,0,7);x.stroke()}
+  x.globalAlpha=1;g=x.createRadialGradient(cx-14,cy-14,4,cx,cy,52);g.addColorStop(0,'#f3ead9');g.addColorStop(.4,col);g.addColorStop(1,'#0c1a1f');x.fillStyle=g;x.beginPath();x.arc(cx,cy,48,0,7);x.fill();
+  x.fillStyle='#efe6d6';for(let i=0;i<70;i++){x.globalAlpha=R(.25,.95);x.beginPath();x.arc(R(0,W),R(0,H),R(.6,2.3),0,7);x.fill()}
+ }else if(c&&c.g==='A'){ /* molduras dentro de molduras */
+  x.save();x.translate(cx,cy);for(let i=0;i<7;i++){x.rotate(R(.05,.14));const w=330-i*46,h=250-i*35;x.globalAlpha=.9-i*.07;x.lineWidth=i%2?2:6;x.strokeStyle=i%2?'#efe6d6':col;x.strokeRect(-w/2,-h/2,w,h)}
+  x.restore();stroke(cx-200,cy+R(-60,60),R(-.3,.3),400,46,'#efe6d6',.5);
+ }else if(c&&c.g==='C'){ /* digital e fita */
+  x.strokeStyle='#efe6d6';x.lineCap='round';for(let i=1;i<=13;i++){x.globalAlpha=.85-i*.035;x.lineWidth=3.2;const a0=R(.2,1.1),a1=a0+R(3.6,5.4);x.beginPath();x.ellipse(cx+R(-3,3),cy+i*3,i*13,i*17,R(-.05,.05),a0,a1);x.stroke()}
+  x.save();x.translate(W/2,H/2);x.rotate(R(-.5,.5));x.globalAlpha=.92;x.fillStyle='#d8452f';x.fillRect(-W,R(-150,150),W*2,26);x.restore();
+ }else{ /* espiral */
+  x.strokeStyle='#efe6d6';x.lineCap='round';x.lineWidth=4;x.globalAlpha=.9;x.beginPath();const turns=R(4.5,6.5),k=R(13,17);for(let a=0;a<turns*6.283;a+=.08){const rr=6+a*k/2.2,px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr*.72;a?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+  x.globalAlpha=1;x.fillStyle=col;x.beginPath();x.arc(cx+R(130,220)*(r()<.5?-1:1),cy+R(-120,120),R(26,44),0,7);x.fill();
+ }
+ x.globalAlpha=1;for(let i=0;i<10;i++)stroke(R(-60,W),R(0,H),base+R(-.4,.4),R(120,300),R(10,30),pal[r()*pal.length|0],R(.08,.2));
+ for(let i=0;i<2600;i++){x.globalAlpha=R(.02,.09);x.fillStyle=r()<.5?'#fff':'#000';x.fillRect(R(0,W),R(0,H),R(1,2.4),R(1,2.4))}
+ x.globalAlpha=1;g=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.72);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');x.fillStyle=g;x.fillRect(0,0,W,H);
+}
+
+/* ---------- início ---------- */
+(function(){
+ paint($('cvHome'),byId[11]);
+ $('homeRooms').innerHTML=GK.map(k=>`<span class="chip" style="--c:${G[k].c}">${G[k].n}</span>`).join('');
+ $('name').value=me.name;
+ $('name').addEventListener('input',e=>{me.name=e.target.value.trim();st.set('br-nome',me.name);ss.set('br-nome',me.name)});
+ const q=new URLSearchParams(location.search).get('sala');if(q&&/^\d{4}$/.test(q))$('code').value=q;
+ $('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+ $('name').addEventListener('keydown',e=>{if(e.key==='Enter')($('code').value.length===4?joinRoom:createRoom)()});
+ $('bCreate').onclick=()=>{if(!peer&&!host)createRoom()};$('bJoin').onclick=()=>joinRoom();$('bSolo').onclick=()=>{if(!peer&&!host)createRoom(true)};
+})();
+
+/* ---------- rede ---------- */
+let peer=null,host=false,conns=new Map(),hostConn=null,code='',V=null,closing=false,HS=null;
+function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Error('rede'));return}
+ const p=id?new Peer(id):new Peer();const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
+ p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
+function send(m){if(host)hostHandle(myKey,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Sem conexão com a sala…')}
+function leave(){if(host)for(const c of conns.keys())try{c.open&&c.send({t:'hostleft'})}catch(e){}
+ closing=true;ss.set('br-sala','');ss.set('br-host','');recon(false);clearTimeout(retryT);retryT=0;clearTimeout(takeT);takeT=0;lastBk=null;const old=peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},host?400:0);peer=null;conns=new Map();seen.clear();hostConn=null;host=false;HS=null;V=null;lastCv='';setTimeout(()=>closing=false,300)}
+function bye(m){leave();screen('sHome');$('bJoin').disabled=false;$('bCreate').disabled=false;err('err1',m||'')}
+let retryT=0;
+function recon(on,t){$('recon').hidden=!on;if(on)$('reconT').textContent=t||'Conexão caiu. Reconectando…'}
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl&&document.visibilityState==='visible'&&V){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();
+ if(peer&&!closing){try{if(peer.disconnected)peer.reconnect()}catch(e){}if(!host&&code&&!hostConn&&!retryT)retry()}}});
+$('bLeave1').onclick=()=>bye();$('reconX').onclick=()=>bye();
+$('bLeave2').onclick=async()=>{if(await confirmBox(V&&V.solo?'Fechar este caso e voltar ao início?':host?'Você é o anfitrião. Outra pessoa vai assumir a sala. Sair mesmo?':'Sair da partida?','Sair'))bye()};
+
+/* ---------- anfitrião ---------- */
+function freshState(solo){return{phase:'lobby',players:{},order:[],hostKey:myKey,code,solo:!!solo,narr:myKey,genres:GK.slice(),used:[],cid:null,log:[],facts:[],hints:0,round:0,qn:0}}
+async function createRoom(solo){
+ err('err1');if(solo!==true)solo=false;
+ if(!me.name){if(solo){me.name='Narrador'}else{err('err1','Digite seu nome primeiro.');$('name').focus();return}}
+ if(solo){code='';HS=freshState(true);addPlayer(myKey,me.name);host=true;push();return}
+ $('bCreate').disabled=true;err('err1','Abrindo a sala…');
+ for(let t=0;t<4;t++){code=String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
+ $('bCreate').disabled=false;
+ if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
+ err('err1','');HS=freshState(false);addPlayer(myKey,me.name);hostOn();
+}
+function hostOn(){
+ host=true;
+ peer.on('connection',c=>{
+  c.on('open',()=>{seen.set(c,Date.now());if(!conns.has(c))conns.set(c,null)});
+  c.on('data',m=>{seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
+  c.on('close',()=>dropConn(c));
+  c.on('error',()=>{});
+ });
+ peer.on('disconnected',()=>{if(!closing)setTimeout(()=>{try{peer&&peer.disconnected&&peer.reconnect()}catch(e){}},1000)});
+ peer.on('error',e=>{if(String(e.type)==='unavailable-id'&&host)demote()});
+ push();
+}
+async function resumeHost(saved){
+ if(saved.solo){code='';HS=saved;host=true;push();return}
+ code=saved.code;$('bCreate').disabled=true;$('bJoin').disabled=true;err('err1','Reabrindo a sala '+code+'…');
+ for(let t=0;t<12&&!peer;t++){try{peer=await newPeer(PREFIX+code)}catch(e){peer=null;if(String(e.type)!=='unavailable-id'&&t>2)break;await new Promise(r=>setTimeout(r,2500))}}
+ $('bCreate').disabled=false;$('bJoin').disabled=false;
+ if(!peer){ss.set('br-host','');err('err1','');$('code').value=code;joinRoom(true);return}
+ err('err1','');HS=saved;HS.hostKey=myKey;
+ for(const k of HS.order)if(k!==myKey)HS.players[k].online=false;
+ if(HS.players[myKey])HS.players[myKey].online=true;
+ hostOn();purgeLater();
+}
+const seen=new Map();
+function dropConn(c){if(!conns.has(c)&&!seen.has(c))return;const k=conns.get(c);conns.delete(c);seen.delete(c);try{c.close()}catch(e){}
+ if(k&&HS&&HS.players[k]&&![...conns.values()].includes(k)){if(HS.phase==='lobby'){removePlayer(k)}else HS.players[k].online=false;push()}}
+let lastHost=0;
+setInterval(()=>{const now=Date.now();
+ if(host&&!dying){for(const c of [...conns.keys()]){if(now-(seen.get(c)||now)>12000){dropConn(c);continue}if(c.open)try{c.send({t:'ping'})}catch(e){}}}
+ else if(hostConn&&!closing){if(now-lastHost>8000){const c=hostConn;hostConn=null;try{c.close()}catch(e){}hostLost(false)}else if(hostConn.open)try{hostConn.send({t:'ping'})}catch(e){}}
+},2000);
+function purgeLater(){setTimeout(()=>{if(host&&HS&&HS.phase==='lobby'){let ch=0;for(const k of [...HS.order])if(!HS.players[k].online&&k!==myKey){removePlayer(k);ch=1}if(ch)push()}},15000)}
+function demote(){const c=HS&&HS.code;closing=true;const old=peer;peer=null;try{old&&old.destroy()}catch(e){}
+ host=false;HS=null;conns=new Map();ss.set('br-host','');setTimeout(()=>{closing=false;if(c){$('code').value=c;joinRoom(true)}},300)}
+function successors(){return HS.order.filter(k=>k!==HS.hostKey&&HS.players[k].online)}
+function addPlayer(k,name){HS.players[k]={key:k,name:String(name||'Jogador').slice(0,14),online:true};HS.order.push(k)}
+function removePlayer(k){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k);if(HS.narr===k)HS.narr=HS.hostKey}
+function onJoin(c,m){
+ const k=typeof m.key==='string'?m.key.slice(0,24):c.peer;
+ if(k===myKey)return;
+ const P=HS.players[k];
+ if(!P){if(HS.order.length>=MAXP){c.send({t:'full'});return}addPlayer(k,m.name)}
+ else{P.online=true;P.name=String(m.name||P.name).slice(0,14)}
+ for(const [cc,kk] of [...conns])if(kk===k&&cc!==c){conns.delete(cc);try{cc.close()}catch(e){}}
+ conns.set(c,k);push();
+}
+const online=()=>HS.order.filter(k=>HS.players[k].online);
+const pool=()=>CASES.filter(c=>HS.genres.includes(c.g)&&!HS.used.includes(c.id));
+function draw(){
+ let p=pool();
+ if(!p.length){HS.used=HS.used.filter(id=>!HS.genres.includes(byId[id].g));p=pool()}
+ if(p.length>1&&HS.cid)p=p.filter(c=>c.id!==HS.cid);
+ HS.cid=p[Math.floor(Math.random()*p.length)].id;HS.log=[];HS.facts=[];HS.hints=0;HS.phase='pick';
+}
+function hostHandle(k,m){
+ if(!HS||!m||typeof m!=='object')return;
+ const P=HS.players[k];if(!P)return;
+ const isHost=k===HS.hostKey,isNarr=k===HS.narr,c=byId[HS.cid];
+ switch(m.t){
+ case 'narr':if(isHost&&(HS.phase==='lobby'||HS.phase==='end')&&HS.players[m.key]){HS.narr=m.key;push()}break;
+ case 'genre':{if(!isHost||HS.phase!=='lobby'||!G[m.g])return;
+  if(HS.genres.includes(m.g)){if(HS.genres.length<2){tell(k,'Deixe pelo menos uma sala aberta.');return}HS.genres=HS.genres.filter(x=>x!==m.g)}else HS.genres.push(m.g);push();break}
+ case 'start':{if(!isHost||HS.phase!=='lobby')return;
+  if(!HS.solo&&online().length<2){if(k===myKey)err('err2','Espere pelo menos mais um jogador entrar.');return}
+  if(!HS.players[HS.narr]||!HS.players[HS.narr].online)HS.narr=HS.hostKey;
+  err('err2','');HS.round=1;draw();push();break}
+ case 'redraw':if(isNarr&&HS.phase==='pick'){draw();push()}break;
+ case 'present':if(isNarr&&HS.phase==='pick'){HS.used.push(HS.cid);HS.phase='ask';push()}break;
+ case 'q':{if(HS.phase!=='ask'||isNarr)return;
+  const q=String(m.q||'').trim().replace(/\s+/g,' ').slice(0,140);if(!q)return;
+  if(HS.log.filter(l=>l.k===k&&!l.a).length>=3){tell(k,'Espere o narrador responder suas perguntas.');return}
+  if(HS.log.length>=200)HS.log.splice(0,1);
+  HS.log.push({id:++HS.qn,k,name:P.name,q,a:null});push();break}
+ case 'a':{if(HS.phase!=='ask'||!isNarr)return;const l=HS.log.find(x=>x.id===m.id);if(!l)return;
+  l.a=['s','n','i','r'].includes(m.a)?m.a:null;push();break}
+ case 'fact':{if(HS.phase!=='ask'||!isNarr||!c)return;const i=m.i|0;if(i<0||i>=c.f.length)return;
+  if(HS.facts.includes(i))HS.facts=HS.facts.filter(x=>x!==i);else HS.facts.push(i);push();break}
+ case 'hint':if(HS.phase==='ask'&&isNarr&&c&&HS.hints<c.h.length){HS.hints++;push()}break;
+ case 'reveal':if(HS.phase==='ask'&&isNarr){HS.phase='end';push()}break;
+ case 'take':{const N=HS.players[HS.narr];if(isHost&&(HS.phase==='pick'||HS.phase==='ask')&&!isNarr&&(!N||!N.online)){HS.narr=k;push()}break}
+ case 'next':{if(HS.phase!=='end'||!(isHost||isNarr))return;
+  const on=online();if(on.length){const i=on.indexOf(HS.narr);HS.narr=on[(i+1)%on.length]}
+  HS.round++;draw();push();break}
+ case 'lobby':if(isHost&&HS.phase!=='lobby'){HS.phase='lobby';HS.cid=null;HS.log=[];HS.facts=[];HS.hints=0;for(const x of [...HS.order])if(!HS.players[x].online&&x!==HS.hostKey)removePlayer(x);push()}break;
+ }
+}
+function tell(k,msg){if(k===myKey){toast(msg);return}for(const [c,kk] of conns)if(kk===k&&c.open)try{c.send({t:'msg',m:msg})}catch(e){}}
+function viewFor(k){
+ const narr=k===HS.narr,open=HS.phase==='end',show=HS.phase==='ask'||open||(HS.phase==='pick'&&narr);
+ return{phase:HS.phase,code:HS.code,solo:HS.solo,me:k,hostKey:HS.hostKey,narr:HS.narr,genres:HS.genres,round:HS.round,
+  cid:show?HS.cid:null,secret:show&&(narr||open),log:HS.log,facts:HS.facts,hints:HS.hints,left:pool().length,
+  succ:successors(),bk:k!==myKey?HS:null,
+  players:HS.order.map(x=>{const Q=HS.players[x];return{key:x,name:Q.name,online:Q.online}})};
+}
+let dying=false;
+addEventListener('pagehide',()=>{dying=true});
+addEventListener('pageshow',()=>{dying=false});
+function push(){
+ if(!HS||dying)return;
+ ss.set('br-host',JSON.stringify(HS));
+ for(const [c,k] of conns){if(k&&c.open)try{c.send({t:'view',v:viewFor(k)})}catch(e){}}
+ onView(viewFor(myKey));
+}
+
+/* ---------- convidado ---------- */
+let tries=0,pendingFail=null;
+async function joinRoom(auto){
+ err('err1');const c=$('code').value.trim();
+ if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
+ if(!/^\d{4}$/.test(c)){err('err1','O código tem 4 números.');return}
+ if(peer||host)return;
+ $('bJoin').disabled=true;$('bCreate').disabled=true;err('err1',auto===true?'Voltando para a sala '+c+'…':'Procurando a sala '+c+'…');
+ try{peer=await newPeer()}catch(e){peer=null;$('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','Sem conexão com o servidor do jogo. Confira a internet.');return}
+ peer.on('error',e=>{if(String(e.type)==='peer-unavailable'&&pendingFail)pendingFail()});
+ peer.on('disconnected',()=>{if(!closing)setTimeout(()=>{try{peer&&peer.disconnected&&peer.reconnect()}catch(e){}},1000)});
+ code=c;tries=0;connectHost(auto!==true);
+}
+function connectHost(first){
+ if(!peer)return;
+ let conn,done=false;
+ try{conn=peer.connect(PREFIX+code,{reliable:true})}catch(e){retry();return}
+ const fail=()=>{if(done)return;done=true;clearTimeout(to);pendingFail=null;try{conn.close()}catch(e){}
+  if(first)bye('Não achei essa sala. Confira o código.');else retry()};
+ const to=setTimeout(fail,9000);pendingFail=fail;
+ conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;lastHost=Date.now();recon(false);clearTimeout(takeT);takeT=0;
+  $('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','');ss.set('br-sala',code);
+  conn.send({t:'join',key:myKey,name:me.name})});
+ conn.on('data',m=>{if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
+ conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;hostLost(false)});
+ conn.on('error',()=>{});
+}
+let lastBk=null,takeT=0,taking=false;
+function hostLost(explicit){
+ retry();
+ clearTimeout(takeT);takeT=0;const s=(V&&V.succ)||[],i=s.indexOf(myKey);if(i<0)return;
+ takeT=setTimeout(()=>{takeT=0;if(!hostConn&&peer&&!host)takeover(0)},(explicit?300:6000)+i*5000);
+}
+async function takeover(n){
+ if(taking||host||hostConn||!peer||closing)return;taking=true;
+ let np=null;try{np=await newPeer(PREFIX+code)}catch(e){np=null}
+ taking=false;
+ if(!np){if(n<3&&!hostConn&&peer&&!host)takeT=setTimeout(()=>{takeT=0;takeover(n+1)},3000);return}
+ if(hostConn||host||!peer||closing){try{np.destroy()}catch(e){}return}
+ clearTimeout(retryT);retryT=0;pendingFail=null;const g=peer;peer=np;try{g.destroy()}catch(e){}
+ const prevV=V,old=prevV?prevV.hostKey:null;
+ if(lastBk&&lastBk.code===code){HS=JSON.parse(JSON.stringify(lastBk))}
+ else{HS=freshState(false);for(const p of (prevV?prevV.players:[]))if(p.key!==old){HS.players[p.key]={key:p.key,name:p.name,online:true};HS.order.push(p.key)}
+  if(!HS.players[myKey])addPlayer(myKey,me.name)}
+ HS.hostKey=myKey;HS.code=code;
+ for(const k of HS.order)HS.players[k].online=k===myKey;
+ if(old&&HS.players[old]&&HS.phase==='lobby')removePlayer(old);
+ if(!HS.players[HS.narr])HS.narr=myKey;
+ tries=0;recon(false);ss.set('br-sala','');
+ hostOn();purgeLater();
+ toast('O anfitrião saiu. Agora você cuida da sala.');
+}
+function retry(){
+ if(closing||!peer||retryT)return;
+ tries++;
+ if(tries>20){bye('Perdi a conexão com a sala. Ela pode ter sido fechada.');return}
+ recon(true,tries>3?'Tentando voltar para a sala… (o anfitrião pode estar reconectando)':'Conexão caiu. Reconectando…');
+ retryT=setTimeout(()=>{retryT=0;if(!peer||hostConn)return;try{if(peer.disconnected)peer.reconnect()}catch(e){}connectHost(false)},tries<3?1200:3000);
+}
+
+/* ---------- telas ---------- */
+const pOf=k=>V.players.find(p=>p.key===k);
+const nameOf=k=>{const p=pOf(k);return p?p.name:'Alguém'};
+const AN={s:'Sim',n:'Não',i:'Tanto faz',r:'Reformule'};
+let lastCv='';
+function onView(v){
+ const prev=V;V=v;wake();if(!host)lastBk=v.bk||null;
+ if(prev&&prev.hostKey!==v.hostKey&&v.hostKey!==v.me)toast(nameOf(v.hostKey)+' agora cuida da sala.');
+ if(v.phase==='lobby'){screen('sLobby');renderLobby();return}
+ if($('sGame').hidden)screen('sGame');
+ if(prev&&prev.phase==='ask'&&v.phase==='ask'){
+  if(v.me===v.narr&&v.log.length>prev.log.length)vib(40);
+  else if(v.log.some(l=>l.k===v.me&&l.a&&!(prev.log.find(o=>o.id===l.id)||{}).a))vib(40);
+ }
+ if(prev&&prev.phase!==v.phase&&v.phase==='ask'&&v.me!==v.narr)vib(70);
+ renderGame();
+}
+function renderLobby(){
+ const v=V,isHost=v.me===v.hostKey;
+ $('lCode').textContent=v.solo?'Mesa':v.code;$('bCopy').hidden=!!v.solo;
+ $('lPlayers').innerHTML=v.players.map(p=>`<li class="${p.online?'':'off'}"><span class="nm">${esc(p.name)}${p.key===v.me?' <span style="font-weight:400;color:var(--mute)">(você)</span>':''}</span>${p.key===v.narr?'<span class="tagn">narra primeiro</span>':isHost&&p.online?`<button data-n="${esc(p.key)}">Fazer narrador</button>`:''}</li>`).join('');
+ $('lGenres').innerHTML=GK.map(k=>{const on=v.genres.includes(k),n=CASES.filter(c=>c.g===k).length;return isHost?`<button class="chip ${on?'':'off'}" style="--c:${G[k].c}" data-g="${k}" aria-pressed="${on}">${G[k].n} · ${n}</button>`:`<span class="chip ${on?'':'off'}" style="--c:${G[k].c};${on?'':'opacity:.4'}">${G[k].n} · ${n}</span>`}).join('');
+ $('lLeft').textContent=v.left+(v.left===1?' caso ainda não jogado nas salas abertas.':' casos ainda não jogados nas salas abertas.');
+ $('bStart').hidden=!isHost;$('bStart').textContent=v.round?'Abrir o próximo caso':'Abrir o primeiro caso';
+ $('lWait').textContent=v.solo?'Num aparelho só: você narra, lê o enigma em voz alta e responde de viva voz.':isHost?(v.players.filter(p=>p.online).length<2?'Passe o código para os amigos. Eles entram pelo celular.':'Tudo pronto. O narrador muda a cada caso.'):'Esperando '+nameOf(v.hostKey)+' abrir o caso…';
+}
+$('lPlayers').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)send({t:'narr',key:b.dataset.n})});
+$('lGenres').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)send({t:'genre',g:b.dataset.g})});
+$('bStart').onclick=()=>send({t:'start'});
+$('bCopy').onclick=async()=>{const u=location.origin+location.pathname+'?sala='+V.code;
+ try{await navigator.clipboard.writeText(u);toast('Link copiado')}catch(e){toast(u)}};
+
+function renderGame(){
+ const v=V,c=v.cid?byId[v.cid]:null,isNarr=v.me===v.narr,isHost=v.me===v.hostKey,N=pOf(v.narr),narrOff=!N||!N.online;
+ document.documentElement.style.setProperty('--g',c?G[c.g].c:'#c9a45a');
+ const key=(c?c.id:'x')+'';if(key!==lastCv){paint($('cv'),c,!c);lastCv=key}
+ $('gWho').innerHTML=`${v.solo?'Mesa':'Sala <b>'+esc(v.code)+'</b>'} · Caso ${v.round} · Narra <b>${esc(nameOf(v.narr))}</b>${isNarr?' (você)':''}`;
+ $('gPl').hidden=!!v.solo;$('gPl').innerHTML=v.players.map(p=>`<span class="chip pl ${p.online?'':'off'}" style="--c:${p.online?'var(--yes)':'var(--line)'}">${esc(p.name)}${p.key===v.narr?' · narra':''}</span>`).join('');
+ /* etiqueta */
+ let L='';
+ if(!c)L=`<div class="meta"><span>Quadro coberto</span></div><h2>Em breve</h2><p class="en">${esc(nameOf(v.narr))} está escolhendo o caso. Só o narrador vê o quadro por enquanto.</p>`;
+ else{
+  L=`<div class="meta"><span>${G[c.g].n}</span><span>Caso ${v.round}</span></div><h2>${esc(c.t)}</h2><p class="tech">Enigma sobre tela, nº ${String(c.id).padStart(2,'0')}</p><p class="en">${esc(c.e)}</p>`;
+  if(v.secret)L+=`<div class="sol"><b>${v.phase==='end'?'O que aconteceu':'Solução · só você vê'}</b><p>${esc(c.s)}</p></div>`;
+ }
+ $('gLabel').innerHTML=L;
+ /* botões principais */
+ const A=[];
+ if(v.phase==='pick'){
+  if(isNarr)A.push('<button class="go" data-a="present">Apresentar este caso</button><button data-a="redraw">Sortear outro</button>');
+ }else if(v.phase==='end'){
+  if(isNarr||isHost)A.push('<button class="go" data-a="next">Próximo caso</button>');
+  if(isHost)A.push('<button class="ghost" data-a="lobby">Voltar para a sala</button>');
+  if(!isNarr&&!isHost)A.push('<p class="note">Esperando o próximo caso…</p>');
+ }
+ if(narrOff&&isHost&&!isNarr&&(v.phase==='pick'||v.phase==='ask'))A.push('<button data-a="take">O narrador caiu. Assumir a narração</button>');
+ $('gActs').innerHTML=A.join('');
+ /* descobertas e dicas */
+ const asking=v.phase==='ask',ended=v.phase==='end';
+ $('gFound').hidden=!c||v.phase==='pick';
+ if(c&&!$('gFound').hidden){
+  let F=`<h3>Descobertas · ${v.facts.length} de ${c.f.length}</h3><ul class="facts">`+c.f.map((f,i)=>v.facts.includes(i)||ended?`<li${v.facts.includes(i)?'':' class="hid"'}>${esc(f)}</li>`:'<li class="hid">Ainda no escuro</li>').join('')+'</ul>';
+  for(let i=0;i<v.hints;i++)F+=`<p class="hint">Dica ${i+1}: ${esc(c.h[i])}</p>`;
+  if(ended){const s=v.log.filter(l=>l.a==='s').length,n=v.log.filter(l=>l.a==='n').length;
+   F+=`<div class="stats" style="margin-top:14px"><div><b>${v.log.length}</b><span>perguntas</span></div><div><b>${s}</b><span>sim</span></div><div><b>${n}</b><span>não</span></div><div><b>${v.hints}</b><span>${v.hints===1?'dica':'dicas'}</span></div></div>`}
+  $('gFound').innerHTML=F;
+ }
+ /* painel do narrador */
+ $('gNarr').hidden=!(isNarr&&asking&&c);
+ if(!$('gNarr').hidden){
+  $('gNarr').innerHTML='<h3>Painel do narrador</h3><p class="note" style="margin:0 0 10px;font-size:14px">Toque numa parte da história quando alguém descobrir. Ela aparece para todos.</p><div class="check">'+
+   c.f.map((f,i)=>`<button data-f="${i}" class="${v.facts.includes(i)?'on':''}" aria-pressed="${v.facts.includes(i)}">${esc(f)}</button>`).join('')+
+   `</div><div class="row" style="margin-top:12px"><button data-a="hint" ${v.hints>=c.h.length?'disabled':''}>${v.hints>=c.h.length?'Sem mais dicas':'Soltar dica '+(v.hints+1)+' de '+c.h.length}</button><button class="danger" data-a="reveal">Revelar a solução</button></div>`;
+ }
+ $('gUnder').classList.toggle('narr',isNarr&&asking);
+ /* perguntas */
+ $('fAsk').hidden=!(asking&&!isNarr);
+ $('gHelp').hidden=!asking&&!(v.phase==='pick'&&isNarr);
+ $('gHelp').textContent=v.phase==='pick'?'Leia a solução com calma. Se não gostar do caso, sorteie outro antes de apresentar.':v.solo?'Leia o enigma em voz alta e responda só com sim, não ou tanto faz.':isNarr?(v.log.some(l=>!l.a)?'':'As perguntas dos investigadores aparecem aqui.'):'Só perguntas que se respondem com sim ou não.';
+ $('gLog').hidden=v.phase==='pick'||!v.log.length;
+ const list=v.log.slice().reverse();if(isNarr&&asking)list.sort((a,b)=>(!!a.a)-(!!b.a));
+ $('gLog').innerHTML=list.map(l=>{
+  const by=`<span class="by">${esc(l.name)}${l.k===v.me?' (você)':''}</span>`;
+  if(isNarr&&asking&&!l.a)return`<li><div class="q">${esc(l.q)}</div>${by}<div class="abtn"><button class="s" data-q="${l.id}" data-v="s">Sim</button><button class="n" data-q="${l.id}" data-v="n">Não</button><button class="i" data-q="${l.id}" data-v="i">Tanto faz</button><button data-q="${l.id}" data-v="r">Reformule</button></div></li>`;
+  return`<li><div class="q">${esc(l.q)}</div><div class="ln">${by}<span style="display:flex;gap:8px;align-items:center">${isNarr&&asking?`<button class="mini" data-q="${l.id}" data-v="">Corrigir</button>`:''}<span class="ans ${l.a||'w'}">${l.a?AN[l.a]:'Aguardando'}</span></span></div></li>`}).join('');
+}
+$('gActs').addEventListener('click',onAct);$('gNarr').addEventListener('click',onAct);
+async function onAct(e){
+ const f=e.target.closest('[data-f]');if(f){send({t:'fact',i:+f.dataset.f});return}
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='reveal'){if(!await confirmBox('Mostrar a solução para todos e encerrar o caso?','Revelar'))return}
+ if(a==='lobby'){if(!await confirmBox('Voltar todos para a sala de espera?','Voltar'))return}
+ send({t:a});
+}
+$('gLog').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)send({t:'a',id:+b.dataset.q,a:b.dataset.v||null})});
+$('fAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(!q){$('q').focus();return}
+ if(!host&&!(hostConn&&hostConn.open)){toast('Sem conexão com a sala…');return}
+ send({t:'q',q});$('q').value=''});
+
+(function boot(){
+ let h=null;try{h=JSON.parse(ss.get('br-host')||'null')}catch(e){}
+ if(h&&h.hostKey===myKey&&h.players&&(h.solo||h.code)){resumeHost(h);return}
+ const c=ss.get('br-sala');if(c&&/^\d{4}$/.test(c)&&me.name){$('code').value=c;joinRoom(true)}
+})();
+window.addEventListener('beforeunload',e=>{if(V&&V.phase!=='lobby'&&host&&!V.solo){e.preventDefault();e.returnValue=''}});
+}
+</script>
+</body></html>
