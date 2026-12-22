@@ -9,7 +9,7 @@ Os personagens (Edgar, filhotes, Catuaba, Zé Roberto, Tay, manequim, saruê inv
 - Autor: Kenney Vleugels (Kenney.nl)
 - Licença: CC0 1.0, domínio público. Permite uso comercial, adaptação e redistribuição. Cópia em `assets/edgar/licenses/Kenney-CC0-LICENSE.txt`.
 - Atribuição obrigatória: nenhuma (o crédito aqui é cortesia).
-- De onde os arquivos vieram: do espelho público `https://github.com/shorepine/kenney` (commit `3694c6879e487c108f55677be7dd2ca75b07cc3b`), cujo `LICENSE.txt` declara CC0 para todo o conteúdo. O site kenney.nl não estava acessível no ambiente em que esta versão foi montada.
+- De onde os arquivos vieram: do espelho público `https://github.com/shorepine/kenney` (commit `3694c6879e487c108f55677be7dd2ca75b07cc3b`), cujo `LICENSE.txt` declara CC0 para todo o conteúdo. Os primeiros pacotes foram baixados quando o site kenney.nl ainda não estava acessível no ambiente de montagem.
 
 | Arquivo no jogo | Pacote | Arquivo original | Página do pacote | Modificações |
 |---|---|---|---|---|
@@ -33,6 +33,26 @@ Os personagens (Edgar, filhotes, Catuaba, Zé Roberto, Tay, manequim, saruê inv
 | `foliage/leaf1.png` | Foliage Sprites | `Flat/sprite_0033.png` | https://kenney.nl/assets/foliage-sprites | reduzido para 128 px; usado como silhueta colorida em tempo de execução |
 | `foliage/leaf3.png` | Foliage Sprites | `Flat/sprite_0030.png` | idem | idem |
 | `foliage/branch1.png` | Foliage Sprites | `Flat/sprite_0041.png` | idem | idem |
+| `bg/bush1.png`, `bg/bush2.png` | Background Elements Remastered | `bush1.png`, `bushAlt1.png` | https://kenney.nl/assets/background-elements-remastered | recortado e reduzido; usado como silhueta colorida em tempo de execução |
+| `bg/tree1.png`, `bg/tree2.png`, `bg/palm.png` | Background Elements Remastered | `tree.png`, `treeLong.png`, `treePalm.png` | idem | idem |
+| `bg/cloud1.png`, `bg/cloud2.png` | Background Elements Remastered | `cloud2.png`, `cloud5.png` | idem | idem |
+| `bg/seaweed1.png`, `bg/seaweed2.png`, `bg/seaweed3.png` | Fish Pack | `seaweed_green_a.png`, `seaweed_pink_a.png`, `seaweed_grass_a.png` | https://kenney.nl/assets/fish-pack | idem |
+| `bg/fishbone1.png`, `bg/fishbone2.png`, `bg/rock.png` | Fish Pack | `fish_green_skeleton.png`, `fish_red_skeleton.png`, `rock_a.png` | idem | idem |
+
+A licença CC0 do Kenney foi conferida também na página de suporte do próprio site (https://kenney.nl/support), que declara todos os pacotes como domínio público, com uso comercial permitido e sem exigência de atribuição.
+
+## ambientCG (ambientcg.com) — Creative Commons Zero (CC0 1.0)
+
+- Autor: ambientCG (Lennart Demes)
+- Licença: CC0 1.0, conferida em https://docs.ambientcg.com/license/ ("All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License"). Atribuição obrigatória: nenhuma.
+- Arquivos baixados direto do site, versão 1K-JPG, mapa de cor.
+
+| Arquivo no jogo | Material original | Página | Modificações |
+|---|---|---|---|
+| `textures/plaster.jpg` | Plaster001 | https://ambientcg.com/a/Plaster001 | reduzido para 256 px, convertido em mapa de detalhe em tons de cinza (média neutra), aplicado como sobreposição suave |
+| `textures/concrete.jpg` | Concrete034 | https://ambientcg.com/a/Concrete034 | idem |
+| `textures/planks.jpg` | Planks037A | https://ambientcg.com/a/Planks037A | idem |
+| `textures/tiles.jpg` | Tiles139 | https://ambientcg.com/a/Tiles139 | idem |
 
 ## Fontes — SIL Open Font License 1.1
 
@@ -43,6 +63,8 @@ Os personagens (Edgar, filhotes, Catuaba, Zé Roberto, Tay, manequim, saruê inv
 
 A OFL pede que o aviso de direitos autorais e a licença acompanhem a fonte. Os dois arquivos estão em `assets/edgar/licenses/`.
 
-## Bancos que não foram usados nesta etapa
+## Bancos consultados e não usados
 
-itch.io, OpenGameArt, CraftPix, GameArt2D, SVG Repo, Game Icons, OpenMoji, Poly Haven, ambientCG, Freesound e Pixabay não estavam acessíveis no ambiente em que esta versão foi montada. Nenhum recurso desses bancos entrou no jogo.
+- OpenGameArt: a busca por cenários de bar, interiores de casa e gambá em CC0 e vista lateral não trouxe nada compatível com o estilo do jogo.
+- CraftPix: o site recusa acesso automático; nada foi baixado.
+- itch.io, GameArt2D, SVG Repo, Game Icons, OpenMoji, Poly Haven, Freesound e Pixabay: nenhum recurso usado até aqui.
