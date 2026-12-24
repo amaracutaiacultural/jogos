@@ -6,10 +6,16 @@
 <meta name="claude:search" content="Jogo de combate por turnos para celular com bandos de lagartixas em muros destrutíveis. De dois a seis bandos, entre pessoas no mesmo aparelho e robôs, com escalada em paredes e teto, mira por arrasto e armas malucas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rabo Solto">
+<meta name="theme-color" content="#1d1630">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/ui/icone-180.png">
 <style>
 :root{--ink:#1d1630;--paper:#fff3d6;--a:#ff5d73;--b:#35d0ba;--sun:#ffc43d}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{height:100%;overflow:hidden;background:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--paper);touch-action:none}
+html,body{height:100%;height:100dvh;overflow:hidden;background:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--paper);touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;font-weight:bold;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 #0007;touch-action:none}
 button.on,button:active{background:var(--sun)}
@@ -131,19 +137,27 @@ figure canvas{position:static;flex:none}
 #onlista span{color:var(--ink);border-radius:8px;padding:2px 9px;font-size:14px}
 #onaviso,#onespera{font-size:14px;text-align:center;min-height:18px;margin:3px}
 @media (max-height:500px){#oncodigo{font-size:28px}#online .tit{font-size:20px!important;margin:0}.screen#online button{min-height:32px;margin-top:2px;margin-bottom:2px}#online .row{margin:2px 0}#online input{padding:6px;margin:3px}}
+#mapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));max-width:680px}
+#dica,#iphone{z-index:9}#dica img{width:96px;height:96px;flex:none}#dica h1,#iphone h1{font-size:28px}
+#dica .como{opacity:.8;font-size:13px}
+#online select{font:inherit;font-size:15px;padding:6px;border-radius:10px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);flex:1;min-height:36px}
+button[hidden]{display:none!important}
+#mapas canvas{display:block}
+@media (max-height:500px){#mapas{display:flex;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;max-width:640px;gap:5px;padding:3px}.screen #mapas button{flex:0 0 82px}#setup .tit{margin-top:auto}#setup #elenco{display:none}#setup .row{margin:1px 0}.screen#setup .row button{min-height:28px}.screen#setup #play,.screen#setup .voltar{min-height:32px;margin:2px}}
+#armassub{margin:2px 0 6px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="teams"></div><div id="mid"><div id="time"></div><div id="wind"></div></div></div>
-<div id="top"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">＋</button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg></button><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="top"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">＋</button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg></button><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 <div id="msg"></div>
 <div id="ctrl"><div id="stick"><div id="knob"></div></div><div class="acoes"><button id="wbtn"></button><div class="g"><button id="jump">PULAR</button><button id="fire">ATIRAR</button></div></div></div>
 
 <div class="screen show" id="menu">
 <img id="logo" src="assets/ui/logo.webp" alt="Rabo Solto">
 <div id="load"><div id="carrega"></div></div>
-<div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button id="onlinebtn">Jogar online</button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button></div>
+<div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button id="onlinebtn">Jogar online</button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button><button data-cheia>Tela cheia</button></div>
 </div>
 <div class="screen" id="setup"><h1 class="tit" id="setuptit"></h1>
 <div id="mapas"></div>
@@ -153,6 +167,7 @@ figure canvas{position:static;flex:none}
 <div class="row" id="rownivel"><b>Robôs</b><button data-opt="nivel:1">Fácil</button><button data-opt="nivel:2">Médio</button><button data-opt="nivel:3">Difícil</button></div>
 <div class="row"><b>Lagartixas</b><button data-opt="per:1">1</button><button data-opt="per:2">2</button><button data-opt="per:3">3</button><button data-opt="per:4">4</button><button data-opt="per:5">5</button></div>
 
+<div class="row"><b>Tempestade</b><button data-opt="clima:0">Nunca</button><button data-opt="clima:1">Às vezes</button><button data-opt="clima:2">Sempre</button></div>
 <button id="play" style="background:linear-gradient(#aef268,#4fbf3a)">COMEÇAR</button><button class="voltar">Voltar</button></div>
 <div class="screen" id="online"><h1 class="tit">Jogar online</h1>
 <div id="onfora">
@@ -164,7 +179,8 @@ figure canvas{position:static;flex:none}
 <div id="oncodigo"></div>
 <button id="onconvidar" class="verde">Convidar amigos</button>
 <div id="onlista"></div>
-<div class="row"><b>Mapa</b><button data-on="mapa:quintal">Quintal</button><button data-on="mapa:telhados">Telhados</button><button data-on="mapa:muralhas">Muralhas</button><button data-on="mapa:poco">Poço</button><button data-on="mapa:sorteio">?</button></div>
+<div class="row"><b>Mapa</b><select id="onmapa"></select></div>
+<div class="row"><b>Tempestade</b><button data-on="clima:nunca">Nunca</button><button data-on="clima:asvezes">Às vezes</button><button data-on="clima:sempre">Sempre</button></div>
 <div class="row"><b>Robôs</b><button data-on="robos:0">0</button><button data-on="robos:1">1</button><button data-on="robos:2">2</button><button data-on="robos:3">3</button><button data-on="robos:4">4</button><button data-on="robos:5">5</button></div>
 <div class="row"><b>Nível</b><button data-on="nivel:1">Fácil</button><button data-on="nivel:2">Médio</button><button data-on="nivel:3">Difícil</button></div>
 <div class="row"><b>Lagartixas</b><button data-on="per:1">1</button><button data-on="per:2">2</button><button data-on="per:3">3</button><button data-on="per:4">4</button><button data-on="per:5">5</button></div>
@@ -180,13 +196,15 @@ figure canvas{position:static;flex:none}
 <label><span>Ambiente</span><input type="range" min="0" max="100" data-vol="ambiente"></label>
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
-<button id="mao"></button><button id="calm"></button><button class="voltar">Voltar</button></div>
-<div class="screen" id="arsenal"><h1 class="tit">Armas</h1><div id="weps"></div><button id="wclose">Voltar</button></div>
+<button id="mao"></button><button id="calm"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar">Voltar</button></div>
+<div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div id="weps"></div><button id="wclose">Voltar</button></div>
 <div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
+<div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
+<div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><button id="again">Revanche</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=3"></script>
-<script src="client/art.js?v=3"></script>
-<script src="client/game.js?v=3"></script>
-<script src="client/online.js?v=3"></script>
+<script src="shared/core.js?v=4"></script>
+<script src="client/art.js?v=4"></script>
+<script src="client/game.js?v=4"></script>
+<script src="client/online.js?v=4"></script>
 </body>
 </html>
