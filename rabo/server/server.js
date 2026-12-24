@@ -36,7 +36,7 @@ function lobby(sala){
 const r1=v=>Math.round(v*10)/10;
 function estado(sala){
   const s=sala.s,ev=sala.ev;sala.ev=[];
-  return{st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,es:s.state==="over"?s.stats:undefined,lg:s.state==="over"?s.log:undefined,zn:s.zona,du:s.dupla,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
+  return{st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,es:s.state==="over"?s.stats:undefined,lg:s.state==="over"?s.log:undefined,zn:s.zona,du:s.dupla,fd:s.fedor,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
     am:s.teams.map(t=>t.ammo),
     g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0,g.escudo,g.gel]),
     p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined,chao:p.chao||undefined,dir:p.dir,forte:p.forte||undefined,virou:p.virou||undefined})),
