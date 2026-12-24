@@ -134,21 +134,41 @@ function terrain(s,rand,map){
  }
 }
 
+/* coisas para se esconder: muretas, abrigos, pilhas e lajes, em todos os mapas */
+const APOIO={quintal:["vaso","caixa","barril","muro"],telhados:["caixa","muro","barril"],muralhas:["muro","barril","caixa"],poco:["barril","caixa"],praia:["caixa","barril","pedra"],cozinha:["lata","caixa","vaso"],arraia:["barril","caixa","lata"],caverna:["pedra"],neve:["pedra","caixa"],cidade:["muro","lata","caixa"],sertao:["pedra","vaso"],lua:["pedra","lata"]};
+function cobertura(s,rand){
+ const W=s.W,entre=(a,b)=>a+rand()*(b-a),tipos=APOIO[s.map];
+ const chao=x=>{for(let y=330;y<s.water-25;y++)if(solid(s,x,y)&&!solid(s,x,y-1))return y;return 0};
+ const coisa=(x,y,w,h,k)=>{rect(s,x,y,w,h);s.props.push({x:x|0,y:y|0,w:w|0,h:h|0,k})};
+ let n=(rand()*4)|0;
+ for(let x=240;x<W-240;x+=entre(190,270),n++){
+  const y=chao(x|0),k=tipos[rand()*tipos.length|0];
+  if(!y){coisa(x-55,entre(430,620),110,24,"laje");continue}
+  if(n%4===0){const h=entre(85,135);coisa(x-16,y-h,32,h+14,"muro")}
+  else if(n%4===1){const w=entre(46,70),h=entre(52,80);coisa(x-w/2,y-h,w,h+10,k);if(rand()<.5)coisa(x-w*.3,y-h-34,w*.6,34,k)}
+  else if(n%4===2){coisa(x-65,y-entre(130,185),130,22,"laje")}
+  else{const h=entre(90,110);coisa(x-54,y-h,16,h+10,"poste");coisa(x-54,y-h-18,108,20,"laje")}
+  if(rand()<.5)coisa(x+entre(60,110),entre(210,330),entre(80,130),22,"laje");
+ }
+}
 function create(cfg){
  const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
- const total=teams.length*per,W=1400+total*70;
- const s={seed,W,H,mask:new Uint8Array(W*H),teams:teams.map((t,i)=>({nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+ const total=teams.length*per,W=2000+total*110;
+ const s={seed,W,H,mask:new Uint8Array(W*H),props:[],teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
   clima:["nunca","sempre"].includes(cfg.clima)?cfg.clima:"asvezes",storm:0,raio:null,grav:cfg.map==="lua"?.45:1,
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
  s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";terrain(s,rand,s.map);
  const order=[];for(let k=0;k<per;k++)for(let t=0;t<teams.length;t++)order.push(t);
  for(let i=order.length-1;i>0;i--){const j=rand()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
- const used=new Array(teams.length).fill(0),slot=(W-260)/total;
- order.forEach((t,i)=>{let x=0,y=0,ok=false;
-  for(let k=0;k<200&&!ok;k++){x=k<120?130+slot*i+rand()*slot:130+rand()*(W-260);y=80+(rand()<.5?0:rand()*400);
-   if(hit(s,x,y))continue;while(y<s.water&&!hit(s,x,y+1))y++;
-   ok=y<s.water-30&&isFloor(normal(s,x,y))&&s.geckos.every(g=>Math.hypot(g.x-x,g.y-y)>60)}
-  if(!ok){x=130+slot*i;y=200;rect(s,x-30,y+R+1,60,24)}
+ cobertura(s,rand);
+ /* cada lagartixa nasce o mais longe possível das outras */
+ const vagas=[];
+ for(let k=0;k<2500&&vagas.length<260;k++){const x=110+rand()*(W-220);let y=60+rand()*620;if(hit(s,x,y))continue;while(y<s.water&&!hit(s,x,y+1))y++;
+  if(y<s.water-30&&isFloor(normal(s,x,y)))vagas.push({x,y})}
+ const used=new Array(teams.length).fill(0);
+ order.forEach((t,i)=>{let melhor=null,nota=-1;
+  for(const v of vagas){let d=900;for(const g of s.geckos)d=Math.min(d,Math.hypot(g.x-v.x,g.y-v.y)*(g.t===t?1.25:1));const n=d*(.8+rand()*.4);if(n>nota){nota=n;melhor=v}}
+  let x,y;if(melhor&&s.geckos.every(g=>Math.hypot(g.x-melhor.x,g.y-melhor.y)>60)){x=melhor.x;y=melhor.y}else{x=130+(W-260)*i/total;y=200;rect(s,x-30,y+R+1,60,24)}
   s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false})});
  s.turn=(rand()*teams.length|0)-1;
  nextTurn(s);
@@ -188,7 +208,7 @@ function endTurn(s){if(s.state==="settle"||s.state==="over")return;s.state="sett
 const RAIO={raio:34,dano:34,forca:190};
 
 function explode(s,x,y,w){
- if(!w.molha)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,r:w.raio,m:w.molha?1:undefined});
+ if(!w.molha)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),r:w.raio,m:w.molha?1:undefined});
  const alcance=w.raio+28;
  for(const g of s.geckos){if(g.dead)continue;const dx=g.x-x,dy=g.y-y,d=Math.hypot(dx,dy);if(d>=alcance)continue;
   const k=1-d/alcance;damage(s,g,w.dano*Math.min(1,k*1.6));
@@ -376,6 +396,12 @@ function botPlan(s){
 }
 function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
 
-const api={DT,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+/* loja: c = cabeça, r = rosto, p = pele */
+const ITENS=[["bone","c","Boné",150],["palha","c","Chapéu de Palha",250],["natal","c","Gorro de Natal",300],["capacete","c","Capacete",450],["cangaco","c","Chapéu de Cangaço",700],["cartola","c","Cartola",900],["flor","c","Flor no Cabelo",200],["coroa","c","Coroa",2000],
+ ["oculos","r","Óculos Escuros",300],["bigode","r","Bigodão",250],["mascara","r","Máscara de Carnaval",600],
+ ["pintas","p","Pele de Pintinhas",400],["listras","p","Pele Listrada",500],["arco","p","Pele Arco-íris",1500],["ouro","p","Pele de Ouro",3000]].map(([id,tipo,nome,preco])=>({id,tipo,nome,preco}));
+/* veste[n] = {c,r,p} da lagartixa de número n (0 a 5); só entra o que existe na loja */
+function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++){const q=v[n];if(!q||typeof q!=="object")continue;const r={};for(const k of["c","r","p"])if(ITENS.some(i=>i.id===q[k]&&i.tipo===k))r[k]=q[k];if(r.c||r.r||r.p)o[n]=r}return o}
+const api={DT,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
