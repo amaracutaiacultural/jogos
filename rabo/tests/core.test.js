@@ -99,3 +99,8 @@ test("matar o último inimigo encerra a partida logo, com placar",()=>{
  const u=RS.create({seed:6,map:"quintal",per:1,clima:"nunca",teams:[{},{}]});u.objs=[];u.geckos.find(g=>g.t!==u.turn).y=u.water+5;
  for(let k=0;k<60*4&&u.state!=="over";k++)RS.step(u);assert.equal(u.state,"over");
 });
+test("bomba saruê deixa fedor que tira vida aos poucos e some depois",()=>{const s=lab();put(s,300,688);const g=s.cur,i=RS.WEAPONS.findIndex(w=>w.id==="sarue");
+ const o=s.geckos.find(q=>q.t!==g.t);o.x=900;o.y=700-RS.R-1;o.on=true;assert.ok(RS.selectWeapon(s,i));assert.ok(RS.fire(s,-Math.PI/4,.3));
+ for(let k=0;k<600&&!s.fedor.length;k++)RS.step(s);assert.strictEqual(s.fedor.length,1);const f=s.fedor[0];o.x=f.x+70;o.y=700-RS.R-1;o.on=true;o.hp=100;
+ const vez=s.turns;for(let k=0;k<200;k++)RS.step(s);assert.ok(o.hp<100&&o.hp>=88,"perde aos poucos: "+o.hp);
+ for(let k=0;k<60*200&&s.turns<vez+4&&s.state!=="over";k++)RS.step(s);assert.strictEqual(s.fedor.length,0)});
