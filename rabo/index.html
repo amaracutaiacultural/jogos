@@ -121,6 +121,16 @@ figure canvas{position:static;flex:none}
 #mapas canvas{position:static;width:100%;height:auto;aspect-ratio:7/3;border-radius:7px;pointer-events:none}
 .screen [data-som]:not(.on){opacity:.6}
 @media (max-height:500px){.screen#paused [data-som]{min-height:34px;margin:2px}#paused #resume,#paused .tomenu{min-height:36px;margin:2px}#paused h1{font-size:28px}}
+#onfora,#onsala{display:flex;flex-direction:column;align-items:center;width:100%;flex:none}
+#onfora[hidden],#onsala[hidden]{display:none}
+#online input{font:inherit;font-size:18px;text-align:center;padding:10px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);width:100%;max-width:320px;margin:5px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#online .row input{width:130px;margin:0;text-transform:uppercase}#online .row button#onentrar{flex:0 0 120px}
+.screen button.verde{background:linear-gradient(#aef268,#4fbf3a)}
+#oncodigo{font-size:40px;letter-spacing:8px;color:var(--sun);line-height:1}
+#onlista{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:4px}
+#onlista span{color:var(--ink);border-radius:8px;padding:2px 9px;font-size:14px}
+#onaviso,#onespera{font-size:14px;text-align:center;min-height:18px;margin:3px}
+@media (max-height:500px){#oncodigo{font-size:28px}#online .tit{font-size:20px!important;margin:0}.screen#online button{min-height:32px;margin-top:2px;margin-bottom:2px}#online .row{margin:2px 0}#online input{padding:6px;margin:3px}}
 </style>
 </head>
 <body>
@@ -133,7 +143,7 @@ figure canvas{position:static;flex:none}
 <div class="screen show" id="menu">
 <img id="logo" src="assets/ui/logo.webp" alt="Rabo Solto">
 <div id="load"><div id="carrega"></div></div>
-<div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button disabled>Jogar online<small>em breve</small></button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button></div>
+<div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button id="onlinebtn">Jogar online</button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button></div>
 </div>
 <div class="screen" id="setup"><h1 class="tit" id="setuptit"></h1>
 <div id="mapas"></div>
@@ -144,6 +154,25 @@ figure canvas{position:static;flex:none}
 <div class="row"><b>Lagartixas</b><button data-opt="per:1">1</button><button data-opt="per:2">2</button><button data-opt="per:3">3</button><button data-opt="per:4">4</button><button data-opt="per:5">5</button></div>
 
 <button id="play" style="background:linear-gradient(#aef268,#4fbf3a)">COMEÇAR</button><button class="voltar">Voltar</button></div>
+<div class="screen" id="online"><h1 class="tit">Jogar online</h1>
+<div id="onfora">
+<input id="apelido" maxlength="12" placeholder="Seu apelido" autocomplete="off">
+<button id="oncriar" class="verde">Criar sala</button>
+<div class="row"><input id="codigo" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button id="onentrar">Entrar</button></div>
+</div>
+<div id="onsala" hidden>
+<div id="oncodigo"></div>
+<button id="onconvidar" class="verde">Convidar amigos</button>
+<div id="onlista"></div>
+<div class="row"><b>Mapa</b><button data-on="mapa:quintal">Quintal</button><button data-on="mapa:telhados">Telhados</button><button data-on="mapa:muralhas">Muralhas</button><button data-on="mapa:poco">Poço</button><button data-on="mapa:sorteio">?</button></div>
+<div class="row"><b>Robôs</b><button data-on="robos:0">0</button><button data-on="robos:1">1</button><button data-on="robos:2">2</button><button data-on="robos:3">3</button><button data-on="robos:4">4</button><button data-on="robos:5">5</button></div>
+<div class="row"><b>Nível</b><button data-on="nivel:1">Fácil</button><button data-on="nivel:2">Médio</button><button data-on="nivel:3">Difícil</button></div>
+<div class="row"><b>Lagartixas</b><button data-on="per:1">1</button><button data-on="per:2">2</button><button data-on="per:3">3</button><button data-on="per:4">4</button><button data-on="per:5">5</button></div>
+<div id="onespera"></div>
+<button id="oncomecar" class="verde">COMEÇAR</button><button id="onsair">Sair da sala</button>
+</div>
+<div id="onaviso" role="status"></div>
+<button id="onvoltar">Voltar</button></div>
 <div class="screen" id="ajustes"><h1 class="tit">Configurações</h1>
 <label><span>Música</span><input type="range" min="0" max="100" data-vol="musica"></label>
 <label><span>Efeitos</span><input type="range" min="0" max="100" data-vol="efeitos"></label>
@@ -155,8 +184,9 @@ figure canvas{position:static;flex:none}
 <div class="screen" id="arsenal"><h1 class="tit">Armas</h1><div id="weps"></div><button id="wclose">Voltar</button></div>
 <div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><button id="again">Revanche</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=2"></script>
-<script src="client/art.js?v=2"></script>
-<script src="client/game.js?v=2"></script>
+<script src="shared/core.js?v=3"></script>
+<script src="client/art.js?v=3"></script>
+<script src="client/game.js?v=3"></script>
+<script src="client/online.js?v=3"></script>
 </body>
 </html>
