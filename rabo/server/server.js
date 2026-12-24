@@ -6,7 +6,7 @@ const RS=require("../shared/core.js");
 
 const PORT=process.env.PORT||3000,ROOT=path.join(__dirname,"..");
 const ORIGENS=[/^https:\/\/amaracutaiacultural\.github\.io$/,/^https:\/\/[a-z0-9-]+\.onrender\.com$/,/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-const TIPOS={".html":"text/html; charset=utf-8",".js":"text/javascript",".webp":"image/webp",".mp3":"audio/mpeg",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8",".png":"image/png",".webmanifest":"application/manifest+json"};
+const TIPOS={".html":"text/html; charset=utf-8",".js":"text/javascript",".webp":"image/webp",".mp3":"audio/mpeg",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8",".png":"image/png",".webmanifest":"application/manifest+json",".json":"application/json"};
 const salas=new Map();
 
 const web=http.createServer((req,res)=>{
@@ -14,7 +14,7 @@ const web=http.createServer((req,res)=>{
   if(p==="/ok"){res.writeHead(200,{"content-type":"text/plain","access-control-allow-origin":"*"});return res.end("ok "+salas.size)}
   if(p==="/")p="/index.html";
   const f=path.join(ROOT,path.normalize(p));
-  if(!/^\/(index\.html$|manifest\.webmanifest$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
+  if(!/^\/(index\.html$|manifest\.webmanifest$|versao\.json$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
   fs.readFile(f,(err,d)=>{if(err){res.writeHead(404);return res.end()}res.writeHead(200,{"content-type":TIPOS[path.extname(f)]||"application/octet-stream"});res.end(d)});
 });
 const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:140000,pingInterval:10000,pingTimeout:12000});
