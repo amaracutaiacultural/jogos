@@ -17,3 +17,6 @@ O programa Piper é usado só para gerar os arquivos de voz; não vai dentro do 
 - MQTT.js (client/vendor/mqtt.min.js), licença MIT: usado no ranking geral.
 - Acessórios, objetos de cenário e ícones das armas novas: desenhados para o Rabo Solto.
 - Ícones das armas 17 a 29, itens novos da loja, objetos de cenário e nuvens: desenhos originais feitos para o jogo (tools/icones.py, client/art.js, client/fx.js).
+
+## Login e conta
+- Firebase JavaScript SDK 12 (Google), licença Apache 2.0, em `client/vendor/firebase-*-compat.js`.
