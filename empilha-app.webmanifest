@@ -1,0 +1,1 @@
+{"name":"Empilha","short_name":"Empilha","start_url":"empilha-app.html","scope":"empilha-app","display":"standalone","orientation":"portrait","background_color":"#160c07","theme_color":"#160c07","icons":[{"src":"empilha-icone.png","sizes":"180x180","type":"image/png"},{"src":"empilha-icone-512.png","sizes":"512x512","type":"image/png"}]}
