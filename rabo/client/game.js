@@ -71,7 +71,7 @@ function events(){
 }
 function fim(){
  const w=s.winner,humanos=net?1:s.teams.filter(t=>!t.bot).length,perdi=net?w!==net.team:humanos===1&&w>=0&&s.teams[w].bot;
- $("again").hidden=!!net&&!net.anfitriao;$("tosala").hidden=!net;
+ $("again").hidden=!!net&&!net.anfitriao;$("tosala").hidden=false;$("tosala").textContent=net&&!net.anfitriao?"Voltar à sala":"Trocar de mapa";
  $("winner").textContent=w<0?"Empate!":humanos===1&&perdi?"Derrota!":"Vitória!";
  $("winner").style.color=w>=0&&perdi?"#ff8a9a":"#ffd23f";
  $("msg").style.opacity=0;$("endtxt").textContent=w<0?"Não sobrou nem um rabo.":s.teams[w].nome+" ficou com o quintal.";
@@ -419,7 +419,8 @@ function start(){
  zera();s=RS.create(cfg);$("teams").dataset.k="";cheia();$("wbtn").dataset.k="";ART.paint(terr,s);miniDirty=true;close();
  cam.z=clamp(Math.min(VH/350,VW/520),.8,1.5);cam.x=s.cur.x;cam.y=s.cur.y;cam.free=false;document.body.classList.add("jogando");
 }
-$("tosala").onclick=()=>{if(!net)return;net=null;s=null;paused=true;ART.chuva(false);document.body.classList.remove("jogando");fundoMenu();tela("online")};
+/* fim de partida: online volta à sala (mesmos amigos); no aparelho volta à escolha de mapa */
+$("tosala").onclick=()=>{const online=!!net;net=null;s=null;paused=true;ART.chuva(false);$("again").hidden=false;document.body.classList.remove("jogando");fundoMenu();if(!online)menu();tela(online?"online":"setup")};
 $("play").onclick=start;$("again").onclick=()=>net?net.revanche():start();
 document.querySelectorAll(".tomenu").forEach(b=>b.onclick=()=>{if(net){net.sair();net=null}$("again").hidden=false;ART.chuva(false);s=null;paused=true;document.body.classList.remove("jogando");fundoMenu();tela("menu")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&s&&!paused&&!net)pause()});
@@ -496,7 +497,7 @@ function inicia(m,rede){
 window.GAME={pronto,inicia,say,tela,miniaturas,
  estado(m){if(!net||!s)return;quadro=m;pend.push(...m.ev);if(document.hidden)tickOnline()},
  mira(a){if(net&&s&&s.turn!==net.team)aim=a},
- anfitriao(v){if(net)$("again").hidden=!v},
+ anfitriao(v){if(net){$("again").hidden=!v;$("tosala").textContent=v?"Trocar de mapa":"Voltar à sala"}},
  sai(){ART.chuva(false);net=null;s=null;paused=true;document.body.classList.remove("jogando");fundoMenu()}};
 window.__rs={get s(){return s},get parts(){return parts},tick,start,opt,cam,cfg:cfgv,draw:()=>draw(clock)};
 })();
