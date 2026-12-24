@@ -13,3 +13,6 @@
 | Fonte Lilita One | github.com/google/fonts | Juan Montoreano | OFL 1.1 (`assets/ui/OFL.txt`) |
 
 O programa Piper é usado só para gerar os arquivos de voz; não vai dentro do jogo. Nada foi comprado nem extraído de jogo comercial.
+
+- MQTT.js (client/vendor/mqtt.min.js), licença MIT: usado no ranking geral.
+- Acessórios, objetos de cenário e ícones das armas novas: desenhados para o Rabo Solto.
