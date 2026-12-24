@@ -1,9 +1,10 @@
 const test=require("node:test"),assert=require("node:assert");
+const RS=require("../shared/core.js");
 const srv=require("../server/server.js"),{io}=require("socket.io-client");
 let url;
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function cliente(){const c=io(url,{transports:["websocket"],forceNew:true});abertos.push(c);c.log={};
- for(const e of["sala","inicio","estado","mira"])c.on(e,m=>{c.log[e]=m;c.log["n_"+e]=(c.log["n_"+e]||0)+1});
+ for(const e of["sala","inicio","estado","mira"])c.on(e,m=>{if(e==="inicio")c.log.estado=m.estado;if(e==="estado")m=RS.remonta(c.log.estado,m);c.log[e]=m;c.log["n_"+e]=(c.log["n_"+e]||0)+1});
  return new Promise(r=>c.on("connect",()=>r(c)))}
 const pede=(c,e,d)=>new Promise(r=>c.emit(e,d,r));
 test.before(()=>new Promise(r=>srv.web.listen(0,()=>{url="http://127.0.0.1:"+srv.web.address().port;r()})));
