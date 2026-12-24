@@ -1,0 +1,134 @@
+/* Servidor do Rabo Solto: só ele roda as regras da partida online. */
+"use strict";
+const http=require("http"),fs=require("fs"),path=require("path"),crypto=require("crypto");
+const {Server}=require("socket.io");
+const RS=require("../shared/core.js");
+
+const PORT=process.env.PORT||3000,ROOT=path.join(__dirname,"..");
+const ORIGENS=[/^https:\/\/amaracutaiacultural\.github\.io$/,/^https:\/\/[a-z0-9-]+\.onrender\.com$/,/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const TIPOS={".html":"text/html; charset=utf-8",".js":"text/javascript",".webp":"image/webp",".mp3":"audio/mpeg",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8"};
+const salas=new Map();
+
+const web=http.createServer((req,res)=>{
+  let p;try{p=decodeURIComponent(req.url.split("?")[0])}catch(e){res.writeHead(400);return res.end()}
+  if(p==="/ok"){res.writeHead(200,{"content-type":"text/plain","access-control-allow-origin":"*"});return res.end("ok "+salas.size)}
+  if(p==="/")p="/index.html";
+  const f=path.join(ROOT,path.normalize(p));
+  if(!/^\/(index\.html$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
+  fs.readFile(f,(err,d)=>{if(err){res.writeHead(404);return res.end()}res.writeHead(200,{"content-type":TIPOS[path.extname(f)]||"application/octet-stream"});res.end(d)});
+});
+const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:4096,pingInterval:10000,pingTimeout:12000});
+
+const inteiro=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
+const apelido=v=>String(v||"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
+function codigo(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let c;do{c=Array.from({length:4},()=>L[crypto.randomInt(L.length)]).join("")}while(salas.has(c));return c}
+const mapaOk=m=>m==="sorteio"||RS.MAPAS.some(q=>q.id===m);
+function ajusta(cfg,d){d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel)}
+
+/* anfitrião: o primeiro da lista que está conectado */
+const chefe=sala=>sala.jogadores.find(j=>j.sid);
+function lobby(sala){
+  for(const j of sala.jogadores)if(j.sid)io.to(j.sid).emit("sala",{code:sala.code,cfg:sala.cfg,jogando:!!sala.s,anfitriao:chefe(sala)===j,
+    eu:sala.jogadores.indexOf(j),jogadores:sala.jogadores.map(o=>({nome:o.nome,on:!!o.sid}))});
+}
+/* foto do estado que vai para os celulares */
+const r1=v=>Math.round(v*10)/10;
+function estado(sala){
+  const s=sala.s,ev=sala.ev;sala.ev=[];
+  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,wp:s.weapon,cur:s.cur.id,win:s.winner,
+    am:s.teams.map(t=>t.ammo),
+    g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0]),
+    p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined})),
+    ev};
+}
+function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r])}}
+function inicio(sala,j){
+  if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[],quadro:sala.quadro}))});
+}
+function comeca(sala){
+  const humanos=sala.jogadores.slice(0,6),c=sala.cfg;
+  let robos=Math.min(c.robos,6-humanos.length);if(humanos.length+robos<2)robos=1;
+  const mapa=c.mapa==="sorteio"?RS.MAPAS[crypto.randomInt(RS.MAPAS.length)].id:c.mapa;
+  const teams=humanos.map(j=>({bot:0,nome:j.nome}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
+  humanos.forEach((j,i)=>j.equipe=i);
+  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,per:c.per,teams};
+  sala.s=RS.create(sala.jogo);sala.ev=[];sala.buracos=[];sala.quadro=0;sala.s.events.length=0;
+  sala.entrada={x:0,y:0};sala.turno=-1;sala.fimEm=0;
+  sala.ev.push({e:"msg",t:sala.s.cur.nome+", sua vez!"});
+  lobby(sala);for(const j of sala.jogadores)inicio(sala,j);
+}
+function passo(sala){
+  const s=sala.s;
+  if(s.state==="over")return;
+  const dono=sala.jogadores.find(j=>j.equipe===s.turn);
+  if(s.turns!==sala.turno){sala.turno=s.turns;sala.entrada={x:0,y:0};sala.robo={espera:1.3,plano:null};sala.ausente=0}
+  if(s.teams[s.turn].bot){
+    const b=sala.robo;
+    if(b&&s.state==="play"&&(s.cur.on||s.timer<22)&&(b.espera-=RS.DT)<=0){
+      if(!b.plano){b.plano=RS.botPlan(s);RS.selectWeapon(s,b.plano.w);if(b.plano.ang!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",{ang:b.plano.ang,pow:b.plano.pow});b.espera=.9}
+      else{if(!RS.botAct(s,b.plano))RS.endTurn(s);sala.robo=null}
+    }
+  }else if((!dono||!dono.sid)&&s.state==="play"&&(sala.ausente+=RS.DT)>8){RS.endTurn(s)}
+  if(sala.entrada.ate<Date.now())sala.entrada={x:0,y:0};
+  RS.step(s,sala.entrada);junta(sala);
+}
+
+/* relógio único: passos fixos de 1/60 s e envio a 20 Hz */
+let antes=process.hrtime.bigint(),sobra=0,quadros=0;
+const relogio=setInterval(()=>{
+  const agora=process.hrtime.bigint();sobra=Math.min(.25,sobra+Number(agora-antes)/1e9);antes=agora;
+  while(sobra>=RS.DT){sobra-=RS.DT;quadros++;
+    for(const sala of salas.values()){
+      if(!sala.s)continue;
+      try{passo(sala)}catch(e){console.error("erro na sala",sala.code,e);sala.s=null;lobby(sala);continue}
+      if(quadros%3===0){
+        const acabou=sala.s.state==="over";
+        if(acabou&&sala.fimEm)continue;
+        if(acabou)sala.fimEm=Date.now();
+        const m=estado(sala);for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("estado",m);
+      }
+    }
+  }
+},1000/60);
+const faxina=setInterval(()=>{const t=Date.now();for(const[c,sala]of salas){if(sala.jogadores.some(j=>j.sid))sala.vazia=0;else if(!sala.vazia)sala.vazia=t;else if(t-sala.vazia>10*60e3)salas.delete(c)}},30e3);
+
+io.on("connection",so=>{
+  let sala=null,eu=null,n=0,janela=Date.now();
+  so.use((_,next)=>{const t=Date.now();if(t-janela>1000){janela=t;n=0}if(++n<=80)next()});
+  const ack=f=>typeof f==="function"?f:()=>{};
+  function sai(){
+    if(!sala)return;const i=sala.jogadores.indexOf(eu);
+    if(i>=0){if(sala.s)eu.sid=null,eu.token=null;else sala.jogadores.splice(i,1)}
+    if(!sala.jogadores.some(j=>j.token))salas.delete(sala.code);else lobby(sala);
+    sala=eu=null;
+  }
+  function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
+  so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
+    const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2},s:null};ajusta(s_.cfg,d.cfg);
+    const j={nome:apelido(d.nome),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
+  so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
+    if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
+    let j=d.token&&s_.jogadores.find(o=>o.token===d.token);
+    if(!j){if(s_.s&&s_.s.state!=="over")return ack(f)({erro:"A partida já começou. Peça para entrar na próxima."});
+      if(s_.jogadores.length>=6)return ack(f)({erro:"A sala está cheia (6 pessoas)."});
+      sai();j={nome:apelido(d.nome),token:crypto.randomUUID()};s_.jogadores.push(j)}
+    else if(sala!==s_)sai();
+    assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&j.equipe!==undefined)inicio(s_,j)});
+  so.on("ajustar",d=>{if(!sala||chefe(sala)!==eu)return;ajusta(sala.cfg,d);lobby(sala)});
+  so.on("comecar",()=>{if(!sala||chefe(sala)!==eu||(sala.s&&sala.s.state!=="over"))return;
+    sala.jogadores=sala.jogadores.filter(j=>j.sid);comeca(sala)});
+  const minhaVez=()=>sala&&sala.s&&eu.equipe===sala.s.turn&&!sala.s.teams[sala.s.turn].bot&&sala.s.state!=="over";
+  so.on("cmd",d=>{if(!d||!minhaVez())return;const s=sala.s,num=Number.isFinite;
+    if(d.t==="move"){if(num(d.x)&&num(d.y))sala.entrada={x:Math.max(-1,Math.min(1,d.x)),y:Math.max(-1,Math.min(1,d.y)),ate:Date.now()+600}}
+    else if(d.t==="jump")RS.jump(s);
+    else if(d.t==="wpn"){if(Number.isInteger(d.i))RS.selectWeapon(s,d.i)}
+    else if(d.t==="fire"){if(num(d.ang)&&num(d.pow))RS.fire(s,d.ang,d.pow)}
+    else if(d.t==="target"){if(num(d.x)&&num(d.y))RS.target(s,d.x,d.y)}
+    junta(sala)});
+  so.on("mira",d=>{if(!minhaVez())return;const a=d&&Number.isFinite(d.ang)&&Number.isFinite(d.pow)?{ang:d.ang,pow:d.pow}:null;
+    for(const j of sala.jogadores)if(j!==eu&&j.sid)io.to(j.sid).emit("mira",a)});
+  so.on("sair",sai);
+  so.on("disconnect",()=>{if(!sala||eu.sid!==so.id)return;eu.sid=null;lobby(sala)});
+});
+if(require.main===module)web.listen(PORT,()=>console.log("Rabo Solto na porta "+PORT));
+module.exports={web,io,salas,parar(){clearInterval(relogio);clearInterval(faxina);io.close()}};
