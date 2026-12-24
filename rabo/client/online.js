@@ -1,0 +1,65 @@
+/* Sala online: criar, convidar, entrar e receber a partida do servidor. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),G=window.GAME;
+/* endereço do servidor de partidas; no próprio servidor usa a mesma origem */
+const SERVIDOR=/github\.io$/.test(location.hostname)?"https://rabo-solto.onrender.com":location.origin;
+let so=null,sala=null,info=null,carregando=null,rede=null;
+const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}},le=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const aviso=t=>{$("onaviso").textContent=t||""};
+function biblioteca(){return carregando||(carregando=new Promise((ok,erro)=>{const s=document.createElement("script");s.src="client/vendor/socket.io.min.js";s.onload=ok;s.onerror=()=>{carregando=null;erro()};document.head.appendChild(s)}))}
+function conecta(){
+ return biblioteca().then(()=>{
+  if(so)return so;
+  so=io(SERVIDOR,{reconnectionDelayMax:3000});
+  so.on("connect",()=>{aviso("");if(sala)so.emit("entrar",{code:sala.code,token:sala.token},r=>{if(r.erro){G.say(r.erro);volta(r.erro)}})});
+  so.on("connect_error",()=>aviso("Acordando o servidor… pode levar até 1 minuto."));
+  so.on("disconnect",()=>{aviso("Conexão caiu. Reconectando…");if(sala)G.say("Reconectando…")});
+  so.on("sala",m=>{info=m;if(rede){rede.anfitriao=m.anfitriao;G.anfitriao(m.anfitriao)}pinta()});
+  so.on("inicio",m=>G.inicia(m,rede={team:m.equipe,anfitriao:!!(info&&info.anfitriao),
+    cmd:d=>so.emit("cmd",d),mira:a=>so.emit("mira",a),revanche:()=>so.emit("comecar"),sair}));
+  so.on("estado",m=>G.estado(m));
+  so.on("mira",a=>G.mira(a));
+  return so});
+}
+function entrou(r){
+ if(r.erro){aviso(r.erro);return}
+ sala={code:r.code,token:r.token};guarda("rabo_sala",JSON.stringify(sala));aviso("");
+}
+function esquece(){sala=null;info=null;guarda("rabo_sala",null)}
+function sair(){if(so&&sala)so.emit("sair");esquece();pinta()}
+function volta(msg){esquece();G.sai();G.tela("online");pinta();aviso(msg)}
+function nome(){const n=$("apelido").value.trim();if(!n){aviso("Escreva seu apelido primeiro.");$("apelido").focus();return null}guarda("rabo_nome",n);return n}
+function pede(ev,d){aviso("Conectando…");conecta().then(s=>{const t=setTimeout(()=>aviso("Acordando o servidor… pode levar até 1 minuto."),2500);s.emit(ev,d,r=>{clearTimeout(t);entrou(r)})}).catch(()=>aviso("Sem conexão. Tente de novo."))}
+
+function pinta(){
+ const dentro=!!(sala&&info);$("onfora").hidden=dentro;$("onsala").hidden=!dentro;
+ if(!dentro)return;
+ $("oncodigo").textContent=info.code;
+ const box=$("onlista");box.innerHTML="";
+ info.jogadores.forEach((j,i)=>{const d=document.createElement("span");d.style.background=ART.CORES[i%6];d.textContent=j.nome+(i===info.eu?" (você)":"")+(j.on?"":" · fora");box.appendChild(d)});
+ const c=info.cfg;
+ for(const b of document.querySelectorAll("[data-on]")){const[k,v]=b.dataset.on.split(":");b.classList.toggle("on",String(c[k])===v);b.disabled=!info.anfitriao||(k==="robos"&&+v>6-info.jogadores.length)}
+ const sozinho=info.jogadores.length<2&&!c.robos;
+ $("oncomecar").hidden=!info.anfitriao;$("oncomecar").disabled=sozinho;
+ $("onespera").textContent=info.anfitriao?(sozinho?"Convide um amigo ou coloque um robô.":""):"Esperando o anfitrião começar…";
+}
+$("onlinebtn").onclick=()=>{ART.unlock();G.tela("online");pinta();aviso("");fetch(SERVIDOR+"/ok").catch(()=>{});biblioteca().catch(()=>{})};
+$("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n})};
+$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c})};
+$("oncomecar").onclick=()=>so&&so.emit("comecar");
+$("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala="+info.code,texto="Bora jogar Rabo Solto! Sala "+info.code;
+ const copia=()=>navigator.clipboard.writeText(url).then(()=>aviso("Link copiado. Cole no grupo!"),()=>aviso(url));
+ if(navigator.share)navigator.share({title:"Rabo Solto",text:texto,url}).catch(e=>{if(e.name!=="AbortError")copia()});else copia()};
+$("onsair").onclick=()=>{sair();aviso("")};
+$("onvoltar").onclick=()=>{sair();aviso("");G.tela("menu")};
+for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"?v:+v})};
+$("apelido").value=le("rabo_nome")||"";
+/* convite (?sala=ABCD) ou volta depois de o celular recarregar a página */
+const convite=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().slice(0,4);
+G.pronto.then(()=>{
+ let velha=null;try{velha=JSON.parse(le("rabo_sala"))}catch(e){}
+ if(velha&&(!convite||velha.code===convite)){conecta().then(s=>s.emit("entrar",{code:velha.code,token:velha.token},r=>{if(r.erro){esquece();if(convite){$("codigo").value=convite;G.tela("online")}}else{G.tela("online");entrou(r);pinta()}})).catch(()=>{});return}
+ if(convite){$("codigo").value=convite;$("onlinebtn").onclick();aviso("Escreva seu apelido e toque em Entrar.")}
+});
+})();
