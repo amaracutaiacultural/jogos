@@ -274,6 +274,7 @@ function draw(t){
  cx.drawImage(terr,0,0);
  if(s.zona&&real)FX.zona(cx,s.zona,t);
  for(const o of s.objs||[])FX.objeto(cx,o,t);
+ for(const f of s.fedor||[])FX.fedor(cx,f,t);
  for(const g of s.geckos)if(!g.dead)gecko(g,t);
  for(const g of s.geckos)if(!g.dead&&real)rotulo(g,t);
  for(const p of s.shots)projetil(p,t);
@@ -524,7 +525,7 @@ function tick(){
 function aplica(m){
  lastShots=s.shots.map(p=>({x:p.x,y:p.y,w:p.w}));
  if(s.weapon!==8||s.state!=="play")prevPos={x:s.cur.x,y:s.cur.y};
- if(m.es){s.stats=m.es;s.log=m.lg}s.storm=m.sm;s.raio=m.ra;s.zona=m.zn;s.dupla=m.du;s.objs=m.ob;s.fuga=m.fu;s.fugaIds=m.fi;s.state=m.st;s.timer=m.tm;s.retreat=m.rt;s.turn=m.tu;s.turns=m.tus;s.wind=m.vt;s.water=m.ag;s.weapon=m.wp;s.cur=s.geckos[m.cur];s.winner=m.win;
+ if(m.es){s.stats=m.es;s.log=m.lg}s.storm=m.sm;s.raio=m.ra;s.zona=m.zn;s.dupla=m.du;s.objs=m.ob;s.fedor=m.fd||[];s.fuga=m.fu;s.fugaIds=m.fi;s.state=m.st;s.timer=m.tm;s.retreat=m.rt;s.turn=m.tu;s.turns=m.tus;s.wind=m.vt;s.water=m.ag;s.weapon=m.wp;s.cur=s.geckos[m.cur];s.winner=m.win;
  m.am.forEach((a,i)=>s.teams[i].ammo=a);
  m.g.forEach((v,i)=>{const g=s.geckos[i],[x,y,vx,vy,hp,face,on,nx,ny,head,sense,st,walk,rabo,dead,esc,gel]=v;g.escudo=esc;g.gel=gel;
   g.tx=x;g.ty=y;if(Math.hypot(x-g.x,y-g.y)>60){g.x=x;g.y=y}

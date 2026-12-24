@@ -6,7 +6,7 @@ const CORES=["#ff5d73","#2fd3bd","#b06cff","#ffc43d","#ff8a3d","#c4915e"];
 const TINTA=[[350,1.05,1],[172,1,1],[272,.95,1],[45,1.25,1.08],[22,1.2,1.02],[28,.6,.74]];
 const img={},buf={};
 const lista={ceu:"backgrounds/ceu.webp",meio:"backgrounds/meio.webp",frente:"backgrounds/frente.webp",tijolo:"terrain/tijolo.webp",terra:"terrain/terra.webp",madeira:"terrain/madeira.webp",explosao:"vfx/explosao.webp",fumaca:"vfx/fumaca.webp",poeira:"vfx/poeira.webp",clarao:"vfx/clarao.webp",faisca:"vfx/faisca.webp",marca:"vfx/marca.webp",logo:"ui/logo.webp"};
-CHARS.forEach(c=>lista[c]="characters/"+c+".webp");for(let i=0;i<30;i++)lista["w"+i]="weapons/"+i+".webp";
+CHARS.forEach(c=>lista[c]="characters/"+c+".webp");for(let i=0;i<31;i++)lista["w"+i]="weapons/"+i+".webp";
 const sons=["explosao","impacto","quica","tijolo","ceramica","pulo","tiro","lingua","chinelo","sumico","selecao","vitoria","agua","ambiente"].map(n=>["s_"+n,"audio/"+n+".mp3"]).concat([["musica","music/baiao.mp3"]]);
 for(const c of CHARS)for(const k of["ataque0","ataque1","ataque2","ataque3","dano0","dano1","dano2","dano3","rabo","agua","vitoria"])sons.push([c+"_"+k,"voices/"+c+"_"+k+".mp3"]);
 

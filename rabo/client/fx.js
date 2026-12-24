@@ -45,14 +45,22 @@ const TIPOS={
  urubu(add,X,Y,r,terr){estouro(add,X,Y,r,"#6b5a80","#d8c8f0");chuva(add,X,Y,14,["#2b2533","#4a4058"],"petala",{g:.25});grito(add,X,Y,um(["XÔ!","URUBU!"]),"#d8c8f0",26);mancha(terr,X,Y,r,"#181020",6)},
  botijao(add,X,Y,r,terr){estouro(add,X,Y,r*1.3,"#ff7a1a","#ffe36a");onda(add,X,Y,r,"#ffd9a0",.5);chuva(add,X,Y,14,["#3f7fd0","#8d99a8"],"caco",{v1:480});grito(add,X,Y,um(["BUUM!","O GÁS!"]),"#ffb02e",36);mancha(terr,X,Y,r,"#160804",16)},
  ratoeira(add,X,Y,r){estouro(add,X,Y,r,"#cfd6de","#fff");chuva(add,X,Y,12,["#c98f4f","#ffd23f"],"caco");grito(add,X,Y,"PLEC!","#ffe36a",34)},
+ sarue(add,X,Y,r,terr){estouro(add,X,Y,r,"#9bbf2e","#e9ff9a");onda(add,X,Y,r*2,"#c6e05a",.7);chuva(add,X,Y,22,["#8fae2a","#c9b23a","#6f7f2a"],"bola",{g:.25,v1:220});grito(add,X,Y,um(["ECA!","QUE CATINGA!","SARUÊ!"]),"#e9ff7a",30);mancha(terr,X,Y,r,"#4a5410",9)},
  balao(add,X,Y,r){onda(add,X,Y,r,"#bff0ff",.5);chuva(add,X,Y,30,["#8fd8f4","#e9fbff","#3fb6e8"],"bola",{v1:430});chuva(add,X,Y,8,["#ff5d73","#ffd23f"],"caco");grito(add,X,Y,um(["SPLASH!","BANHO!"]),"#9fe4ff")}
 };
 function brilho_(add,X,Y,d,cor,t){add({forte:1,t,fx:(x,k,p)=>brilho(x,X,Y,d*(1.2-k*.3),cor,k)})}
-const PADRAO={pimenta:"#ff8a1f",abacate:"#c6f05a",rabo:"#b77bff",rojao:"#ffd23f",chiclete:"#ff8fd0",balao:"#7fd8ff",goiabas:"#ff8fa8"};
+const PADRAO={pimenta:"#ff8a1f",abacate:"#c6f05a",rabo:"#b77bff",rojao:"#ffd23f",chiclete:"#ff8fd0",balao:"#7fd8ff",sarue:"#c6e05a",goiabas:"#ff8fa8"};
 function zona(x,z,t){x.save();x.translate(z.x,z.y);
  if(z.k==="fogo"){brilho(x,0,0,z.r*1.3,"#ff8a1a",.55);x.globalAlpha=.75;for(let i=0;i<9;i++){const a=i*.7+t,d=z.r*.55;x.fillStyle=i%2?"#ffd23f":"#ff7a2a";x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a*1.3)*d*.6,z.r*.3+Math.sin(t*3+i)*4,0,7);x.fill()}x.globalAlpha=1;rotulo(x,"NUVEM DE FOGO +50%",0,-z.r-14,"#ffd23f")}
  else if(z.k==="tornado"){x.strokeStyle="#dff4ff";x.lineCap="round";for(let i=0;i<14;i++){const y=-z.r+i*(z.r*2/13),w=46-i*2.2;x.globalAlpha=.75;x.lineWidth=5;x.beginPath();x.ellipse(Math.sin(t*5+i*.6)*7,y,w,7,0,t*9+i,t*9+i+4.2);x.stroke()}x.globalAlpha=1;rotulo(x,"REDEMOINHO",0,-z.r-14,"#dff4ff")}
  else{x.globalAlpha=.8;const g=x.createLinearGradient(-9,0,9,0);g.addColorStop(0,"#8fe8ff00");g.addColorStop(.5,"#e9fbff");g.addColorStop(1,"#d98bff00");x.fillStyle=g;x.fillRect(-9,-z.r,18,z.r*2);x.fillStyle="#fff";for(let i=0;i<5;i++)x.fillRect(-2,((t*60+i*48)%(z.r*2))-z.r,4,14);x.globalAlpha=1;rotulo(x,"ESPELHO",0,-z.r-14,"#e9fbff")}
+ x.restore()}
+/* nuvem fedida: bolhas verdes rodando, ondinhas de cheiro e moscas; a borda tracejada mostra o alcance */
+function fedor(x,f,t){x.save();x.translate(f.x,f.y);
+ x.globalAlpha=.3;for(let i=0;i<9;i++){const a=i*.7+t*(i%2?.5:-.4),d=f.r*(.2+(i%3)*.22);x.fillStyle=i%2?"#b5d43a":"#8a9a24";x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a*1.3)*d*.7,26+7*Math.sin(t*2+i),0,7);x.fill()}
+ x.globalAlpha=.55;x.strokeStyle="#e9ff7a";x.lineWidth=2;x.setLineDash([6,9]);x.beginPath();x.arc(0,0,f.r,0,7);x.stroke();x.setLineDash([]);
+ x.globalAlpha=.85;x.lineWidth=3;x.lineCap="round";for(let i=0;i<4;i++){const k=(t*.55+i/4)%1,px=(i-1.5)*34,py=20-k*85;x.globalAlpha=.85*(1-k);x.beginPath();for(let j=0;j<=16;j+=4)x[j?"lineTo":"moveTo"](px+Math.sin(j*.45+t*5)*6,py-j);x.stroke()}
+ x.globalAlpha=1;x.fillStyle=INK;for(let i=0;i<5;i++){const a=t*(2+i*.3)+i*2;x.beginPath();x.arc(Math.cos(a)*(28+i*11),Math.sin(a*1.7)*(18+i*6)-12,2.4,0,7);x.fill()}
  x.restore()}
 function rotulo(x,t,px,py,cor){x.font="14px Lilita,sans-serif";x.textAlign="center";x.textBaseline="middle";x.lineWidth=4;x.strokeStyle=INK;x.lineJoin="round";x.strokeText(t,px,py);x.fillStyle=cor;x.fillText(t,px,py)}
 function objeto(x,o,t){x.save();x.translate(o.x,o.y+11);x.strokeStyle=INK;x.lineWidth=2;x.lineJoin="round";const f=c=>{x.fillStyle=c;x.fill();x.stroke()},q=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)};
@@ -74,7 +82,7 @@ function rastro(add,p,id){if(Math.random()>.55)return;const X=p.x+rnd(-5,5),Y=p.
   else{x.fillStyle="hsl("+((1-k)*320+giro*20)+",95%,62%)";x.beginPath();x.arc(0,0,3+k*4,0,7);x.fill()}
   x.restore()}})}
 const FX={
- zona,objeto,rastro,
+ zona,objeto,fedor,rastro,
  explosao(add,X,Y,r,id,terr,calmo){brilho_(add,X,Y,r*3,PADRAO[id]||"#ffc060",.35);if(!calmo&&id!=="balao")for(let i=0;i<14;i++)add({x:X+rnd(-r,r)*.5,y:Y,vx:rnd(-50,50),vy:rnd(-150,-40),t:rnd(.8,2),fx:(x,k,p)=>brilho(x,p.x,p.y,7,"#ffb040",k)});(TIPOS[id]||((a,b,c,d)=>grito(a,b,c,"BUM!","#ffd23f")))(add,X,Y,r,terr)},
  brilho,
  /* partículas de clima que acompanham a câmera */
