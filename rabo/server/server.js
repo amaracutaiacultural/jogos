@@ -23,7 +23,8 @@ const inteiro=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
 const apelido=v=>String(v||"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
 function codigo(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let c;do{c=Array.from({length:4},()=>L[crypto.randomInt(L.length)]).join("")}while(salas.has(c));return c}
 const mapaOk=m=>m==="sorteio"||RS.MAPAS.some(q=>q.id===m);
-function ajusta(cfg,d){d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel);if(["nunca","asvezes","sempre"].includes(d.clima))cfg.clima=d.clima}
+function ajusta(cfg,d){
+  if(d&&(d.formato==="sorteio"||RS.FORMATOS.some(f=>f.id===d.formato)))cfg.formato=d.formato;d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel);if(["nunca","asvezes","sempre"].includes(d.clima))cfg.clima=d.clima}
 
 /* anfitrião: o primeiro da lista que está conectado */
 const chefe=sala=>sala.jogadores.find(j=>j.sid);
@@ -35,10 +36,10 @@ function lobby(sala){
 const r1=v=>Math.round(v*10)/10;
 function estado(sala){
   const s=sala.s,ev=sala.ev;sala.ev=[];
-  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,wp:s.weapon,cur:s.cur.id,win:s.winner,
+  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,zn:s.zona,du:s.dupla,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
     am:s.teams.map(t=>t.ammo),
-    g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0]),
-    p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined})),
+    g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0,g.escudo,g.gel]),
+    p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined,chao:p.chao||undefined,dir:p.dir,forte:p.forte||undefined,virou:p.virou||undefined})),
     ev};
 }
 function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r]);else if(e.e==="build")sala.buracos.push([e.x,e.y,e.w,e.h])}}
@@ -51,7 +52,8 @@ function comeca(sala){
   const mapa=c.mapa==="sorteio"?RS.MAPAS[crypto.randomInt(RS.MAPAS.length)].id:c.mapa;
   const teams=humanos.map(j=>({bot:0,nome:j.nome,veste:j.veste}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
   humanos.forEach((j,i)=>j.equipe=i);
-  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,per:c.per,clima:c.clima,teams};
+  const formato=c.formato==="sorteio"?RS.FORMATOS[crypto.randomInt(RS.FORMATOS.length)].id:c.formato;
+  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,formato,per:c.per,clima:c.clima,teams};
   sala.s=RS.create(sala.jogo);sala.ev=[];sala.buracos=[];sala.quadro=0;sala.s.events.length=0;
   sala.entrada={x:0,y:0};sala.turno=-1;sala.fimEm=0;
   sala.ev.push({e:"msg",t:sala.s.cur.nome+", sua vez!"});
@@ -70,7 +72,8 @@ function passo(sala){
     }
   }else if((!dono||!dono.sid)&&s.state==="play"&&(sala.ausente+=RS.DT)>8){RS.endTurn(s)}
   if(sala.entrada.ate<Date.now())sala.entrada={x:0,y:0};
-  RS.step(s,sala.entrada);junta(sala);
+  if(s.state!=="fuga")sala.fugas={};else for(const k in sala.fugas)if(sala.fugas[k].ate<Date.now())delete sala.fugas[k];
+  RS.step(s,sala.entrada,sala.fugas);junta(sala);
 }
 
 /* relógio único: passos fixos de 1/60 s e envio a 20 Hz */
@@ -104,7 +107,7 @@ io.on("connection",so=>{
   }
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
   so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
-    const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes"},s:null};ajusta(s_.cfg,d.cfg);
+    const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes",formato:"original"},s:null};ajusta(s_.cfg,d.cfg);
     const j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
   so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
@@ -118,7 +121,12 @@ io.on("connection",so=>{
   so.on("comecar",()=>{if(!sala||chefe(sala)!==eu||(sala.s&&sala.s.state!=="over"))return;
     sala.jogadores=sala.jogadores.filter(j=>j.sid);comeca(sala)});
   const minhaVez=()=>sala&&sala.s&&eu.equipe===sala.s.turn&&!sala.s.teams[sala.s.turn].bot&&sala.s.state!=="over";
-  so.on("cmd",d=>{if(!d||!minhaVez())return;const s=sala.s,num=Number.isFinite;
+  so.on("cmd",d=>{if(!d)return;const num=Number.isFinite;
+    if(sala&&sala.s&&sala.s.state==="fuga"){const t=eu.equipe;
+      if(d.t==="move"&&num(d.x)&&num(d.y))(sala.fugas||(sala.fugas={}))[t]={x:Math.max(-1,Math.min(1,d.x)),y:Math.max(-1,Math.min(1,d.y)),ate:Date.now()+600};
+      else if(d.t==="jump"){RS.jump(sala.s,t);junta(sala)}
+      return}
+    if(!minhaVez())return;const s=sala.s;
     if(d.t==="move"){if(num(d.x)&&num(d.y))sala.entrada={x:Math.max(-1,Math.min(1,d.x)),y:Math.max(-1,Math.min(1,d.y)),ate:Date.now()+600}}
     else if(d.t==="jump")RS.jump(s);
     else if(d.t==="wpn"){if(Number.isInteger(d.i))RS.selectWeapon(s,d.i)}
