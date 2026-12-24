@@ -40,3 +40,10 @@ test("sozinho com robô: o servidor joga a vez do robô",async()=>{
  a.emit("cmd",{t:"wpn",i:2});a.emit("cmd",{t:"fire",ang:-1.57,pow:.1});
  let viu=false;for(let i=0;i<150&&!viu;i++){await espera(100);viu=a.log.estado.st==="over"||!!a.log.mira||String(a.log.estado.am[1])!==String(a.log.inicio.estado.am[1])}
  assert.ok(viu,"robô não jogou");a.emit("sair");a.close()});
+
+test("fim online: o último estado leva o placar para os celulares",async()=>{
+ const a=await cliente();const r=await pede(a,"criar",{nome:"Ana",cfg:{robos:1,per:1}});a.emit("comecar");await espera(300);
+ const s=srv.salas.get(r.code).s;s.objs=[];s.geckos.find(g=>g.t!==s.turn).y=s.water+5;
+ await espera(3500);
+ assert.strictEqual(a.log.estado.st,"over");assert.strictEqual(a.log.estado.es.length,2);assert.strictEqual(a.log.estado.lg.length,1);
+ a.emit("sair");a.close()});

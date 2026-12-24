@@ -88,3 +88,14 @@ test("antes do raio cair, quem está perto ganha tempo para correr",()=>{
  const x=g.x,vez=s.turns;for(let i=0;i<90;i++)RS.step(s,null,{[g.t]:{x:x<s.W/2?1:-1,y:0}});assert.ok(Math.abs(g.x-x)>30,"não andou");assert.ok(RS.jump(s,g.t)||!g.on);
  let caiu=false;for(let i=0;i<60*12&&s.turns===vez;i++){RS.step(s);caiu=caiu||s.events.some(e=>e.e==="raio")}assert.ok(caiu);assert.ok(s.turns>vez);
 });
+
+test("matar o último inimigo encerra a partida logo, com placar",()=>{
+ const s=RS.create({seed:5,map:"quintal",per:1,clima:"nunca",teams:[{},{}]});s.objs=[];const me=s.cur,f=s.geckos.find(g=>g.t!==me.t);
+ f.hp=1;RS.selectWeapon(s,RS.WEAPONS.findIndex(w=>w.id==="trio"));assert.ok(RS.fire(s,0,1));
+ let i=0;for(;i<60*12&&s.state!=="over";i++)RS.step(s);
+ assert.equal(s.state,"over");assert.equal(s.winner,me.t);assert.ok(i<60*11);
+ const q=s.stats[me.t];assert.equal(q.quedas,1);assert.ok(q.dano>=1);assert.equal(q.acertos,1);assert.equal(q.tiros,1);assert.equal(s.log.length,1);assert.ok(RS.pontos(s,me.t)>=201);
+ /* inimigo morrendo no meio da vez, sem ninguém atirar */
+ const u=RS.create({seed:6,map:"quintal",per:1,clima:"nunca",teams:[{},{}]});u.objs=[];u.geckos.find(g=>g.t!==u.turn).y=u.water+5;
+ for(let k=0;k<60*4&&u.state!=="over";k++)RS.step(u);assert.equal(u.state,"over");
+});
