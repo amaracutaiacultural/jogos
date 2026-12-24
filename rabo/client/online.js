@@ -17,9 +17,11 @@ function conecta(){
   so.on("disconnect",()=>{aviso("Conexão caiu. Reconectando…");if(sala)G.say("Reconectando…")});
   so.on("sala",m=>{info=m;if(rede){rede.anfitriao=m.anfitriao;G.anfitriao(m.anfitriao)}pinta()});
   so.on("inicio",m=>G.inicia(m,rede={team:m.equipe,anfitriao:!!(info&&info.anfitriao),
-    cmd:d=>so.emit("cmd",d),mira:a=>so.emit("mira",a),revanche:()=>so.emit("comecar"),sair}));
+    cmd:d=>so.emit("cmd",d),chat:m=>so.emit("chat",m),voz:a=>so.emit("voz",a),mira:a=>so.emit("mira",a),revanche:()=>so.emit("comecar"),sair}));
   so.on("estado",m=>G.estado(m));
   so.on("mira",a=>G.mira(a));
+  so.on("chat",d=>CONVERSA.chegou(d.t,d.nome,d.m));
+  so.on("voz",d=>CONVERSA.voz(d.t,d.nome,d.a));
   return so});
 }
 function entrou(r){
@@ -49,8 +51,8 @@ function pinta(){
  $("onespera").textContent=info.anfitriao?(sozinho?"Convide um amigo ou coloque um robô.":""):"Esperando o anfitrião começar…";
 }
 $("onlinebtn").onclick=()=>{ART.unlock();G.tela("online");pinta();aviso("");fetch(SERVIDOR+"/ok").catch(()=>{});biblioteca().catch(()=>{})};
-$("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n})};
-$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c})};
+$("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n,veste:PERFIL.le().veste})};
+$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c,veste:PERFIL.le().veste})};
 $("oncomecar").onclick=()=>so&&so.emit("comecar");
 $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala="+info.code,texto="Bora jogar Rabo Solto! Sala "+info.code;
  const copia=()=>navigator.clipboard.writeText(url).then(()=>aviso("Link copiado. Cole no grupo!"),()=>aviso(url));

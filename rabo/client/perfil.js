@@ -1,0 +1,63 @@
+/* Pontos, loja "Meu bando" e ranking geral. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const le_=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v===null?d:v}catch(e){return d}},grava_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const PERFIL={
+ le(){const p=Object.assign({pontos:0,total:0,vitorias:0,partidas:0,quedas:0,comprados:[],veste:{}},le_("rabo_perfil",{}));return p},
+ grava(p){grava_("rabo_perfil",p)}};
+
+/* ---------- loja ---------- */
+let sel=0;
+const GRUPOS=[["c","Cabeça"],["r","Rosto"],["p","Pele"]];
+function desenha(cv,n,q){const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);const a=ART.atlas(n,n,q&&q.p);x.save();x.scale(cv.width/200,cv.height/200);if(a)x.drawImage(a,0,0,200,200,0,0,200,200);ART.veste(x,q);x.restore()}
+function loja(){
+ const p=PERFIL.le();$("saldo").textContent=p.pontos+" pontos para gastar";
+ const c=$("chars");c.innerHTML="";
+ ART.CHARS.forEach((nome,n)=>{const b=document.createElement("button"),cv=document.createElement("canvas");cv.width=cv.height=96;desenha(cv,n,p.veste[n]);
+  b.append(cv,document.createTextNode(nome[0].toUpperCase()+nome.slice(1)));if(n===sel)b.className="on";b.onclick=()=>{sel=n;loja()};c.appendChild(b)});
+ desenha($("prova"),sel,p.veste[sel]);
+ const box=$("itens");box.innerHTML="";
+ for(const[tipo,titulo]of GRUPOS){const h=document.createElement("h2");h.textContent=titulo;box.appendChild(h);
+  for(const i of RS.ITENS.filter(i=>i.tipo===tipo)){const tem=p.comprados.includes(i.id),usa=p.veste[sel]&&p.veste[sel][tipo]===i.id,b=document.createElement("button"),s=document.createElement("small");
+   b.textContent=i.nome;s.textContent=usa?"usando · toque para tirar":tem?"toque para usar":i.preco+" pontos";b.appendChild(s);b.dataset.item=i.id;
+   if(usa)b.className="on";else if(!tem&&p.pontos<i.preco)b.className="falta";
+   b.onclick=()=>{const q=PERFIL.le();if(!q.comprados.includes(i.id)){if(q.pontos<i.preco){s.textContent="faltam "+(i.preco-q.pontos)+" pontos";return}q.pontos-=i.preco;q.comprados.push(i.id);ART.play("s_vitoria","efeitos",.5)}else ART.play("s_selecao","efeitos",.6);
+    const v=q.veste[sel]||(q.veste[sel]={});if(v[tipo]===i.id&&tem)delete v[tipo];else v[tipo]=i.id;PERFIL.grava(q);loja()};
+   box.appendChild(b)}}
+}
+$("vestetodas").onclick=()=>{const p=PERFIL.le(),v=p.veste[sel]||{};for(let n=0;n<6;n++)p.veste[n]=Object.assign({},v);PERFIL.grava(p);loja()};
+$("bandobtn").onclick=()=>{ART.unlock();loja();window.GAME.tela("loja")};
+
+/* ---------- ranking geral: mensagens retidas em servidores MQTT públicos, como no Empilha ---------- */
+const URLS=window.BROKERS||["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"],RAIZ="maracutaia/rabosolto/v1/ranking/";
+const dados=new Map();let cl=[],carregando=null,desde=0,pintando=0;
+const limpa=t=>String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,12);
+function pid(){let p=le_("rabo_pid","");if(!p){p=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36).padStart(2,"0")).join("");grava_("rabo_pid",p)}return p}
+const nome=()=>{try{return limpa(localStorage.getItem("rabo_rank")||"")}catch(e){return""}};
+function meu(){const p=PERFIL.le(),n=nome();return n&&p.total>0?{n,s:p.total,v:p.vitorias,q:p.quedas}:null}
+function lib(){return window.mqtt?Promise.resolve():carregando||(carregando=new Promise((ok,no)=>{const s=document.createElement("script");s.src="client/vendor/mqtt.min.js";s.onload=ok;s.onerror=()=>{carregando=null;no()};document.head.appendChild(s)}))}
+function envia(c){const m=meu();if(m&&c.connected)c.publish(RAIZ+pid(),JSON.stringify(m),{retain:true,qos:1})}
+function recebe(topico,msg){try{
+ if(!topico.startsWith(RAIZ)||!msg.length||msg.length>200)return;const id=topico.slice(RAIZ.length);if(!/^[a-z0-9]{8,24}$/.test(id))return;
+ const o=JSON.parse(msg.toString()),num=v=>Number.isInteger(v)&&v>=0&&v<1e7?v:0,n=limpa(o.n);if(!n||!num(o.s))return;
+ if(!dados.has(id)&&dados.size>=2000)return;const velho=dados.get(id);if(!velho||num(o.s)>=velho.s){dados.set(id,{n,s:num(o.s),v:num(o.v),q:num(o.q)});agenda()}
+}catch(e){}}
+function conecta(){
+ return lib().then(()=>{if(cl.length)return;desde=Date.now();setTimeout(agenda,9000);
+  for(const u of URLS){const c=mqtt.connect(u,{clientId:"rabo-"+Math.random().toString(36).slice(2,12),connectTimeout:8000,reconnectPeriod:5000,keepalive:30});
+   c.on("connect",()=>{c.subscribe(RAIZ+"+");envia(c);agenda()});c.on("message",recebe);c.on("error",()=>{});c.on("close",agenda);cl.push(c)}})}
+function agenda(){clearTimeout(pintando);pintando=setTimeout(pinta,150)}
+function pinta(){
+ const eu=pid(),todos=new Map(dados),m=meu();if(m)todos.set(eu,m);
+ const l=[...todos].sort((a,b)=>b[1].s-a[1].s),ol=$("ranklista");ol.innerHTML="";
+ const linha=([id,e],i)=>{const li=document.createElement("li"),a=document.createElement("span"),d=document.createElement("small"),b=document.createElement("b");a.textContent=(i+1)+"º "+e.n;d.textContent=e.v+" vit. · "+e.q+" quedas";b.textContent=e.s;li.append(a,d,b);if(id===eu)li.className="eu";ol.appendChild(li)};
+ l.slice(0,20).forEach(linha);const pos=l.findIndex(x=>x[0]===eu);if(pos>=20)linha(l[pos],pos);
+ $("rankentra").hidden=!!nome();
+ $("rankestado").textContent=cl.some(c=>c.connected)?(l.length?"● ao vivo":"● ao vivo · ninguém pontuou ainda"):desde&&Date.now()-desde>8500?"Sem conexão com o ranking agora.":"Conectando…";
+}
+const RANK={publica(){if(meu())conecta().then(()=>cl.forEach(envia)).catch(()=>{})}};
+$("rankbtn").onclick=()=>{ART.unlock();window.GAME.tela("ranking");try{$("ranknome").value=localStorage.getItem("rabo_nome")||""}catch(e){}pinta();conecta().catch(()=>{$("rankestado").textContent="Sem conexão com o ranking agora."})};
+$("rankok").onclick=()=>{const n=limpa($("ranknome").value);if(!n){$("ranknome").focus();return}try{localStorage.setItem("rabo_rank",n)}catch(e){}cl.forEach(envia);pinta()};
+window.PERFIL=PERFIL;window.RANK=RANK;
+})();
