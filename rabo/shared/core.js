@@ -538,6 +538,8 @@ const ITENS=[];for(const tipo in LOJA)for(const m of LOJA[tipo].matchAll(/(\w+):
 function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++){const q=v[n];if(!q||typeof q!=="object")continue;const r={};for(const k in LOJA)if(ITENS.some(i=>i.id===q[k]&&i.tipo===k))r[k]=q[k];if(Object.keys(r).length)o[n]=r}return o}
 /* pontos de cada bando no fim: mesma conta para a tela e para o ranking */
 const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0);
-const api={pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+/* online: o servidor manda só o que mudou; aqui remonta o estado inteiro */
+function remonta(antes,d){const m=Object.assign({},antes,d);if(d.gd){m.g=antes.g.slice();for(const[i,v]of d.gd)m.g[i]=v;delete m.gd}m.ev=d.ev||[];return m}
+const api={remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
