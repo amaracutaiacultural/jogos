@@ -2,12 +2,13 @@ const test=require("node:test"),assert=require("node:assert");
 const srv=require("../server/server.js"),{io}=require("socket.io-client");
 let url;
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
-function cliente(){const c=io(url,{transports:["websocket"],forceNew:true});c.log={};
+function cliente(){const c=io(url,{transports:["websocket"],forceNew:true});abertos.push(c);c.log={};
  for(const e of["sala","inicio","estado","mira"])c.on(e,m=>{c.log[e]=m;c.log["n_"+e]=(c.log["n_"+e]||0)+1});
  return new Promise(r=>c.on("connect",()=>r(c)))}
 const pede=(c,e,d)=>new Promise(r=>c.emit(e,d,r));
 test.before(()=>new Promise(r=>srv.web.listen(0,()=>{url="http://127.0.0.1:"+srv.web.address().port;r()})));
-test.after(()=>srv.parar());
+const abertos=[];
+test.after(()=>{for(const c of abertos)c.close();srv.parar()});
 
 test("sala: criar, entrar, ajustar só pelo anfitrião, começar, jogar na vez e reconectar",async()=>{
  const a=await cliente(),b=await cliente(),c=await cliente();
@@ -37,5 +38,5 @@ test("sozinho com robô: o servidor joga a vez do robô",async()=>{
  const a=await cliente();await pede(a,"criar",{nome:"Ana",cfg:{robos:1,per:1}});a.emit("comecar");await espera(300);
  assert.strictEqual(a.log.inicio.cfg.teams.length,2);
  a.emit("cmd",{t:"wpn",i:2});a.emit("cmd",{t:"fire",ang:-1.57,pow:.1});
- let viu=false;for(let i=0;i<150&&!viu;i++){await espera(100);viu=a.log.estado.st==="over"||!!a.log.mira}
+ let viu=false;for(let i=0;i<150&&!viu;i++){await espera(100);viu=a.log.estado.st==="over"||!!a.log.mira||String(a.log.estado.am[1])!==String(a.log.inicio.estado.am[1])}
  assert.ok(viu,"robô não jogou");a.emit("sair");a.close()});

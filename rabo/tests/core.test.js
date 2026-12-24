@@ -25,3 +25,30 @@ test("mamona se divide em cinco",()=>{const s=lab();put(s,300,688);RS.selectWeap
 
 test("todos os mapas: nascem no ar livre, ninguém cai parado e bots terminam",()=>{for(const m of RS.MAPAS){for(const n of [2,6])for(let seed=1;seed<=12;seed++){const s=RS.create({seed,per:5,map:m.id,teams:Array.from({length:n},()=>({bot:0}))});assert.ok(s.geckos.every(g=>!RS.hit(s,g.x,g.y)),"preso "+m.id+" "+n+"/"+seed);run(s,3);assert.ok(s.geckos.every(g=>!g.dead&&g.hp===100),"caiu "+m.id+" "+n+"/"+seed)}
  const s=RS.create({seed:4,per:2,map:m.id,teams:[{bot:2},{bot:2},{bot:2}]});for(let i=0;i<60*60*25&&s.state!=="over";i++){if(s.state==="play"&&(s.cur.on||s.timer<20)){const p=RS.botPlan(s);RS.botAct(s,p)||RS.endTurn(s)}RS.step(s);s.events.length=0}assert.strictEqual(s.state,"over",m.id)}});
+
+test("cada arma nova e antiga faz o que promete",()=>{
+ const id=n=>RS.WEAPONS.findIndex(w=>w.id===n);
+ const cena=()=>{const s=lab();s.clima="nunca";s.wind=0;put(s,300,688);const f=s.geckos.find(g=>g.t!==s.cur.t);Object.assign(f,{x:470,y:688,on:true,hp:100});return{s,f}};
+ for(const w of RS.WEAPONS){assert.ok(RS.DICAS[w.id],"sem dica "+w.id);const{s,f}=cena(),me=s.cur,t=s.turn,i=id(w.id);me.hp=50;assert.ok(RS.selectWeapon(s,i),w.id);
+  const antes=s.mask.reduce((a,v)=>a+v,0);
+  if(w.kind==="ceu")assert.ok(RS.target(s,f.x,f.y),w.id);
+  else if(w.kind==="tele")assert.ok(RS.target(s,700,500),w.id);
+  else if(w.kind==="obra")assert.ok(RS.target(s,700,500),w.id);
+  else if(w.id==="linguada"){f.x=350;assert.ok(RS.fire(s,0,1))}
+  else if(w.id==="rabo")assert.ok(RS.fire(s,Math.PI,.5));
+  else if(w.id==="coco"){RS.rect(s,380,620,30,80);assert.ok(RS.fire(s,-.02,.6))}
+  else assert.ok(RS.fire(s,w.id==="rojao"?0:w.id==="marimbondo"?-.9:-.75,w.id==="rojao"?.7:w.id==="vaso"?.5:w.id==="estilingue"?.28:w.id==="chiclete"?.19:.42),w.id);
+  if(w.id==="rabo")f.x=me.x;
+  let bateu=false,i0=0;for(;i0<60*14;i0++){RS.step(s);if(f.hp<100||me.hp>50)bateu=true;if(s.turns>1)break}
+  const depois=s.mask.reduce((a,v)=>a+v,0);
+  if(w.id==="tijolo")assert.ok(depois>antes+1500,"não construiu");
+  else if(w.id==="sumico")assert.ok(Math.abs(me.x-700)<2);
+  else if(w.id==="cafe")assert.strictEqual(me.hp,85);
+  else if(w.id==="balao")assert.strictEqual(depois,antes);
+  else if(w.dano&&!["rabo","abacate","estilingue","vaso","pimenta","mamona"].includes(w.id))assert.ok(bateu,w.id+" não acertou")
+  if(!["linguada","sumico","cafe","tijolo","balao"].includes(w.id))assert.ok(depois<antes,w.id+" sem cratera");
+  assert.ok(s.turns>1,w.id+" não passou a vez");assert.strictEqual(s.shots.length,0,w.id)}
+});
+test("tempestade: raio avisa e cai no fim da vez",()=>{const s=RS.create({seed:3,per:2,clima:"sempre",teams:[{},{}]});assert.ok(s.storm&&s.raio&&Math.abs(s.wind)>=11);const r=s.raio;RS.endTurn(s);s.events.length=0;let viu=false;for(let i=0;i<200;i++){RS.step(s);viu=viu||s.events.some(e=>e.e==="raio");s.events.length=0}assert.ok(viu&&!RS.solid(s,r.x,r.y+2));
+ const n=RS.create({seed:3,per:2,clima:"nunca",teams:[{},{}]});for(let i=0;i<30;i++){RS.endTurn(n);for(let k=0;k<200;k++)RS.step(n);assert.ok(!n.storm)}});
+test("os 12 mapas nascem jogáveis com 2 e 6 bandos",()=>{assert.ok(RS.MAPAS.length>=10);for(const m of RS.MAPAS)for(const n of[2,6])for(let seed=1;seed<=6;seed++){const s=RS.create({seed,per:3,map:m.id,clima:"nunca",teams:Array.from({length:n},()=>({}))}),id=m.id+" "+n+"/"+seed;assert.strictEqual(s.geckos.length,n*3,id);assert.ok(s.geckos.every(g=>!RS.hit(s,g.x,g.y)),"preso "+id);for(let i=0;i<180;i++)RS.step(s);assert.ok(s.geckos.every(g=>!g.dead&&g.hp===100),"caiu "+id+" "+s.geckos.filter(g=>g.hp<100).length)}});
