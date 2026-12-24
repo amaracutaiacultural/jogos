@@ -1,0 +1,9 @@
+{
+  "name": "rabo-solto",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server/server.js", "test": "node --test tests/core.test.js tests/online.test.js" },
+  "dependencies": { "socket.io": "4.8.4" },
+  "devDependencies": { "socket.io-client": "4.8.4" }
+}
