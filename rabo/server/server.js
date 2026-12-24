@@ -36,15 +36,29 @@ function lobby(sala){
 const r1=v=>Math.round(v*10)/10;
 function estado(sala){
   const s=sala.s,ev=sala.ev;sala.ev=[];
-  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,es:s.state==="over"?s.stats:undefined,lg:s.state==="over"?s.log:undefined,zn:s.zona,du:s.dupla,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
+  return{st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,es:s.state==="over"?s.stats:undefined,lg:s.state==="over"?s.log:undefined,zn:s.zona,du:s.dupla,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
     am:s.teams.map(t=>t.ammo),
     g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0,g.escudo,g.gel]),
     p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined,chao:p.chao||undefined,dir:p.dir,forte:p.forte||undefined,virou:p.virou||undefined})),
     ev};
 }
+/* só o que mudou desde o último envio: o tráfego do plano gratuito é curto.
+   Se só o relógio andou, 4 envios por segundo bastam. */
+const SO_RELOGIO=["tm","rt","fu"];
+function mudou(sala){
+  const m=estado(sala),u=sala.ult;
+  if(!u){sala.ult={g:m.g.map(v=>JSON.stringify(v))};for(const k in m)if(k!=="g"&&k!=="ev")sala.ult[k]=JSON.stringify(m[k]??null);sala.calado=0;return m}
+  const d={},novo={},gd=[];
+  for(const k in m){if(k==="g"||k==="ev")continue;const j=JSON.stringify(m[k]??null);if(j!==u[k]){d[k]=m[k]??null;novo[k]=j}}
+  m.g.forEach((v,i)=>{const j=JSON.stringify(v);if(j!==u.g[i]){gd.push([i,v]);u.g[i]=j}});
+  if(gd.length)d.gd=gd;if(m.ev.length)d.ev=m.ev;
+  if(Object.keys(d).every(k=>SO_RELOGIO.includes(k))&&++sala.calado<5)return null;
+  sala.calado=0;Object.assign(u,novo);return d;
+}
 function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r]);else if(e.e==="build")sala.buracos.push([e.x,e.y,e.w,e.h])}}
 function inicio(sala,j){
-  if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[],quadro:sala.quadro}))});
+  sala.ult=null; /* quem chega recebe tudo: o próximo envio também vai inteiro */
+  if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[]}))});
 }
 function comeca(sala){
   const humanos=sala.jogadores.slice(0,6),c=sala.cfg;
@@ -88,7 +102,7 @@ const relogio=setInterval(()=>{
         const acabou=sala.s.state==="over";
         if(acabou&&sala.fimEm)continue;
         if(acabou)sala.fimEm=Date.now();
-        const m=estado(sala);for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("estado",m);
+        const m=mudou(sala);if(m)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("estado",m);
       }
     }
   }
