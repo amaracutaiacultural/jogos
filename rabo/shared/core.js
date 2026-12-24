@@ -29,11 +29,34 @@ function carve(s,x,y,r){const x0=Math.max(0,x-r|0),x1=Math.min(s.W-1,x+r|0),y0=M
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if((i-x)**2+(j-y)**2<=r*r)s.mask[j*s.W+i]=0;
  s.events.push({e:"carve",x,y,r})}
 
-function terrain(s,rand){
+const MAPAS=[
+ {id:"quintal",nome:"Quintal da Vó"},
+ {id:"telhados",nome:"Telhados"},
+ {id:"muralhas",nome:"Muralhas à Noite"},
+ {id:"poco",nome:"Tábuas no Poço"}
+];
+function terrain(s,rand,map){
  const W=s.W,m=s.mask,between=(a,b)=>a+rand()*(b-a);
  const rect=(x,y,w,h)=>{for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(W,x+w);i++)m[j*W+i]=1};
  const p=[between(0,7),between(0,7),between(0,7)];
+ if(map==="telhados"){ /* casas com telhado em bico e vãos que dão na água */
+  for(let x=90;x<W-200;){const w=Math.min(between(200,290),W-90-x),top=between(480,640),alto=between(35,60);
+   for(let i=0;i<w;i++)rect(x+i,top-(1-Math.abs(i-w/2)/(w/2))*alto,1,H);
+   if(rand()<.5)rect(x+w*.12,top-95,34,110);                                             /* chaminé */
+   if(rand()<.45)rect(x+w*.2,top-between(210,250),w*.6,26);                              /* toldo */
+   x+=w+between(70,110)}
+  return}
+ if(map==="poco"){ /* só tábuas e pilares: caiu, molhou */
+  let k=0;for(let x=80;x<W-200;x+=between(180,230),k++){const w=Math.min(between(190,270),W-80-x),y=[660,520,590,430][k%4]+between(-25,25);
+   rect(x,y,w,30);if(k%2===0)rect(x+w/2-20,y,40,H-y);if(rand()<.6)rect(x+between(0,80),y-between(190,240),between(110,170),28)}
+  return}
  const hgt=x=>650+Math.sin(x/190+p[0])*65+Math.sin(x/83+p[1])*26+Math.sin(x/430+p[2])*50;
+ if(map==="muralhas"){ /* torres altas ligadas por passarelas */
+  for(let x=60;x<W-60;x++){const edge=Math.min(1,(x-60)/120,(W-60-x)/120);rect(x,hgt(x)+60+(1-edge)*150,1,H)}
+  for(let x=170;x<W-250;x+=between(330,420)){const top=between(340,430),w=between(70,100);rect(x,top,w,H-top);
+   for(let d=0;d<w;d+=34)rect(x+d,top-22,18,23);                                          /* ameias */
+   rect(x+w,top+between(40,110),between(130,200),28)}
+  return}
  for(let x=60;x<W-60;x++){const edge=Math.min(1,(x-60)/120,(W-60-x)/120),y=hgt(x)+(1-edge)*180;rect(x,y,1,H-y)}
  let i=0;
  for(let x=200;x<W-260;x+=between(250,330),i++){
@@ -49,7 +72,7 @@ function create(cfg){
  const total=teams.length*per,W=1400+total*70;
  const s={seed,W,H,mask:new Uint8Array(W*H),teams:teams.map((t,i)=>({nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
- terrain(s,rand);
+ s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";terrain(s,rand,s.map);
  const order=[];for(let k=0;k<per;k++)for(let t=0;t<teams.length;t++)order.push(t);
  for(let i=order.length-1;i>0;i--){const j=rand()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
  const used=new Array(teams.length).fill(0),slot=(W-260)/total;
@@ -257,6 +280,6 @@ function botPlan(s){
 }
 function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
 
-const api={DT,G,R,H,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+const api={DT,G,R,H,MAPAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
