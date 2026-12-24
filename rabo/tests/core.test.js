@@ -22,3 +22,6 @@ test("partidas inteiras de bots terminam com 2 a 6 bandos",()=>{for(const n of [
 test("havaianada e sumiço funcionam por toque",()=>{const s=lab();put(s,300,688);const g=s.cur;RS.selectWeapon(s,8);assert.ok(!RS.target(s,300,750),"dentro da parede");assert.ok(RS.target(s,800,400));assert.strictEqual(g.x,800);
  const b=lab();RS.selectWeapon(b,7);assert.ok(RS.target(b,600,690));run(b,6);assert.ok(!RS.solid(b,600,710))});
 test("mamona se divide em cinco",()=>{const s=lab();put(s,300,688);RS.selectWeapon(s,4);RS.fire(s,-1,.4);let max=0;for(let i=0;i<300;i++){RS.step(s);max=Math.max(max,s.shots.length)}assert.strictEqual(max,5)});
+
+test("todos os mapas: nascem no ar livre, ninguém cai parado e bots terminam",()=>{for(const m of RS.MAPAS){for(const n of [2,6])for(let seed=1;seed<=12;seed++){const s=RS.create({seed,per:5,map:m.id,teams:Array.from({length:n},()=>({bot:0}))});assert.ok(s.geckos.every(g=>!RS.hit(s,g.x,g.y)),"preso "+m.id+" "+n+"/"+seed);run(s,3);assert.ok(s.geckos.every(g=>!g.dead&&g.hp===100),"caiu "+m.id+" "+n+"/"+seed)}
+ const s=RS.create({seed:4,per:2,map:m.id,teams:[{bot:2},{bot:2},{bot:2}]});for(let i=0;i<60*60*25&&s.state!=="over";i++){if(s.state==="play"&&(s.cur.on||s.timer<20)){const p=RS.botPlan(s);RS.botAct(s,p)||RS.endTurn(s)}RS.step(s);s.events.length=0}assert.strictEqual(s.state,"over",m.id)}});
