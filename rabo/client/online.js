@@ -40,6 +40,7 @@ function pinta(){
  info.jogadores.forEach((j,i)=>{const d=document.createElement("span");d.style.background=ART.CORES[i%6];d.textContent=j.nome+(i===info.eu?" (você)":"")+(j.on?"":" · fora");box.appendChild(d)});
  const c=info.cfg;
  for(const b of document.querySelectorAll("[data-on]")){const[k,v]=b.dataset.on.split(":");b.classList.toggle("on",String(c[k])===v);b.disabled=!info.anfitriao||(k==="robos"&&+v>6-info.jogadores.length)}
+ $("onmapa").value=c.mapa;$("onmapa").disabled=!info.anfitriao;
  const sozinho=info.jogadores.length<2&&!c.robos;
  $("oncomecar").hidden=!info.anfitriao;$("oncomecar").disabled=sozinho;
  $("onespera").textContent=info.anfitriao?(sozinho?"Convide um amigo ou coloque um robô.":""):"Esperando o anfitrião começar…";
@@ -53,7 +54,9 @@ $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala=
  if(navigator.share)navigator.share({title:"Rabo Solto",text:texto,url}).catch(e=>{if(e.name!=="AbortError")copia()});else copia()};
 $("onsair").onclick=()=>{sair();aviso("")};
 $("onvoltar").onclick=()=>{sair();aviso("");G.tela("menu")};
-for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"?v:+v})};
+for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"||k==="clima"?v:+v})};
+for(const m of RS.MAPAS.concat({id:"sorteio",nome:"Surpresa"})){const o=document.createElement("option");o.value=m.id;o.textContent=m.nome;$("onmapa").appendChild(o)}
+$("onmapa").onchange=()=>so&&so.emit("ajustar",{mapa:$("onmapa").value});
 $("apelido").value=le("rabo_nome")||"";
 /* convite (?sala=ABCD) ou volta depois de o celular recarregar a página */
 const convite=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().slice(0,4);
