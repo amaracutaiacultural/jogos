@@ -200,11 +200,13 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 .atualiza small{display:block;font-size:11px;font-weight:400}
 .screen button.conta{position:fixed;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));z-index:20;width:auto;min-height:0;max-width:210px;margin:0;padding:6px 12px;font-size:14px;line-height:1.25}
 .conta small{display:block;font-size:11px;opacity:.75}
+body.app [data-cheia]{display:none!important}
 @media (max-height:500px){.screen button.conta{top:auto;right:auto;bottom:max(6px,env(safe-area-inset-bottom));left:max(6px,env(safe-area-inset-left))}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<script>if(/RaboApp/.test(navigator.userAgent))document.body.classList.add("app")</script>
 <div id="hud"><div id="teams"></div><div id="mid"><div id="time"></div><div id="wind"></div></div></div>
 <div id="top"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">＋</button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 <div id="msg"></div>
@@ -273,15 +275,15 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 <div id="rankentra"><input id="ranknome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="rankok" class="verde">Entrar no ranking</button><p>Seu apelido e seus pontos ficam visíveis para todos que jogam.</p></div>
 <div id="rankabas" class="row"></div><div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=13"></script>
-<script src="client/art.js?v=13"></script>
-<script src="client/perfil.js?v=13"></script>
-<script src="client/falas.js?v=13"></script>
-<script src="client/fx.js?v=13"></script>
-<script src="client/game.js?v=13"></script>
-<script src="client/conversa.js?v=13"></script>
-<script src="client/online.js?v=13"></script>
-<script src="client/conta.js?v=13"></script>
-<script src="client/atualiza.js?v=13"></script>
+<script src="shared/core.js?v=14"></script>
+<script src="client/art.js?v=14"></script>
+<script src="client/perfil.js?v=14"></script>
+<script src="client/falas.js?v=14"></script>
+<script src="client/fx.js?v=14"></script>
+<script src="client/game.js?v=14"></script>
+<script src="client/conversa.js?v=14"></script>
+<script src="client/online.js?v=14"></script>
+<script src="client/conta.js?v=14"></script>
+<script src="client/atualiza.js?v=14"></script>
 </body>
 </html>
