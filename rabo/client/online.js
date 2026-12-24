@@ -59,7 +59,7 @@ $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala=
  if(navigator.share)navigator.share({title:"Rabo Solto",text:texto,url}).catch(e=>{if(e.name!=="AbortError")copia()});else copia()};
 $("onsair").onclick=()=>{sair();aviso("")};
 $("onvoltar").onclick=()=>{sair();aviso("");G.tela("menu")};
-for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"||k==="clima"?v:+v})};
+for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"||k==="clima"||k==="formato"?v:+v})};
 $("apelido").value=le("rabo_nome")||"";
 /* convite (?sala=ABCD) ou volta depois de o celular recarregar a página */
 const convite=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().slice(0,4);

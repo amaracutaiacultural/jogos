@@ -9,16 +9,18 @@ const PERFIL={
 
 /* ---------- loja ---------- */
 let sel=0;
-const GRUPOS=[["c","Cabeça"],["r","Rosto"],["p","Pele"]];
-function desenha(cv,n,q){const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);const a=ART.atlas(n,n,q&&q.p);x.save();x.scale(cv.width/200,cv.height/200);if(a)x.drawImage(a,0,0,200,200,0,0,200,200);ART.veste(x,q);x.restore()}
+const GRUPOS=[["c","Cabeça"],["r","Rosto"],["n","Pescoço"],["t","Costas"],["p","Pele"],["f","Rastro do tiro"]];
+let aba="c";
+function desenha(cv,n,q){const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);const a=ART.atlas(n,n,q&&q.p);x.save();x.scale(cv.width/200,cv.height/200);if(q&&q.t){x.translate(34,6);x.scale(.83,.83);ART.costas(x,q)}if(a)x.drawImage(a,0,0,200,200,0,0,200,200);ART.veste(x,q);x.restore()}
 function loja(){
- const p=PERFIL.le();$("saldo").textContent=p.pontos+" pontos para gastar";
+ const p=PERFIL.le();$("saldo").textContent=p.pontos+" pontos para gastar · "+p.comprados.length+" de "+RS.ITENS.length+" itens";
+ const abas=$("lojaabas");abas.innerHTML="";for(const[tipo,titulo]of GRUPOS){const b=document.createElement("button");b.textContent=titulo;b.dataset.aba=tipo;if(tipo===aba)b.className="on";b.onclick=()=>{aba=tipo;loja()};abas.appendChild(b)}
  const c=$("chars");c.innerHTML="";
  ART.CHARS.forEach((nome,n)=>{const b=document.createElement("button"),cv=document.createElement("canvas");cv.width=cv.height=96;desenha(cv,n,p.veste[n]);
   b.append(cv,document.createTextNode(nome[0].toUpperCase()+nome.slice(1)));if(n===sel)b.className="on";b.onclick=()=>{sel=n;loja()};c.appendChild(b)});
  desenha($("prova"),sel,p.veste[sel]);
  const box=$("itens");box.innerHTML="";
- for(const[tipo,titulo]of GRUPOS){const h=document.createElement("h2");h.textContent=titulo;box.appendChild(h);
+ for(const tipo of[aba]){
   for(const i of RS.ITENS.filter(i=>i.tipo===tipo)){const tem=p.comprados.includes(i.id),usa=p.veste[sel]&&p.veste[sel][tipo]===i.id,b=document.createElement("button"),s=document.createElement("small");
    b.textContent=i.nome;s.textContent=usa?"usando · toque para tirar":tem?"toque para usar":i.preco+" pontos";b.appendChild(s);b.dataset.item=i.id;
    if(usa)b.className="on";else if(!tem&&p.pontos<i.preco)b.className="falta";
