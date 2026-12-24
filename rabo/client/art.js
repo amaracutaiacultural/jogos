@@ -18,20 +18,22 @@ function load(prog){
 let ac=null,gains={},raw={},loops={};
 const vol={musica:.45,efeitos:.9,vozes:1,ambiente:.55};
 try{Object.assign(vol,JSON.parse(localStorage.getItem("rabo_vol")||"{}"))}catch(e){}
-let muted=false;
+const on={musica:true,vozes:true,efeitos:true};
+try{Object.assign(on,JSON.parse(localStorage.getItem("rabo_som")||"{}"))}catch(e){}
+const chave=k=>k==="ambiente"?"efeitos":k,nivel=k=>on[chave(k)]?vol[k]:0;
 sons.forEach(([k,u])=>fetch("assets/"+u).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){raw[k]=b;if(ac)decode(k)}}).catch(()=>{}));
 function decode(k){const b=raw[k];if(!b)return;delete raw[k];ac.decodeAudioData(b,d=>{buf[k]=d;if(k==="musica")loop("musica","musica");if(k==="s_ambiente")loop("ambiente","s_ambiente")},()=>{})}
 function unlock(){try{
- if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();for(const k in vol){gains[k]=ac.createGain();gains[k].gain.value=vol[k];gains[k].connect(ac.destination)}Object.keys(raw).forEach(decode)}
- if(ac.state!=="running"&&!muted)ac.resume()}catch(e){}}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();for(const k in vol){gains[k]=ac.createGain();gains[k].gain.value=nivel(k);gains[k].connect(ac.destination)}Object.keys(raw).forEach(decode)}
+ if(ac.state!=="running")ac.resume()}catch(e){}}
 function loop(canal,k){if(loops[canal])return;const s=ac.createBufferSource();s.buffer=buf[k];s.loop=true;s.connect(gains[canal]);s.start();loops[canal]=s}
 const last={};
-function play(k,canal,v,rate){if(muted||!ac||!buf[k]||!vol[canal])return 0;const t=ac.currentTime;if(last[k]&&t-last[k]<.07)return 0;last[k]=t;
+function play(k,canal,v,rate){if(!ac||!buf[k]||!nivel(canal))return 0;const t=ac.currentTime;if(last[k]&&t-last[k]<.07)return 0;last[k]=t;
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[k];s.playbackRate.value=rate||1;g.gain.value=v===undefined?1:v;s.connect(g).connect(gains[canal]);s.start();return buf[k].duration}
 let vozAte=0;
 function voz(c,k,forte){if(!ac)return;if(!forte&&ac.currentTime<vozAte)return;const d=play(c+"_"+k,"vozes");if(d)vozAte=ac.currentTime+d}
-function setVol(k,v){vol[k]=v;if(gains[k])gains[k].gain.value=v;try{localStorage.setItem("rabo_vol",JSON.stringify(vol))}catch(e){}}
-function setMuted(m){muted=m;if(ac)m?ac.suspend():ac.resume()}
+function setVol(k,v){vol[k]=v;if(gains[k])gains[k].gain.value=nivel(k);try{localStorage.setItem("rabo_vol",JSON.stringify(vol))}catch(e){}}
+function liga(c,v){on[c]=v;for(const k in gains)if(chave(k)===c)gains[k].gain.value=nivel(k);try{localStorage.setItem("rabo_som",JSON.stringify(on))}catch(e){}}
 
 /* sprites das lagartixas na cor do bando (a pele verde é recolorida; acessórios ficam) */
 const tingidos={};
@@ -55,7 +57,8 @@ function pattern(x,im,size){const p=x.createPattern(im,"repeat");if(p&&p.setTran
 function paint(terr,s){
  const W=s.W,H=RS.H,m=s.mask,x=terr.getContext("2d");terr.width=W;terr.height=H;
  const mask=maskCanvas(W,H,(i,y)=>m[y*W+i]);
- x.fillStyle=pattern(x,img.tijolo,300);x.fillRect(0,0,W,H);
+ x.fillStyle=s.map==="poco"?pattern(x,img.madeira,190):pattern(x,img.tijolo,300);x.fillRect(0,0,W,H);
+ if(s.map==="telhados"){x.fillStyle="#b8401e38";x.fillRect(0,0,W,H)}
  /* terra no fundo, com transição irregular */
  const soil=mk(W,H),sx=soil.getContext("2d");sx.fillStyle=pattern(sx,img.terra,260);sx.beginPath();sx.moveTo(0,H);
  for(let i=0;i<=W+20;i+=20)sx.lineTo(i,724+Math.sin(i/57)*16+Math.sin(i/23)*7);sx.lineTo(W,H);sx.fill();x.drawImage(soil,0,0);
@@ -71,6 +74,7 @@ function paint(terr,s){
  borda(0,-18,"#1c0806",.22);borda(0,-9,"#1c0806",.35);borda(0,-3,"#14040a",.7);
  borda(7,0,"#ffdcae",.16);borda(-7,0,"#1c0806",.28);borda(2,0,"#1c0806",.5);borda(-2,0,"#1c0806",.5);
  borda(0,9,"#ffe2b8",.3);borda(0,4,"#fff0d0",.55);
+ if(s.map==="muralhas"){x.fillStyle="#24306a55";x.fillRect(0,0,W,H)}
  x.globalCompositeOperation="source-over";
  /* musgo, capim e trepadeiras */
  const R=Math.random,folha=(px,py,a,l,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(px+Math.cos(a)*l/2,py+Math.sin(a)*l/2,l/2,l/4.5,a,0,7);x.fill()};
@@ -92,5 +96,5 @@ function crater(terr,c){
  for(let i=0;i<r/2;i++){const a=R()*6.3,d=r+3+R()*8;x.fillStyle=R()<.5?"#d98a62":"#2a0d08";x.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d,2+R()*3,2+R()*2)}
  x.restore();
 }
-window.ART={CHARS,CORES,img,load,atlas,paint,crater,unlock,play,voz,vol,setVol,setMuted};
+window.ART={CHARS,CORES,img,load,atlas,paint,crater,unlock,play,voz,vol,setVol,on,liga};
 })();
