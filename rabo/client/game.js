@@ -582,3 +582,6 @@ Object.assign(window.GAME,{say,meuBando,rede:()=>net,
  fala(t,txt,grande){if(!s)return;const g=s.cur.t===t?s.cur:s.geckos.find(q=>q.t===t&&!q.dead);if(g)papos[t]={g:g.id,t:txt,time:3,grande}}});
 window.__rs={get s(){return s},get parts(){return parts},tick,start,opt,cam,cfg:cfgv,draw:()=>draw(clock)};
 })();
+
+/* aberto pelo app Android: o primeiro toque já deixa em tela cheia e deitado */
+if(/[?&]app=1/.test(location.search)){const cheia=()=>{if(document.fullscreenElement)return;const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:"hide"});if(p)p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{})).catch(()=>{})};addEventListener("pointerup",cheia,true)}

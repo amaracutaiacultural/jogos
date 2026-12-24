@@ -12,13 +12,14 @@ function conecta(){
  return biblioteca().then(()=>{
   if(so)return so;
   so=io(SERVIDOR,{reconnectionDelayMax:3000});
+  let cheio=null;
   so.on("connect",()=>{aviso("");if(sala)so.emit("entrar",{code:sala.code,token:sala.token},r=>{if(r.erro){G.say(r.erro);volta(r.erro)}})});
   so.on("connect_error",()=>aviso("Acordando o servidor… pode levar até 1 minuto."));
   so.on("disconnect",()=>{aviso("Conexão caiu. Reconectando…");if(sala)G.say("Reconectando…")});
   so.on("sala",m=>{info=m;if(rede){rede.anfitriao=m.anfitriao;G.anfitriao(m.anfitriao)}pinta()});
-  so.on("inicio",m=>G.inicia(m,rede={team:m.equipe,anfitriao:!!(info&&info.anfitriao),
+  so.on("inicio",m=>(cheio=Object.assign({ev:[]},m.estado))&&G.inicia(m,rede={team:m.equipe,anfitriao:!!(info&&info.anfitriao),
     cmd:d=>so.emit("cmd",d),chat:m=>so.emit("chat",m),voz:a=>so.emit("voz",a),mira:a=>so.emit("mira",a),revanche:()=>so.emit("comecar"),sair}));
-  so.on("estado",m=>G.estado(m));
+  so.on("estado",d=>{if(!cheio)return;cheio=RS.remonta(cheio,d);G.estado(cheio)});
   so.on("mira",a=>G.mira(a));
   so.on("chat",d=>CONVERSA.chegou(d.t,d.nome,d.m));
   so.on("voz",d=>CONVERSA.voz(d.t,d.nome,d.a));
