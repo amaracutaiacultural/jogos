@@ -6,7 +6,7 @@ const RS=require("../shared/core.js");
 
 const PORT=process.env.PORT||3000,ROOT=path.join(__dirname,"..");
 const ORIGENS=[/^https:\/\/amaracutaiacultural\.github\.io$/,/^https:\/\/[a-z0-9-]+\.onrender\.com$/,/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-const TIPOS={".html":"text/html; charset=utf-8",".js":"text/javascript",".webp":"image/webp",".mp3":"audio/mpeg",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8"};
+const TIPOS={".html":"text/html; charset=utf-8",".js":"text/javascript",".webp":"image/webp",".mp3":"audio/mpeg",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8",".png":"image/png",".webmanifest":"application/manifest+json"};
 const salas=new Map();
 
 const web=http.createServer((req,res)=>{
@@ -14,7 +14,7 @@ const web=http.createServer((req,res)=>{
   if(p==="/ok"){res.writeHead(200,{"content-type":"text/plain","access-control-allow-origin":"*"});return res.end("ok "+salas.size)}
   if(p==="/")p="/index.html";
   const f=path.join(ROOT,path.normalize(p));
-  if(!/^\/(index\.html$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
+  if(!/^\/(index\.html$|manifest\.webmanifest$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
   fs.readFile(f,(err,d)=>{if(err){res.writeHead(404);return res.end()}res.writeHead(200,{"content-type":TIPOS[path.extname(f)]||"application/octet-stream"});res.end(d)});
 });
 const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:4096,pingInterval:10000,pingTimeout:12000});
@@ -23,7 +23,7 @@ const inteiro=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
 const apelido=v=>String(v||"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
 function codigo(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let c;do{c=Array.from({length:4},()=>L[crypto.randomInt(L.length)]).join("")}while(salas.has(c));return c}
 const mapaOk=m=>m==="sorteio"||RS.MAPAS.some(q=>q.id===m);
-function ajusta(cfg,d){d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel)}
+function ajusta(cfg,d){d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel);if(["nunca","asvezes","sempre"].includes(d.clima))cfg.clima=d.clima}
 
 /* anfitrião: o primeiro da lista que está conectado */
 const chefe=sala=>sala.jogadores.find(j=>j.sid);
@@ -35,13 +35,13 @@ function lobby(sala){
 const r1=v=>Math.round(v*10)/10;
 function estado(sala){
   const s=sala.s,ev=sala.ev;sala.ev=[];
-  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,wp:s.weapon,cur:s.cur.id,win:s.winner,
+  return{n:++sala.quadro,st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,wp:s.weapon,cur:s.cur.id,win:s.winner,
     am:s.teams.map(t=>t.ammo),
     g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0]),
-    p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined})),
+    p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined})),
     ev};
 }
-function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r])}}
+function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r]);else if(e.e==="build")sala.buracos.push([e.x,e.y,e.w,e.h])}}
 function inicio(sala,j){
   if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[],quadro:sala.quadro}))});
 }
@@ -51,7 +51,7 @@ function comeca(sala){
   const mapa=c.mapa==="sorteio"?RS.MAPAS[crypto.randomInt(RS.MAPAS.length)].id:c.mapa;
   const teams=humanos.map(j=>({bot:0,nome:j.nome}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
   humanos.forEach((j,i)=>j.equipe=i);
-  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,per:c.per,teams};
+  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,per:c.per,clima:c.clima,teams};
   sala.s=RS.create(sala.jogo);sala.ev=[];sala.buracos=[];sala.quadro=0;sala.s.events.length=0;
   sala.entrada={x:0,y:0};sala.turno=-1;sala.fimEm=0;
   sala.ev.push({e:"msg",t:sala.s.cur.nome+", sua vez!"});
@@ -104,7 +104,7 @@ io.on("connection",so=>{
   }
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
   so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
-    const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2},s:null};ajusta(s_.cfg,d.cfg);
+    const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes"},s:null};ajusta(s_.cfg,d.cfg);
     const j={nome:apelido(d.nome),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
   so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
