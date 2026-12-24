@@ -194,7 +194,7 @@ function cobertura(s,rand){
 function create(cfg){
  const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
  const total=teams.length*per,W=2000+total*110;
- const s={seed,W,H,mask:new Uint8Array(W*H),props:[],objs:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+ const s={seed,W,H,mask:new Uint8Array(W*H),props:[],stats:teams.map(()=>({tiros:0,acertos:0,dano:0,quedas:0,maior:0,sofrido:0,amigo:0,vez:0})),log:[],autor:-1,atacou:0,acertou:0,objs:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
   clima:["nunca","sempre"].includes(cfg.clima)?cfg.clima:"asvezes",storm:0,raio:null,grav:cfg.map==="lua"?.45:1,
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
  s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";s.formato=FORMATOS.some(m=>m.id===cfg.formato)?cfg.formato:"original";
@@ -229,7 +229,7 @@ function stepObjs(s){
   if(o.k==="botijao")continue;
   const g=s.geckos.find(g=>!g.dead&&Math.hypot(g.x-o.x,g.y-o.y)<R*2+2&&(o.k==="caixa"||(s.turns>o.t&&g.id!==o.dono)));
   if(!g)continue;s.objs.splice(i,1);
-  if(o.k==="ratoeira"){s.events.push({e:"msg",t:g.nome+" pisou na ratoeira!"});explode(s,o.x,o.y,RATO);i=Math.min(i,s.objs.length)}
+  if(o.k==="ratoeira"){s.events.push({e:"msg",t:g.nome+" pisou na ratoeira!"});const antes=s.autor,dono=s.geckos[o.dono];s.autor=dono?dono.t:-1;explode(s,o.x,o.y,RATO);s.autor=antes;i=Math.min(i,s.objs.length)}
   else if(s.rand()<.45){g.hp=Math.min(100,g.hp+30);s.events.push({e:"cura",x:g.x,y:g.y});s.events.push({e:"msg",t:g.nome+" achou um lanche: +30"})}
   else{const a=s.teams[g.t].ammo,l=WEAPONS.map((w,i)=>i).filter(i=>a[i]<99),q=l[s.rand()*l.length|0];a[q]++;s.events.push({e:"msg",t:"Caixa surpresa: +1 "+WEAPONS[q].nome});s.events.push({e:"caixa",x:g.x,y:g.y})}
  }
@@ -250,7 +250,7 @@ function nextTurn(s){
  do{s.turn=(s.turn+1)%s.teams.length}while(!alive(s,s.turn).length);
  const team=s.teams[s.turn],mine=s.geckos.filter(g=>g.t===s.turn);
  let g;do{g=mine[team.next%mine.length];team.next++}while(g.dead);
- s.turns++;s.dupla=0;s.fila=null;
+ s.turns++;s.dupla=0;s.fila=null;s.autor=s.turn;s.atacou=0;s.acertou=0;for(const q of s.stats)q.vez=0;
  if(g.gel){g.gel=0;s.events.push({e:"msg",t:g.nome+" está congelada: perdeu a vez!"});return nextTurn(s)}
  /* quem passa a rodada pendurado vai cansando */
  for(const o of s.geckos)if(!o.dead&&o.on&&!isFloor(o.n)){o.stamina=Math.max(0,o.stamina-10);if(!o.stamina)drop(o)}
@@ -268,10 +268,22 @@ function nextTurn(s){
 }
 function drop(g){g.on=false;g.grab=false;g.sense=0}
 
-function damage(s,g,n){if(g.dead)return;if(g.escudo&&n>=1){g.escudo=0;n*=.25;s.events.push({e:"escudo",x:g.x,y:g.y})}n=Math.round(n);if(n<=0)return;g.hp=Math.max(0,g.hp-n);
+/* placar da partida: vale para o resumo do fim e para o ranking */
+function conta(s,g,perdeu){
+ s.stats[g.t].sofrido+=perdeu;const a=s.autor,q=s.stats[a];if(!q)return;
+ if(a===g.t){q.amigo+=perdeu;return}
+ q.dano+=perdeu;q.vez+=perdeu;q.maior=Math.max(q.maior,q.vez);
+ if(a===s.turn&&s.atacou&&!s.acertou){s.acertou=1;q.acertos++}}
+const marca=(s,g)=>{if(s.autor>=0)g.por={t:s.autor,turno:s.turns}};
+function damage(s,g,n){if(g.dead)return;if(g.escudo&&n>=1){g.escudo=0;n*=.25;s.events.push({e:"escudo",x:g.x,y:g.y})}n=Math.round(n);if(n<=0)return;marca(s,g);conta(s,g,Math.min(g.hp,n));g.hp=Math.max(0,g.hp-n);
  s.events.push({e:"dano",x:g.x,y:g.y,n,t:g.t});
  if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
-function die(s,g,agua){if(g.dead)return;g.dead=true;g.hp=0;s.events.push({e:"morte",x:g.x,y:g.y,t:g.t,nome:g.nome,agua});
+function die(s,g,agua){if(g.dead)return;
+ const por=g.por&&g.por.turno===s.turns?g.por.t:-1,antes=s.autor;
+ if(g.hp>0){s.autor=por;conta(s,g,g.hp);s.autor=antes}                                        /* caiu na água com vida */
+ if(por>=0&&por!==g.t)s.stats[por].quedas++;
+ s.log.push({r:s.turns,a:por,t:g.t,nome:g.nome,agua:agua?1:0});
+ g.dead=true;g.hp=0;s.events.push({e:"morte",x:g.x,y:g.y,t:g.t,nome:g.nome,agua});
  if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
 function endTurn(s){if(s.state==="settle"||s.state==="fuga"||s.state==="over")return;s.state="settle";s.settle=0}
 const RAIO={raio:34,dano:34,forca:190},PERTO=130,FUGA=5;
@@ -285,7 +297,7 @@ function explode(s,x,y,w,dono){
  if(!w.molha&&!w.puxa)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),n:w.id==="botijao"||w.id==="ratoeira"?w.id:undefined,r:w.raio,m:w.molha?1:undefined});
  const alcance=w.raio+28;
  for(const g of s.geckos){if(g.dead)continue;const dx=g.x-x,dy=g.y-y,d=Math.hypot(dx,dy);if(d>=alcance)continue;
-  const k=1-d/alcance,antes=g.hp;damage(s,g,w.dano*Math.min(1,k*1.6));if(g.id!==dono)sugado+=antes-g.hp;if(w.gela&&g.id!==dono)g.gel=1;
+  const k=1-d/alcance,antes=g.hp;marca(s,g);damage(s,g,w.dano*Math.min(1,k*1.6));if(g.id!==dono)sugado+=antes-g.hp;if(w.gela&&g.id!==dono)g.gel=1;
   drop(g);g.vx+=dx/(d||1)*w.forca*(.4+k);g.vy+=dy/(d||1)*w.forca*(.4+k)-Math.abs(w.forca)*.5;g.y-=2}
  const q=w.suga&&s.geckos[dono];if(q&&!q.dead&&sugado>0){q.hp=Math.min(100,q.hp+Math.round(sugado/2));s.events.push({e:"cura",x:q.x,y:q.y,n:Math.round(sugado/2)})}
 }
@@ -342,6 +354,7 @@ function launch(s,w,ang,pow){const g=s.cur,dx=Math.cos(ang),dy=Math.sin(ang),sp=
 
 /* comandos: tudo o que um jogador pode pedir. O servidor vai chamar só isto. */
 function selectWeapon(s,i){if(s.state!=="play"||!WEAPONS[i]||s.teams[s.turn].ammo[i]<=0)return false;s.weapon=i;return true}
+function ataque(s){s.atacou=1;s.stats[s.turn].tiros++}
 function spend(s){const a=s.teams[s.turn].ammo;if(a[s.weapon]<99)a[s.weapon]--}
 function fire(s,ang,pow){
  const w=WEAPONS[s.weapon],g=s.cur;
@@ -350,11 +363,12 @@ function fire(s,ang,pow){
  if(w.kind==="item"){if(s.dupla)return false;spend(s);s.dupla=1;s.weapon=0;s.events.push({e:"msg",t:"Dose dupla: agora escolha a arma"});s.events.push({e:"cura",x:g.x,y:g.y,n:0});return true}
  if(w.kind==="escudo"){spend(s);g.escudo=1;s.events.push({e:"escudo",x:g.x,y:g.y});endTurn(s);return true}
  if(w.kind==="mina"){spend(s);novoObj(s,"ratoeira",g.x,g.y,{dono:g.id});s.events.push({e:"pulo"});endTurn(s);return true}
- if(w.kind==="tremor"){spend(s);s.events.push({e:"tremor"});for(const o of s.geckos)if(!o.dead&&o.t!==g.t){damage(s,o,w.dano);drop(o);o.vx+=(s.rand()-.5)*380;o.vy-=170+s.rand()*180;o.y-=3}
+ if(w.kind==="tremor"){spend(s);ataque(s);s.events.push({e:"tremor"});for(const o of s.geckos)if(!o.dead&&o.t!==g.t){damage(s,o,w.dano);drop(o);o.vx+=(s.rand()-.5)*380;o.vy-=170+s.rand()*180;o.y-=3}
   for(const o of s.objs)if(o.k==="botijao"&&s.rand()<.3)o.fogo=.4;s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
  if(w.kind==="cava"){if(!isFinite(ang))return false;spend(s);s.weapon=0;for(let d=12;d<=180;d+=10){carve(s,g.x+Math.cos(ang)*d,g.y+Math.sin(ang)*d,18);s.events[s.events.length-1].liso=1}s.events.push({e:"tiro",w:w.id});return true}
  if(w.kind==="rabo"&&g.semRabo){s.events.push({e:"msg",t:"O rabo ainda não cresceu!"});return false}
  pow=clamp(pow,.05,1);const dx=Math.cos(ang),dy=Math.sin(ang);g.face=dx<0?-1:1;spend(s);
+ if(["proj","melee","rabo"].includes(w.kind))ataque(s);
  if(w.kind==="cura"){g.hp=Math.min(100,g.hp+35);s.events.push({e:"cura",x:g.x,y:g.y});s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
  s.state="retreat";s.retreat=5;
  if(w.kind==="melee"){s.events.push({e:"lingua",x:g.x,y:g.y,x2:g.x+dx*80,y2:g.y+dy*80});
@@ -376,7 +390,7 @@ function target(s,x,y){
  if(w.kind==="troca"){let o=null,m=70;for(const q of s.geckos){const d=Math.hypot(q.x-x,q.y-y);if(q!==g&&!q.dead&&d<m){m=d;o=q}}
   if(!o){s.events.push({e:"msg",t:"Toque em uma lagartixa"});return false}
   spend(s);const a=g.x,b=g.y;g.x=o.x;g.y=o.y;o.x=a;o.y=b;for(const q of[g,o]){q.vx=q.vy=0;drop(q);q.grab=true}s.events.push({e:"tiro",w:"sumico"});endTurn(s);return true}
- if(w.kind==="ceu"){spend(s);s.state="retreat";s.retreat=5;
+ if(w.kind==="ceu"){spend(s);ataque(s);s.state="retreat";s.retreat=5;
   const n=w.chuva||1;for(let k=0;k<n;k++){const px=clamp(x+(k-(n-1)/2)*48,0,s.W);
    /* na caverna o que "cai do céu" sai logo abaixo do teto */
    let y0=Math.min(y,s.water-20);while(y0>0&&!solid(s,px,y0))y0-=4;if(y0>0){while(y0<y&&solid(s,px,y0))y0+=4}
@@ -473,12 +487,13 @@ function step(s,input,fugas){
   if(s.teams[g.t].bot){i=null;const d=g.x-s.raio.x;if(Math.abs(d)<PERTO&&g.y<s.water-70)i={x:d<0?-1:1,y:0}}
   stepGecko(s,g,i,true)}
  stepObjs(s);
+ if(s.state!=="settle"&&s.teams.filter((_,t)=>alive(s,t).length).length<2){s.state="settle";s.settle=0;s.raio=null;s.fugaIds=[];s.fila=null}
  if(s.state==="settle"){s.settle+=DT;
   const busy=s.shots.length||s.fila||s.objs.some(o=>o.fogo>0||(o.k!=="caixa"&&o.vy))||s.geckos.some(g=>!g.dead&&!g.on);
   if(s.raio&&!s.raio.caiu&&s.settle>.7&&!busy&&!s.fugaIds.length){mira_raio(s);const perto=pertoDoRaio(s);
    if(perto.length){s.state="fuga";s.fuga=FUGA;s.fugaIds=perto.map(g=>g.id);for(const g of perto){g.stamina=Math.max(g.stamina,40);g.sense=0}
     s.events.push({e:"msg",t:"O raio vem aí! Quem está perto, corre!"});s.events.push({e:"fuga"});return}}
-  if(s.raio&&!s.raio.caiu&&s.settle>.7&&(!busy||s.settle>8)){mira_raio(s);s.raio.caiu=true;s.events.push({e:"raio",x:s.raio.x,y:s.raio.y});explode(s,s.raio.x,s.raio.y,RAIO)}
+  if(s.raio&&!s.raio.caiu&&s.settle>.7&&(!busy||s.settle>8)){mira_raio(s);s.raio.caiu=true;s.events.push({e:"raio",x:s.raio.x,y:s.raio.y});s.autor=-1;explode(s,s.raio.x,s.raio.y,RAIO)}
   if((s.settle>1.6&&!busy&&!(s.raio&&!s.raio.caiu))||s.settle>10){if(s.settle>10){s.shots.length=0;for(const g of s.geckos)if(!g.dead&&!g.on){g.on=true;g.vx=g.vy=0}}nextTurn(s)}}
 }
 
@@ -521,6 +536,8 @@ const LOJA={c:"bone:Boné:150 boneverde:Boné Virado:150 flor:Flor no Cabelo:200
 const ITENS=[];for(const tipo in LOJA)for(const m of LOJA[tipo].matchAll(/(\w+):(.+?):(\d+)(?= |$)/g))ITENS.push({id:m[1],tipo,nome:m[2],preco:+m[3]});
 /* veste[n] = {c,r,n,t,p,f} da lagartixa de número n (0 a 5); só entra o que existe na loja */
 function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++){const q=v[n];if(!q||typeof q!=="object")continue;const r={};for(const k in LOJA)if(ITENS.some(i=>i.id===q[k]&&i.tipo===k))r[k]=q[k];if(Object.keys(r).length)o[n]=r}return o}
-const api={DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+/* pontos de cada bando no fim: mesma conta para a tela e para o ranking */
+const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0);
+const api={pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
