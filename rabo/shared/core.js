@@ -19,8 +19,23 @@ const WEAPONS=[
  {id:"marimbondo",nome:"Marimbondo",desc:"Persegue o inimigo",ammo:2,kind:"proj",raio:30,dano:40,forca:170,persegue:true,fuse:5},
  {id:"coco",nome:"Coco Furador",desc:"Cava um túnel",ammo:3,kind:"proj",raio:38,dano:45,forca:200,fura:170,vel:1.1},
  {id:"tijolo",nome:"Puxadinho",desc:"Constrói uma laje",ammo:3,kind:"obra"},
- {id:"cafe",nome:"Cafezinho",desc:"Recupera 35 de vida",ammo:2,kind:"cura"}
+ {id:"cafe",nome:"Cafezinho",desc:"Recupera 35 de vida",ammo:2,kind:"cura"},
+ {id:"galinha",nome:"Galinha Doida",desc:"Anda, pula e explode",ammo:2,kind:"proj",raio:52,dano:55,forca:240,anda:true,fuse:6,vel:.7},
+ {id:"pernilongo",nome:"Pernilongo",desc:"Suga a vida do alvo",ammo:2,kind:"proj",raio:26,dano:34,forca:120,suga:true,vel:1.2},
+ {id:"picole",nome:"Picolé",desc:"Congela por uma vez",ammo:2,kind:"proj",raio:40,dano:20,forca:80,gela:true},
+ {id:"aspirador",nome:"Aspirador",desc:"Puxa em vez de empurrar",ammo:2,kind:"proj",raio:90,dano:15,forca:-330,puxa:true},
+ {id:"rapadura",nome:"Santa Rapadura",desc:"Especial: explosão gigante",ammo:1,kind:"proj",raio:110,dano:90,forca:420,quica:true,fuse:3.5,espera:3},
+ {id:"dupla",nome:"Dose Dupla",desc:"O próximo tiro sai dobrado",ammo:2,kind:"item"},
+ {id:"tampa",nome:"Tampa de Panela",desc:"Escudo para um golpe",ammo:2,kind:"escudo"},
+ {id:"cipo",nome:"Cipó",desc:"Puxa você até a parede",ammo:4,kind:"cipo"},
+ {id:"furadeira",nome:"Furadeira",desc:"Abre um túnel",ammo:3,kind:"cava"},
+ {id:"ratoeira",nome:"Ratoeira",desc:"Armadilha no chão",ammo:3,kind:"mina"},
+ {id:"trio",nome:"Trio Elétrico",desc:"Treme o mapa todo",ammo:1,kind:"tremor",dano:12},
+ {id:"troca",nome:"Troca-Troca",desc:"Troca de lugar com alguém",ammo:2,kind:"troca"},
+ {id:"urubu",nome:"Revoada de Urubus",desc:"Quatro mergulhos",ammo:1,kind:"ceu",chuva:4,diag:true,raio:34,dano:28,forca:180}
 ];
+const FORMATOS=[{id:"original",nome:"Do mapa"},{id:"ilhas",nome:"Ilhas"},{id:"caverna",nome:"Caverna"},{id:"fortaleza",nome:"Fortalezas"},{id:"pontes",nome:"Pontes"},{id:"tuneis",nome:"Túneis"}];
+const BOTIJAO={id:"botijao",raio:58,dano:40,forca:300},RATO={id:"ratoeira",raio:34,dano:35,forca:240};
 /* como usar cada arma: aparece na primeira vez */
 const DICAS={pimenta:"O vento empurra o cuspe: veja o número do vento antes de soltar.",abacate:"Quica nas paredes. Jogue de tabela para pegar quem está escondido. Saia de perto!",
  estilingue:"Voa rápido e quase reto. Cratera pequena: mire no corpo.",vaso:"É pesado e cai cedo. Mire mais alto e use de perto.",mamona:"Estoura em cinco. Ótima contra lagartixas juntas; o vento atrapalha.",
@@ -29,6 +44,12 @@ const DICAS={pimenta:"O vento empurra o cuspe: veja o número do vento antes de 
  goiabas:"Toque no mapa: caem cinco goiabas espalhadas. Boa para limpar um canto cheio.",rojao:"Não cai com a gravidade nem liga para o vento: aponte direto no alvo. Some depois de um tempo.",
  chiclete:"Gruda na parede ou na lagartixa e estoura 3 segundos depois. Grudou no inimigo, fuja dele!",balao:"Quase não machuca, mas arremessa longe. Use para derrubar na água.",
  marimbondo:"Solte mais ou menos na direção: ele procura o inimigo mais perto. Paredes ainda atrapalham.",coco:"Atravessa o muro cavando. Use em quem está se escondendo atrás de parede.",
+ galinha:"Ela cai, sai andando para o lado que você jogou e pula obstáculos. Explode ao encostar em alguém.",
+ pernilongo:"Metade do estrago vira vida para quem atirou.",picole:"Quem levar o picolé fica congelado e perde a próxima vez.",aspirador:"Não quebra o chão: puxa todo mundo para o centro. Ótimo na beira d'água.",
+ rapadura:"O golpe especial: quica, explode em 3 segundos e arrasa tudo. Só libera depois de 3 rodadas.",dupla:"Toque em USAR, depois escolha a arma: o tiro sai duas vezes.",
+ tampa:"Segura três quartos do próximo estrago. Gasta a vez.",cipo:"Toque numa parede ou laje para se puxar até lá. Não gasta a vez.",
+ furadeira:"Aponte e solte: abre um túnel. Não gasta a vez, entre e se esconda.",ratoeira:"Fica onde você está. Saia de perto: quem pisar depois leva.",
+ trio:"Treme o mapa inteiro e sacode todos os adversários. Vale ouro perto da água.",troca:"Toque em uma lagartixa para trocar de lugar com ela.",urubu:"Toque no mapa: quatro urubus mergulham na diagonal, um atrás do outro.",
  tijolo:"Toque num espaço vazio para criar uma laje: serve de ponte, telhado ou escudo. Gasta a vez.",cafe:"Toque em TOMAR para recuperar vida. Gasta a vez."};
 const BANDOS=["Pimenta","Hortelã","Catuaba","Maracujá","Goiabada","Café"];
 const NOMES=["Zuleica","Tonho","Pipoca","Gertrudes","Biju","Osvaldo","Jurema","Zé Pequeno","Cremilda","Fubá","Paçoca","Marlene","Jurandir","Xexéu","Biruta","Farofa","Tiziu","Chiquinha","Dodô","Nenê","Quitéria","Bené","Loló","Juju","Tião","Filó","Caju","Dita","Zezé","Mundico"];
@@ -134,16 +155,35 @@ function terrain(s,rand,map){
  }
 }
 
+/* formatos de terreno: valem com o visual de qualquer mapa */
+function estrutura(s,rand,f){
+ const W=s.W,e=(a,b)=>a+rand()*(b-a),r=(x,y,w,h)=>rect(s,x,y,w,h);
+ const fura=(cx,cy,rx,ry)=>{for(let j=Math.max(0,cy-ry|0);j<Math.min(H,cy+ry);j++)for(let i=Math.max(0,cx-rx|0);i<Math.min(W,cx+rx);i++)if(((i-cx)/rx)**2+((j-cy)/ry)**2<=1)s.mask[j*W+i]=0};
+ const ilha=(cx,y,rx,ry)=>{for(let i=-rx;i<=rx;i++)r(cx+i,y,1,ry*Math.sqrt(1-(i/rx)**2)+8)};
+ const chao=(base,amp)=>{const p=[e(0,7),e(0,7)];for(let x=60;x<W-60;x++){const b=Math.min(1,(x-60)/120,(W-60-x)/120);r(x,base+Math.sin(x/190+p[0])*amp+Math.sin(x/71+p[1])*amp*.35+(1-b)*170,1,H)}};
+ if(f==="ilhas"){for(let x=190,k=0;x<W-170;x+=e(270,340),k++){ilha(x,e(540,700),e(95,135),e(70,130));if(rand()<.7)ilha(x+e(90,170),e(360,450),e(55,90),e(35,60));if(k%3===1)ilha(x,e(190,270),e(45,75),e(25,40))}}
+ else if(f==="caverna"){chao(700,55);const p=e(0,7);for(let x=0;x<W;x++){const d=Math.abs((x+p*40)%210-105);r(x,0,1,190+Math.sin(x/140+p)*55+Math.max(0,32-d)*4)}
+  for(let x=280,k=0;x<W-280;x+=e(230,320),k++){if(k%3===0){const w=e(36,60);r(x,0,w,H)/* coluna */;fura(x+w/2,e(440,600),w,e(50,70))}else r(x-70,e(430,560),e(120,180),26)}}
+ else if(f==="fortaleza"){chao(730,30);for(let x=150;x<W-330;x+=e(440,520)){const w=e(210,270),t=e(400,470);
+   r(x,t,26,H-t);r(x+w-26,t,26,H-t);r(x,t,w,20);r(x+26,t+120,w*.55,18);r(x+w*.4,t+230,w*.6-26,18);
+   for(let d=0;d<w-18;d+=42)r(x+d,t-24,20,24);fura(x+13,t+85,20,30);fura(x+w-13,t+180,20,34);fura(x+13,t+260,20,34)}}
+ else if(f==="pontes"){let ax=0,ay=0;for(let x=90;x<W-150;x+=e(300,390)){const w=e(80,125),t=e(400,600);r(x,t,w,H);r(x-14,t,w+28,22);
+   if(ax){const n=x-14-ax,meio=rand()<.5?0:90;for(let i=0;i<=n;i+=2)r(ax+i,ay+(t-ay)*i/n+meio+Math.sin(i/n*Math.PI)*26,3,14)}
+   if(rand()<.6)r(x-20,t-e(150,200),w+40,20);ax=x+w+14;ay=t}}
+ else{chao(440,45);for(let x=170;x<W-170;x+=e(150,230)){fura(x,e(520,640),e(70,120),e(34,55));if(rand()<.6)fura(x+e(-40,40),e(440,560),e(28,40),e(70,130))}
+   let y=600;for(let x=130;x<W-130;x+=12){y=clamp(y+e(-11,11),500,700);fura(x,y,26,26)}}
+}
 /* coisas para se esconder: muretas, abrigos, pilhas e lajes, em todos os mapas */
 const APOIO={quintal:["vaso","caixa","barril","muro"],telhados:["caixa","muro","barril"],muralhas:["muro","barril","caixa"],poco:["barril","caixa"],praia:["caixa","barril","pedra"],cozinha:["lata","caixa","vaso"],arraia:["barril","caixa","lata"],caverna:["pedra"],neve:["pedra","caixa"],cidade:["muro","lata","caixa"],sertao:["pedra","vaso"],lua:["pedra","lata"]};
 function cobertura(s,rand){
  const W=s.W,entre=(a,b)=>a+rand()*(b-a),tipos=APOIO[s.map];
  const chao=x=>{for(let y=330;y<s.water-25;y++)if(solid(s,x,y)&&!solid(s,x,y-1))return y;return 0};
  const coisa=(x,y,w,h,k)=>{rect(s,x,y,w,h);s.props.push({x:x|0,y:y|0,w:w|0,h:h|0,k})};
- let n=(rand()*4)|0;
+  let n=(rand()*4)|0;
  for(let x=240;x<W-240;x+=entre(190,270),n++){
   const y=chao(x|0),k=tipos[rand()*tipos.length|0];
-  if(!y){coisa(x-55,entre(430,620),110,24,"laje");continue}
+  if(!y){if(s.formato==="original"||rand()<.4)coisa(x-55,entre(430,620),110,24,"laje");continue}
+  if(s.formato!=="original"&&rand()<.45)continue;
   if(n%4===0){const h=entre(85,135);coisa(x-16,y-h,32,h+14,"muro")}
   else if(n%4===1){const w=entre(46,70),h=entre(52,80);coisa(x-w/2,y-h,w,h+10,k);if(rand()<.5)coisa(x-w*.3,y-h-34,w*.6,34,k)}
   else if(n%4===2){coisa(x-65,y-entre(130,185),130,22,"laje")}
@@ -154,10 +194,11 @@ function cobertura(s,rand){
 function create(cfg){
  const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
  const total=teams.length*per,W=2000+total*110;
- const s={seed,W,H,mask:new Uint8Array(W*H),props:[],teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+ const s={seed,W,H,mask:new Uint8Array(W*H),props:[],objs:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
   clima:["nunca","sempre"].includes(cfg.clima)?cfg.clima:"asvezes",storm:0,raio:null,grav:cfg.map==="lua"?.45:1,
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
- s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";terrain(s,rand,s.map);
+ s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";s.formato=FORMATOS.some(m=>m.id===cfg.formato)?cfg.formato:"original";
+ if(s.formato==="original")terrain(s,rand,s.map);else estrutura(s,rand,s.formato);
  const order=[];for(let k=0;k<per;k++)for(let t=0;t<teams.length;t++)order.push(t);
  for(let i=order.length-1;i>0;i--){const j=rand()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
  cobertura(s,rand);
@@ -169,13 +210,39 @@ function create(cfg){
  order.forEach((t,i)=>{let melhor=null,nota=-1;
   for(const v of vagas){let d=900;for(const g of s.geckos)d=Math.min(d,Math.hypot(g.x-v.x,g.y-v.y)*(g.t===t?1.25:1));const n=d*(.8+rand()*.4);if(n>nota){nota=n;melhor=v}}
   let x,y;if(melhor&&s.geckos.every(g=>Math.hypot(g.x-melhor.x,g.y-melhor.y)>60)){x=melhor.x;y=melhor.y}else{x=130+(W-260)*i/total;y=200;rect(s,x-30,y+R+1,60,24)}
-  s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false})});
+  s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false,escudo:0,gel:0})});
+ /* botijões (explodem em cadeia) e ratoeiras espalhados longe de todo mundo */
+ for(const[k,q]of[["botijao",2+teams.length],["ratoeira",1+teams.length]])for(let c=0,i=0;c<400&&i<q&&vagas.length;c++){const v=vagas[rand()*vagas.length|0];let y=v.y;while(y<s.water&&!solid(s,v.x,y+R+1))y++;
+  if(y<s.water-30&&s.geckos.every(g=>Math.hypot(g.x-v.x,g.y-y)>150)&&s.objs.every(o=>Math.hypot(o.x-v.x,o.y-y)>110)){novoObj(s,k,v.x,y);i++}}
  s.turn=(rand()*teams.length|0)-1;
  nextTurn(s);
  return s;
 }
 function rect(s,x,y,w,h){for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(s.W,x+w);i++)s.mask[j*s.W+i]=1}
 
+function novoObj(s,k,x,y,extra){const o=Object.assign({id:++s.oid,k,x,y,vy:0,t:s.turns,fogo:0},extra);s.objs.push(o);return o}
+function stepObjs(s){
+ for(let i=s.objs.length-1;i>=0;i--){const o=s.objs[i];
+  if(o.fogo>0){o.fogo-=DT;if(o.fogo<=0){s.objs.splice(i,1);explode(s,o.x,o.y,BOTIJAO);i=Math.min(i,s.objs.length);continue}}
+  if(!solid(s,o.x,o.y+R+1)){o.vy=Math.min(o.k==="caixa"?90:600,o.vy+G*s.grav*DT);const ny=o.y+o.vy*DT;for(let y=o.y;y<=ny&&!solid(s,o.x,y+R+1);y++)o.y=y}else o.vy=0;
+  if(o.y>s.water){s.objs.splice(i,1);continue}
+  if(o.k==="botijao")continue;
+  const g=s.geckos.find(g=>!g.dead&&Math.hypot(g.x-o.x,g.y-o.y)<R*2+2&&(o.k==="caixa"||(s.turns>o.t&&g.id!==o.dono)));
+  if(!g)continue;s.objs.splice(i,1);
+  if(o.k==="ratoeira"){s.events.push({e:"msg",t:g.nome+" pisou na ratoeira!"});explode(s,o.x,o.y,RATO);i=Math.min(i,s.objs.length)}
+  else if(s.rand()<.45){g.hp=Math.min(100,g.hp+30);s.events.push({e:"cura",x:g.x,y:g.y});s.events.push({e:"msg",t:g.nome+" achou um lanche: +30"})}
+  else{const a=s.teams[g.t].ammo,l=WEAPONS.map((w,i)=>i).filter(i=>a[i]<99),q=l[s.rand()*l.length|0];a[q]++;s.events.push({e:"msg",t:"Caixa surpresa: +1 "+WEAPONS[q].nome});s.events.push({e:"caixa",x:g.x,y:g.y})}
+ }
+}
+/* caixa de paraquedas e, às vezes, uma nuvem que mexe com o tiro */
+function surpresas(s){
+ if(s.turns%4===3&&s.objs.filter(o=>o.k==="caixa").length<2){const x=150+s.rand()*(s.W-300);let y=20;while(y<s.water-40&&solid(s,x,y))y+=8;
+  novoObj(s,"caixa",x,y);s.events.push({e:"msg",t:"Caiu uma caixa surpresa!"})}
+ s.zona=null;const g=s.cur,rivais=s.geckos.filter(o=>!o.dead&&o.t!==g.t);
+ if(s.turns<3||!rivais.length||s.rand()>.35)return;
+ const a=rivais[s.rand()*rivais.length|0],k=["fogo","tornado","espelho"][s.rand()*3|0];
+ s.zona={k,x:Math.round(g.x+(a.x-g.x)*(.35+s.rand()*.3)),y:Math.round(Math.max(90,Math.min(g.y,a.y)-90-s.rand()*90)),r:k==="fogo"?75:120};
+}
 const alive=(s,t)=>s.geckos.filter(g=>g.t===t&&!g.dead);
 function nextTurn(s){
  const vivos=s.teams.map((_,t)=>t).filter(t=>alive(s,t).length);
@@ -183,36 +250,44 @@ function nextTurn(s){
  do{s.turn=(s.turn+1)%s.teams.length}while(!alive(s,s.turn).length);
  const team=s.teams[s.turn],mine=s.geckos.filter(g=>g.t===s.turn);
  let g;do{g=mine[team.next%mine.length];team.next++}while(g.dead);
- s.turns++;
+ s.turns++;s.dupla=0;s.fila=null;
+ if(g.gel){g.gel=0;s.events.push({e:"msg",t:g.nome+" está congelada: perdeu a vez!"});return nextTurn(s)}
  /* quem passa a rodada pendurado vai cansando */
  for(const o of s.geckos)if(!o.dead&&o.on&&!isFloor(o.n)){o.stamina=Math.max(0,o.stamina-10);if(!o.stamina)drop(o)}
  if(g.on&&isFloor(g.n))g.stamina=100;
  if(g.semRabo>0)g.semRabo--;
  s.cur=g;s.weapon=0;s.state="play";s.timer=30;s.wind=Math.round(s.rand()*20-10);
- s.raio=null;const antes=s.storm;
+ s.raio=null;s.fuga=0;s.fugaIds=[];const antes=s.storm;
  if(s.clima==="sempre")s.storm=1;else if(s.clima==="asvezes"){if(s.storm>0)s.storm--;else if(s.turns>2&&s.rand()<.16)s.storm=2+(s.rand()*3|0)}
  if(s.storm){s.wind=(s.rand()<.5?-1:1)*(11+(s.rand()*9|0));
   const v=s.geckos.filter(o=>!o.dead),a=v[s.rand()*v.length|0],x=clamp(a.x+(s.rand()-.5)*150,20,s.W-20);
   let y=Math.max(0,a.y-40);while(y<s.water&&!solid(s,x,y))y+=2;if(y<s.water)s.raio={x,y,caiu:false}}
  if(s.turns>s.teams.length*8){s.water-=18;s.events.push({e:"msg",t:"A água tá subindo!"})}
  else s.events.push({e:"msg",t:s.storm&&!antes?"Tempestade! Fuja do raio!":g.nome+", sua vez!"});
+ surpresas(s);
 }
 function drop(g){g.on=false;g.grab=false;g.sense=0}
 
-function damage(s,g,n){if(g.dead)return;n=Math.round(n);if(n<=0)return;g.hp=Math.max(0,g.hp-n);
+function damage(s,g,n){if(g.dead)return;if(g.escudo&&n>=1){g.escudo=0;n*=.25;s.events.push({e:"escudo",x:g.x,y:g.y})}n=Math.round(n);if(n<=0)return;g.hp=Math.max(0,g.hp-n);
  s.events.push({e:"dano",x:g.x,y:g.y,n,t:g.t});
  if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
 function die(s,g,agua){if(g.dead)return;g.dead=true;g.hp=0;s.events.push({e:"morte",x:g.x,y:g.y,t:g.t,nome:g.nome,agua});
  if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
-function endTurn(s){if(s.state==="settle"||s.state==="over")return;s.state="settle";s.settle=0}
-const RAIO={raio:34,dano:34,forca:190};
+function endTurn(s){if(s.state==="settle"||s.state==="fuga"||s.state==="over")return;s.state="settle";s.settle=0}
+const RAIO={raio:34,dano:34,forca:190},PERTO=130,FUGA=5;
+/* o raio cai no chão que existir na hora, não no que havia no começo da vez */
+function mira_raio(s){let y=Math.max(0,s.raio.y-60);while(y<s.water&&!solid(s,s.raio.x,y))y+=2;if(y<s.water)s.raio.y=y}
+const pertoDoRaio=s=>s.geckos.filter(g=>!g.dead&&!g.gel&&Math.hypot(g.x-s.raio.x,g.y-s.raio.y)<PERTO);
 
-function explode(s,x,y,w){
- if(!w.molha)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),r:w.raio,m:w.molha?1:undefined});
+function explode(s,x,y,w,dono){
+ let sugado=0;
+ for(const o of s.objs)if(o.k==="botijao"&&!o.fogo&&Math.hypot(o.x-x,o.y-y)<w.raio+18)o.fogo=.3;
+ if(!w.molha&&!w.puxa)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),n:w.id==="botijao"||w.id==="ratoeira"?w.id:undefined,r:w.raio,m:w.molha?1:undefined});
  const alcance=w.raio+28;
  for(const g of s.geckos){if(g.dead)continue;const dx=g.x-x,dy=g.y-y,d=Math.hypot(dx,dy);if(d>=alcance)continue;
-  const k=1-d/alcance;damage(s,g,w.dano*Math.min(1,k*1.6));
-  drop(g);g.vx+=dx/(d||1)*w.forca*(.4+k);g.vy+=dy/(d||1)*w.forca*(.4+k)-w.forca*.5;g.y-=2}
+  const k=1-d/alcance,antes=g.hp;damage(s,g,w.dano*Math.min(1,k*1.6));if(g.id!==dono)sugado+=antes-g.hp;if(w.gela&&g.id!==dono)g.gel=1;
+  drop(g);g.vx+=dx/(d||1)*w.forca*(.4+k);g.vy+=dy/(d||1)*w.forca*(.4+k)-Math.abs(w.forca)*.5;g.y-=2}
+ const q=w.suga&&s.geckos[dono];if(q&&!q.dead&&sugado>0){q.hp=Math.min(100,q.hp+Math.round(sugado/2));s.events.push({e:"cura",x:q.x,y:q.y,n:Math.round(sugado/2)})}
 }
 
 /* projéteis: a mesma função serve à partida e à mira dos bots (dry=true não altera nada) */
@@ -227,6 +302,17 @@ function shotStep(s,p,dry){
   if(!dry&&(p.passo=(p.passo||0)+d)>=7){p.passo=0;carve(s,p.x,p.y,15);s.events[s.events.length-1].liso=1}
   if(p.y>s.water)return{agua:true};
   return p.fundo<=0||p.x<0||p.x>s.W||s.geckos.some(g=>!g.dead&&g.id!==p.dono&&Math.hypot(g.x-p.x,g.y-p.y)<R+14)?{boom:true}:null}
+ const z=s.zona;
+ if(z){if(z.k==="fogo"){if(Math.hypot(p.x-z.x,p.y-z.y)<z.r)p.forte=1}
+  else if(z.k==="tornado"){if(Math.abs(p.x-z.x)<38&&Math.abs(p.y-z.y)<z.r){p.vy-=1500*DT;p.vx+=Math.sin(p.age*30)*600*DT}}
+  else if(!p.virou&&Math.abs(p.y-z.y)<z.r&&(p.x-z.x)*(p.x+p.vx*DT-z.x)<=0){p.vx=-p.vx;p.virou=1}}
+ if(w.anda&&p.chao){ /* galinha correndo */
+  p.vy+=G*s.grav*DT;let nx=p.x+p.dir*105*DT,ny=p.y+p.vy*DT;
+  if(solid(s,nx,p.y+4)){let sobe=0;while(sobe<16&&solid(s,nx,p.y+4-sobe))sobe+=2;if(sobe<16){p.y-=sobe;ny=p.y}else{nx=p.x;if(p.vy===0){p.vy=-250;ny=p.y+p.vy*DT}}}
+  p.x=nx;if(p.vy>=0&&solid(s,p.x,ny+8)){while(solid(s,p.x,p.y+7)&&p.y>0)p.y--;p.vy=0}else p.y=ny;p.vx=p.dir*105;
+  if(p.y>s.water)return{agua:true};
+  if(p.x<-50||p.x>s.W+50)return{fora:true};
+  return p.fuse<=0||s.geckos.some(g=>!g.dead&&!(g.id===p.dono&&p.age<1.2)&&Math.hypot(g.x-p.x,g.y-p.y)<R+12)?{boom:true}:null}
  let caca=null;
  if(w.persegue&&!dry&&p.age>.45){const meu=s.geckos[p.dono];let d=1e9;for(const g of s.geckos){const q=Math.hypot(g.x-p.x,g.y-p.y);if(!g.dead&&meu&&g.t!==meu.t&&q<d){d=q;caca=g}}
   if(caca){const v=Math.min(1,DT*9);p.vx+=((caca.x-p.x)/(d||1)*310-p.vx)*v;p.vy+=((caca.y-p.y)/(d||1)*310-p.vy)*v}}
@@ -238,6 +324,7 @@ function shotStep(s,p,dry){
   let touch=solid(s,nx,ny);
   if(!touch&&!w.quica)touch=s.geckos.some(g=>!g.dead&&!(g.id===p.dono&&p.age<.25)&&Math.hypot(g.x-nx,g.y-ny)<(p.kind==="ceu"?30:R+3));
   if(touch){
+   if(w.anda&&solid(s,nx,ny)){p.chao=true;p.dir=p.vx<0?-1:1;p.vx=p.vy=0;while(solid(s,p.x,p.y+7)&&p.y>0)p.y--;break}
    if(w.quica){if(!solid(s,nx,p.y)){p.vy*=-.45;p.vx*=.75}else if(!solid(s,p.x,ny))p.vx*=-.45;else{p.vx*=-.45;p.vy*=-.45}
     if(Math.abs(p.vy)<30)p.vy=0;break}
    if(w.gruda){const a=s.geckos.find(g=>!g.dead&&g.id!==p.dono&&Math.hypot(g.x-nx,g.y-ny)<R+3);p.preso=true;p.vx=p.vy=0;if(a)p.alvo=a.id;else{p.x=nx;p.y=ny}break}
@@ -258,7 +345,14 @@ function selectWeapon(s,i){if(s.state!=="play"||!WEAPONS[i]||s.teams[s.turn].amm
 function spend(s){const a=s.teams[s.turn].ammo;if(a[s.weapon]<99)a[s.weapon]--}
 function fire(s,ang,pow){
  const w=WEAPONS[s.weapon],g=s.cur;
- if(s.state!=="play"||w.kind==="ceu"||w.kind==="tele"||w.kind==="obra"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(ang)||!isFinite(pow))return false;
+ if(s.state!=="play"||w.kind==="ceu"||w.kind==="tele"||w.kind==="obra"||w.kind==="cipo"||w.kind==="troca"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(ang)||!isFinite(pow))return false;
+ if(w.espera&&s.turns<=s.teams.length*w.espera){s.events.push({e:"msg",t:"O especial libera depois de "+w.espera+" rodadas"});return false}
+ if(w.kind==="item"){if(s.dupla)return false;spend(s);s.dupla=1;s.weapon=0;s.events.push({e:"msg",t:"Dose dupla: agora escolha a arma"});s.events.push({e:"cura",x:g.x,y:g.y,n:0});return true}
+ if(w.kind==="escudo"){spend(s);g.escudo=1;s.events.push({e:"escudo",x:g.x,y:g.y});endTurn(s);return true}
+ if(w.kind==="mina"){spend(s);novoObj(s,"ratoeira",g.x,g.y,{dono:g.id});s.events.push({e:"pulo"});endTurn(s);return true}
+ if(w.kind==="tremor"){spend(s);s.events.push({e:"tremor"});for(const o of s.geckos)if(!o.dead&&o.t!==g.t){damage(s,o,w.dano);drop(o);o.vx+=(s.rand()-.5)*380;o.vy-=170+s.rand()*180;o.y-=3}
+  for(const o of s.objs)if(o.k==="botijao"&&s.rand()<.3)o.fogo=.4;s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
+ if(w.kind==="cava"){if(!isFinite(ang))return false;spend(s);s.weapon=0;for(let d=12;d<=180;d+=10){carve(s,g.x+Math.cos(ang)*d,g.y+Math.sin(ang)*d,18);s.events[s.events.length-1].liso=1}s.events.push({e:"tiro",w:w.id});return true}
  if(w.kind==="rabo"&&g.semRabo){s.events.push({e:"msg",t:"O rabo ainda não cresceu!"});return false}
  pow=clamp(pow,.05,1);const dx=Math.cos(ang),dy=Math.sin(ang);g.face=dx<0?-1:1;spend(s);
  if(w.kind==="cura"){g.hp=Math.min(100,g.hp+35);s.events.push({e:"cura",x:g.x,y:g.y});s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
@@ -267,18 +361,26 @@ function fire(s,ang,pow){
   for(const o of s.geckos){if(o===g||o.dead)continue;for(let d=8;d<=80;d+=6)if(Math.hypot(o.x-g.x-dx*d,o.y-g.y-dy*d)<R+8){damage(s,o,w.dano);drop(o);o.vx=dx*330;o.vy=dy*330-190;o.y-=3;break}}}
  else if(w.kind==="rabo"){g.semRabo=3;s.shots.push(mkShot(s,s.weapon,g.x,g.y,0,-60,"rabo"));
   drop(g);g.vx=dx*300;g.vy=dy*300-90;g.y-=4;g.grab=true;s.events.push({e:"fala",g:g.id,t:"Perdi foi o rabo!"})}
- else s.shots.push(launch(s,s.weapon,ang,pow));
+ else{s.shots.push(launch(s,s.weapon,ang,pow));if(s.dupla){s.dupla=0;s.fila={w:s.weapon,ang,pow,t:.45}}}
  s.events.push({e:"tiro",w:w.id});
  return true;
 }
 function target(s,x,y){
  const w=WEAPONS[s.weapon],g=s.cur;
  if(s.state!=="play"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(x)||!isFinite(y))return false;
+ if(w.kind==="cipo"){const a=Math.atan2(y-g.y,x-g.x),dx=Math.cos(a),dy=Math.sin(a);let d=R+4;while(d<560&&!solid(s,g.x+dx*d,g.y+dy*d))d+=3;
+  if(d>=560){s.events.push({e:"msg",t:"O cipó não alcançou"});return false}
+  while(d>0&&hit(s,g.x+dx*d,g.y+dy*d))d-=2;if(d<12)return false;spend(s);s.weapon=0;
+  s.events.push({e:"cipo",x:g.x,y:g.y,x2:g.x+dx*d,y2:g.y+dy*d});g.x+=dx*d;g.y+=dy*d;g.vx=g.vy=0;const n=normal(s,g.x,g.y);
+  if(n){g.on=true;g.n=n;g.sense=0}else{drop(g);g.grab=true}g.face=dx<0?-1:1;return true}
+ if(w.kind==="troca"){let o=null,m=70;for(const q of s.geckos){const d=Math.hypot(q.x-x,q.y-y);if(q!==g&&!q.dead&&d<m){m=d;o=q}}
+  if(!o){s.events.push({e:"msg",t:"Toque em uma lagartixa"});return false}
+  spend(s);const a=g.x,b=g.y;g.x=o.x;g.y=o.y;o.x=a;o.y=b;for(const q of[g,o]){q.vx=q.vy=0;drop(q);q.grab=true}s.events.push({e:"tiro",w:"sumico"});endTurn(s);return true}
  if(w.kind==="ceu"){spend(s);s.state="retreat";s.retreat=5;
   const n=w.chuva||1;for(let k=0;k<n;k++){const px=clamp(x+(k-(n-1)/2)*48,0,s.W);
    /* na caverna o que "cai do céu" sai logo abaixo do teto */
    let y0=Math.min(y,s.water-20);while(y0>0&&!solid(s,px,y0))y0-=4;if(y0>0){while(y0<y&&solid(s,px,y0))y0+=4}
-   const teto=s.map==="caverna"&&y0>0?y0+12:-60;s.shots.push(mkShot(s,s.weapon,px,teto-(k%3)*(teto<0?30:0),0,n>1?180:260))}
+   const teto=(s.map==="caverna"||s.formato==="caverna")&&y0>0?y0+12:-60,vx=w.diag?170:0;s.shots.push(mkShot(s,s.weapon,clamp(px-(w.diag?130+k*20:0),0,s.W),teto-(k%3)*(teto<0?30:0)-(w.diag&&teto<0?k*90:0),vx,n>1?180:260))}
   s.events.push({e:"tiro",w:w.id});return true}
  if(w.kind==="obra"){const a=x-55,b=y-9;if(a<10||a+110>s.W-10||y<30||y>s.water-20||s.geckos.some(o=>!o.dead&&o.x>a-R&&o.x<a+110+R&&o.y>b-R&&o.y<b+18+R)){s.events.push({e:"msg",t:"Ali não dá para construir!"});return false}
   spend(s);rect(s,a,b,110,18);s.events.push({e:"build",x:a|0,y:b|0,w:110,h:18});s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
@@ -287,8 +389,11 @@ function target(s,x,y){
  return false;
 }
 const canMove=s=>(s.state==="play"||s.state==="retreat")&&!s.cur.dead;
-function jump(s){
- const g=s.cur;if(!canMove(s)||!g.on)return false;
+/* na fuga do raio, pula quem estiver perto e for do bando t */
+function jump(s,t){
+ if(s.state==="fuga"){let ok=false;for(const id of s.fugaIds){const g=s.geckos[id];if(g.t===t&&!g.dead&&g.on){salta(s,g);ok=true}}return ok}
+ const g=s.cur;if(!canMove(s)||!g.on)return false;return salta(s,g)}
+function salta(s,g){
  const n=g.n;drop(g);g.grab=true;
  if(isFloor(n)){g.vx=g.face*140;g.vy=-240}else{g.vx=n.x*170+g.face*40;g.vy=n.y*170-150}
  g.x+=n.x*3;g.y+=n.y*3;s.events.push({e:"pulo"});return true;
@@ -316,9 +421,9 @@ function crawl(s,g,j){
  g.n=normal(s,g.x,g.y)||g.n;g.walk+=DT*14;
  const vx=Math.cos(g.head);if(Math.abs(vx)>.3)g.face=vx>0?1:-1;
 }
-function stepGecko(s,g,input){
+function stepGecko(s,g,input,livre){
  if(g.dead)return;
- const meu=g===s.cur&&canMove(s);
+ const meu=livre||(g===s.cur&&canMove(s));
  if(g.on){
   if(!hit(s,g.x,g.y,R+4)){drop(g)}
   else{
@@ -350,21 +455,31 @@ function stepGecko(s,g,input){
 }
 
 /* um passo fixo de 1/60 s */
-function step(s,input){
+function step(s,input,fugas){
  if(s.state==="over")return;
+ if(s.state==="fuga"){s.fuga-=DT;if(s.fuga<=0){s.fuga=0;s.state="settle";s.settle=1}}
  if(s.state==="play"){s.timer-=DT;if(s.timer<=0)endTurn(s)}
  else if(s.state==="retreat"){s.retreat-=DT;if(s.retreat<=0)endTurn(s)}
  for(let i=s.shots.length-1;i>=0;i--){const p=s.shots[i],r=shotStep(s,p);if(!r)continue;s.shots.splice(i,1);
   const w=WEAPONS[p.w];
   if(r.agua)s.events.push({e:"splash",x:p.x,y:s.water});
-  if(r.boom){explode(s,p.x,p.y,w);
+  if(r.boom){explode(s,p.x,p.y,p.forte?Object.assign({},w,{dano:w.dano*1.5}):w,p.dono);
    if(w.frag&&!p.filho)for(let k=0;k<w.frag;k++){const q=mkShot(s,p.w,p.x,p.y-10,(k-(w.frag-1)/2)*90+s.rand()*30,-200-s.rand()*90);q.filho=true;q.dono=-1;s.shots.push(q)}}
  }
- for(const g of s.geckos)stepGecko(s,g,input);
+ if(s.fila&&(s.fila.t-=DT)<=0){const q=s.fila;s.fila=null;if(!s.cur.dead){s.shots.push(launch(s,q.w,q.ang,q.pow));s.events.push({e:"tiro",w:WEAPONS[q.w].id})}}
+ for(const g of s.geckos){
+  if(s.state!=="fuga"||!s.fugaIds.includes(g.id)){stepGecko(s,g,s.state==="fuga"?null:input);continue}
+  let i=fugas&&fugas[g.t];
+  if(s.teams[g.t].bot){i=null;const d=g.x-s.raio.x;if(Math.abs(d)<PERTO&&g.y<s.water-70)i={x:d<0?-1:1,y:0}}
+  stepGecko(s,g,i,true)}
+ stepObjs(s);
  if(s.state==="settle"){s.settle+=DT;
-  if(s.raio&&!s.raio.caiu&&s.settle>.7){s.raio.caiu=true;s.events.push({e:"raio",x:s.raio.x,y:s.raio.y});explode(s,s.raio.x,s.raio.y,RAIO)}
-  const busy=s.shots.length||s.geckos.some(g=>!g.dead&&!g.on);
-  if((s.settle>1.6&&!busy)||s.settle>10){if(s.settle>10){s.shots.length=0;for(const g of s.geckos)if(!g.dead&&!g.on){g.on=true;g.vx=g.vy=0}}nextTurn(s)}}
+  const busy=s.shots.length||s.fila||s.objs.some(o=>o.fogo>0||(o.k!=="caixa"&&o.vy))||s.geckos.some(g=>!g.dead&&!g.on);
+  if(s.raio&&!s.raio.caiu&&s.settle>.7&&!busy&&!s.fugaIds.length){mira_raio(s);const perto=pertoDoRaio(s);
+   if(perto.length){s.state="fuga";s.fuga=FUGA;s.fugaIds=perto.map(g=>g.id);for(const g of perto){g.stamina=Math.max(g.stamina,40);g.sense=0}
+    s.events.push({e:"msg",t:"O raio vem aí! Quem está perto, corre!"});s.events.push({e:"fuga"});return}}
+  if(s.raio&&!s.raio.caiu&&s.settle>.7&&(!busy||s.settle>8)){mira_raio(s);s.raio.caiu=true;s.events.push({e:"raio",x:s.raio.x,y:s.raio.y});explode(s,s.raio.x,s.raio.y,RAIO)}
+  if((s.settle>1.6&&!busy&&!(s.raio&&!s.raio.caiu))||s.settle>10){if(s.settle>10){s.shots.length=0;for(const g of s.geckos)if(!g.dead&&!g.on){g.on=true;g.vx=g.vy=0}}nextTurn(s)}}
 }
 
 /* inteligência artificial: só usa os mesmos comandos e munições dos humanos. level 1..3 */
@@ -373,9 +488,9 @@ function botPlan(s){
  const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t);
  const perto=foes.find(f=>Math.hypot(f.x-me.x,f.y-me.y)<75);
  if(perto)return{w:5,ang:Math.atan2(perto.y-me.y,perto.x-me.x),pow:1};
- const armas=level===1?[0]:level===2?[0,1,10]:[0,1,3,2,10,11];
+ const armas=level===1?[0]:level===2?[0,1,10,18]:[0,1,3,2,10,11,18,21];
  let best=null,bs=-1e9;
- for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];
+ for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
   for(let a=0;a<36;a++){const ang=-Math.PI*1.2*(a/35)+Math.PI*.1;
    for(let pow=.15;pow<=1;pow+=.07){
     const p=launch(s,w,ang,pow);const vento=s.wind;if(level===1)s.wind=0;
@@ -396,12 +511,16 @@ function botPlan(s){
 }
 function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
 
-/* loja: c = cabeça, r = rosto, p = pele */
-const ITENS=[["bone","c","Boné",150],["palha","c","Chapéu de Palha",250],["natal","c","Gorro de Natal",300],["capacete","c","Capacete",450],["cangaco","c","Chapéu de Cangaço",700],["cartola","c","Cartola",900],["flor","c","Flor no Cabelo",200],["coroa","c","Coroa",2000],
- ["oculos","r","Óculos Escuros",300],["bigode","r","Bigodão",250],["mascara","r","Máscara de Carnaval",600],
- ["pintas","p","Pele de Pintinhas",400],["listras","p","Pele Listrada",500],["arco","p","Pele Arco-íris",1500],["ouro","p","Pele de Ouro",3000]].map(([id,tipo,nome,preco])=>({id,tipo,nome,preco}));
-/* veste[n] = {c,r,p} da lagartixa de número n (0 a 5); só entra o que existe na loja */
-function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++){const q=v[n];if(!q||typeof q!=="object")continue;const r={};for(const k of["c","r","p"])if(ITENS.some(i=>i.id===q[k]&&i.tipo===k))r[k]=q[k];if(r.c||r.r||r.p)o[n]=r}return o}
-const api={DT,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+/* loja: c = cabeça, r = rosto, n = pescoço, t = costas, p = pele, f = rastro do tiro */
+const LOJA={c:"bone:Boné:150 boneverde:Boné Virado:150 flor:Flor no Cabelo:200 laco:Laço:200 bandana:Bandana:220 palha:Chapéu de Palha:250 boina:Boina:250 festa:Chapéu de Festa:250 natal:Gorro de Natal:300 balde:Balde na Cabeça:300 chef:Chef de Cozinha:400 fone:Fone de Ouvido:400 obra:Capacete de Obra:400 capacete:Capacete:450 abacaxi:Abacaxi:550 antena:Antenas de ET:600 sombrero:Sombreiro:600 cangaco:Chapéu de Cangaço:700 bruxa:Chapéu de Bruxa:700 pirata:Chapéu de Pirata:800 viking:Elmo Viking:850 cartola:Cartola:900 diabinho:Chifrinhos:900 aureola:Auréola:1200 coroa:Coroa:2000",
+ r:"oculos:Óculos Escuros:300 bigode:Bigodão:250 nariz:Nariz de Palhaço:200 redondo:Óculos Redondo:250 chupeta:Chupeta:250 tapaolho:Tapa-olho:350 coracao:Óculos de Coração:400 monoculo:Monóculo:450 barba:Barba:500 trid:Óculos 3D:500 mascara:Máscara de Carnaval:600 heroi:Máscara de Herói:700",
+ n:"lenco:Lenço Junino:200 gravata:Gravata:250 borboleta:Gravata Borboleta:250 apito:Apito:300 cachecol:Cachecol:350 havai:Colar de Flores:450 medalha:Medalha:800 corrente:Correntão:1000",
+ t:"mochila:Mochila:350 capa:Capa Vermelha:700 capaazul:Capa Azul:700 casco:Casco de Tartaruga:800 prancha:Prancha:800 morcego:Asas de Morcego:1400 borbol:Asas de Borboleta:1400 foguete:Foguete nas Costas:1600 anjo:Asas de Anjo:1800",
+ p:"pintas:Pintinhas:400 listras:Listrada:500 xadrez:Xadrez:600 melancia:Melancia:700 onca:Oncinha:800 zebra:Zebra:800 camuflada:Camuflada:900 brasil:Verde e Amarela:1000 neon:Neon:1200 arco:Arco-íris:1500 galaxia:Galáxia:2000 ouro:Ouro:3000",
+ f:"bolhas:Bolhas:300 estrelas:Estrelas:500 coracoes:Corações:500 confete:Confete:600 musica:Notas Musicais:700 fogo:Fogo:900 arcoiris:Arco-íris:1200"};
+const ITENS=[];for(const tipo in LOJA)for(const m of LOJA[tipo].matchAll(/(\w+):(.+?):(\d+)(?= |$)/g))ITENS.push({id:m[1],tipo,nome:m[2],preco:+m[3]});
+/* veste[n] = {c,r,n,t,p,f} da lagartixa de número n (0 a 5); só entra o que existe na loja */
+function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++){const q=v[n];if(!q||typeof q!=="object")continue;const r={};for(const k in LOJA)if(ITENS.some(i=>i.id===q[k]&&i.tipo===k))r[k]=q[k];if(Object.keys(r).length)o[n]=r}return o}
+const api={DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
