@@ -1,6 +1,7 @@
 /* Login com Google: guarda apelido, pontos, loja e partidas na conta (Firebase, plano gratuito). */
 (()=>{
 "use strict";
+if(/RaboApp/.test(navigator.userAgent))return; // no app o Google não deixa abrir a janela de login
 if(!window.FIREBASE_TESTE&&!/(^|\.)github\.io$/.test(location.hostname))return; // o Google só libera o login no endereço do jogo
 const CFG={apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",storageBucket:"rabo-solto.firebasestorage.app",messagingSenderId:"59503350812",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"};
 const $=id=>document.getElementById(id);

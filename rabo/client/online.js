@@ -57,7 +57,7 @@ $("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase
 $("oncomecar").onclick=()=>so&&so.emit("comecar");
 $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala="+info.code,texto="Bora jogar Rabo Solto! Sala "+info.code;
  const copia=()=>navigator.clipboard.writeText(url).then(()=>aviso("Link copiado. Cole no grupo!"),()=>aviso(url));
- if(navigator.share)navigator.share({title:"Rabo Solto",text:texto,url}).catch(e=>{if(e.name!=="AbortError")copia()});else copia()};
+ if(window.Android)Android.compartilha(texto+" "+url);else if(navigator.share)navigator.share({title:"Rabo Solto",text:texto,url}).catch(e=>{if(e.name!=="AbortError")copia()});else copia()};
 $("onsair").onclick=()=>{sair();aviso("")};
 $("onvoltar").onclick=()=>{sair();aviso("");G.tela("menu")};
 for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"||k==="clima"||k==="formato"?v:+v})};
