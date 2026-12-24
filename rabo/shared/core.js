@@ -32,7 +32,8 @@ const WEAPONS=[
  {id:"ratoeira",nome:"Ratoeira",desc:"Armadilha no chão",ammo:3,kind:"mina"},
  {id:"trio",nome:"Trio Elétrico",desc:"Treme o mapa todo",ammo:1,kind:"tremor",dano:12},
  {id:"troca",nome:"Troca-Troca",desc:"Troca de lugar com alguém",ammo:2,kind:"troca"},
- {id:"urubu",nome:"Revoada de Urubus",desc:"Quatro mergulhos",ammo:1,kind:"ceu",chuva:4,diag:true,raio:34,dano:28,forca:180}
+ {id:"urubu",nome:"Revoada de Urubus",desc:"Quatro mergulhos",ammo:1,kind:"ceu",chuva:4,diag:true,raio:34,dano:28,forca:180},
+ {id:"sarue",nome:"Bomba Saruê",desc:"Deixa um fedor que vai tirando vida",ammo:2,kind:"proj",raio:34,dano:18,forca:170,fede:true}
 ];
 const FORMATOS=[{id:"original",nome:"Do mapa"},{id:"ilhas",nome:"Ilhas"},{id:"caverna",nome:"Caverna"},{id:"fortaleza",nome:"Fortalezas"},{id:"pontes",nome:"Pontes"},{id:"tuneis",nome:"Túneis"}];
 const BOTIJAO={id:"botijao",raio:58,dano:40,forca:300},RATO={id:"ratoeira",raio:34,dano:35,forca:240};
@@ -50,6 +51,7 @@ const DICAS={pimenta:"O vento empurra o cuspe: veja o número do vento antes de 
  tampa:"Segura três quartos do próximo estrago. Gasta a vez.",cipo:"Toque numa parede ou laje para se puxar até lá. Não gasta a vez.",
  furadeira:"Aponte e solte: abre um túnel. Não gasta a vez, entre e se esconda.",ratoeira:"Fica onde você está. Saia de perto: quem pisar depois leva.",
  trio:"Treme o mapa inteiro e sacode todos os adversários. Vale ouro perto da água.",troca:"Toque em uma lagartixa para trocar de lugar com ela.",urubu:"Toque no mapa: quatro urubus mergulham na diagonal, um atrás do outro.",
+ sarue:"Onde cair fica fedendo por três vezes e vai tirando vida de quem estiver dentro da nuvem. Vale para inimigo, amigo e até você!",
  tijolo:"Toque num espaço vazio para criar uma laje: serve de ponte, telhado ou escudo. Gasta a vez.",cafe:"Toque em TOMAR para recuperar vida. Gasta a vez."};
 const BANDOS=["Pimenta","Hortelã","Catuaba","Maracujá","Goiabada","Café"];
 const NOMES=["Zuleica","Tonho","Pipoca","Gertrudes","Biju","Osvaldo","Jurema","Zé Pequeno","Cremilda","Fubá","Paçoca","Marlene","Jurandir","Xexéu","Biruta","Farofa","Tiziu","Chiquinha","Dodô","Nenê","Quitéria","Bené","Loló","Juju","Tião","Filó","Caju","Dita","Zezé","Mundico"];
@@ -194,7 +196,7 @@ function cobertura(s,rand){
 function create(cfg){
  const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
  const total=teams.length*per,W=2000+total*110;
- const s={seed,W,H,mask:new Uint8Array(W*H),props:[],stats:teams.map(()=>({tiros:0,acertos:0,dano:0,quedas:0,maior:0,sofrido:0,amigo:0,vez:0})),log:[],autor:-1,atacou:0,acertou:0,objs:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+ const s={seed,W,H,mask:new Uint8Array(W*H),props:[],stats:teams.map(()=>({tiros:0,acertos:0,dano:0,quedas:0,maior:0,sofrido:0,amigo:0,vez:0})),log:[],autor:-1,atacou:0,acertou:0,objs:[],fedor:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
   clima:["nunca","sempre"].includes(cfg.clima)?cfg.clima:"asvezes",storm:0,raio:null,grav:cfg.map==="lua"?.45:1,
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
  s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";s.formato=FORMATOS.some(m=>m.id===cfg.formato)?cfg.formato:"original";
@@ -250,7 +252,7 @@ function nextTurn(s){
  do{s.turn=(s.turn+1)%s.teams.length}while(!alive(s,s.turn).length);
  const team=s.teams[s.turn],mine=s.geckos.filter(g=>g.t===s.turn);
  let g;do{g=mine[team.next%mine.length];team.next++}while(g.dead);
- s.turns++;s.dupla=0;s.fila=null;s.autor=s.turn;s.atacou=0;s.acertou=0;for(const q of s.stats)q.vez=0;
+ s.turns++;s.fedor=s.fedor.filter(f=>s.turns<f.ate);s.dupla=0;s.fila=null;s.autor=s.turn;s.atacou=0;s.acertou=0;for(const q of s.stats)q.vez=0;
  if(g.gel){g.gel=0;s.events.push({e:"msg",t:g.nome+" está congelada: perdeu a vez!"});return nextTurn(s)}
  /* quem passa a rodada pendurado vai cansando */
  for(const o of s.geckos)if(!o.dead&&o.on&&!isFloor(o.n)){o.stamina=Math.max(0,o.stamina-10);if(!o.stamina)drop(o)}
@@ -295,11 +297,22 @@ function explode(s,x,y,w,dono){
  let sugado=0;
  for(const o of s.objs)if(o.k==="botijao"&&!o.fogo&&Math.hypot(o.x-x,o.y-y)<w.raio+18)o.fogo=.3;
  if(!w.molha&&!w.puxa)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),n:w.id==="botijao"||w.id==="ratoeira"?w.id:undefined,r:w.raio,m:w.molha?1:undefined});
+ if(w.fede){s.fedor.push({id:++s.oid,x:Math.round(x),y:Math.round(y),r:FEDE.raio,ate:s.turns+FEDE.vezes,t:s.turn,tic:FEDE.cada-.5});s.events.push({e:"msg",t:"Que fedor de saruê! Sai de perto!"})}
  const alcance=w.raio+28;
  for(const g of s.geckos){if(g.dead)continue;const dx=g.x-x,dy=g.y-y,d=Math.hypot(dx,dy);if(d>=alcance)continue;
   const k=1-d/alcance,antes=g.hp;marca(s,g);damage(s,g,w.dano*Math.min(1,k*1.6));if(g.id!==dono)sugado+=antes-g.hp;if(w.gela&&g.id!==dono)g.gel=1;
   drop(g);g.vx+=dx/(d||1)*w.forca*(.4+k);g.vy+=dy/(d||1)*w.forca*(.4+k)-Math.abs(w.forca)*.5;g.y-=2}
  const q=w.suga&&s.geckos[dono];if(q&&!q.dead&&sugado>0){q.hp=Math.min(100,q.hp+Math.round(sugado/2));s.events.push({e:"cura",x:q.x,y:q.y,n:Math.round(sugado/2)})}
+}
+
+/* fedor do saruê: a cada segundo e meio tira um pouco de quem está dentro da nuvem (no máximo FEDE.max por vez) */
+const FEDE={raio:105,vezes:4,cada:1.5,tira:3,max:12};
+function stepFedor(s){
+ for(const f of s.fedor){if((f.tic+=DT)<FEDE.cada)continue;f.tic=0;
+  for(const g of s.geckos){if(g.dead||Math.hypot(g.x-f.x,g.y-f.y)>f.r)continue;
+   if(g.fedeVez!==s.turns){g.fedeVez=s.turns;g.fedeu=0}
+   const n=Math.min(FEDE.tira,FEDE.max-g.fedeu,g.hp);if(n<=0)continue;g.fedeu+=n;
+   const antes=s.autor;s.autor=f.t;marca(s,g);conta(s,g,n);s.autor=antes;g.hp-=n;s.events.push({e:"dano",x:g.x,y:g.y,n,t:g.t,fedor:1})}}
 }
 
 /* projéteis: a mesma função serve à partida e à mira dos bots (dry=true não altera nada) */
@@ -486,7 +499,7 @@ function step(s,input,fugas){
   let i=fugas&&fugas[g.t];
   if(s.teams[g.t].bot){i=null;const d=g.x-s.raio.x;if(Math.abs(d)<PERTO&&g.y<s.water-70)i={x:d<0?-1:1,y:0}}
   stepGecko(s,g,i,true)}
- stepObjs(s);
+ stepObjs(s);stepFedor(s);
  if(s.state!=="settle"&&s.teams.filter((_,t)=>alive(s,t).length).length<2){s.state="settle";s.settle=0;s.raio=null;s.fugaIds=[];s.fila=null}
  if(s.state==="settle"){s.settle+=DT;
   const busy=s.shots.length||s.fila||s.objs.some(o=>o.fogo>0||(o.k!=="caixa"&&o.vy))||s.geckos.some(g=>!g.dead&&!g.on);
@@ -503,7 +516,7 @@ function botPlan(s){
  const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t);
  const perto=foes.find(f=>Math.hypot(f.x-me.x,f.y-me.y)<75);
  if(perto)return{w:5,ang:Math.atan2(perto.y-me.y,perto.x-me.x),pow:1};
- const armas=level===1?[0]:level===2?[0,1,10,18]:[0,1,3,2,10,11,18,21];
+ const armas=level===1?[0]:level===2?[0,1,10,18,30]:[0,1,3,2,10,11,18,21,30];
  let best=null,bs=-1e9;
  for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
   for(let a=0;a<36;a++){const ang=-Math.PI*1.2*(a/35)+Math.PI*.1;
@@ -513,6 +526,7 @@ function botPlan(s){
     if(!r||!r.boom)continue;
     let sc=0,perto_=1e9;
     for(const f of foes){const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;perto_=Math.min(perto_,d);if(d<reach)sc+=Math.min(f.hp,W_.dano*Math.min(1,(1-d/reach)*1.6))+(level===3&&f.hp<=W_.dano*.6?30:0)}
+    if(W_.fede){for(const f of foes)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio)sc+=Math.min(f.hp,22);for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio+15)sc-=80}
     sc-=perto_/20;
     for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<W_.raio+34)sc-=200;
     if(ammo[w]<99)sc-=12;
