@@ -113,9 +113,9 @@ function paint(terr,s){
 function crater(terr,c){
  const x=terr.getContext("2d"),{x:cx,y:cy,r}=c,R=Math.random;x.save();
  x.globalCompositeOperation="source-atop";
- let g=x.createRadialGradient(cx,cy,r*.9,cx,cy,r+20);g.addColorStop(0,"#120604ee");g.addColorStop(.45,"#2a100899");g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(cx-r-22,cy-r-22,r*2+44,r*2+44);
+ let g=x.createRadialGradient(cx,cy,r*.9,cx,cy,r+20);g.addColorStop(0,"#120604ee");g.addColorStop(.45,"#2a100899");g.addColorStop(1,"#0000");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r+22,0,7);x.fill();
  x.strokeStyle="#190806aa";for(let i=0;i<9;i++){let a=R()*6.3,d=r;x.lineWidth=2.2;x.beginPath();x.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);for(let k=0;k<3;k++){d+=5+R()*9;a+=(R()-.5)*.35;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.stroke()}
- x.globalCompositeOperation="destination-out";x.beginPath();for(let i=0;i<=44;i++){const a=i/44*6.2832,d=r+R()*2;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.fill();
+ x.globalCompositeOperation="destination-out";x.fillStyle="#000";x.beginPath();for(let i=0;i<=44;i++){const a=i/44*6.2832,d=r+R()*2;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.fill();
  x.globalCompositeOperation="source-atop";x.lineWidth=7;x.strokeStyle="#3a140c";x.beginPath();x.arc(cx,cy,r+3,0,7);x.stroke();
  x.lineWidth=2.5;x.strokeStyle="#f0a372aa";x.beginPath();x.arc(cx,cy,r+2,.15,2.99);x.stroke();
  for(let i=0;i<r/2;i++){const a=R()*6.3,d=r+3+R()*8;x.fillStyle=R()<.5?"#d98a62":"#2a0d08";x.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d,2+R()*3,2+R()*2)}

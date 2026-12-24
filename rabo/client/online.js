@@ -33,14 +33,17 @@ function nome(){const n=$("apelido").value.trim();if(!n){aviso("Escreva seu apel
 function pede(ev,d){aviso("Conectando…");conecta().then(s=>{const t=setTimeout(()=>aviso("Acordando o servidor… pode levar até 1 minuto."),2500);s.emit(ev,d,r=>{clearTimeout(t);entrou(r)})}).catch(()=>aviso("Sem conexão. Tente de novo."))}
 
 function pinta(){
- const dentro=!!(sala&&info);$("onfora").hidden=dentro;$("onsala").hidden=!dentro;
+ const dentro=!!(sala&&info);$("onfora").hidden=dentro;$("onsala").hidden=!dentro;botaoVolta();
  if(!dentro)return;
  $("oncodigo").textContent=info.code;
  const box=$("onlista");box.innerHTML="";
  info.jogadores.forEach((j,i)=>{const d=document.createElement("span");d.style.background=ART.CORES[i%6];d.textContent=j.nome+(i===info.eu?" (você)":"")+(j.on?"":" · fora");box.appendChild(d)});
  const c=info.cfg;
  for(const b of document.querySelectorAll("[data-on]")){const[k,v]=b.dataset.on.split(":");b.classList.toggle("on",String(c[k])===v);b.disabled=!info.anfitriao||(k==="robos"&&+v>6-info.jogadores.length)}
- $("onmapa").value=c.mapa;$("onmapa").disabled=!info.anfitriao;
+ G.miniaturas($("onmapas"),id=>so&&so.emit("ajustar",{mapa:id}));
+ for(const b of $("onmapas").children){b.classList.toggle("on",b.dataset.mapa===c.mapa);b.disabled=!info.anfitriao}
+ const box_=$("onmapas"),sel=box_.querySelector(".on");if(sel)box_.scrollLeft+=sel.getBoundingClientRect().left-box_.getBoundingClientRect().left-(box_.clientWidth-sel.offsetWidth)/2;
+ const m=RS.MAPAS.find(q=>q.id===c.mapa);$("onmapanome").textContent="Mapa: "+(m?m.nome:"Surpresa")+(info.anfitriao?" (toque para trocar)":" · quem criou a sala escolhe");
  const sozinho=info.jogadores.length<2&&!c.robos;
  $("oncomecar").hidden=!info.anfitriao;$("oncomecar").disabled=sozinho;
  $("onespera").textContent=info.anfitriao?(sozinho?"Convide um amigo ou coloque um robô.":""):"Esperando o anfitrião começar…";
@@ -55,14 +58,17 @@ $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala=
 $("onsair").onclick=()=>{sair();aviso("")};
 $("onvoltar").onclick=()=>{sair();aviso("");G.tela("menu")};
 for(const b of document.querySelectorAll("[data-on]"))b.onclick=()=>{const[k,v]=b.dataset.on.split(":");so.emit("ajustar",{[k]:k==="mapa"||k==="clima"?v:+v})};
-for(const m of RS.MAPAS.concat({id:"sorteio",nome:"Surpresa"})){const o=document.createElement("option");o.value=m.id;o.textContent=m.nome;$("onmapa").appendChild(o)}
-$("onmapa").onchange=()=>so&&so.emit("ajustar",{mapa:$("onmapa").value});
 $("apelido").value=le("rabo_nome")||"";
 /* convite (?sala=ABCD) ou volta depois de o celular recarregar a página */
 const convite=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().slice(0,4);
+/* ao abrir o jogo ninguém é jogado numa sala: o convite só preenche o código, e a sala anterior vira um botão */
+function salva(){try{return JSON.parse(le("rabo_sala"))}catch(e){return null}}
+function botaoVolta(){const v=salva();$("onretorna").hidden=!v||!!sala;if(v)$("onretorna").textContent="Voltar à sala "+v.code}
+$("onretorna").onclick=()=>{const v=salva();if(!v)return;aviso("Conectando…");
+ conecta().then(so_=>so_.emit("entrar",{code:v.code,token:v.token},r=>{if(r.erro){esquece();botaoVolta();aviso("A sala "+v.code+" já fechou. Crie outra ou digite um código.")}else{entrou(r);pinta()}})).catch(()=>aviso("Sem conexão. Tente de novo."))};
 G.pronto.then(()=>{
- let velha=null;try{velha=JSON.parse(le("rabo_sala"))}catch(e){}
- if(velha&&(!convite||velha.code===convite)){conecta().then(s=>s.emit("entrar",{code:velha.code,token:velha.token},r=>{if(r.erro){esquece();if(convite){$("codigo").value=convite;G.tela("online")}}else{G.tela("online");entrou(r);pinta()}})).catch(()=>{});return}
- if(convite){$("codigo").value=convite;$("onlinebtn").onclick();aviso("Escreva seu apelido e toque em Entrar.")}
+ if(!convite)return;
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+ $("onlinebtn").onclick();$("codigo").value=convite;aviso($("apelido").value?"Toque em Entrar para ir à sala "+convite+".":"Escreva seu apelido e toque em Entrar.")
 });
 })();
