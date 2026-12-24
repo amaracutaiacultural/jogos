@@ -33,21 +33,4 @@ for dst,src in (("impacto","hit_01"),("quica","wooden_01"),("tijolo","slam_03"),
     mp3(S+src+".ogg",O+dst+".mp3")
 mp3(W+"splash_03.ogg",O+"agua.mp3")
 ff(["-ss","3","-t","24","-i",D+"/birds.wav","-af","afade=t=in:d=1,afade=t=out:st=23:d=1","-ac","1","-ar","32000","-codec:a","libmp3lame","-b:a","48k",O+"ambiente.mp3"])
-# vozes (Piper, modelos CC0 pt-BR) — timbre por personagem
-V={"zuleica":("faber",1.32,.95),"tonho":("jeff",.92,1.0),"pipoca":("faber",1.55,.85),"gertrudes":("cadu",1.12,1.15),"biju":("jeff",1.38,.95),"osvaldo":("cadu",1.0,.95)}
-F={"zuleica":{"ataque":["Segura essa, miserável!","Respeita o meu quintal!"],"dano":["Aí você me quebra!","Tá doido, é?!"]},
- "tonho":{"ataque":["Hoje eu tô impossível!","Toma lhe!"],"dano":["Eita, desgraça!","Que paulada foi essa?!"]},
- "pipoca":{"ataque":["Lá vai pedrada!","Receba!"],"dano":["Misericórdia!","Ai, ai, ai!"]},
- "gertrudes":{"ataque":["Sai da frente, criatura!","Vai dar ruim pra você."],"dano":["Ô, trem ruim!","Vixe Maria!"]},
- "biju":{"ataque":["Chupa essa manga!","Toma, bobão!"],"dano":["Foi o vento!","Isso fazia parte do plano!"]},
- "osvaldo":{"ataque":["Finge que não viu!","É agora, meu Deus!"],"dano":["Eu tenho família!","Chama a mãe!"]}}
-RABO=["Perdi foi o rabo!","Depois cresce outro!","Meu rabinho!"];AGUA="Eu não sei nadar!";VIT="O quintal é nosso!"
-from piper import PiperVoice,SynthesisConfig
-voices={}
-for c,(v,pitch,length) in V.items():
-    voices.setdefault(v,PiperVoice.load(f"{T}/voz/pt_BR-{v}-medium.onnx"))
-    lines={"ataque0":F[c]["ataque"][0],"ataque1":F[c]["ataque"][1],"dano0":F[c]["dano"][0],"dano1":F[c]["dano"][1],"rabo":RABO[list(V).index(c)%3],"agua":AGUA,"vitoria":VIT}
-    for k,t in lines.items():
-        with wave.open("/tmp/v.wav","wb") as w:voices[v].synthesize_wav(t,w,syn_config=SynthesisConfig(length_scale=length*pitch,noise_scale=.8,noise_w_scale=1.0))
-        rate=wave.open("/tmp/v.wav").getframerate()
-        mp3("/tmp/v.wav",f"{A}/voices/{c}_{k}.mp3",f"asetrate={int(rate*pitch)},aresample=44100,acompressor=threshold=-18dB:ratio=3,volume=1.6,alimiter=limit=.95","7")
+# vozes: ver vozes.py
