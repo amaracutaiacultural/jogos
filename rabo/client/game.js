@@ -464,7 +464,8 @@ function premia(w){
  const q=s.stats[t],venceu=w===t,pts=RS.pontos(s,t),p=PERFIL.le();
  p.pontos+=pts;p.total+=pts;p.partidas++;p.quedas+=q.quedas;if(venceu)p.vitorias++;
  p.dano=(p.dano||0)+q.dano;p.acertos=(p.acertos||0)+q.acertos;p.tiros=(p.tiros||0)+q.tiros;p.maior=Math.max(p.maior||0,q.maior);PERFIL.grava(p);
- el.textContent="+"+pts+" pontos para você";RANK.publica();RANK.convida(net?"online":"solo");
+ el.textContent="+"+pts+" pontos para você";
+ if(window.CONTA)CONTA.partida({venceu,pts,dano:q.dano,acertos:q.acertos,tiros:q.tiros,quedas:q.quedas,online:!!net});RANK.publica();RANK.convida(net?"online":"solo");
 }
 /* o que aconteceu na partida: destaques, placar e quem derrubou quem */
 function resumo(){

@@ -37,12 +37,13 @@ const dados=new Map();let ordem="s";let cl=[],carregando=null,desde=0,pintando=0
 const limpa=t=>String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,12);
 function pid(){let p=le_("rabo_pid","");if(!p){p=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36).padStart(2,"0")).join("");grava_("rabo_pid",p)}return p}
 const nome=()=>{try{return limpa(localStorage.getItem("rabo_rank")||"")}catch(e){return""}};
-function meu(){const p=PERFIL.le(),n=nome();return n&&p.total>0?{n,s:p.total,v:p.vitorias,q:p.quedas,d:p.dano||0,a:p.acertos||0,t:p.tiros||0,m:p.maior||0}:null}
+function meu(){const p=PERFIL.le(),n=nome();return n&&p.total>0?{n,s:p.total,v:p.vitorias,q:p.quedas,d:p.dano||0,a:p.acertos||0,t:p.tiros||0,m:p.maior||0,u:window.CONTA&&CONTA.uid||undefined}:null}
 function lib(){return window.mqtt?Promise.resolve():carregando||(carregando=new Promise((ok,no)=>{const s=document.createElement("script");s.src="client/vendor/mqtt.min.js";s.onload=ok;s.onerror=()=>{carregando=null;no()};document.head.appendChild(s)}))}
 function envia(c){const m=meu();if(m&&c.connected)c.publish(RAIZ+pid(),JSON.stringify(m),{retain:true,qos:1})}
 function recebe(topico,msg){try{
- if(!topico.startsWith(RAIZ)||!msg.length||msg.length>200)return;const id=topico.slice(RAIZ.length);if(!/^[a-z0-9]{8,24}$/.test(id))return;
+ if(!topico.startsWith(RAIZ)||!msg.length||msg.length>260)return;let id=topico.slice(RAIZ.length);if(!/^[a-z0-9]{8,24}$/.test(id))return;
  const o=JSON.parse(msg.toString()),num=v=>Number.isInteger(v)&&v>=0&&v<1e7?v:0,n=limpa(o.n);if(!n||!num(o.s))return;
+ if(typeof o.u==="string"&&/^[A-Za-z0-9]{20,40}$/.test(o.u))id=o.u;
  if(!dados.has(id)&&dados.size>=2000)return;const velho=dados.get(id);if(!velho||num(o.s)>=velho.s){dados.set(id,{n,s:num(o.s),v:num(o.v),q:num(o.q),d:num(o.d),a:num(o.a),t:num(o.t),m:num(o.m)});agenda()}
 }catch(e){}}
 function conecta(){
@@ -51,7 +52,7 @@ function conecta(){
    c.on("connect",()=>{c.subscribe(RAIZ+"+");envia(c);agenda()});c.on("message",recebe);c.on("error",()=>{});c.on("close",agenda);cl.push(c)}})}
 function agenda(){clearTimeout(pintando);pintando=setTimeout(pinta,150)}
 function pinta(){
- const eu=pid(),todos=new Map(dados),m=meu();if(m)todos.set(eu,m);
+ const eu=window.CONTA&&CONTA.uid||pid(),todos=new Map(dados),m=meu();if(m){todos.delete(pid());todos.set(eu,m)}
  const mira=e=>(e.t||0)>=5?Math.round(100*e.a/e.t):0,por={s:e=>e.s,d:e=>e.d||0,mira,q:e=>e.q,v:e=>e.v,m:e=>e.m||0}[ordem];
  const l=[...todos].sort((a,b)=>por(b[1])-por(a[1])||b[1].s-a[1].s),ol=$("ranklista");ol.innerHTML="";
  const abas=$("rankabas");abas.innerHTML="";for(const[k,t]of[["s","Pontos"],["d","Dano"],["mira","Mira"],["q","Quedas"],["v","Vitórias"],["m","Porrada"]]){const b=document.createElement("button");b.textContent=t;b.dataset.ord=k;if(k===ordem)b.className="on";b.onclick=()=>{ordem=k;pinta()};abas.appendChild(b)}
@@ -66,8 +67,8 @@ const RANK={publica(){if(meu())conecta().then(()=>cl.forEach(envia)).catch(()=>{
   $("endestado").textContent=n?"Enviando para o ranking online como "+n+"…":"Coloque um apelido para aparecer no ranking online (todos podem ver).";
   if(!n)try{$("endnome").value=localStorage.getItem("rabo_nome")||""}catch(e){}else confirma(n)}};
 function confirma(n){conecta().then(()=>{let t=0;const ve=()=>{if(cl.some(c=>c.connected)){cl.forEach(envia);$("endestado").textContent="✔ Enviado ao ranking online como "+n}else if(++t<20)setTimeout(ve,500);else $("endestado").textContent="Sem conexão agora: os pontos sobem na próxima partida."};ve()}).catch(()=>{$("endestado").textContent="Sem conexão agora: os pontos sobem na próxima partida."})}
-$("endok").onclick=()=>{const n=limpa($("endnome").value);if(!n){$("endnome").focus();return}try{localStorage.setItem("rabo_rank",n)}catch(e){}$("endform").hidden=true;$("endestado").textContent="Enviando…";confirma(n)};
-$("rankbtn").onclick=()=>{ART.unlock();window.GAME.tela("ranking");try{$("ranknome").value=localStorage.getItem("rabo_nome")||""}catch(e){}pinta();conecta().catch(()=>{$("rankestado").textContent="Sem conexão com o ranking agora."})};
-$("rankok").onclick=()=>{const n=limpa($("ranknome").value);if(!n){$("ranknome").focus();return}try{localStorage.setItem("rabo_rank",n)}catch(e){}cl.forEach(envia);pinta()};
+$("endok").onclick=()=>{const n=limpa($("endnome").value);if(!n){$("endnome").focus();return}try{localStorage.setItem("rabo_rank",n)}catch(e){}if(window.CONTA)CONTA.salva();$("endform").hidden=true;$("endestado").textContent="Enviando…";confirma(n)};
+$("rankbtn").onclick=()=>{ART.unlock();window.GAME.tela("ranking");try{$("ranknome").value=localStorage.getItem("rabo_nome")||""}catch(e){}pinta();if(window.CONTA)CONTA.ranking().then(l=>{for(const[id,e]of l){const v=dados.get(id);if(!v||e.s>=v.s)dados.set(id,e)}agenda()}).catch(()=>{});conecta().catch(()=>{$("rankestado").textContent="Sem conexão com o ranking agora."})};
+$("rankok").onclick=()=>{const n=limpa($("ranknome").value);if(!n){$("ranknome").focus();return}try{localStorage.setItem("rabo_rank",n)}catch(e){}if(window.CONTA)CONTA.salva();cl.forEach(envia);pinta()};
 window.PERFIL=PERFIL;window.RANK=RANK;
 })();
