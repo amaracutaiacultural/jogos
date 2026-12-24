@@ -91,49 +91,49 @@ function terrain(s,rand,map){
   for(let x=90;x<W-200;){const w=Math.min(between(200,290),W-90-x),top=between(480,640),alto=between(35,60);
    for(let i=0;i<w;i++)rect(x+i,top-(1-Math.abs(i-w/2)/(w/2))*alto,1,H);
    if(rand()<.5)rect(x+w*.12,top-95,34,110);                                             /* chaminé */
-   if(rand()<.45)rect(x+w*.2,top-between(210,250),w*.6,26);                              /* toldo */
+   if(rand()<.45)rect(x+w*.2,top-between(210,250),w*.6,between(14,56));                              /* toldo */
    x+=w+between(70,110)}
   return}
  if(map==="poco"){ /* só tábuas e pilares: caiu, molhou */
   let k=0;for(let x=80;x<W-200;x+=between(180,230),k++){const w=Math.min(between(190,270),W-80-x),y=[660,520,590,430][k%4]+between(-25,25);
-   rect(x,y,w,30);if(k%2===0)rect(x+w/2-20,y,40,H-y);if(rand()<.6)rect(x+between(0,80),y-between(190,240),between(110,170),28)}
+   rect(x,y,w,between(16,60));if(k%2===0)rect(x+w/2-20,y,40,H-y);if(rand()<.6)rect(x+between(0,80),y-between(190,240),between(110,170),between(12,48))}
   return}
  const hgt=x=>650+Math.sin(x/190+p[0])*65+Math.sin(x/83+p[1])*26+Math.sin(x/430+p[2])*50;
  const linha=fn=>{for(let x=60;x<W-60;x++){const b=Math.min(1,(x-60)/120,(W-60-x)/120);rect(x,fn(x)+(1-b)*170,1,H)}};
  if(map==="praia"){ /* dunas baixas, poças e quiosques */
   linha(x=>740+Math.sin(x/230+p[0])*85+Math.sin(x/70+p[1])*14);
   for(let x=260;x<W-360;x+=between(380,520)){const top=between(470,560),w=between(180,240);
-   for(let i=-w/2;i<=w/2;i++)rect(x+i,top+Math.abs(i)*.35,1,26);rect(x-9,top,18,H-top)}
+   const e=between(14,52);for(let i=-w/2;i<=w/2;i++)rect(x+i,top+Math.abs(i)*.35,1,e);rect(x-9,top,18,H-top)}
   return}
  if(map==="cozinha"){ /* bancadas, armários e prateleiras */
   for(let x=70;x<W-200;){const w=Math.min(between(220,340),W-80-x),top=between(640,720);rect(x,top,w,H);
-   if(rand()<.75)rect(x+between(10,60),between(440,520),w*.65,22);if(rand()<.6)rect(x+w*.35,between(250,330),w*.6,22);
+   if(rand()<.75)rect(x+between(10,60),between(440,520),w*.65,between(12,42));if(rand()<.6)rect(x+w*.35,between(250,330),w*.6,between(12,42));
    if(rand()<.35)rect(x+w*.7,top-90,44,90);x+=w+between(45,85)}
   return}
  if(map==="arraia"){ /* barracas de festa e um pau de sebo */
   linha(x=>720+Math.sin(x/300+p[0])*24);
   for(let x=200;x<W-300;x+=between(300,380)){const h=between(470,540);rect(x,h,14,H);rect(x+150,h,14,H);
-   for(let i=-20;i<=184;i++)rect(x+i,h-70+Math.abs(i-82)*.6,1,18)}
+   const e=between(10,40);for(let i=-20;i<=184;i++)rect(x+i,h-70+Math.abs(i-82)*.6,1,e)}
   rect(W/2-10,300,20,H);rect(W/2-55,300,110,18);
   return}
  if(map==="caverna"){ /* teto de pedra com estalactites */
   linha(x=>690+Math.sin(x/120+p[0])*55+Math.sin(x/47+p[1])*22);
   for(let x=0;x<W;x++){const t=210+Math.sin(x/140+p[1])*55+Math.sin(x/39+p[2])*18,d=Math.abs((x+p[0]*40)%230-115);rect(x,0,1,t+Math.max(0,34-d)*4)}
-  for(let x=300;x<W-300;x+=between(320,420))rect(x,between(440,540),between(130,200),34);
+  for(let x=300;x<W-300;x+=between(320,420))rect(x,between(440,540),between(130,200),between(16,66));
   return}
  if(map==="neve"){ /* picos íngremes e vales */
   linha(x=>{const q=((x+p[0]*90)%520)/520;return 790-Math.pow(1-Math.abs(q*2-1),1.25)*(330+Math.sin(x/610+p[1])*70)});
-  for(let x=300;x<W-300;x+=between(430,560))rect(x,between(300,390),between(110,160),24);
+  for(let x=300;x<W-300;x+=between(430,560))rect(x,between(300,390),between(110,160),between(14,62));
   return}
  if(map==="cidade"){ /* prédios altos com marquises */
   for(let x=80;x<W-160;){const w=Math.min(between(110,190),W-80-x),top=between(330,620);rect(x,top,w,H);
-   if(rand()<.6)rect(x+w,top+between(70,150),34,16);if(rand()<.4)rect(x+w*.45,top-60,8,60);if(rand()<.35)rect(x+w*.15,top-34,w*.4,34);
+   if(rand()<.6)rect(x+w,top+between(70,150),34,between(10,36));if(rand()<.4)rect(x+w*.45,top-60,8,60);if(rand()<.35){const e=between(18,60);rect(x+w*.15,top-e,w*.4,e)}
    x+=w+between(52,96)}
   return}
  if(map==="sertao"){ /* chapadas e arcos de pedra */
   linha(x=>735+Math.sin(x/260+p[0])*30);
   for(let x=190,k=0;x<W-330;x+=between(330,430),k++){const top=between(440,540),w=between(150,230);
-   if(k%2){rect(x,top,46,H);rect(x+w-46,top,46,H);rect(x-20,top-30,w+40,44)}
+   if(k%2){rect(x,top,46,H);rect(x+w-46,top,46,H);const e=between(24,70);rect(x-20,top+14-e,w+40,e)}
    else for(let i=0;i<w+80;i++){const d=Math.min(i,w+80-i);rect(x-40+i,top+Math.max(0,55-d)*2.2,1,H)}}
   return}
  if(map==="lua"){ /* crateras e pedras flutuando */
@@ -145,14 +145,14 @@ function terrain(s,rand,map){
   for(let x=60;x<W-60;x++){const edge=Math.min(1,(x-60)/120,(W-60-x)/120);rect(x,hgt(x)+60+(1-edge)*150,1,H)}
   for(let x=170;x<W-250;x+=between(330,420)){const top=between(340,430),w=between(70,100);rect(x,top,w,H-top);
    for(let d=0;d<w;d+=34)rect(x+d,top-22,18,23);                                          /* ameias */
-   rect(x+w,top+between(40,110),between(130,200),28)}
+   rect(x+w,top+between(40,110),between(130,200),between(14,54))}
   return}
  for(let x=60;x<W-60;x++){const edge=Math.min(1,(x-60)/120,(W-60-x)/120),y=hgt(x)+(1-edge)*180;rect(x,y,1,H-y)}
  let i=0;
  for(let x=200;x<W-260;x+=between(250,330),i++){
   const k=i%3;
-  if(k===0){rect(x,between(360,430),between(130,190),34)}                              /* laje solta */
-  else if(k===1){const top=between(330,400),px=x+60;rect(px,top,46,H-top);rect(px-70,top,190,34)} /* marquise: dá para andar por baixo */
+  if(k===0){rect(x,between(360,430),between(130,190),between(16,72))}                              /* laje solta */
+  else if(k===1){const top=between(330,400),px=x+60;rect(px,top,46,H-top);rect(px-70,top,190,between(18,64))} /* marquise: dá para andar por baixo */
   else{const top=hgt(x)-between(150,220);rect(x+40,top,54,H-top)}                        /* coluna */
  }
 }
@@ -167,11 +167,11 @@ function estrutura(s,rand,f){
  else if(f==="caverna"){chao(700,55);const p=e(0,7);for(let x=0;x<W;x++){const d=Math.abs((x+p*40)%210-105);r(x,0,1,190+Math.sin(x/140+p)*55+Math.max(0,32-d)*4)}
   for(let x=280,k=0;x<W-280;x+=e(230,320),k++){if(k%3===0){const w=e(36,60);r(x,0,w,H)/* coluna */;fura(x+w/2,e(440,600),w,e(50,70))}else r(x-70,e(430,560),e(120,180),26)}}
  else if(f==="fortaleza"){chao(730,30);for(let x=150;x<W-330;x+=e(440,520)){const w=e(210,270),t=e(400,470);
-   r(x,t,26,H-t);r(x+w-26,t,26,H-t);r(x,t,w,20);r(x+26,t+120,w*.55,18);r(x+w*.4,t+230,w*.6-26,18);
+   r(x,t,26,H-t);r(x+w-26,t,26,H-t);r(x,t,w,e(14,46));r(x+26,t+120,w*.55,e(10,38));r(x+w*.4,t+230,w*.6-26,e(10,38));
    for(let d=0;d<w-18;d+=42)r(x+d,t-24,20,24);fura(x+13,t+85,20,30);fura(x+w-13,t+180,20,34);fura(x+13,t+260,20,34)}}
- else if(f==="pontes"){let ax=0,ay=0;for(let x=90;x<W-150;x+=e(300,390)){const w=e(80,125),t=e(400,600);r(x,t,w,H);r(x-14,t,w+28,22);
-   if(ax){const n=x-14-ax,meio=rand()<.5?0:90;for(let i=0;i<=n;i+=2)r(ax+i,ay+(t-ay)*i/n+meio+Math.sin(i/n*Math.PI)*26,3,14)}
-   if(rand()<.6)r(x-20,t-e(150,200),w+40,20);ax=x+w+14;ay=t}}
+ else if(f==="pontes"){let ax=0,ay=0;for(let x=90;x<W-150;x+=e(300,390)){const w=e(80,125),t=e(400,600);r(x,t,w,H);r(x-14,t,w+28,e(16,48));
+   if(ax){const n=x-14-ax,meio=rand()<.5?0:90,esp=e(9,30);for(let i=0;i<=n;i+=2)r(ax+i,ay+(t-ay)*i/n+meio+Math.sin(i/n*Math.PI)*26,3,esp)}
+   if(rand()<.6)r(x-20,t-e(150,200),w+40,e(12,46));ax=x+w+14;ay=t}}
  else{chao(440,45);for(let x=170;x<W-170;x+=e(150,230)){fura(x,e(520,640),e(70,120),e(34,55));if(rand()<.6)fura(x+e(-40,40),e(440,560),e(28,40),e(70,130))}
    let y=600;for(let x=130;x<W-130;x+=12){y=clamp(y+e(-11,11),500,700);fura(x,y,26,26)}}
 }
@@ -184,12 +184,12 @@ function cobertura(s,rand){
   let n=(rand()*4)|0;
  for(let x=240;x<W-240;x+=entre(190,270),n++){
   const y=chao(x|0),k=tipos[rand()*tipos.length|0];
-  if(!y){if(s.formato==="original"||rand()<.4)coisa(x-55,entre(430,620),110,24,"laje");continue}
+  if(!y){if(s.formato==="original"||rand()<.4)coisa(x-55,entre(430,620),110,entre(12,54),"laje");continue}
   if(s.formato!=="original"&&rand()<.45)continue;
-  if(n%4===0){const h=entre(85,135);coisa(x-16,y-h,32,h+14,"muro")}
+  if(n%4===0){const h=entre(85,135),lg=entre(16,58);coisa(x-lg/2,y-h,lg,h+14,"muro")}
   else if(n%4===1){const w=entre(46,70),h=entre(52,80);coisa(x-w/2,y-h,w,h+10,k);if(rand()<.5)coisa(x-w*.3,y-h-34,w*.6,34,k)}
-  else if(n%4===2){coisa(x-65,y-entre(130,185),130,22,"laje")}
-  else{const h=entre(90,110);coisa(x-54,y-h,16,h+10,"poste");coisa(x-54,y-h-18,108,20,"laje")}
+  else if(n%4===2){coisa(x-65,y-entre(130,185),130,entre(12,52),"laje")}
+  else{const h=entre(90,110);coisa(x-54,y-h,16,h+10,"poste");coisa(x-54,y-h-18,108,entre(11,40),"laje")}
   if(rand()<.5)coisa(x+entre(60,110),entre(210,330),entre(80,130),22,"laje");
  }
 }
@@ -288,7 +288,7 @@ function die(s,g,agua){if(g.dead)return;
  g.dead=true;g.hp=0;s.events.push({e:"morte",x:g.x,y:g.y,t:g.t,nome:g.nome,agua});
  if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
 function endTurn(s){if(s.state==="settle"||s.state==="fuga"||s.state==="over")return;s.state="settle";s.settle=0}
-const RAIO={raio:34,dano:34,forca:190},PERTO=130,FUGA=5;
+const RAIO={raio:34,dano:34,forca:190},PERTO=130,FUGA=7;
 /* o raio cai no chão que existir na hora, não no que havia no começo da vez */
 function mira_raio(s){let y=Math.max(0,s.raio.y-60);while(y<s.water&&!solid(s,s.raio.x,y))y+=2;if(y<s.water)s.raio.y=y}
 const pertoDoRaio=s=>s.geckos.filter(g=>!g.dead&&!g.gel&&Math.hypot(g.x-s.raio.x,g.y-s.raio.y)<PERTO);
@@ -554,6 +554,8 @@ function validaVeste(v){const o={};if(v&&typeof v==="object")for(let n=0;n<6;n++
 const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0);
 /* online: o servidor manda só o que mudou; aqui remonta o estado inteiro */
 function remonta(antes,d){const m=Object.assign({},antes,d);if(d.gd){m.g=antes.g.slice();for(const[i,v]of d.gd)m.g[i]=v;delete m.gd}m.ev=d.ev||[];return m}
-const api={remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+/* quem joga na próxima vez deste bando (congelada perde a vez) */
+function proxima(s,t){const q=s.teams[t],mine=s.geckos.filter(g=>g.t===t);for(let k=0;k<mine.length;k++){const g=mine[((q.next||0)+k)%mine.length];if(!g.dead&&!g.gel)return g}return null}
+const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
