@@ -17,7 +17,7 @@ const web=http.createServer((req,res)=>{
   if(!/^\/(index\.html$|manifest\.webmanifest$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
   fs.readFile(f,(err,d)=>{if(err){res.writeHead(404);return res.end()}res.writeHead(200,{"content-type":TIPOS[path.extname(f)]||"application/octet-stream"});res.end(d)});
 });
-const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:4096,pingInterval:10000,pingTimeout:12000});
+const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:140000,pingInterval:10000,pingTimeout:12000});
 
 const inteiro=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
 const apelido=v=>String(v||"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
@@ -49,7 +49,7 @@ function comeca(sala){
   const humanos=sala.jogadores.slice(0,6),c=sala.cfg;
   let robos=Math.min(c.robos,6-humanos.length);if(humanos.length+robos<2)robos=1;
   const mapa=c.mapa==="sorteio"?RS.MAPAS[crypto.randomInt(RS.MAPAS.length)].id:c.mapa;
-  const teams=humanos.map(j=>({bot:0,nome:j.nome}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
+  const teams=humanos.map(j=>({bot:0,nome:j.nome,veste:j.veste}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
   humanos.forEach((j,i)=>j.equipe=i);
   sala.jogo={seed:crypto.randomInt(2**32),map:mapa,per:c.per,clima:c.clima,teams};
   sala.s=RS.create(sala.jogo);sala.ev=[];sala.buracos=[];sala.quadro=0;sala.s.events.length=0;
@@ -105,13 +105,13 @@ io.on("connection",so=>{
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
   so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
     const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes"},s:null};ajusta(s_.cfg,d.cfg);
-    const j={nome:apelido(d.nome),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
+    const j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
   so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
     let j=d.token&&s_.jogadores.find(o=>o.token===d.token);
     if(!j){if(s_.s&&s_.s.state!=="over")return ack(f)({erro:"A partida já começou. Peça para entrar na próxima."});
       if(s_.jogadores.length>=6)return ack(f)({erro:"A sala está cheia (6 pessoas)."});
-      sai();j={nome:apelido(d.nome),token:crypto.randomUUID()};s_.jogadores.push(j)}
+      sai();j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j)}
     else if(sala!==s_)sai();
     assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&j.equipe!==undefined)inicio(s_,j)});
   so.on("ajustar",d=>{if(!sala||chefe(sala)!==eu)return;ajusta(sala.cfg,d);lobby(sala)});
@@ -127,6 +127,15 @@ io.on("connection",so=>{
     junta(sala)});
   so.on("mira",d=>{if(!minhaVez())return;const a=d&&Number.isFinite(d.ang)&&Number.isFinite(d.pow)?{ang:d.ang,pow:d.pow}:null;
     for(const j of sala.jogadores)if(j!==eu&&j.sid)io.to(j.sid).emit("mira",a)});
+  /* conversa: frase pronta, emoji, texto curto ou recado de voz */
+  let falou=0,gravou=0;
+  const colegas=f=>{if(sala&&eu&&sala.s&&eu.equipe!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit(...f)};
+  so.on("chat",d=>{const t=Date.now();if(!d||t-falou<1200)return;let m=null;
+    if(Number.isInteger(d.p)&&d.p>=0&&d.p<40)m={p:d.p};
+    else if(typeof d.e==="string"&&d.e.length<=8)m={e:d.e};
+    else if(typeof d.x==="string"){const x=d.x.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,60);if(x)m={x}}
+    if(!m)return;falou=t;colegas(["chat",{t:eu&&eu.equipe,nome:eu&&eu.nome,m}])});
+  so.on("voz",a=>{const t=Date.now();if(!Buffer.isBuffer(a)||!a.length||a.length>120000||t-gravou<4000)return;gravou=t;colegas(["voz",{t:eu&&eu.equipe,nome:eu&&eu.nome,a}])});
   so.on("sair",sai);
   so.on("disconnect",()=>{if(!sala||eu.sid!==so.id)return;eu.sid=null;lobby(sala)});
 });
