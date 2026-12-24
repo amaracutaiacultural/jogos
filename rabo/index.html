@@ -121,10 +121,10 @@ figure canvas{position:static;flex:none}
 #top{top:calc(max(6px,env(safe-area-inset-top)) + 42px)}
 @media (orientation:portrait){#top{top:calc(max(6px,env(safe-area-inset-top)) + 84px)}}
 @media (max-height:500px){#setup{padding-top:8px}#setup .tit{font-size:22px!important;margin-bottom:2px}#mapa{padding:2px 10px 2px 2px;margin:2px}#mapa i{width:64px;height:30px}#elenco canvas{width:42px;height:42px}#setup .row{margin:2px 0}.screen#setup button{min-height:32px;margin-top:2px;margin-bottom:2px}}
-#mapas{display:flex;gap:6px;justify-content:center;width:100%;max-width:520px;flex:none;margin:2px 0}
-.screen #mapas button{flex:1;min-width:0;margin:0;padding:3px;min-height:0;font-size:11px;line-height:1.1;background:var(--paper);display:flex;flex-direction:column;gap:2px;align-items:center}
-.screen #mapas button.on{background:var(--sun);outline:3px solid #fff}
-#mapas canvas{position:static;width:100%;height:auto;aspect-ratio:7/3;border-radius:7px;pointer-events:none}
+.mapas{display:flex;gap:6px;justify-content:center;width:100%;max-width:520px;flex:none;margin:2px 0}
+.screen .mapas button{flex:1;min-width:0;margin:0;padding:3px;min-height:0;font-size:11px;line-height:1.1;background:var(--paper);display:flex;flex-direction:column;gap:2px;align-items:center}
+.screen .mapas button.on{background:var(--sun);outline:3px solid #fff}
+.mapas canvas{position:static;width:100%;height:auto;aspect-ratio:7/3;border-radius:7px;pointer-events:none}
 .screen [data-som]:not(.on){opacity:.6}
 @media (max-height:500px){.screen#paused [data-som]{min-height:34px;margin:2px}#paused #resume,#paused .tomenu{min-height:36px;margin:2px}#paused h1{font-size:28px}}
 #onfora,#onsala{display:flex;flex-direction:column;align-items:center;width:100%;flex:none}
@@ -137,14 +137,20 @@ figure canvas{position:static;flex:none}
 #onlista span{color:var(--ink);border-radius:8px;padding:2px 9px;font-size:14px}
 #onaviso,#onespera{font-size:14px;text-align:center;min-height:18px;margin:3px}
 @media (max-height:500px){#oncodigo{font-size:28px}#online .tit{font-size:20px!important;margin:0}.screen#online button{min-height:32px;margin-top:2px;margin-bottom:2px}#online .row{margin:2px 0}#online input{padding:6px;margin:3px}}
-#mapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));max-width:680px}
+.mapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));max-width:680px}
 #dica,#iphone{z-index:9}#dica img{width:96px;height:96px;flex:none}#dica h1,#iphone h1{font-size:28px}
 #dica .como{opacity:.8;font-size:13px}
 #online select{font:inherit;font-size:15px;padding:6px;border-radius:10px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);flex:1;min-height:36px}
 button[hidden]{display:none!important}
-#mapas canvas{display:block}
-@media (max-height:500px){#mapas{display:flex;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;max-width:640px;gap:5px;padding:3px}.screen #mapas button{flex:0 0 82px}#setup .tit{margin-top:auto}#setup #elenco{display:none}#setup .row{margin:1px 0}.screen#setup .row button{min-height:28px}.screen#setup #play,.screen#setup .voltar{min-height:32px;margin:2px}}
+.mapas canvas{display:block}
+@media (max-height:500px){.mapas{display:flex;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;max-width:640px;gap:5px;padding:3px}.screen .mapas button{flex:0 0 82px}#setup .tit{margin-top:auto}#setup #elenco{display:none}#setup .row{margin:1px 0}.screen#setup .row button{min-height:28px}.screen#setup #play,.screen#setup .voltar{min-height:32px;margin:2px}}
 #armassub{margin:2px 0 6px}
+#oncodrotulo{font-size:14px;margin-top:8px;text-align:center}
+#onmapanome{font-size:14px;margin-top:4px;text-align:center}
+.screen .mapas button:disabled{opacity:.45}.screen .mapas button.on:disabled{opacity:1}
+/* botões translúcidos para não esconder as lagartixas; quase somem enquanto se arrasta o mapa */
+#ctrl button,#stick{opacity:.72;transition:opacity .2s}#ctrl button:active,#stick:active{opacity:1}
+body.olhando #ctrl button,body.olhando #stick,body.olhando #top{opacity:.12}
 </style>
 </head>
 <body>
@@ -160,7 +166,7 @@ button[hidden]{display:none!important}
 <div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button id="onlinebtn">Jogar online</button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button><button data-cheia>Tela cheia</button></div>
 </div>
 <div class="screen" id="setup"><h1 class="tit" id="setuptit"></h1>
-<div id="mapas"></div>
+<div id="mapas" class="mapas"></div>
 <div id="elenco"></div>
 <div class="row"><b>Bandos</b><button data-opt="bandos:2">2</button><button data-opt="bandos:3">3</button><button data-opt="bandos:4">4</button><button data-opt="bandos:5">5</button><button data-opt="bandos:6">6</button></div>
 <div class="row" id="rowhum"><b>Pessoas</b><button data-opt="humanos:2">2</button><button data-opt="humanos:3">3</button><button data-opt="humanos:4">4</button><button data-opt="humanos:5">5</button><button data-opt="humanos:6">6</button></div>
@@ -172,14 +178,17 @@ button[hidden]{display:none!important}
 <div class="screen" id="online"><h1 class="tit">Jogar online</h1>
 <div id="onfora">
 <input id="apelido" maxlength="12" placeholder="Seu apelido" autocomplete="off">
-<button id="oncriar" class="verde">Criar sala</button>
+<button id="onretorna" hidden></button>
+<button id="oncriar" class="verde">Criar sala nova</button>
+<div id="oncodrotulo">ou entre na sala de um amigo: digite o código de 4 letras</div>
 <div class="row"><input id="codigo" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button id="onentrar">Entrar</button></div>
 </div>
 <div id="onsala" hidden>
 <div id="oncodigo"></div>
 <button id="onconvidar" class="verde">Convidar amigos</button>
 <div id="onlista"></div>
-<div class="row"><b>Mapa</b><select id="onmapa"></select></div>
+<div id="onmapanome"></div>
+<div id="onmapas" class="mapas"></div>
 <div class="row"><b>Tempestade</b><button data-on="clima:nunca">Nunca</button><button data-on="clima:asvezes">Às vezes</button><button data-on="clima:sempre">Sempre</button></div>
 <div class="row"><b>Robôs</b><button data-on="robos:0">0</button><button data-on="robos:1">1</button><button data-on="robos:2">2</button><button data-on="robos:3">3</button><button data-on="robos:4">4</button><button data-on="robos:5">5</button></div>
 <div class="row"><b>Nível</b><button data-on="nivel:1">Fácil</button><button data-on="nivel:2">Médio</button><button data-on="nivel:3">Difícil</button></div>
@@ -201,10 +210,10 @@ button[hidden]{display:none!important}
 <div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
 <div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
-<div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><button id="again">Revanche</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=4"></script>
-<script src="client/art.js?v=4"></script>
-<script src="client/game.js?v=4"></script>
-<script src="client/online.js?v=4"></script>
+<div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><button id="again">Revanche</button><button id="tosala" hidden>Voltar à sala · trocar mapa</button><button class="tomenu">Menu principal</button></div>
+<script src="shared/core.js?v=5"></script>
+<script src="client/art.js?v=5"></script>
+<script src="client/game.js?v=5"></script>
+<script src="client/online.js?v=5"></script>
 </body>
 </html>
