@@ -6,7 +6,7 @@ js=open(R+"/client/falas.js",encoding="utf-8").read()
 F={c:json.loads(v) for c,v in re.findall(r"^ (\w+):(\[.*?\])",js,re.M)}
 P=json.loads(re.search(r"window\.FRASES=(\[.*?\]);",js).group(1))
 # (modelo, altura, duração): bem exagerado, para soar de desenho
-V={"zuleica":("faber",1.45,.95),"tonho":("jeff",.8,.95),"pipoca":("faber",1.72,.82),"gertrudes":("cadu",1.28,1.14),"biju":("jeff",1.55,.9),"osvaldo":("cadu",.84,1.05)}
+V={"zuleica":("faber",1.72,.95),"tonho":("jeff",1.55,.95),"pipoca":("faber",1.98,.84),"gertrudes":("cadu",1.82,1.1),"biju":("jeff",1.9,.9),"osvaldo":("cadu",1.66,1.02)}
 M={}
 def fala(c,nome,texto):
     v,alt,dur=V[c];M.setdefault(v,PiperVoice.load(f"{sys.argv[1]}/pt_BR-{v}-medium.onnx"))
