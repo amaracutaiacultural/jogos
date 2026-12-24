@@ -1,0 +1,262 @@
+/* Regras e física do Rabo Solto. Sem DOM: roda no navegador e, na Fase 2, no servidor. */
+(function(root){
+"use strict";
+const DT=1/60,G=420,R=11,H=900;
+const WEAPONS=[
+ {id:"pimenta",nome:"Bafo de Pimenta",icone:"🌶️",desc:"Voa com o vento",ammo:99,kind:"proj",raio:46,dano:45,forca:200,vento:1},
+ {id:"abacate",nome:"Caroço de Abacate",icone:"🥑",desc:"Quica e explode em 3s",ammo:99,kind:"proj",raio:56,dano:55,forca:230,quica:true,fuse:3},
+ {id:"estilingue",nome:"Estilingue",icone:"🪃",desc:"Rápido e certeiro",ammo:5,kind:"proj",raio:20,dano:40,forca:170,vel:1.45},
+ {id:"vaso",nome:"Vaso Voador",icone:"🪴",desc:"Pesado, estrago de perto",ammo:3,kind:"proj",raio:40,dano:70,forca:260,vel:.75},
+ {id:"mamona",nome:"Mamona",icone:"🌰",desc:"Se despedaça em cinco",ammo:2,kind:"proj",raio:34,dano:30,forca:150,frag:5,vento:1},
+ {id:"linguada",nome:"Linguada",icone:"👅",desc:"De perto, joga longe",ammo:99,kind:"melee",dano:30},
+ {id:"rabo",nome:"Rabo Solto",icone:"🦎",desc:"Larga o rabo-bomba",ammo:2,kind:"rabo",raio:62,dano:52,forca:240},
+ {id:"havaiana",nome:"Havaianada",icone:"🩴",desc:"Toque no alvo",ammo:1,kind:"ceu",raio:72,dano:60,forca:260},
+ {id:"sumico",nome:"Sumiço",icone:"🌀",desc:"Toque para sumir",ammo:2,kind:"tele"}
+];
+const BANDOS=["Pimenta","Hortelã","Catuaba","Maracujá","Goiabada","Café"];
+const NOMES=["Zuleica","Tonho","Pipoca","Gertrudes","Biju","Osvaldo","Jurema","Zé Pequeno","Cremilda","Fubá","Paçoca","Marlene","Jurandir","Xexéu","Biruta","Farofa","Tiziu","Chiquinha","Dodô","Nenê","Quitéria","Bené","Loló","Juju","Tião","Filó","Caju","Dita","Zezé","Mundico"];
+
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+function solid(s,x,y){x|=0;y|=0;return x>=0&&x<s.W&&y>=0&&y<H&&s.mask[y*s.W+x]===1}
+function hit(s,x,y,r=R){if(solid(s,x,y))return true;for(let i=0;i<20;i++){const a=i*Math.PI/10;if(solid(s,x+Math.cos(a)*r,y+Math.sin(a)*r)||solid(s,x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5))return true}return false}
+/* normal da superfície em volta do ponto (aponta para o ar) */
+function normal(s,x,y){let nx=0,ny=0;for(let i=0;i<32;i++){const a=i*Math.PI/16,c=Math.cos(a),n=Math.sin(a);if(solid(s,x+c*(R+4),y+n*(R+4))){nx-=c;ny-=n}}const l=Math.hypot(nx,ny);return l<.001?null:{x:nx/l,y:ny/l}}
+const isFloor=n=>!!n&&n.y<-.5;
+
+function carve(s,x,y,r){const x0=Math.max(0,x-r|0),x1=Math.min(s.W-1,x+r|0),y0=Math.max(0,y-r|0),y1=Math.min(H-1,y+r|0);
+ for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if((i-x)**2+(j-y)**2<=r*r)s.mask[j*s.W+i]=0;
+ s.events.push({e:"carve",x,y,r})}
+
+function terrain(s,rand){
+ const W=s.W,m=s.mask,between=(a,b)=>a+rand()*(b-a);
+ const rect=(x,y,w,h)=>{for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(W,x+w);i++)m[j*W+i]=1};
+ const p=[between(0,7),between(0,7),between(0,7)];
+ const hgt=x=>650+Math.sin(x/190+p[0])*65+Math.sin(x/83+p[1])*26+Math.sin(x/430+p[2])*50;
+ for(let x=60;x<W-60;x++){const edge=Math.min(1,(x-60)/120,(W-60-x)/120),y=hgt(x)+(1-edge)*180;rect(x,y,1,H-y)}
+ let i=0;
+ for(let x=200;x<W-260;x+=between(250,330),i++){
+  const k=i%3;
+  if(k===0){rect(x,between(360,430),between(130,190),34)}                              /* laje solta */
+  else if(k===1){const top=between(330,400),px=x+60;rect(px,top,46,H-top);rect(px-70,top,190,34)} /* marquise: dá para andar por baixo */
+  else{const top=hgt(x)-between(150,220);rect(x+40,top,54,H-top)}                        /* coluna */
+ }
+}
+
+function create(cfg){
+ const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
+ const total=teams.length*per,W=1400+total*70;
+ const s={seed,W,H,mask:new Uint8Array(W*H),teams:teams.map((t,i)=>({nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+  geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
+ terrain(s,rand);
+ const order=[];for(let k=0;k<per;k++)for(let t=0;t<teams.length;t++)order.push(t);
+ for(let i=order.length-1;i>0;i--){const j=rand()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
+ const used=new Array(teams.length).fill(0),slot=(W-260)/total;
+ order.forEach((t,i)=>{let x=0,y=0,ok=false;
+  for(let k=0;k<200&&!ok;k++){x=k<120?130+slot*i+rand()*slot:130+rand()*(W-260);y=80+(rand()<.5?0:rand()*400);
+   if(hit(s,x,y))continue;while(y<s.water&&!hit(s,x,y+1))y++;
+   ok=y<s.water-30&&isFloor(normal(s,x,y))&&s.geckos.every(g=>Math.hypot(g.x-x,g.y-y)>60)}
+  if(!ok){x=130+slot*i;y=200;rect(s,x-30,y+R+1,60,24)}
+  s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false})});
+ s.turn=(rand()*teams.length|0)-1;
+ nextTurn(s);
+ return s;
+}
+function rect(s,x,y,w,h){for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(s.W,x+w);i++)s.mask[j*s.W+i]=1}
+
+const alive=(s,t)=>s.geckos.filter(g=>g.t===t&&!g.dead);
+function nextTurn(s){
+ const vivos=s.teams.map((_,t)=>t).filter(t=>alive(s,t).length);
+ if(vivos.length<2){s.state="over";s.winner=vivos.length?vivos[0]:-1;s.events.push({e:"fim"});return}
+ do{s.turn=(s.turn+1)%s.teams.length}while(!alive(s,s.turn).length);
+ const team=s.teams[s.turn],mine=s.geckos.filter(g=>g.t===s.turn);
+ let g;do{g=mine[team.next%mine.length];team.next++}while(g.dead);
+ s.turns++;
+ /* quem passa a rodada pendurado vai cansando */
+ for(const o of s.geckos)if(!o.dead&&o.on&&!isFloor(o.n)){o.stamina=Math.max(0,o.stamina-10);if(!o.stamina)drop(o)}
+ if(g.on&&isFloor(g.n))g.stamina=100;
+ if(g.semRabo>0)g.semRabo--;
+ s.cur=g;s.weapon=0;s.state="play";s.timer=30;s.wind=Math.round(s.rand()*20-10);
+ if(s.turns>s.teams.length*8){s.water-=18;s.events.push({e:"msg",t:"A água tá subindo!"})}
+ else s.events.push({e:"msg",t:g.nome+", sua vez!"});
+}
+function drop(g){g.on=false;g.grab=false;g.sense=0}
+
+function damage(s,g,n){if(g.dead)return;n=Math.round(n);if(n<=0)return;g.hp=Math.max(0,g.hp-n);
+ s.events.push({e:"dano",x:g.x,y:g.y,n,t:g.t});
+ if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
+function die(s,g,agua){if(g.dead)return;g.dead=true;g.hp=0;s.events.push({e:"morte",x:g.x,y:g.y,t:g.t,nome:g.nome,agua});
+ if(g===s.cur&&(s.state==="play"||s.state==="retreat"))endTurn(s)}
+function endTurn(s){if(s.state==="settle"||s.state==="over")return;s.state="settle";s.settle=0}
+
+function explode(s,x,y,w){
+ carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,r:w.raio});
+ const alcance=w.raio+28;
+ for(const g of s.geckos){if(g.dead)continue;const dx=g.x-x,dy=g.y-y,d=Math.hypot(dx,dy);if(d>=alcance)continue;
+  const k=1-d/alcance;damage(s,g,w.dano*Math.min(1,k*1.6));
+  drop(g);g.vx+=dx/(d||1)*w.forca*(.4+k);g.vy+=dy/(d||1)*w.forca*(.4+k)-w.forca*.5;g.y-=2}
+}
+
+/* projéteis: a mesma função serve à partida e à mira dos bots (dry=true não altera nada) */
+function shotStep(s,p,dry){
+ const w=WEAPONS[p.w];p.age+=DT;p.fuse-=DT;
+ if(p.kind==="rabo"){ /* rabo se debate no chão */
+  p.vy+=G*DT;const ny=p.y+p.vy*DT;if(solid(s,p.x,ny+4)){p.vy=0;const nx=p.x+Math.sin(p.age*22)*1.6;if(!solid(s,nx,p.y))p.x=nx}else p.y=ny;
+  if(p.y>s.water)return{agua:true};return p.fuse<=0?{boom:true}:null}
+ p.vy+=G*DT;if(w.vento)p.vx+=s.wind*9*DT;
+ const n=Math.ceil(Math.hypot(p.vx,p.vy)*DT/4)||1;
+ for(let i=0;i<n;i++){
+  const nx=p.x+p.vx*DT/n,ny=p.y+p.vy*DT/n;
+  let touch=solid(s,nx,ny);
+  if(!touch&&!w.quica)touch=s.geckos.some(g=>!g.dead&&!(g.id===p.dono&&p.age<.25)&&Math.hypot(g.x-nx,g.y-ny)<(p.kind==="ceu"?30:R+3));
+  if(touch){
+   if(w.quica){if(!solid(s,nx,p.y)){p.vy*=-.45;p.vx*=.75}else if(!solid(s,p.x,ny))p.vx*=-.45;else{p.vx*=-.45;p.vy*=-.45}
+    if(Math.abs(p.vy)<30)p.vy=0;break}
+   p.x=nx;p.y=ny;return{boom:true}}
+  p.x=nx;p.y=ny;
+ }
+ if(p.y>s.water)return{agua:true};
+ if(p.x<-200||p.x>s.W+200)return{fora:true};
+ return p.fuse<=0?{boom:true}:null;
+}
+function mkShot(s,w,x,y,vx,vy,kind){const W_=WEAPONS[w];return{w,x,y,vx,vy,kind:kind||W_.kind,fuse:W_.fuse||(kind==="rabo"?3:12),age:0,dono:s.cur.id}}
+function launch(s,w,ang,pow){const g=s.cur,dx=Math.cos(ang),dy=Math.sin(ang),sp=(150+pow*650)*(WEAPONS[w].vel||1);
+ let x=g.x+dx*16,y=g.y+dy*16;if(solid(s,x,y)){x=g.x;y=g.y}return mkShot(s,w,x,y,dx*sp,dy*sp)}
+
+/* comandos: tudo o que um jogador pode pedir. O servidor vai chamar só isto. */
+function selectWeapon(s,i){if(s.state!=="play"||!WEAPONS[i]||s.teams[s.turn].ammo[i]<=0)return false;s.weapon=i;return true}
+function spend(s){const a=s.teams[s.turn].ammo;if(a[s.weapon]<99)a[s.weapon]--}
+function fire(s,ang,pow){
+ const w=WEAPONS[s.weapon],g=s.cur;
+ if(s.state!=="play"||w.kind==="ceu"||w.kind==="tele"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(ang)||!isFinite(pow))return false;
+ if(w.kind==="rabo"&&g.semRabo){s.events.push({e:"msg",t:"O rabo ainda não cresceu!"});return false}
+ pow=clamp(pow,.05,1);const dx=Math.cos(ang),dy=Math.sin(ang);g.face=dx<0?-1:1;spend(s);
+ s.state="retreat";s.retreat=5;
+ if(w.kind==="melee"){s.events.push({e:"lingua",x:g.x,y:g.y,x2:g.x+dx*80,y2:g.y+dy*80});
+  for(const o of s.geckos){if(o===g||o.dead)continue;for(let d=8;d<=80;d+=6)if(Math.hypot(o.x-g.x-dx*d,o.y-g.y-dy*d)<R+8){damage(s,o,w.dano);drop(o);o.vx=dx*330;o.vy=dy*330-190;o.y-=3;break}}}
+ else if(w.kind==="rabo"){g.semRabo=3;s.shots.push(mkShot(s,s.weapon,g.x,g.y,0,-60,"rabo"));
+  drop(g);g.vx=dx*300;g.vy=dy*300-90;g.y-=4;g.grab=true;s.events.push({e:"fala",g:g.id,t:"Perdi foi o rabo!"})}
+ else s.shots.push(launch(s,s.weapon,ang,pow));
+ s.events.push({e:"tiro",w:w.id});
+ return true;
+}
+function target(s,x,y){
+ const w=WEAPONS[s.weapon],g=s.cur;
+ if(s.state!=="play"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(x)||!isFinite(y))return false;
+ if(w.kind==="ceu"){spend(s);s.state="retreat";s.retreat=5;s.shots.push(mkShot(s,s.weapon,clamp(x,0,s.W),-60,0,260));s.events.push({e:"tiro",w:w.id});return true}
+ if(w.kind==="tele"){if(x<15||x>s.W-15||y<15||y>s.water-15||hit(s,x,y)){s.events.push({e:"msg",t:"Ali não cabe!"});return false}
+  spend(s);g.x=x;g.y=y;g.vx=g.vy=0;drop(g);g.grab=true;s.events.push({e:"tiro",w:w.id});endTurn(s);return true}
+ return false;
+}
+const canMove=s=>(s.state==="play"||s.state==="retreat")&&!s.cur.dead;
+function jump(s){
+ const g=s.cur;if(!canMove(s)||!g.on)return false;
+ const n=g.n;drop(g);g.grab=true;
+ if(isFloor(n)){g.vx=g.face*140;g.vy=-240}else{g.vx=n.x*170+g.face*40;g.vy=n.y*170-150}
+ g.x+=n.x*3;g.y+=n.y*3;s.events.push({e:"pulo"});return true;
+}
+
+/* anda grudado na superfície: chão, parede, quina e teto */
+function crawl(s,g,j){
+ const n=normal(s,g.x,g.y);if(!n)return;g.n=n;
+ const surf=Math.atan2(-n.y,-n.x),ja=Math.atan2(j.y,j.x);
+ const diff=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));
+ if(!g.sense||diff(ja-g.jref)>1.2){
+  const dot=k=>{const t=surf-k*Math.PI/2;return Math.cos(t)*j.x+Math.sin(t)*j.y};
+  const a=dot(1),b=dot(-1);if(Math.max(a,b)<.25){g.sense=0;return}
+  g.sense=a>=b?1:-1;g.jref=ja;g.head=surf-g.sense*Math.PI/2}
+ let passos=(isFloor(n)?78:58)*DT,m=n;
+ const giros=[0];for(let k=15;k<=150;k+=15)giros.push(k,-k);
+ while(passos>0){
+  const d=Math.min(.7,passos);passos-=d;let found=false;
+  const t=Math.atan2(-m.y,-m.x)-g.sense*Math.PI/2;
+  for(const th of giros){const a=t+g.sense*th*Math.PI/180,x=g.x+Math.cos(a)*d,y=g.y+Math.sin(a)*d;
+   if(!hit(s,x,y)&&hit(s,x,y,R+3)){g.x=x;g.y=y;g.head=a;found=true;break}}
+  if(!found)break;
+  m=normal(s,g.x,g.y)||m;
+ }
+ g.n=normal(s,g.x,g.y)||g.n;g.walk+=DT*14;
+ const vx=Math.cos(g.head);if(Math.abs(vx)>.3)g.face=vx>0?1:-1;
+}
+function stepGecko(s,g,input){
+ if(g.dead)return;
+ const meu=g===s.cur&&canMove(s);
+ if(g.on){
+  if(!hit(s,g.x,g.y,R+4)){drop(g)}
+  else{
+   g.vx=g.vy=0;g.n=normal(s,g.x,g.y)||g.n;
+   const moving=meu&&input&&Math.hypot(input.x,input.y)>.35;
+   if(moving){const l=Math.hypot(input.x,input.y);crawl(s,g,{x:input.x/l,y:input.y/l})}else g.sense=0;
+   if(!isFloor(g.n)){
+    if(meu){g.stamina=Math.max(0,g.stamina-(moving?(g.n.y>.5?34:24):7)*DT)}
+    if(!g.stamina){drop(g);g.x+=g.n.x*2;g.y+=g.n.y*2;s.events.push({e:"msg",t:g.nome+" cansou e caiu!"})}
+   }
+  }
+ }
+ if(!g.on){
+  g.vy+=G*DT;
+  const n=Math.ceil(Math.hypot(g.vx,g.vy)*DT/2)||1;
+  for(let i=0;i<n;i++){
+   const nx=g.x+g.vx*DT/n,ny=g.y+g.vy*DT/n;
+   if(!hit(s,nx,ny)){g.x=nx;g.y=ny;continue}
+   const m=normal(s,g.x,g.y)||normal(s,nx,ny)||{x:0,y:-1},v=Math.hypot(g.vx,g.vy),into=g.vx*m.x+g.vy*m.y;
+   if(v>400)damage(s,g,(v-400)/8);
+   if(into<0&&(isFloor(m)||(g.grab&&g.stamina>0))){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false}
+   else{if(into<0){g.vx-=1.3*into*m.x;g.vy-=1.3*into*m.y}g.vx*=.7;g.vy*=.7;
+    if(Math.hypot(g.vx,g.vy)<40){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false}
+    else{const px=g.x+m.x,py=g.y+m.y;if(!hit(s,px,py)){g.x=px;g.y=py}}}
+   break;
+  }
+ }
+ if(g.y>s.water-4||g.x<-20||g.x>s.W+20)die(s,g,true);else if(g.hp<=0)die(s,g,false);
+}
+
+/* um passo fixo de 1/60 s */
+function step(s,input){
+ if(s.state==="over")return;
+ if(s.state==="play"){s.timer-=DT;if(s.timer<=0)endTurn(s)}
+ else if(s.state==="retreat"){s.retreat-=DT;if(s.retreat<=0)endTurn(s)}
+ for(let i=s.shots.length-1;i>=0;i--){const p=s.shots[i],r=shotStep(s,p);if(!r)continue;s.shots.splice(i,1);
+  const w=WEAPONS[p.w];
+  if(r.agua)s.events.push({e:"splash",x:p.x,y:s.water});
+  if(r.boom){explode(s,p.x,p.y,w);
+   if(w.frag&&!p.filho)for(let k=0;k<w.frag;k++){const q=mkShot(s,p.w,p.x,p.y-10,(k-(w.frag-1)/2)*90+s.rand()*30,-200-s.rand()*90);q.filho=true;q.dono=-1;s.shots.push(q)}}
+ }
+ for(const g of s.geckos)stepGecko(s,g,input);
+ if(s.state==="settle"){s.settle+=DT;
+  const busy=s.shots.length||s.geckos.some(g=>!g.dead&&!g.on);
+  if((s.settle>1.6&&!busy)||s.settle>10){if(s.settle>10){s.shots.length=0;for(const g of s.geckos)if(!g.dead&&!g.on){g.on=true;g.vx=g.vy=0}}nextTurn(s)}}
+}
+
+/* inteligência artificial: só usa os mesmos comandos e munições dos humanos. level 1..3 */
+function botPlan(s){
+ const me=s.cur,level=s.teams[s.turn].bot,ammo=s.teams[s.turn].ammo;
+ const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t);
+ const perto=foes.find(f=>Math.hypot(f.x-me.x,f.y-me.y)<75);
+ if(perto)return{w:5,ang:Math.atan2(perto.y-me.y,perto.x-me.x),pow:1};
+ const armas=level===1?[0]:level===2?[0,1]:[0,1,3,2];
+ let best=null,bs=-1e9;
+ for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];
+  for(let a=0;a<36;a++){const ang=-Math.PI*1.2*(a/35)+Math.PI*.1;
+   for(let pow=.15;pow<=1;pow+=.07){
+    const p=launch(s,w,ang,pow);const vento=s.wind;if(level===1)s.wind=0;
+    let r=null;for(let i=0;i<300&&!r;i++)r=shotStep(s,p,true);s.wind=vento;
+    if(!r||!r.boom)continue;
+    let sc=0,perto_=1e9;
+    for(const f of foes){const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;perto_=Math.min(perto_,d);if(d<reach)sc+=Math.min(f.hp,W_.dano*Math.min(1,(1-d/reach)*1.6))+(level===3&&f.hp<=W_.dano*.6?30:0)}
+    sc-=perto_/20;
+    for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<W_.raio+34)sc-=200;
+    if(ammo[w]<99)sc-=12;
+    if(sc>bs){bs=sc;best={w,ang,pow}}
+   }}}
+ if(ammo[7]>0&&bs<8&&foes.length){const f=foes[s.rand()*foes.length|0];return{w:7,tx:f.x+(s.rand()-.5)*(level===3?20:90),ty:f.y}}
+ if(!best)return{w:0,ang:-Math.PI/4,pow:.6};
+ const erro=[0,1,.45,.1][level];best.ang+=(s.rand()-.5)*.3*erro;best.pow=clamp(best.pow+(s.rand()-.5)*.24*erro,.1,1);
+ return best;
+}
+function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
+
+const api={DT,G,R,H,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
+})(typeof self!=="undefined"?self:this);
