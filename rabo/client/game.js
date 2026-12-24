@@ -52,8 +52,8 @@ function events(){
   else if(e.e==="boom"&&e.m){agua(e.x,e.y,true);FX.explosao(add,e.x,e.y,e.r,"balao",terr,cfgv.calm);add({ring:e.r,x:e.x,y:e.y,t:.32})}
   else if(e.e==="boom"&&e.n){explosao(e.x,e.y,e.r,{id:e.n})}
   else if(e.e==="boom"){const i=lastShots.findIndex(p=>Math.hypot(p.x-e.x,p.y-e.y)<60);explosao(e.x,e.y,e.r,RS.WEAPONS[e.k]||(i>=0?RS.WEAPONS[lastShots[i].w]:null))}
-  else if(e.e==="dano"){if(meu_!==null&&s.turn===meu_&&e.t!==meu_)ganho.dano+=e.n;add({x:e.x,y:e.y-30,vx:0,vy:-30,t:1.4,txt:"-"+e.n,c:CORES[e.t]});const g=perto(e.x,e.y,e.t);if(g){A(g).hurt=.5;ART.play("s_impacto","efeitos",.7,rnd(.9,1.2));if(g.hp>0)fala(g,4+(Math.random()*4|0))}}
-  else if(e.e==="morte"){if(meu_!==null&&s.turn===meu_&&e.t!==meu_)ganho.quedas++;say(e.nome+(e.agua?" virou sopa!":" virou lembrança!"));const g=perto(e.x,e.y,e.t);
+  else if(e.e==="dano"){add({x:e.x,y:e.y-30,vx:0,vy:-30,t:1.4,txt:"-"+e.n,c:CORES[e.t]});const g=perto(e.x,e.y,e.t);if(g){A(g).hurt=.5;ART.play("s_impacto","efeitos",.7,rnd(.9,1.2));if(g.hp>0)fala(g,4+(Math.random()*4|0))}}
+  else if(e.e==="morte"){say(e.nome+(e.agua?" virou sopa!":" virou lembrança!"));const g=perto(e.x,e.y,e.t);
    if(g){ART.voz(CHARS[idx(g)],e.agua?"agua":"dano1",true);add({fantasma:g,x:e.x,y:e.y,vx:0,vy:e.agua?22:-55,t:2.2,agua:e.agua});}
    if(e.agua)agua(e.x,s.water,true);else for(let i=0;i<18;i++)add({x:e.x,y:e.y,vx:rnd(-110,110),vy:rnd(-240,-40),t:1,g:1,c:CORES[e.t],r:rnd(2,4)})}
   else if(e.e==="splash")agua(e.x,e.y);
@@ -75,7 +75,7 @@ function events(){
 }
 function fim(){
  const w=s.winner,humanos=net?1:s.teams.filter(t=>!t.bot).length,perdi=net?w!==net.team:humanos===1&&w>=0&&s.teams[w].bot;
- premia(w);
+ premia(w);resumo();
  $("again").hidden=!!net&&!net.anfitriao;$("tosala").hidden=false;$("tosala").textContent=net&&!net.anfitriao?"Voltar à sala":"Trocar de mapa";
  $("winner").textContent=w<0?"Empate!":humanos===1&&perdi?"Derrota!":"Vitória!";
  $("winner").style.color=w>=0&&perdi?"#ff8a9a":"#ffd23f";
@@ -458,17 +458,39 @@ $("dicasde").onclick=()=>{vistas=[];try{localStorage.removeItem("rabo_dicas")}ca
 function zera(){for(const k in jeito)delete jeito[k];posta=-1;raio=null;parts=[];anim=[];bot=null;aim=null;balao=null;papos={};window.CONVERSA&&CONVERSA.limpa();turno=-1;shake=flash=0;lastShots=[]}
 function fundoMenu(){demo=RS.create({seed:11,per:2,teams:[{},{},{}]});demo.events.length=0;zera();ART.paint(terr,demo);miniDirty=true}
 /* pontos: só valem para uma pessoa por aparelho (sozinho ou online) */
-let meu_=null,ganho={dano:0,quedas:0};
+let meu_=null;
 function premia(w){
- const el=$("endpts");el.textContent="";if(meu_===null)return;const t=meu_;meu_=null;
- const venceu=w===t,pts=20+ganho.dano+ganho.quedas*30+(venceu?150:0),p=PERFIL.le();
- p.pontos+=pts;p.total+=pts;p.partidas++;p.quedas+=ganho.quedas;if(venceu)p.vitorias++;PERFIL.grava(p);
- el.textContent="+"+pts+" pontos (dano "+ganho.dano+", quedas "+ganho.quedas+(venceu?", vitória 150":"")+")";RANK.publica();
+ const el=$("endpts");el.textContent="";$("endrank").hidden=true;if(meu_===null)return;const t=meu_;meu_=null;
+ const q=s.stats[t],venceu=w===t,pts=RS.pontos(s,t),p=PERFIL.le();
+ p.pontos+=pts;p.total+=pts;p.partidas++;p.quedas+=q.quedas;if(venceu)p.vitorias++;
+ p.dano=(p.dano||0)+q.dano;p.acertos=(p.acertos||0)+q.acertos;p.tiros=(p.tiros||0)+q.tiros;p.maior=Math.max(p.maior||0,q.maior);PERFIL.grava(p);
+ el.textContent="+"+pts+" pontos para você";RANK.publica();RANK.convida(net?"online":"solo");
+}
+/* o que aconteceu na partida: destaques, placar e quem derrubou quem */
+function resumo(){
+ const box=$("resumo");box.innerHTML="";if(!s.stats)return;
+ const el=(tag,txt,pai,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;(pai||box).appendChild(e);return e};
+ const nome=t=>s.teams[t].nome.replace("Time ","")+(s.teams[t].bot?" (robô)":""),ids=s.teams.map((_,t)=>t),mira=t=>s.stats[t].tiros?Math.round(100*s.stats[t].acertos/s.stats[t].tiros):0;
+ const cards=el("div",undefined,box,"destaques");
+ const premio=(icone,titulo,valor,texto)=>{const m=Math.max(...ids.map(valor));if(m<=0)return;const t=ids.filter(t=>valor(t)===m),c=el("div",undefined,cards,"destaque");c.style.borderColor=CORES[t[0]];el("span",icone,c);el("small",titulo,c);el("b",t.map(nome).join(" e "),c);el("i",texto(m,t[0]),c)};
+ premio("🏆","Mais pontos",t=>RS.pontos(s,t),v=>v+" pontos");
+ premio("💥","Tirou mais vida",t=>s.stats[t].dano,v=>v+" de dano");
+ premio("🎯","Melhor mira",mira,(v,t)=>s.stats[t].acertos+" de "+s.stats[t].tiros+" tiros ("+v+"%)");
+ premio("💀","Mais derrubou",t=>s.stats[t].quedas,v=>v+(v>1?" lagartixas":" lagartixa"));
+ premio("🔨","Maior porrada",t=>s.stats[t].maior,v=>v+" numa vez só");
+ premio("🤕","Mais apanhou",t=>s.stats[t].sofrido,v=>v+" de vida perdida");
+ premio("🙈","Fogo amigo",t=>s.stats[t].amigo,v=>v+" no próprio bando");
+ el("h2","Placar");const tb=el("table");const linha=(cs,cab)=>{const tr=el("tr",undefined,tb);for(const c of cs)el(cab?"th":"td",c,tr);return tr};
+ linha(["Bando","Pontos","Dano","Acertos","Quedas"],true);
+ ids.slice().sort((a,b)=>RS.pontos(s,b)-RS.pontos(s,a)).forEach((t,i)=>{const q=s.stats[t],tr=linha([(i+1)+"º "+nome(t),RS.pontos(s,t),q.dano,q.acertos+"/"+q.tiros,q.quedas]);tr.firstChild.style.color=CORES[t]});
+ if(s.log.length){el("h2","O que aconteceu");const ol=el("ul");
+  for(const q of s.log){const quem=q.a<0?(q.agua?q.nome+" foi pra água sozinha":q.nome+" foi pro beleléu"):q.a===q.t?nome(q.a)+" derrubou a própria "+q.nome:nome(q.a)+(q.agua?" jogou "+q.nome+" na água":" derrubou "+q.nome);el("li",quem+" (vez "+q.r+")",ol)}}
+ el("p","A partida durou "+s.turns+" "+(s.turns>1?"vezes":"vez")+".",box,"dur");$("end").scrollTop=0;
 }
 function start(){
  unlock();net=null;$("again").hidden=false;const mapa=opt.mapa==="sorteio"?RS.MAPAS[Math.random()*RS.MAPAS.length|0].id:opt.mapa;
  cfg={seed:Math.random()*4294967296>>>0,map:mapa,per:opt.per,clima:CLIMAS[opt.clima],formato:opt.formato==="sorteio"?RS.FORMATOS[Math.random()*RS.FORMATOS.length|0].id:opt.formato,teams:Array.from({length:opt.bandos},(_,i)=>({bot:i<opt.humanos?0:opt.nivel,veste:i<opt.humanos?PERFIL.le().veste:null}))};
- meu_=opt.humanos===1?0:null;ganho={dano:0,quedas:0};
+ meu_=opt.humanos===1?0:null;
  zera();s=RS.create(cfg);$("teams").dataset.k="";cheia();$("wbtn").dataset.k="";ART.paint(terr,s);miniDirty=true;close();
  cam.z=clamp(Math.min(VH/350,VW/520),.8,1.5);cam.x=s.cur.x;cam.y=s.cur.y;cam.free=false;document.body.classList.add("jogando");
 }
@@ -501,7 +523,7 @@ function tick(){
 function aplica(m){
  lastShots=s.shots.map(p=>({x:p.x,y:p.y,w:p.w}));
  if(s.weapon!==8||s.state!=="play")prevPos={x:s.cur.x,y:s.cur.y};
- s.storm=m.sm;s.raio=m.ra;s.zona=m.zn;s.dupla=m.du;s.objs=m.ob;s.fuga=m.fu;s.fugaIds=m.fi;s.state=m.st;s.timer=m.tm;s.retreat=m.rt;s.turn=m.tu;s.turns=m.tus;s.wind=m.vt;s.water=m.ag;s.weapon=m.wp;s.cur=s.geckos[m.cur];s.winner=m.win;
+ if(m.es){s.stats=m.es;s.log=m.lg}s.storm=m.sm;s.raio=m.ra;s.zona=m.zn;s.dupla=m.du;s.objs=m.ob;s.fuga=m.fu;s.fugaIds=m.fi;s.state=m.st;s.timer=m.tm;s.retreat=m.rt;s.turn=m.tu;s.turns=m.tus;s.wind=m.vt;s.water=m.ag;s.weapon=m.wp;s.cur=s.geckos[m.cur];s.winner=m.win;
  m.am.forEach((a,i)=>s.teams[i].ammo=a);
  m.g.forEach((v,i)=>{const g=s.geckos[i],[x,y,vx,vy,hp,face,on,nx,ny,head,sense,st,walk,rabo,dead,esc,gel]=v;g.escudo=esc;g.gel=gel;
   g.tx=x;g.ty=y;if(Math.hypot(x-g.x,y-g.y)>60){g.x=x;g.y=y}
@@ -542,7 +564,7 @@ function loop(t){clock=t/1000;acc+=Math.min(.1,Math.max(0,(t-last)/1000));last=t
 ajustes();resize();requestAnimationFrame(loop);
 const pronto=ART.load(p=>{$("carrega").style.width=p*100+"%"}).then(()=>{const f=document.fonts?document.fonts.load("20px Lilita").catch(()=>{}):null;Promise.resolve(f).then(()=>{fundoMenu();document.body.classList.add("pronto")})});
 function inicia(m,rede){
- net=rede;meu_=rede.team;ganho={dano:0,quedas:0};zera();quadro=null;pend=[];moveu={x:0,y:0,t:0};miraEnviada=null;
+ net=rede;meu_=rede.team;zera();quadro=null;pend=[];moveu={x:0,y:0,t:0};miraEnviada=null;
  const c=m.cfg;cfg=c;s=RS.create(c);s.events.length=0;c.teams.forEach((t,i)=>{if(t.nome)s.teams[i].nome="Time "+t.nome});
  for(const[x,y,r,h]of m.buracos)h===undefined?RS.carve(s,x,y,r):RS.rect(s,x,y,r,h);s.events.length=0;
  aplica(m.estado);turno=-1;$("teams").dataset.k="";$("wbtn").dataset.k="";ART.paint(terr,s);for(const[x,y,r,h]of m.buracos)h===undefined?ART.crater(terr,{x,y,r}):ART.build(terr,{x,y,w:r,h});miniDirty=true;close();cheia();

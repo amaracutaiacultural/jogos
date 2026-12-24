@@ -6,5 +6,5 @@ window.FALAS={
  gertrudes:["Sai da frente, criatura!","Agora o bicho vai pegar!","Toma vergonha nessa cara!","Chora não, bebê!","Ô, trem ruim!","Vixe Maria!","Que palhaçada é essa?!","Respeita os mais velhos!","Perdi foi o rabo!"],
  biju:["Chupa essa manga!","Hoje o couro come!","Toma que o filho é teu!","Aqui é Brasil, mané!","Foi o vento!","Nem doeu, ó!","Isso tava no plano!","Que vacilo, hein!","Depois cresce outro!"],
  osvaldo:["Finge que não viu!","Seja o que Deus quiser!","Fui eu não, hein!","Ih, escapuliu!","Eu tenho família!","Chama o síndico!","Paguei o pato!","Tô passado!","Meu rabinho!"]};
-window.FRASES=["Eita, lasqueira!","Deu ruim!","Aí sim, hein!","Chora não, bebê!","Tá de brincadeira!","Que mira é essa, minha filha?","Vixe Maria!","Segura esse B.O.!","Foi sem querer, juro!","Bora, meu povo!","Mandou bem demais!","Oxe, e é assim?","Sextou na lagartixa!","Quero revanche!"];
+window.FRASES=["Eita, lasqueira!","Deu ruim!","Aí sim, hein!","Chora não, bebê!","Tá de brincadeira!","Que mira é essa, minha filha?","Vixe Maria!","Segura esse B.O.!","Foi sem querer, juro!","Bora, meu povo!","Mandou bem demais!","Oxe, e é assim?","Sextou na lagartixa!","Quero revanche!","Sai viado!","Eu hein!?"];
 window.EMOJIS=["😂","🤣","😎","😱","😡","😭","🤡","🔥","💥","👏","🙏","💪","🦎","❤️"];
