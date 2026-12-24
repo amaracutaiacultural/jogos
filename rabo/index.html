@@ -176,6 +176,10 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 #chatform{display:flex;gap:4px}#chattexto{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
 #chatfim{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;justify-content:center}#chatmic[hidden]{display:none}#chat button.gravando{background:#ff6b6b}
 #chatbtn{font-size:17px}
+.screen .xis{position:fixed;z-index:30;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:48px;height:48px;min-width:0;min-height:0;flex:none;margin:0;padding:0;border-radius:50%;font:700 22px/1 system-ui,sans-serif;background:linear-gradient(#ff7b7b,#d9323c);color:#fff;border:3px solid #fff;box-shadow:0 3px 10px #0008}
+#itens h2{width:100%;margin:10px 0 2px}
+#lojaabas{position:sticky;top:-16px;z-index:2;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;background:#1d1630f2;padding:6px;border-radius:12px}
+.screen #lojaabas button{width:auto;min-width:0;padding:7px 10px;font-size:14px;margin:0}
 </style>
 </head>
 <body>
@@ -202,8 +206,9 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 <div class="row" id="rownivel"><b>Robôs</b><button data-opt="nivel:1">Fácil</button><button data-opt="nivel:2">Médio</button><button data-opt="nivel:3">Difícil</button></div>
 <div class="row"><b>Lagartixas</b><button data-opt="per:1">1</button><button data-opt="per:2">2</button><button data-opt="per:3">3</button><button data-opt="per:4">4</button><button data-opt="per:5">5</button></div>
 
+<div class="row"><b>Terreno</b><button data-opt="formato:original">Do mapa</button><button data-opt="formato:ilhas">Ilhas</button><button data-opt="formato:caverna">Caverna</button><button data-opt="formato:fortaleza">Fortalezas</button><button data-opt="formato:pontes">Pontes</button><button data-opt="formato:tuneis">Túneis</button><button data-opt="formato:sorteio">Surpresa</button></div>
 <div class="row"><b>Tempestade</b><button data-opt="clima:0">Nunca</button><button data-opt="clima:1">Às vezes</button><button data-opt="clima:2">Sempre</button></div>
-<button id="play" style="background:linear-gradient(#aef268,#4fbf3a)">COMEÇAR</button><button class="voltar">Voltar</button></div>
+<button id="play" style="background:linear-gradient(#aef268,#4fbf3a)">COMEÇAR</button><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="online"><h1 class="tit">Jogar online</h1>
 <div id="onfora">
 <input id="apelido" maxlength="12" placeholder="Seu apelido" autocomplete="off">
@@ -218,6 +223,7 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 <div id="onlista"></div>
 <div id="onmapanome"></div>
 <div id="onmapas" class="mapas"></div>
+<div class="row"><b>Terreno</b><button data-on="formato:original">Do mapa</button><button data-on="formato:ilhas">Ilhas</button><button data-on="formato:caverna">Caverna</button><button data-on="formato:fortaleza">Fortalezas</button><button data-on="formato:pontes">Pontes</button><button data-on="formato:tuneis">Túneis</button><button data-on="formato:sorteio">Surpresa</button></div>
 <div class="row"><b>Tempestade</b><button data-on="clima:nunca">Nunca</button><button data-on="clima:asvezes">Às vezes</button><button data-on="clima:sempre">Sempre</button></div>
 <div class="row"><b>Robôs</b><button data-on="robos:0">0</button><button data-on="robos:1">1</button><button data-on="robos:2">2</button><button data-on="robos:3">3</button><button data-on="robos:4">4</button><button data-on="robos:5">5</button></div>
 <div class="row"><b>Nível</b><button data-on="nivel:1">Fácil</button><button data-on="nivel:2">Médio</button><button data-on="nivel:3">Difícil</button></div>
@@ -226,7 +232,7 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 <button id="oncomecar" class="verde">COMEÇAR</button><button id="onsair">Sair da sala</button>
 </div>
 <div id="onaviso" role="status"></div>
-<button id="onvoltar">Voltar</button></div>
+<button id="onvoltar" class="xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="ajustes"><h1 class="tit">Configurações</h1>
 <label><span>Música</span><input type="range" min="0" max="100" data-vol="musica"></label>
 <label><span>Efeitos</span><input type="range" min="0" max="100" data-vol="efeitos"></label>
@@ -234,25 +240,25 @@ body:not(.jogando) #papo,body:not(.jogando) #chat{display:none}
 <label><span>Ambiente</span><input type="range" min="0" max="100" data-vol="ambiente"></label>
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
-<button id="mao"></button><button id="calm"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar">Voltar</button></div>
-<div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div id="weps"></div><button id="wclose">Voltar</button></div>
-<div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
+<button id="mao"></button><button id="calm"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar xis" aria-label="Sair">✕</button></div>
+<div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
+<div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
 <div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
 <div class="screen" id="loja"><h1 class="tit">Meu bando</h1><div id="saldo"></div>
 <div id="chars"></div><canvas id="prova" width="200" height="200"></canvas>
-<button id="vestetodas">Vestir todas assim</button><div id="itens"></div><button class="voltar">Voltar</button></div>
+<button id="vestetodas">Vestir todas assim</button><div id="lojaabas"></div><div id="itens"></div><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="ranking"><h1 class="tit">Ranking geral</h1>
 <div id="rankentra"><input id="ranknome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="rankok" class="verde">Entrar no ranking</button><p>Seu apelido e seus pontos ficam visíveis para todos que jogam.</p></div>
-<div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar">Voltar</button></div>
+<div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=7"></script>
-<script src="client/art.js?v=7"></script>
-<script src="client/perfil.js?v=7"></script>
-<script src="client/falas.js?v=7"></script>
-<script src="client/fx.js?v=7"></script>
-<script src="client/game.js?v=7"></script>
-<script src="client/conversa.js?v=7"></script>
-<script src="client/online.js?v=7"></script>
+<script src="shared/core.js?v=8"></script>
+<script src="client/art.js?v=8"></script>
+<script src="client/perfil.js?v=8"></script>
+<script src="client/falas.js?v=8"></script>
+<script src="client/fx.js?v=8"></script>
+<script src="client/game.js?v=8"></script>
+<script src="client/conversa.js?v=8"></script>
+<script src="client/online.js?v=8"></script>
 </body>
 </html>
