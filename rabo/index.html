@@ -115,6 +115,12 @@ figure canvas{position:static;flex:none}
 #top{top:calc(max(6px,env(safe-area-inset-top)) + 42px)}
 @media (orientation:portrait){#top{top:calc(max(6px,env(safe-area-inset-top)) + 84px)}}
 @media (max-height:500px){#setup{padding-top:8px}#setup .tit{font-size:22px!important;margin-bottom:2px}#mapa{padding:2px 10px 2px 2px;margin:2px}#mapa i{width:64px;height:30px}#elenco canvas{width:42px;height:42px}#setup .row{margin:2px 0}.screen#setup button{min-height:32px;margin-top:2px;margin-bottom:2px}}
+#mapas{display:flex;gap:6px;justify-content:center;width:100%;max-width:520px;flex:none;margin:2px 0}
+.screen #mapas button{flex:1;min-width:0;margin:0;padding:3px;min-height:0;font-size:11px;line-height:1.1;background:var(--paper);display:flex;flex-direction:column;gap:2px;align-items:center}
+.screen #mapas button.on{background:var(--sun);outline:3px solid #fff}
+#mapas canvas{position:static;width:100%;height:auto;aspect-ratio:7/3;border-radius:7px;pointer-events:none}
+.screen [data-som]:not(.on){opacity:.6}
+@media (max-height:500px){.screen#paused [data-som]{min-height:34px;margin:2px}#paused #resume,#paused .tomenu{min-height:36px;margin:2px}#paused h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -130,7 +136,7 @@ figure canvas{position:static;flex:none}
 <div class="botoes"><button class="pri" id="solo">Jogar sozinho</button><button disabled>Jogar online<small>em breve</small></button><button id="local">Multiplayer local</button><button disabled>Meu bando<small>em breve</small></button><button disabled>Treinamento<small>em breve</small></button><button id="config">Configurações</button></div>
 </div>
 <div class="screen" id="setup"><h1 class="tit" id="setuptit"></h1>
-<div id="mapa"><i></i><span>Quintal da Vó</span></div>
+<div id="mapas"></div>
 <div id="elenco"></div>
 <div class="row"><b>Bandos</b><button data-opt="bandos:2">2</button><button data-opt="bandos:3">3</button><button data-opt="bandos:4">4</button><button data-opt="bandos:5">5</button><button data-opt="bandos:6">6</button></div>
 <div class="row" id="rowhum"><b>Pessoas</b><button data-opt="humanos:2">2</button><button data-opt="humanos:3">3</button><button data-opt="humanos:4">4</button><button data-opt="humanos:5">5</button><button data-opt="humanos:6">6</button></div>
@@ -144,12 +150,13 @@ figure canvas{position:static;flex:none}
 <label><span>Vozes</span><input type="range" min="0" max="100" data-vol="vozes"></label>
 <label><span>Ambiente</span><input type="range" min="0" max="100" data-vol="ambiente"></label>
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
+<div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
 <button id="mao"></button><button id="calm"></button><button class="voltar">Voltar</button></div>
 <div class="screen" id="arsenal"><h1 class="tit">Armas</h1><div id="weps"></div><button id="wclose">Voltar</button></div>
-<div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button class="tomenu">Menu principal</button></div>
+<div class="screen" id="paused"><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><button id="again">Revanche</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js"></script>
-<script src="client/art.js"></script>
-<script src="client/game.js"></script>
+<script src="shared/core.js?v=2"></script>
+<script src="client/art.js?v=2"></script>
+<script src="client/game.js?v=2"></script>
 </body>
 </html>
