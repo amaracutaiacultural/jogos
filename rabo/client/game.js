@@ -418,7 +418,9 @@ function hud(){
  const w=RS.WEAPONS[i],n=s.teams[dono].ammo[i],key2=i+":"+n+":"+minha;
  if($("wbtn").dataset.k!==key2){$("wbtn").dataset.k=key2;$("wbtn").innerHTML=`<i class="ico"><img src="assets/weapons/${i}.webp" alt=""><em>${n<99?n:"∞"}</em></i><span>${w.nome}<small>${minha||meu<0?"⇄ tocar para trocar":"no jeito p/ sua vez"}</small></span>`}
  barra(i,dono);
- const at=RS.WEAPONS[s.weapon],ft=noMapa(at)?"TOQUE NO MAPA":at.kind==="cura"?"TOMAR":botao(at)?"USAR":at.kind==="cava"?"FURAR":"ATIRAR";if($("fire").textContent!==ft)$("fire").textContent=ft;
+ /* o botão só existe para o que não se arrasta: tomar, usar */
+ const at=RS.WEAPONS[s.weapon],usa=botao(at),ft=at.kind==="cura"?"TOMAR":"USAR";if($("fire").textContent!==ft)$("fire").textContent=ft;
+ $("fire").classList.toggle("sem",!usa);document.body.classList.toggle("usar",usa);
 }
 /* controles */
 let joy={x:0,y:0},keys={},joyId=null,fireDrag=null,drag=null,pinch=0;const ptr=new Map();
@@ -438,7 +440,7 @@ let vistas=[];try{vistas=JSON.parse(localStorage.getItem("rabo_dicas"))||[]}catc
 function dica(i){
  const w=RS.WEAPONS[i];if(vistas.includes(w.id)||$("dica").classList.contains("show"))return;vistas.push(w.id);try{localStorage.setItem("rabo_dicas",JSON.stringify(vistas))}catch(e){}
  $("dicaimg").src="assets/weapons/"+i+".webp";$("dicanome").textContent=w.nome;$("dicatxt").textContent=RS.DICAS[w.id];
- $("dicacomo").textContent=noMapa(w)?"Como usar: toque no lugar do mapa.":botao(w)?"Como usar: toque em "+(w.kind==="cura"?"TOMAR.":"USAR."):w.kind==="cava"?"Como usar: segure FURAR, arraste para o lado e solte.":"Como usar: segure ATIRAR, arraste para o lado que quer e solte.";
+ $("dicacomo").textContent="Como usar: "+comoUsar(w)+".";
  paused=!net;aim=null;fireDrag=null;joyEnd();$("dica").classList.add("show");
 }
 $("dicaok").onclick=()=>{$("dica").classList.remove("show");if(!document.querySelector(".screen.show"))paused=false;else if($("dica").dataset.volta){delete $("dica").dataset.volta}};
@@ -458,7 +460,7 @@ fb.addEventListener("pointercancel",()=>{fireDrag=null;aim=null});
 const world=(x,y)=>({x:(x-VW/2)/cam.z+cam.x,y:(y-VH/2)/cam.z+cam.y});
 cv.addEventListener("pointerdown",e=>{unlock();if(!s)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);drag=null;aim=null;return}
- const g=s.cur,w=RS.WEAPONS[s.weapon],mine=humano()&&s.state==="play"&&!noMapa(w)&&!botao(w)&&Math.hypot(e.clientX-((g.x-cam.x)*cam.z+VW/2),e.clientY-((g.y-cam.y)*cam.z+VH/2))<60;
+ const g=s.cur,w=RS.WEAPONS[s.weapon],mine=humano()&&s.state==="play"&&!noMapa(w)&&!botao(w)&&Math.hypot(e.clientX-((g.x-cam.x)*cam.z+VW/2),e.clientY-((g.y-cam.y)*cam.z+VH/2))<70;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,aim:mine,moved:false}});
 cv.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)cam.z*=d/pinch;pinch=d;return}
@@ -479,19 +481,41 @@ function escolhe(i){
  jeito[meu]=i;ART.play("s_selecao","efeitos",.7);aim=null;close();$("wbtn").dataset.k="";$("slots").dataset.k="";
  if(agora){act("wpn",i);posta=s.turns;dica(i)}else{say(w.nome+" no jeito!");dica(i)}
 }
+/* ordem das armas escolhida pela pessoa (guardada por nome, para sobreviver a armas novas) */
+let minhaOrdem=[];try{minhaOrdem=JSON.parse(localStorage.getItem("rabo_ordem"))||[]}catch(e){}
+function ordem(){const l=minhaOrdem.map(id=>RS.WEAPONS.findIndex(w=>w.id===id)).filter((n,k,v)=>n>=0&&v.indexOf(n)===k);RS.WEAPONS.forEach((w,n)=>{if(!l.includes(n))l.push(n)});return l}
+function guardaOrdem(l){minhaOrdem=l?l.map(n=>RS.WEAPONS[n].id):[];try{localStorage.setItem("rabo_ordem",JSON.stringify(minhaOrdem))}catch(e){}$("slots").dataset.k="";$("slots").scrollLeft=0}
+/* mini instrução em cima da barra: abre ao trocar de arma e encolhe sozinha */
+const comoUsar=w=>noMapa(w)?"toque no lugar do mapa":botao(w)?"toque em "+(w.kind==="cura"?"TOMAR":"USAR"):"toque na lagartixa, puxe para trás e solte";
+let dicaT=0;
+function mini_(n,ms){const w=RS.WEAPONS[n],el=$("armanome");el.innerHTML="";const b=document.createElement("b"),sm=document.createElement("small");b.textContent=w.nome;sm.textContent=w.desc+" · "+comoUsar(w);el.append(b,sm);el.dataset.n=n;el.classList.add("aberta");clearTimeout(dicaT);
+ dicaT=setTimeout(()=>{el.classList.remove("aberta");const at=+$("slots").dataset.i;if(n!==at&&RS.WEAPONS[at]){el.firstChild.textContent=RS.WEAPONS[at].nome;el.dataset.n=at}},ms||5000)}
 /* barra de armas: as que ainda têm munição, a escolhida em destaque */
 function barra(i,dono){
  const am=s.teams[dono].ammo,k=dono+":"+i+":"+am.join();if($("slots").dataset.k===k)return;const mudou=$("slots").dataset.i!==String(i);$("slots").dataset.k=k;$("slots").dataset.i=i;
  const x=$("slots").scrollLeft;$("slots").innerHTML="";
- RS.WEAPONS.forEach((w,n)=>{if(am[n]<=0)return;const b=document.createElement("button");b.title=w.nome;if(n===i)b.className="on";b.innerHTML=`<img src="assets/weapons/${n}.webp" alt="${w.nome}" draggable="false"><em>${am[n]<99?am[n]:"∞"}</em>`;b.onclick=()=>escolhe(n);$("slots").appendChild(b)});
- $("slots").scrollLeft=x;$("armanome").textContent=RS.WEAPONS[i].nome;
- const on=$("slots").querySelector(".on");if(mudou&&on){const l=on.offsetLeft-$("slots").offsetLeft;if(l<$("slots").scrollLeft||l+on.offsetWidth>$("slots").scrollLeft+$("slots").clientWidth)$("slots").scrollLeft=l-$("slots").clientWidth/2+on.offsetWidth/2}
+ for(const n of ordem()){const w=RS.WEAPONS[n];if(am[n]<=0)continue;const b=document.createElement("button");b.title=w.nome;if(n===i)b.className="on";b.innerHTML=`<img src="assets/weapons/${n}.webp" alt="${w.nome}" draggable="false"><em>${am[n]<99?am[n]:"∞"}</em>`;
+  /* segurar o quadro mostra a instrução sem trocar de arma */
+  let seg=0,longo=false;const solta=()=>clearTimeout(seg);
+  b.onpointerdown=()=>{longo=false;seg=setTimeout(()=>{longo=true;mini_(n,4000)},450)};b.onpointerup=b.onpointerleave=b.onpointercancel=solta;b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=()=>{solta();if(longo){longo=false;return}escolhe(n);mini_(n)};$("slots").appendChild(b)}
+ $("slots").scrollLeft=x;if(mudou)mini_(i);const on=$("slots").querySelector(".on");if(mudou&&on){const l=on.offsetLeft-$("slots").offsetLeft;if(l<$("slots").scrollLeft||l+on.offsetWidth>$("slots").scrollLeft+$("slots").clientWidth)$("slots").scrollLeft=l-$("slots").clientWidth/2+on.offsetWidth/2}
 }
+/* organizar: toque numa arma e depois no lugar onde ela deve ficar */
+let pegou=-1,organizando=false;
+function organiza(){
+ organizando=true;const box=$("weps");box.innerHTML="";box.classList.add("org");$("armastit").textContent="Minha ordem";
+ $("armassub").textContent=pegou<0?"Toque numa arma e depois no lugar onde ela deve ficar.":"Agora toque no lugar para "+RS.WEAPONS[pegou].nome+".";
+ const l=ordem();l.forEach((n,k)=>{const w=RS.WEAPONS[n],b=document.createElement("button");if(n===pegou)b.className="on";b.innerHTML=`<em>${k+1}</em><img src="assets/weapons/${n}.webp" alt=""><span>${w.nome}</span>`;
+  b.onclick=()=>{if(pegou<0)pegou=n;else{if(pegou!==n){const de=l.indexOf(pegou),para=k;l.splice(de,1);l.splice(para,0,pegou);guardaOrdem(l);ART.play("s_selecao","efeitos",.6)}pegou=-1}const y=$("arsenal").scrollTop;organiza();$("arsenal").scrollTop=y};box.appendChild(b)});
+ $("orgbt").textContent="✓ Pronto";$("orgzera").hidden=false;
+}
+function sai_organizar(){organizando=false;pegou=-1;$("weps").classList.remove("org");$("orgbt").textContent="⇅ Organizar";$("orgzera").hidden=true}
 function arsenal(){
  if(!s||s.state==="over")return;const meu=meuBando();if(meu<0)return;const agora=meu===s.turn&&s.state==="play"&&humano();
- const box=$("weps");box.innerHTML="";$("armastit").textContent=agora?"Armas":"Deixe no jeito";
+ sai_organizar();const box=$("weps");box.innerHTML="";$("armastit").textContent=agora?"Armas":"Deixe no jeito";
  $("armassub").textContent=agora?"Toque para usar agora.":"A arma escolhida entra sozinha quando for a sua vez ("+s.teams[meu].nome.replace("Time ","")+").";
- RS.WEAPONS.forEach((w,i)=>{const b=document.createElement("button"),n=s.teams[meu].ammo[i];b.disabled=n<=0;if(i===(agora?s.weapon:jeito[meu]||0))b.className="on";
+ ordem().forEach(i=>{const w=RS.WEAPONS[i],b=document.createElement("button"),n=s.teams[meu].ammo[i];b.disabled=n<=0;if(i===(agora?s.weapon:jeito[meu]||0))b.className="on";
   b.innerHTML=`<img src="assets/weapons/${i}.webp" alt=""><span><b>${w.nome}</b><i>${TIPO[w.kind]} · ${n<99?"×"+n:"à vontade"}${w.dano?" · dano "+w.dano:""}</i><small>${w.desc}</small></span>`;
   b.onclick=()=>{jeito[meu]=i;ART.play("s_selecao","efeitos",.7);aim=null;close();$("wbtn").dataset.k="";
    if(agora&&humano()&&s.turn===meu){act("wpn",i);posta=s.turns;dica(i)}else{say(w.nome+" no jeito!");dica(i)}};box.appendChild(b)});
@@ -502,7 +526,7 @@ function close(){paused=false;fecha()}
 function cheia(){if(matchMedia("(pointer:coarse)").matches)tela_cheia(true)}
 function tela(id){fecha();$(id).classList.add("show");ART.play("s_selecao","efeitos",.5)}
 function pause(){if(!s||s.state==="over")return;paused=true;aim=null;joyEnd();keys={};$("paused").classList.add("show")}
-$("wbtn").onclick=$("todas").onclick=arsenal;$("ant").onclick=()=>$("slots").scrollBy({left:-$("slots").clientWidth*.8,behavior:"smooth"});$("prox").onclick=()=>$("slots").scrollBy({left:$("slots").clientWidth*.8,behavior:"smooth"});$("wclose").onclick=$("resume").onclick=$("pxis").onclick=close;$("pause").onclick=pause;
+$("wbtn").onclick=$("todas").onclick=arsenal;$("orgbt").onclick=()=>{organizando?arsenal():organiza()};$("orgzera").onclick=()=>{guardaOrdem(null);pegou=-1;organiza()};$("armanome").onclick=()=>{const n=+$("armanome").dataset.n;if(RS.WEAPONS[n])mini_(n)};$("ant").onclick=()=>$("slots").scrollBy({left:-$("slots").clientWidth*.8,behavior:"smooth"});$("prox").onclick=()=>$("slots").scrollBy({left:$("slots").clientWidth*.8,behavior:"smooth"});$("wclose").onclick=$("resume").onclick=$("pxis").onclick=close;$("pause").onclick=pause;
 const SONS={musica:"Música",vozes:"Vozes",efeitos:"Efeitos"};
 function sons(){for(const b of document.querySelectorAll("[data-som]")){const k=b.dataset.som,v=ART.on[k];b.textContent=SONS[k]+": "+(v?(k==="efeitos"?"ligados":"ligada"+(k==="vozes"?"s":"")):(k==="efeitos"?"desligados":"desligada"+(k==="vozes"?"s":"")));b.classList.toggle("on",v);b.setAttribute("aria-pressed",v)}
  $("snd").classList.toggle("off",!ART.on.musica&&!ART.on.vozes&&!ART.on.efeitos)}
