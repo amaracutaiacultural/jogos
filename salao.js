@@ -1,0 +1,55 @@
+/* Login Google, notas, comentários, quem está no Salão e botão de ideia em cada cartão. */
+(()=>{
+const CFG={apiKey:'AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154',authDomain:'arte-e-caos.firebaseapp.com',projectId:'arte-e-caos',appId:'1:566310820406:web:6e7f3c5118ce82e4c91697'};
+const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
+const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').textContent.trim();
+const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.cm p{border-top:1px dashed #555;padding:6px 0}'));
+const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('p'),aviso=el('small',null,'Entrando, seu primeiro nome aparece para os outros jogadores.');
+barra.append(entrar,online,aviso);main.querySelector('header').after(barra);
+let db,auth,user=null,notas=[],pronto=false,relogio;
+const meu=()=>user?(user.displayName||'Jogador').split(' ')[0].slice(0,24):'';
+const script=src=>new Promise((ok,no)=>document.head.append(el('script',{src,onload:ok,onerror:no})));
+function cartoes(){
+ main.querySelectorAll('li').forEach(li=>{
+  if(!li.querySelector('.info'))return;
+  let s=li.querySelector('.soc');
+  if(!s){s=el('div',{className:'soc'});const a=el('button',{type:'button',className:'nt'}),b=el('button',{type:'button'},'💡 Ideia');a.onclick=()=>painel(nome(li));b.onclick=()=>window.salaoIdeia(nome(li));s.append(a,b);li.append(s)}
+  const v=notas.filter(n=>n.jogo===slug(nome(li))),t=v.length?'★ '+(v.reduce((x,n)=>x+n.nota,0)/v.length).toFixed(1).replace('.',',')+' ('+v.length+')':'☆ Avaliar';
+  const a=s.querySelector('.nt');if(a.textContent!==t)a.textContent=t;
+ });
+}
+function painel(jogo){
+ const j=slug(jogo),f=el('div',{className:'nf'}),c=el('div');f.append(c);document.body.append(f);
+ const antes=user&&notas.find(n=>n.jogo===j&&n.uid===user.uid);let nota=antes?antes.nota:0;
+ c.append(el('strong',null,jogo));
+ const estrelas=el('p',{className:'e'}),txt=el('textarea',{maxLength:280,placeholder:'Comentário (opcional)',value:antes?antes.texto:''}),m=el('p');
+ const pinta=()=>[...estrelas.children].forEach((b,i)=>b.textContent=i<nota?'★':'☆');
+ for(let i=1;i<=5;i++){const b=el('button',{type:'button'},'☆');b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{nota=i;pinta()};estrelas.append(b)}pinta();
+ const ok=el('button',{type:'button'},user?'Salvar nota':'Entrar com Google'),x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();
+ ok.onclick=async()=>{if(!user){f.remove();return login()}if(!nota){m.textContent='Escolha de 1 a 5 estrelas.';return}
+  try{await db.collection('salao_notas').doc(j+'_'+user.uid).set({jogo:j,uid:user.uid,nome:meu(),nota,texto:txt.value.trim().slice(0,280),em:firebase.firestore.FieldValue.serverTimestamp()});await lerNotas();f.remove()}catch(e){m.textContent='Não salvou. Tente de novo.'}};
+ const lista=el('div',{className:'cm'});notas.filter(n=>n.jogo===j&&n.texto).slice(0,20).forEach(n=>lista.append(el('p',null,n.nome+' · '+'★'.repeat(n.nota)+' — '+n.texto)));
+ c.append(estrelas,txt,ok,x,m,lista);
+}
+async function lerNotas(){try{notas=(await db.collection('salao_notas').orderBy('em','desc').limit(500).get()).docs.map(d=>d.data());cartoes()}catch(e){}}
+async function presenca(){if(!user||document.hidden)return;
+ try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()});
+  const s=await db.collection('salao_online').where('em','>',new Date(Date.now()-180000)).limit(50).get();
+  online.textContent='● No Salão agora: '+s.docs.map(d=>d.data().nome+(d.id===user.uid?' (você)':'')).join(', ')}catch(e){}}
+function login(){
+ if(!pronto){online.textContent='Carregando… toque de novo.';return}
+ if(/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent)){online.textContent='Abra no Chrome ou Safari para entrar.';return}
+ auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))online.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'});
+}
+entrar.onclick=()=>{if(!user)return login();db.collection('salao_online').doc(user.uid).delete().catch(()=>{}).then(()=>auth.signOut())};
+new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoes();
+(async()=>{try{
+ for(const n of['app','auth','firestore'])if(!(window.firebase&&window.firebase[n]))await script('arte/client/vendor/firebase-'+n+'-compat.js');
+ if(!firebase.apps.length)firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
+ auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);online.textContent='';aviso.hidden=!!u;
+  entrar.textContent=u?meu()+' · sair':'Entrar com Google';try{u?localStorage.setItem('salao_nome',meu()):localStorage.removeItem('salao_nome')}catch(e){}
+  if(u){presenca();relogio=setInterval(presenca,60000)}});
+ lerNotas();
+}catch(e){entrar.hidden=true;aviso.hidden=true}})();
+})();
