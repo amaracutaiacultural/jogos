@@ -38,7 +38,7 @@ service cloud.firestore {
 
     // Salão de Jogos: notas, presença e caixa de ideias
     match /salao_notas/{id} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && id == request.resource.data.jogo + '_' + request.auth.uid
         && request.resource.data.uid == request.auth.uid
@@ -53,14 +53,15 @@ service cloud.firestore {
     match /salao_online/{uid} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nome','em'])
+        && request.resource.data.keys().hasOnly(['nome','em','jogo'])
+        && request.resource.data.get('jogo','').size() <= 40
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
         && request.resource.data.em == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
     // ideias: qualquer um envia; só o dono lê, no console do Firebase
     match /salao_ideias/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['jogo','texto','nome','em'])
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['jogo','texto','nome','em'])
         && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
         && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
@@ -86,7 +87,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /salao_pontos/{id} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['jogo','uid','nome','partidas','vitorias','em'])
@@ -103,6 +104,27 @@ service cloud.firestore {
         && request.resource.data.partidas >= resource.data.partidas && request.resource.data.partidas <= resource.data.partidas + 20
         && request.resource.data.vitorias >= resource.data.vitorias && request.resource.data.vitorias <= request.resource.data.partidas
         && request.resource.data.em == request.time;
+    }
+    // Rabo Solto (site): pontos e loja de cada conta
+    match /rabo_jogadores/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome','comprados','veste','em','pontos','total','vitorias','partidas','quedas','dano','acertos','tiros','maior'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 12
+        && request.resource.data.get('comprados',[]) is list && request.resource.data.get('comprados',[]).size() <= 200
+        && request.resource.data.get('veste',{}) is map && request.resource.data.get('veste',{}).size() <= 20
+        && request.resource.data.get('pontos',0) is int && request.resource.data.get('pontos',0) >= 0 && request.resource.data.get('pontos',0) <= 100000000
+        && request.resource.data.get('total',0) is int && request.resource.data.get('total',0) >= 0 && request.resource.data.get('total',0) <= 100000000
+        && request.resource.data.get('vitorias',0) is int && request.resource.data.get('vitorias',0) >= 0 && request.resource.data.get('vitorias',0) <= 100000000
+        && request.resource.data.get('partidas',0) is int && request.resource.data.get('partidas',0) >= 0 && request.resource.data.get('partidas',0) <= 100000000
+        && request.resource.data.get('quedas',0) is int && request.resource.data.get('quedas',0) >= 0 && request.resource.data.get('quedas',0) <= 100000000
+        && request.resource.data.get('dano',0) is int && request.resource.data.get('dano',0) >= 0 && request.resource.data.get('dano',0) <= 100000000
+        && request.resource.data.get('acertos',0) is int && request.resource.data.get('acertos',0) >= 0 && request.resource.data.get('acertos',0) <= 100000000
+        && request.resource.data.get('tiros',0) is int && request.resource.data.get('tiros',0) >= 0 && request.resource.data.get('tiros',0) <= 100000000
+        && request.resource.data.get('maior',0) is int && request.resource.data.get('maior',0) >= 0 && request.resource.data.get('maior',0) <= 100000000;
+      match /historico/{h} {
+        allow read, create: if request.auth != null && request.auth.uid == uid;
+      }
     }
     // todo o resto: negado
   }
