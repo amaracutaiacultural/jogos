@@ -4,9 +4,10 @@ const CFG={apiKey:'AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154',authDomain:'arte-e-c
 const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
 const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').textContent.trim();
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.cm p{border-top:1px dashed #555;padding:6px 0}'));
+document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.conta p button{min-height:36px;margin:3px;background:none;border:2px solid #3df5a6;color:#3df5a6;font:18px VT,monospace}.conta .cv{margin-top:8px;background:#35d9ff}.nf select{width:100%;min-height:44px;font:16px system-ui;margin:10px 0}.nf>div>.wa{display:block;width:100%;margin-top:8px}.av{position:fixed;left:10px;right:10px;bottom:10px;z-index:99997;max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #ffe14d;padding:12px;text-align:center}.av a,.av button{vertical-align:top;box-sizing:border-box;height:44px;display:inline-block;min-height:44px;line-height:44px;padding:0 16px;margin:8px 4px 0;font:18px VT,monospace;border:0;text-decoration:none;background:#3df5a6;color:#12062b}.cm p{border-top:1px dashed #555;padding:6px 0}'));
 const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('p'),aviso=el('small',null,'Entrando, seu primeiro nome aparece para os outros jogadores.');
-barra.append(entrar,online,aviso);main.querySelector('header').after(barra);
+const chamar=el('button',{type:'button',className:'cv'},'👥 Convidar');chamar.onclick=()=>convidar();
+barra.append(entrar,online,chamar,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const meu=()=>user?(user.displayName||'Jogador').split(' ')[0].slice(0,24):'';
 const script=src=>new Promise((ok,no)=>document.head.append(el('script',{src,onload:ok,onerror:no})));
@@ -36,7 +37,34 @@ async function lerNotas(){try{notas=(await db.collection('salao_notas').orderBy(
 async function presenca(){if(!user||document.hidden)return;
  try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()});
   const s=await db.collection('salao_online').where('em','>',new Date(Date.now()-180000)).limit(50).get();
-  online.textContent='● No Salão agora: '+s.docs.map(d=>d.data().nome+(d.id===user.uid?' (você)':'')).join(', ')}catch(e){}}
+  online.textContent='● No Salão agora: ';
+  s.docs.forEach(d=>{if(d.id===user.uid)return online.append(el('span',null,d.data().nome+' (você) '));const b=el('button',{type:'button'},d.data().nome);b.onclick=()=>convidar({uid:d.id,nome:d.data().nome});online.append(b)})}catch(e){}}
+/* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */
+const jogos=()=>new Map([...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')&&li.querySelector('a.btn:not(.dl)')).map(li=>[nome(li),li.querySelector('a.btn:not(.dl)').href]));
+function convidar(quem){
+ const f=el('div',{className:'nf'}),c=el('div'),sel=el('select'),m=el('p'),lista=jogos();f.append(c);document.body.append(f);
+ [...lista.keys()].sort((a,b)=>a.localeCompare(b)).forEach(n=>sel.append(el('option',null,n)));
+ c.append(el('strong',null,quem?'Convidar '+quem.nome:'Convidar um amigo'),sel);
+ if(quem){const b=el('button',{type:'button'},'Avisar no Salão');b.onclick=async()=>{b.disabled=true;
+  try{await db.collection('salao_convites').doc(quem.uid+'_'+user.uid).set({de:user.uid,para:quem.uid,nome:meu(),jogo:sel.value,em:firebase.firestore.FieldValue.serverTimestamp()});m.textContent='Convite enviado.'}
+  catch(e){m.textContent='Não deu para avisar por aqui. Mande pelo WhatsApp.';b.disabled=false}};c.append(b)}
+ const wa=el('button',{type:'button',className:'wa'},'Mandar link pelo WhatsApp');
+ wa.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent('Bora jogar '+sel.value+'? '+lista.get(sel.value)),'_blank','noopener');
+ const x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();c.append(wa,m,x);
+}
+let parar=null,avisos=[];
+function ouvir(){
+ if(parar){parar();parar=null}avisos.forEach(a=>a.remove());avisos=[];if(!user)return;
+ parar=db.collection('salao_convites').where('para','==',user.uid).onSnapshot(s=>{
+  avisos.forEach(a=>a.remove());avisos=[];const lista=jogos();
+  s.docs.forEach(d=>{const v=d.data(),quando=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now(),url=lista.get(v.jogo);
+   if(!url||Date.now()-quando>900000)return;
+   const a=el('div',{className:'av'}),ir=el('a',{href:url},'▶ Jogar'),nao=el('button',{type:'button'},'Agora não');
+   const fim=()=>{a.remove();return db.collection('salao_convites').doc(d.id).delete().catch(()=>{})};
+   nao.onclick=fim;ir.onclick=e=>{e.preventDefault();fim().then(()=>location.href=url)};
+   a.append(el('div',null,v.nome+' te chamou para jogar '+v.jogo),ir,nao);document.body.append(a);avisos.push(a)});
+ },()=>{});
+}
 function login(){
  if(!pronto){online.textContent='Carregando… toque de novo.';return}
  if(/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent)){online.textContent='Abra no Chrome ou Safari para entrar.';return}
@@ -49,7 +77,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
  if(!firebase.apps.length)firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
  auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);online.textContent='';aviso.hidden=!!u;
   entrar.textContent=u?meu()+' · sair':'Entrar com Google';try{u?localStorage.setItem('salao_nome',meu()):localStorage.removeItem('salao_nome')}catch(e){}
-  if(u){presenca();relogio=setInterval(presenca,60000)}});
+  ouvir();if(u){presenca();relogio=setInterval(presenca,60000)}});
  lerNotas();
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
 })();
