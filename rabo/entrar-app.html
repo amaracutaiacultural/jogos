@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Entrar no Rabo Solto</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1d1630;color:#fff4dd;font:18px system-ui,sans-serif;text-align:center;padding:20px}
+button,a{font:700 19px system-ui,sans-serif;border:0;border-radius:14px;padding:15px 26px;background:#ffd23f;color:#2a1430;text-decoration:none;cursor:pointer}[hidden]{display:none}p{max-width:340px;margin:0}</style></head>
+<body><h1>Rabo Solto</h1><p id="msg">Carregando…</p><button id="entra" hidden>Entrar com Google</button><a id="volta" hidden>Voltar para o jogo</a>
+<script src="client/vendor/firebase-app-compat.js"></script><script src="client/vendor/firebase-auth-compat.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),estado=location.hash.slice(1);
+history.replaceState(null,"",location.pathname);
+if(!/^[0-9a-f]{32}$/.test(estado)){$("msg").textContent="Abra esta página pelo botão “Entrar com Google” do app.";return}
+const app=firebase.initializeApp({apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"},"entrar"),auth=app.auth();
+auth.useDeviceLanguage();
+$("msg").textContent="Toque para escolher sua conta. Depois você volta para o app.";$("entra").hidden=false;
+$("entra").onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(r=>{
+ const t=r.credential&&r.credential.idToken;if(!t)throw 0;
+ $("volta").href="intent://login#Intent;scheme=rabosolto;package=br.maracutaia.rabosolto;S.t="+encodeURIComponent(t)+";S.s="+estado+";end";
+ $("entra").hidden=true;$("volta").hidden=false;$("msg").textContent="Pronto! Agora volte para o jogo.";auth.signOut()
+}).catch(()=>{$("msg").textContent="Não deu para entrar. Toque para tentar de novo."});
+})();
+</script></body></html>
