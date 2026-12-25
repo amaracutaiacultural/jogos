@@ -5,6 +5,7 @@ const {Server}=require('socket.io');
 const ROOT=path.resolve(__dirname,'..');
 const AC=require(path.join(ROOT,'shared/core.js'));
 require(path.join(ROOT,'shared/maps.js'));require(path.join(ROOT,'shared/items.js'));
+require(path.join(ROOT,'shared/eventos.js'));
 
 const PORT=+process.env.PORT||3000;
 const env=(k,d)=>process.env[k]!==undefined?+process.env[k]:d; /* os testes encurtam os tempos */
@@ -46,9 +47,11 @@ const botCount=r=>Math.min(r.cfg.bots,MAX-r.members.size);
 const touch=r=>r.active=Date.now();
 
 function lobby(r){for(const m of online(r))m.sock.emit('room',{code:r.code,you:m.id,host:r.host,phase:r.phase,cfg:r.cfg,bots:botCount(r),max:MAX,
- members:humans(r).map(q=>({id:q.id,nick:q.nick,artist:q.artist,ready:q.ready,on:!!q.sock,playing:q.idx>=0,wins:q.idx>=0&&r.wins?r.wins[q.idx]:0}))});}
+ members:humans(r).map(q=>({id:q.id,nick:q.nick,artist:q.artist,skin:q.skin,ready:q.ready,on:!!q.sock,playing:q.idx>=0,wins:q.idx>=0&&r.wins?r.wins[q.idx]:0}))});}
 function pickHost(r){const h=r.members.get(r.host);if(h&&h.sock)return;const n=online(r)[0];if(n)r.host=n.id;else if(!h){const a=humans(r)[0];if(a)r.host=a.id;}}
-function addMember(r,sock,d){const m={id:r.nextId++,token:crypto.randomBytes(18).toString('base64url'),nick:cleanNick(d.nick),artist:int(d.artist,0,3,0),ready:false,sock:null,idx:-1,gone:0,
+const cleanSkin=s=>typeof s==='string'&&/^[\w-]{0,24}$/.test(s)?s:'';
+const cleanText=s=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,30):'';
+function addMember(r,sock,d){const m={id:r.nextId++,token:crypto.randomBytes(18).toString('base64url'),nick:cleanNick(d.nick),artist:int(d.artist,0,AC.PODER.length-1,0),skin:cleanSkin(d.skin),ready:false,sock:null,idx:-1,gone:0,
   seq:0,since:0,inp:{dir:-1,bomb:false,power:false,brush:0,tint:0},inAt:0,sayAt:0};
  r.members.set(m.id,m);attach(r,m,sock);return m;}
 function attach(r,m,sock){if(m.sock&&m.sock!==sock){const old=m.sock;m.sock=null;old.data.room=null;old.data.member=null;old.emit('gone','Sua sessão foi aberta em outro lugar.');old.leave(r.code);old.leave('m:'+r.code);}
@@ -68,13 +71,13 @@ function startCount(r){r.phase='count';let n=Math.ceil(COUNT/1000);lobby(r);
  const tick=()=>{if(rooms.get(r.code)!==r||r.phase!=='count')return;if(n<=0)return startMatch(r);io.to(r.code).emit('count',n);n--;r.timer=setTimeout(tick,Math.min(1000,COUNT));};tick();}
 function startMatch(r){const hs=online(r);if(!hs.length||hs.length+botCount(r)<2){r.phase='lobby';return lobby(r);}
  for(const m of r.members.values())m.idx=-1;
- const list=hs.map((m,i)=>{m.idx=i;return{artist:m.artist,name:m.nick};});
- const used=[0,0,0,0];for(const q of list)used[q.artist]++;
- for(let b=Math.min(botCount(r),MAX-list.length);b>0;b--){const a=used.indexOf(Math.min(...used));used[a]++;list.push({artist:a,bot:true,name:''});}
+ const list=hs.map((m,i)=>{m.idx=i;return{artist:m.artist,skin:m.skin,name:m.nick};});
+ const used=AC.PODER.map(()=>0);for(const q of list)used[q.artist]++;
+ for(let b=Math.min(botCount(r),MAX-list.length);b>0;b--){const min=Math.min(...used),free=used.map((n,i)=>n===min?i:-1).filter(i=>i>=0),a=free[Math.random()*free.length|0];used[a]++;list.push({artist:a,bot:true,name:''});}
  r.list=list;r.wins=Array(MAX).fill(0);r.champ=-1;r.round=0;for(const m of hs)m.sock.join('m:'+r.code);newRound(r);}
 function newRound(r){r.round++;r.phase='playing';r.overAt=0;r.hist=[];r.evq=[];r.strokeAt={};
  const list=r.list.map((q,i)=>{const m=humans(r).find(x=>x.idx===i);return{...q,bot:!m||!m.sock};});
- r.G=AC.createGame({seed:crypto.randomInt(1,2e9),map:r.cfg.map,level:r.cfg.level,ghosts:r.cfg.ghosts,players:list});
+ r.G=AC.createGame({seed:crypto.randomInt(1,2e9),map:r.cfg.map,level:r.cfg.level,ghosts:r.cfg.ghosts,time:r.cfg.time,players:list});
  if(ROUND_TIME)r.G.time=ROUND_TIME;
  for(const m of r.members.values()){m.since=0;m.seq=0;m.inp={dir:-1,bomb:false,power:false,brush:0,tint:0};}
  drain(r);r.base=null;delta(r); /* base = o que vai no estado completo; eventos da criação seguem no 1º snapshot */
@@ -116,7 +119,7 @@ function stepRoom(r){const G=r.G,now=Date.now(),inputs=[];
  const was=G.over;AC.step(G,inputs);
  for(const m of r.members.values())if(m.idx>=0){m.since++;m.inp.bomb=m.inp.power=false;}
  drain(r);
- if(!was&&G.over){r.overAt=now;if(G.winner>=0)r.wins[G.winner]++;r.champ=r.wins.findIndex(n=>n>=WINS);broadcast(r);lobby(r);return;}
+ if(!was&&G.over){r.overAt=now;if(G.winner>=0)r.wins[G.winner]++;r.champ=r.wins.findIndex(n=>n>=(process.env.AC_WINS?WINS:r.cfg.goal));broadcast(r);lobby(r);return;}
  if(++r.sinceSnap>=SNAP)broadcast(r);}
 function afterRound(r){broadcast(r);
  if(r.champ<0&&online(r).some(m=>m.idx>=0))return newRound(r);
@@ -149,7 +152,7 @@ io.on('connection',sock=>{
  const ctx=()=>{const r=sock.data.room,m=sock.data.member;return r&&m&&rooms.get(r.code)===r?[r,m]:null;};
  const leave=()=>{const c=ctx();if(c)remove(...c);};
  on('create',cmdLimit,(d,ack)=>{if(!ipOk(ipOf(sock)))return ack({erro:'Muitas tentativas. Espere um minuto.'});if(rooms.size>=MAX_ROOMS)return ack({erro:'Servidor cheio. Tente daqui a pouco.'});
-  leave();const code=newCode();const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:Object.keys(AC.MAPS)[0],bots:3,level:1,ghosts:true},G:null,wins:null,active:Date.now()};
+  leave();const code=newCode();const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:Object.keys(AC.MAPS)[0],bots:3,level:1,ghosts:true,goal:3,time:180},G:null,wins:null,active:Date.now()};
   rooms.set(code,r);const m=addMember(r,sock,d);ack({code,token:m.token});lobby(r);});
  on('join',cmdLimit,(d,ack)=>{const code=typeof d.code==='string'?d.code.toUpperCase().slice(0,6):'';const r=rooms.get(code);
   let m=r&&typeof d.token==='string'?humans(r).find(q=>q.token===d.token):null;
@@ -165,12 +168,13 @@ io.on('connection',sock=>{
    broadcast(r);sock.join('m:'+r.code);sendFull(r,m);}
   lobby(r);});
  on('set',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;touch(r);
-  if(d.artist!==undefined&&m.idx<0&&r.phase==='lobby')m.artist=int(d.artist,0,3,m.artist);
+  if(d.artist!==undefined&&m.idx<0&&r.phase==='lobby')m.artist=int(d.artist,0,AC.PODER.length-1,m.artist);
+  if(d.skin!==undefined&&m.idx<0&&r.phase==='lobby')m.skin=cleanSkin(d.skin);
   if(d.nick!==undefined&&r.phase==='lobby')m.nick=cleanNick(d.nick);
   if(typeof d.ready==='boolean'&&r.phase==='lobby')m.ready=d.ready;lobby(r);});
  on('cfg',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;if(r.host!==m.id||r.phase!=='lobby')return;touch(r);const g=r.cfg;
   if(typeof d.map==='string'&&Object.prototype.hasOwnProperty.call(AC.MAPS,d.map))g.map=d.map;
-  g.bots=int(d.bots,0,MAX-1,g.bots);g.level=int(d.level,0,2,g.level);if(typeof d.ghosts==='boolean')g.ghosts=d.ghosts;lobby(r);});
+  g.bots=int(d.bots,0,MAX-1,g.bots);g.level=int(d.level,0,2,g.level);if(typeof d.ghosts==='boolean')g.ghosts=d.ghosts;if([1,3,5].includes(d.goal))g.goal=d.goal;if([60,120,180,300].includes(d.time))g.time=d.time;lobby(r);});
  on('start',cmdLimit,(d,ack)=>{const c=ctx();if(!c)return ack({erro:'Fora de sala.'});const[r,m]=c;
   if(r.host!==m.id)return ack({erro:'Só o anfitrião começa.'});if(r.phase!=='lobby')return ack({erro:'A partida já começou.'});
   const hs=online(r);if(hs.length+botCount(r)<2)return ack({erro:'Precisa de pelo menos 2 artistas: chame alguém ou ponha um bot.'});
@@ -178,8 +182,8 @@ io.on('connection',sock=>{
  on('in',inLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;if(m.idx<0||d.r!==r.round)return;m.inAt=Date.now();touch(r);
   const seq=int(d.s,1,1e9,0);m.inp.dir=int(d.d,-1,3,-1);if(d.b===1)m.inp.bomb=true;if(d.p===1)m.inp.power=true;
   m.inp.brush=int(d.br,0,31,0);m.inp.tint=int(d.ti,0,31,0);if(seq>m.seq){m.seq=seq;m.since=0;}});
- on('say',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c,i=int(d.m,0,FALAS.length-1,-1),now=Date.now();if(i<0||now-m.sayAt<1200)return;m.sayAt=now;touch(r);
-  io.to(r.code).emit('say',{id:m.id,idx:m.idx,nick:m.nick,text:FALAS[i]});});
+ on('say',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c,free=cleanText(d.t),i=int(d.m,0,FALAS.length-1,-1),now=Date.now();if((i<0&&!free)||now-m.sayAt<1200)return;m.sayAt=now;touch(r);
+  io.to(r.code).emit('say',{id:m.id,idx:m.idx,nick:m.nick,text:free||FALAS[i],free:!!free});});
  on('leave',cmdLimit,(d,ack)=>{leave();ack({ok:true});});
  sock.on('disconnect',()=>{const c=ctx();if(c&&c[1].sock===sock)drop(...c);});
 });
