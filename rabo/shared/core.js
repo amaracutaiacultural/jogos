@@ -36,7 +36,7 @@ const WEAPONS=[
  {id:"sarue",nome:"Bomba Saruê",desc:"Deixa um fedor que vai tirando vida",ammo:2,kind:"proj",raio:34,dano:18,forca:170,fede:true}
 ];
 const FORMATOS=[{id:"original",nome:"Do mapa"},{id:"ilhas",nome:"Ilhas"},{id:"caverna",nome:"Caverna"},{id:"fortaleza",nome:"Fortalezas"},{id:"pontes",nome:"Pontes"},{id:"tuneis",nome:"Túneis"}];
-const BOTIJAO={id:"botijao",raio:58,dano:40,forca:300},RATO={id:"ratoeira",raio:34,dano:35,forca:240};
+const TANQUE={id:"tanque",raio:88,dano:14,forca:380,molha:true},BOTIJAO={id:"botijao",raio:58,dano:40,forca:300},RATO={id:"ratoeira",raio:34,dano:35,forca:240};
 /* como usar cada arma: aparece na primeira vez */
 const DICAS={pimenta:"O vento empurra o cuspe: veja o número do vento antes de soltar.",abacate:"Quica nas paredes. Jogue de tabela para pegar quem está escondido. Saia de perto!",
  estilingue:"Voa rápido e quase reto. Cratera pequena: mire no corpo.",vaso:"É pesado e cai cedo. Mire mais alto e use de perto.",mamona:"Estoura em cinco. Ótima contra lagartixas juntas; o vento atrapalha.",
@@ -87,12 +87,26 @@ function terrain(s,rand,map){
  const W=s.W,m=s.mask,between=(a,b)=>a+rand()*(b-a);
  const rect=(x,y,w,h)=>{for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(W,x+w);i++)m[j*W+i]=1};
  const p=[between(0,7),between(0,7),between(0,7)];
- if(map==="telhados"){ /* casas com telhado em bico e vãos que dão na água */
-  for(let x=90;x<W-200;){const w=Math.min(between(200,290),W-90-x),top=between(480,640),alto=between(35,60);
-   for(let i=0;i<w;i++)rect(x+i,top-(1-Math.abs(i-w/2)/(w/2))*alto,1,H);
-   if(rand()<.5)rect(x+w*.12,top-95,34,110);                                             /* chaminé */
-   if(rand()<.45)rect(x+w*.2,top-between(210,250),w*.6,between(14,56));                              /* toldo */
-   x+=w+between(70,110)}
+ if(map==="telhados"){ /* bairro: casas, sobrados com cômodo, lajes, torres e pontes; vãos dão na água */
+  const vazio=(x,y,w,h)=>{for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let i=Math.max(0,x|0);i<Math.min(W,x+w);i++)m[j*W+i]=0};
+  let saco=[],antes=null;s.tetos=[];
+  for(let x=90;x<W-200;){
+   if(!saco.length){saco=["casa","sobrado","laje","torre"];for(let i=3;i>0;i--){const j=rand()*(i+1)|0;[saco[i],saco[j]]=[saco[j],saco[i]]}}
+   const tipo=saco.pop(),w=Math.min(tipo==="torre"?between(115,150):between(220,310),W-90-x);let esq,dir;
+   if(tipo==="casa"||w<180){const top=between(500,630),alto=between(35,60);for(let i=0;i<w;i++)rect(x+i,top-(1-Math.abs(i-w/2)/(w/2))*alto,1,H);
+    if(rand()<.6)rect(x+w*.14,top-95,32,110);esq=dir=top}
+   else if(tipo==="sobrado"){const top=between(440,520);rect(x,top,w,H);
+    const porta=rand()<.5?0:1,ch=between(78,92);vazio(x+28,top+32,w-56,ch);vazio(porta?x+w-30:x,top+32+ch-64,30,64);
+    if(rand()<.6)vazio(x+w*.4,top+30+ch+52,w*.25,56);                               /* janela de baixo */
+    s.tetos.push({x:x+w*.62,y:top});esq=dir=top}
+   else if(tipo==="laje"){const top=between(560,640);rect(x,top,w,H);rect(x+24,top-118,18,120);rect(x+w*.7,top-118,18,120);rect(x+12,top-134,w*.76,between(18,30));
+    s.tetos.push({x:x+w*.45,y:top-134});esq=dir=top}
+   else{const top=between(350,430);rect(x,top,w,H);for(let d=0;d<w-10;d+=34)rect(x+d,top-18,16,19);
+    rect(x-44,top+between(80,110),46,16);rect(x+w-2,top+between(150,180),46,16);vazio(x+w/2-22,top+40,44,58);s.tetos.push({x:x+w/2,y:top-18});esq=dir=top}
+   if(antes){const n=x-antes.x,dif=Math.abs(esq-antes.y);
+    if(rand()<.55&&dif<170){for(let i=-6;i<=n+6;i+=2)rect(antes.x+i,antes.y+4+(esq-antes.y)*Math.max(0,Math.min(1,i/n))+Math.sin(Math.max(0,Math.min(1,i/n))*Math.PI)*16,3,13)}
+   }
+   antes={x:x+w,y:dir};x+=w+between(80,135)}
   return}
  if(map==="poco"){ /* só tábuas e pilares: caiu, molhou */
   let k=0;for(let x=80;x<W-200;x+=between(180,230),k++){const w=Math.min(between(190,270),W-80-x),y=[660,520,590,430][k%4]+between(-25,25);
@@ -182,6 +196,10 @@ function cobertura(s,rand){
  const chao=x=>{for(let y=330;y<s.water-25;y++)if(solid(s,x,y)&&!solid(s,x,y-1))return y;return 0};
  const coisa=(x,y,w,h,k)=>{rect(s,x,y,w,h);s.props.push({x:x|0,y:y|0,w:w|0,h:h|0,k})};
   let n=(rand()*4)|0;
+ /* nos telhados nada flutua: só chaminés e caixotes apoiados */
+ if(s.map==="telhados"&&s.formato==="original"){for(let x=180,v=0;v<4&&(v===0||s.props.length<9);x+=entre(120,180),n++){if(x>W-180){x=200+v*47;v++}const y=chao(x|0);if(!y||s.props.some(p=>Math.abs(p.x+p.w/2-x)<90))continue;
+   if(n%2){const h=entre(70,112),lg=entre(20,42);coisa(x-lg/2,y-h,lg,h+14,"muro")}else{const w=entre(46,66),h=entre(46,70);coisa(x-w/2,y-h,w,h+10,tipos[rand()*tipos.length|0])}}
+  return}
  for(let x=240;x<W-240;x+=entre(190,270),n++){
   const y=chao(x|0),k=tipos[rand()*tipos.length|0];
   if(!y){if(s.formato==="original"||rand()<.4)coisa(x-55,entre(430,620),110,entre(12,54),"laje");continue}
@@ -213,6 +231,9 @@ function create(cfg){
   for(const v of vagas){let d=900;for(const g of s.geckos)d=Math.min(d,Math.hypot(g.x-v.x,g.y-v.y)*(g.t===t?1.25:1));const n=d*(.8+rand()*.4);if(n>nota){nota=n;melhor=v}}
   let x,y;if(melhor&&s.geckos.every(g=>Math.hypot(g.x-melhor.x,g.y-melhor.y)>60)){x=melhor.x;y=melhor.y}else{x=130+(W-260)*i/total;y=200;rect(s,x-30,y+R+1,60,24)}
   s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false,escudo:0,gel:0})});
+ /* caixas-d'água em alguns telhados, longe de quem está nascendo */
+ if(s.tetos){const t=s.tetos.slice();for(let n=0;t.length&&n<2+(teams.length>>1);){const q=t.splice(rand()*t.length|0,1)[0];let y=Math.max(20,q.y-60);while(y<s.water&&!solid(s,q.x,y))y++;
+   if(solid(s,q.x,y)&&s.geckos.every(g=>Math.hypot(g.x-q.x,g.y-y)>70)&&s.objs.every(o=>Math.abs(o.x-q.x)>120)){novoObj(s,"tanque",q.x,y-R-1);n++}}}
  /* botijões (explodem em cadeia) e ratoeiras espalhados longe de todo mundo */
  for(const[k,q]of[["botijao",2+teams.length],["ratoeira",1+teams.length]])for(let c=0,i=0;c<400&&i<q&&vagas.length;c++){const v=vagas[rand()*vagas.length|0];let y=v.y;while(y<s.water&&!solid(s,v.x,y+R+1))y++;
   if(y<s.water-30&&s.geckos.every(g=>Math.hypot(g.x-v.x,g.y-y)>150)&&s.objs.every(o=>Math.hypot(o.x-v.x,o.y-y)>110)){novoObj(s,k,v.x,y);i++}}
@@ -225,10 +246,10 @@ function rect(s,x,y,w,h){for(let j=Math.max(0,y|0);j<Math.min(H,y+h);j++)for(let
 function novoObj(s,k,x,y,extra){const o=Object.assign({id:++s.oid,k,x,y,vy:0,t:s.turns,fogo:0},extra);s.objs.push(o);return o}
 function stepObjs(s){
  for(let i=s.objs.length-1;i>=0;i--){const o=s.objs[i];
-  if(o.fogo>0){o.fogo-=DT;if(o.fogo<=0){s.objs.splice(i,1);explode(s,o.x,o.y,BOTIJAO);i=Math.min(i,s.objs.length);continue}}
-  if(!solid(s,o.x,o.y+R+1)){o.vy=Math.min(o.k==="caixa"?90:600,o.vy+G*s.grav*DT);const ny=o.y+o.vy*DT;for(let y=o.y;y<=ny&&!solid(s,o.x,y+R+1);y++)o.y=y}else o.vy=0;
+  if(o.fogo>0){o.fogo-=DT;if(o.fogo<=0){s.objs.splice(i,1);explode(s,o.x,o.k==="tanque"?o.y-20:o.y,o.k==="tanque"?TANQUE:BOTIJAO);if(o.k==="tanque")s.events.push({e:"msg",t:"A caixa-d'água estourou!"});i=Math.min(i,s.objs.length);continue}}
+  if(!solid(s,o.x,o.y+R+1)){o.vy=Math.min(o.k==="caixa"?90:600,o.vy+G*s.grav*DT);const ny=o.y+o.vy*DT;for(let y=o.y;y<=ny&&!solid(s,o.x,y+R+1);y++)o.y=y}else{if(o.k==="tanque"&&o.vy>260&&!o.fogo)o.fogo=.05;o.vy=0}
   if(o.y>s.water){s.objs.splice(i,1);continue}
-  if(o.k==="botijao")continue;
+  if(o.k==="botijao"||o.k==="tanque")continue;
   const g=s.geckos.find(g=>!g.dead&&Math.hypot(g.x-o.x,g.y-o.y)<R*2+2&&(o.k==="caixa"||(s.turns>o.t&&g.id!==o.dono)));
   if(!g)continue;s.objs.splice(i,1);
   if(o.k==="ratoeira"){s.events.push({e:"msg",t:g.nome+" pisou na ratoeira!"});const antes=s.autor,dono=s.geckos[o.dono];s.autor=dono?dono.t:-1;explode(s,o.x,o.y,RATO);s.autor=antes;i=Math.min(i,s.objs.length)}
@@ -295,7 +316,7 @@ const pertoDoRaio=s=>s.geckos.filter(g=>!g.dead&&!g.gel&&Math.hypot(g.x-s.raio.x
 
 function explode(s,x,y,w,dono){
  let sugado=0;
- for(const o of s.objs)if(o.k==="botijao"&&!o.fogo&&Math.hypot(o.x-x,o.y-y)<w.raio+18)o.fogo=.3;
+ for(const o of s.objs)if((o.k==="botijao"&&Math.hypot(o.x-x,o.y-y)<w.raio+18||o.k==="tanque"&&Math.hypot(o.x-x,o.y-24-y)<w.raio+30)&&!o.fogo)o.fogo=.3;
  if(!w.molha&&!w.puxa)carve(s,x,y,w.raio);s.events.push({e:"boom",x,y,k:WEAPONS.findIndex(q=>q.id===w.id),n:w.id==="botijao"||w.id==="ratoeira"?w.id:undefined,r:w.raio,m:w.molha?1:undefined});
  if(w.fede){s.fedor.push({id:++s.oid,x:Math.round(x),y:Math.round(y),r:FEDE.raio,ate:s.turns+FEDE.vezes,t:s.turn,tic:FEDE.cada-.5});s.events.push({e:"msg",t:"Que fedor de saruê! Sai de perto!"})}
  const alcance=w.raio+28;
