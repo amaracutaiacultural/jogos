@@ -119,7 +119,7 @@ function login(){
 }
 entrar.onclick=()=>{if(!user)return login();db.collection('salao_online').doc(user.uid).delete().catch(()=>{}).then(()=>auth.signOut())};
 /* jogos em outro endereço não enxergam o login: o nome vai no link */
-main.addEventListener('click',e=>{const a=e.target.closest('a[href*="rabo-solto.onrender.com"]');if(a&&pronto)a.href=a.href.split('#')[0]+'#jogador='+encodeURIComponent(meu())},true);
+main.addEventListener('click',e=>{const a=e.target.closest('a[href*="rabo-solto.onrender.com"],a[href*="mar-compartilhado.onrender.com"]');if(a&&pronto)a.href=a.href.split('#')[0]+'#jogador='+encodeURIComponent(meu())},true);
 new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoes();
 (async()=>{try{
  for(const n of['app','auth','firestore'])if(!(window.firebase&&window.firebase[n]))await script('arte/client/vendor/firebase-'+n+'-compat.js');
