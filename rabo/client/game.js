@@ -32,6 +32,15 @@ function explosao(x,y,r,w){
  ART.play("s_explosao","efeitos",clamp(r/60,.5,1),rnd(.9,1.1)*(r>60?.85:r<30?1.25:1));
  ART.play("s_tijolo","efeitos",.5,rnd(.8,1.2));if(w&&w.id==="vaso")ART.play("s_ceramica","efeitos",1);if(w&&w.id==="havaiana")ART.play("s_chinelo","efeitos",1);
  FX.explosao(add,x,y,r,w?w.id:"",terr,cfgv.calm);miniDirty=true;
+ if(cfgv.qual>0&&r>26){
+  /* 1: miolo branco e luz quente em volta */
+  add({forte:1,t:.55,fx:(c,k)=>{c.save();c.globalCompositeOperation="lighter";const R=r*(2.2+(1-k)*2.2),g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,"rgba(255,236,180,"+(.85*k*k)+")");g.addColorStop(.28,"rgba(255,140,50,"+(.45*k)+")");g.addColorStop(1,"rgba(255,80,40,0)");c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);c.restore()}});
+  /* 2: labaredas menores estourando logo depois */
+  for(let i=0;i<3;i++){const ax=x+rnd(-r,r)*.75,ay=y+rnd(-r,r)*.5,d=r*rnd(1,1.7),ini=.14+i*.11;
+   add({forte:1,t:.9,fx:(c,k)=>{const u=((1-k)*.9-ini)/.45;if(u<0||u>1)return;c.drawImage(IMG.explosao,Math.min(15,u*16|0)*192,0,192,192,ax-d/2,ay-d/2-u*14,d,d)}})}
+  /* 3: brasas subindo e apagando devagar */
+  const br=Array.from({length:[0,10,22,34][cfgv.qual]},()=>[rnd(-r,r),rnd(-r*.5,r*.4),rnd(-30,30),rnd(30,110),rnd(1.5,3.4),rnd(0,7)]);
+  add({forte:1,t:1.9,fx:(c,k)=>{const u=(1-k)*1.9;c.save();c.globalCompositeOperation="lighter";for(const[bx,by,vx,vy,d,f]of br){const px=x+bx+vx*u+Math.sin(u*5+f)*7,py=y+by-vy*u;c.fillStyle="rgba(255,"+(90+140*k|0)+",40,"+Math.min(1,k*1.6)+")";c.beginPath();c.arc(px,py,d*(.5+k*.6),0,7);c.fill()}c.restore()}})}
  /* a bola de fogo só aparece em quem pega fogo; o resto tem efeito próprio */
  const id=w?w.id:"",fogo={pimenta:1,rabo:.8,havaiana:.55,rojao:.45,"":1}[id]||0;
  if(fogo)add({boom:1,x,y,r:r*fogo,t:.75});add({ring:r,x,y,t:.32});add({luz:r*(fogo?1:.6),x,y,t:.16});
@@ -182,7 +191,7 @@ function camada(im,h,by,par,alpha,sway){
  for(let x=off+i*w;x<VW;x+=w,i++){cx.save();cx.globalAlpha=alpha||1;if(i&1){cx.translate(x+w,0);cx.scale(-1,1)}else cx.translate(x,0);cx.drawImage(im,sway||0,by-h,w+1,h);cx.restore()}
 }
 const CLIMA={telhados:["#ff9a62","#ffb45a26"],muralhas:["#46549e","#10184033"],poco:["#9fd8d0","#2a9c9422"]};
-const AGUA={praia:["#59e0e0b0","#1aa6cfd8","#0a5a8cf5"],cozinha:["#d9f4ffc0","#8cc6e0e0","#4a7f9cf5"],caverna:["#5ff0c0a0","#1c8f78d8","#06332ff5"],neve:["#e2f8ffc0","#7fc0ead8","#2a5c92f5"],cidade:["#9aa6b0b0","#56677ad8","#222c40f5"],sertao:["#e0b070b0","#a5703cd8","#4a2a16f5"],lua:["#c79bffa0","#6a44c4d8","#1c0f4cf5"]};
+const AGUA={telhados:["#8f7ae0b0","#4a3f9ed8","#161244f5"],praia:["#59e0e0b0","#1aa6cfd8","#0a5a8cf5"],cozinha:["#d9f4ffc0","#8cc6e0e0","#4a7f9cf5"],caverna:["#5ff0c0a0","#1c8f78d8","#06332ff5"],neve:["#e2f8ffc0","#7fc0ead8","#2a5c92f5"],cidade:["#8f7ae0b0","#4a3f9ed8","#161244f5"],sertao:["#e0b070b0","#a5703cd8","#4a2a16f5"],lua:["#c79bffa0","#6a44c4d8","#1c0f4cf5"]};
 const VERDE=["quintal","telhados","muralhas","poco","arraia"];
 const PERIGO=72;
 let raio=null,chovendo=false,pingos=Array.from({length:150},()=>({a:Math.random(),b:Math.random(),c:Math.random()})),trovao=4;
@@ -210,13 +219,14 @@ function raios(t){
   if(raio.t<=0)raio=null}
 }
 function fundo(t){
- const cena_=ART.cenario(s.map),ch=cena_?cena_.ceu:IMG.ceu;const sk=Math.max(VH*1.15,VW*1.1*.5),skw=sk*2;cx.drawImage(ch,-clamp(cam.x/s.W,0,1)*Math.max(0,skw-VW),-sk*.06-clamp((cam.y-500)*.02,0,sk*.05),Math.max(skw,VW),sk);
+ const cena_=ART.cenario(s.map),ch=cena_?cena_.ceu:IMG.ceu;const urb=cena_&&cena_.urbano;if(urb){const k=Math.max(VW*1.12/ch.width,VH*1.08/ch.height),w=ch.width*k;cx.drawImage(ch,-clamp(cam.x/s.W,0,1)*(w-VW),-(ch.height*k-VH)*.2,w,ch.height*k)}
+ const sk=Math.max(VH*1.15,VW*1.1*.5),skw=sk*2;if(!urb)cx.drawImage(ch,-clamp(cam.x/s.W,0,1)*Math.max(0,skw-VW),-sk*.06-clamp((cam.y-500)*.02,0,sk*.05),Math.max(skw,VW),sk);
  const agua=(s.water-cam.y)*cam.z+VH/2,h=Math.max(VH*.98,430*cam.z+VH*.35,230);
  camada(cena_?cena_.meio:IMG.meio,h,Math.max(VH*.9,VH*.93+(agua-VH*.9)*.45),.28);
  const g=cx.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#8fc8ff10");g.addColorStop(1,"#ffcf8a30");cx.fillStyle=g;cx.fillRect(0,0,VW,VH);
- const clima=CLIMA[s.map];if(clima){cx.save();cx.globalCompositeOperation="multiply";cx.fillStyle=clima[0];cx.fillRect(0,0,VW,VH);cx.restore();cx.fillStyle=clima[1];cx.fillRect(0,0,VW,VH)}
+ const clima=!urb&&CLIMA[s.map];if(clima){cx.save();cx.globalCompositeOperation="multiply";cx.fillStyle=clima[0];cx.fillRect(0,0,VW,VH);cx.restore();cx.fillStyle=clima[1];cx.fillRect(0,0,VW,VH)}
  if(s.map==="muralhas"){for(let i=0;i<30;i++){const p=bichos[i];cx.globalAlpha=.35+.35*Math.sin(t*2+i);cx.fillStyle="#fff";cx.fillRect(p.a*VW,p.b*VH*.45,2,2)}cx.globalAlpha=1;cx.fillStyle="#fdf3c4";cx.beginPath();cx.arc(VW*.8,VH*.24,Math.min(VW,VH)*.055,0,7);cx.fill()}
- else if(s.map==="telhados"){cx.fillStyle="#ffd27aaa";cx.beginPath();cx.arc(VW*.78,VH*.42,Math.min(VW,VH)*.09,0,7);cx.fill()}
+ else if(s.map==="telhados"&&!urb){cx.fillStyle="#ffd27aaa";cx.beginPath();cx.arc(VW*.78,VH*.42,Math.min(VW,VH)*.09,0,7);cx.fill()}
  /* raios de sol */
  if(cfgv.qual>1&&!cena_&&s.map!=="muralhas"){cx.save();cx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){cx.fillStyle="rgba(255,226,150,"+(.035+.015*Math.sin(t*.5+i*2))+")";cx.beginPath();const x=VW*(.55+i*.17);cx.moveTo(x,-20);cx.lineTo(x+40,-20);cx.lineTo(x-VW*.3+90,VH);cx.lineTo(x-VW*.3-30,VH);cx.fill()}cx.restore()}
 }
@@ -239,6 +249,8 @@ function agua_(t){
  const g=cx.createLinearGradient(0,top,0,top+150);const ag=AGUA[s.map]||["#54c6dcb0","#1f86b8d8","#0b2f5cf5"];g.addColorStop(0,ag[0]);g.addColorStop(.3,ag[1]);g.addColorStop(1,ag[2]);cx.fillStyle=g;cx.fill();
  if(cfgv.qual>0&&sy>0&&sy<VH){cx.clip();cx.setTransform(1,0,0,1,0,0);const Y=Math.round(sy*DPR),band=Math.round(5*DPR),lim=Math.min(cv.height-Y,Math.round(70*DPR*cam.z));
   for(let d=0;d<lim;d+=band){const src=Y-d-band;if(src<0)break;cx.globalAlpha=.34*(1-d/lim);cx.drawImage(cv,0,src,cv.width,band,Math.sin(d*.09/DPR+t*3)*5*DPR,Y+d+4,cv.width,band)}}
+ if((s.map==="telhados"||s.map==="cidade")&&cfgv.qual>0){cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation="lighter";const Y=sy*DPR,z=cam.z*DPR;
+  for(let i=0;i<46;i++){const p=bichos[i%40],px=(((i*.137+p.c)%1)*s.W-cam.x)*cam.z*DPR+cv.width/2,d=(8+(i*29%110))*z,l=(10+p.b*34)*z*(.6+.4*Math.sin(t*2+i));if(px<-l||px>cv.width+l)continue;cx.fillStyle=i%3?"rgba(255,176,70,.34)":"rgba(255,120,190,.28)";cx.fillRect(px-l/2+Math.sin(t*1.6+i)*6*z,Y+d,l,2.4*z)}}
  cx.restore();
  for(const[k,c,l,o] of[[0,"#f2ffffdd",2.6,0],[1.7,"#bff0ff77",1.6,9],[3.1,"#bff0ff44",1.4,21]]){cx.strokeStyle=c;cx.lineWidth=l;cx.setLineDash(o?[18,26]:[]);cx.lineDashOffset=t*(o?14:0)*(k>2?-1:1);cx.beginPath();for(let x=x0;x<=x1;x+=10)cx.lineTo(x,onda(x,k)+o);cx.stroke()}
  cx.setLineDash([]);
@@ -390,9 +402,12 @@ function minimap(){
  for(const g of s.geckos)if(!g.dead){cx.fillStyle=CORES[g.t];const r=g===s.cur?3.5:2.2;cx.beginPath();cx.arc(x+g.x*k,y+g.y*k,r,0,7);cx.fill()}
  cx.strokeStyle="#fff9";cx.lineWidth=1;cx.strokeRect(x+(cam.x-VW/2/cam.z)*k,y+(cam.y-VH/2/cam.z)*k,VW/cam.z*k,VH/cam.z*k);
 }
+const caras={};
+function cara(t){const g=s.geckos.find(q=>q.t===t);if(!g)return"";const k=idx(g)+":"+t;if(caras[k])return caras[k];const at=ART.atlas(idx(g),t);if(!at)return"";
+ const c=document.createElement("canvas");c.width=c.height=72;c.getContext("2d").drawImage(at,96,30,104,104,0,0,72,72);return caras[k]=c.toDataURL()}
 function hud(){
  const key=s.teams.map((t,i)=>{const gs=s.geckos.filter(g=>g.t===i);return Math.round(gs.reduce((a,g)=>a+g.hp,0)/gs.length)}).join()+"|"+s.turn+"|"+s.teams.map((q,i)=>{const p=RS.proxima(s,i);return p?p.nome:""}).join();
- if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><p><span>${SIMBOLOS[i]} ${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
+ if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><img class="cara" src="${cara(i)}" alt=""><p><span>${SIMBOLOS[i]} ${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
  const tm=s.state==="play"?""+Math.ceil(s.timer):s.state==="retreat"?"FUJA "+Math.ceil(s.retreat):s.state==="fuga"?"RAIO "+Math.ceil(s.fuga):"…";if($("time").textContent!==tm){$("time").textContent=tm;$("time").classList.toggle("pressa",s.state==="retreat"||s.state==="fuga"||s.timer<8)}
  const vv=String(s.wind);if($("wind").dataset.k!==vv){$("wind").dataset.k=vv;const v=Math.abs(s.wind),nivel=!v?0:v<4?1:v<7?2:v<11?3:4,cor=["#cfd6de","#8ee85a","#ffd23f","#ff9a3c","#ff5d73"][nivel],n=Math.ceil(v/4);
   $("wind").style.setProperty("--v",cor);$("wind").className=(s.wind<0?"esq":"")+" n"+nivel;
