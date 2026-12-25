@@ -3,8 +3,9 @@
 | O que | Origem | Autor | Licença |
 |---|---|---|---|
 | Lagartixas, casa/plantas do quintal, ícones das armas, explosão | renderizados para este jogo (`tools/gecko.py`, `quintal.py`, `fx.py`) | feitos para o Rabo Solto | do projeto |
+| Céu, cidade e prédios dos mapas urbanos | renderizados para este jogo (`tools/urbano.py`) | feitos para o Rabo Solto | do projeto |
 | Música "baião" | sintetizada para este jogo (`tools/musica.py`) | feita para o Rabo Solto | do projeto |
-| Texturas (tijolo, terra, madeira) e céu/árvores (HDRI garden_nook) | polyhaven.com | Poly Haven | CC0 |
+| Texturas (tijolo, terra, madeira, reboco) e céu/árvores (HDRI garden_nook) | polyhaven.com | Poly Haven | CC0 |
 | Fumaça, poeira, clarão, faísca (Particle Pack) | opengameart.org/content/particle-pack-80-sprites | Kenney | CC0 |
 | Efeitos sonoros (100 CC0 SFX) | opengameart.org/content/100-cc0-sfx | rubberduck | CC0 |
 | Sons de água (40 CC0 water / splash / slime) | opengameart.org/content/40-cc0-water-splash-slime-sfx | rubberduck | CC0 |
