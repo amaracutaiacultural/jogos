@@ -1,0 +1,40 @@
+rules_version = '2';
+// Arte & Caos. Coleção artistas/{uid}: {nome, vitorias, partidas, obras, em}.
+// Sem e-mail, foto ou nome do Google: o que está aqui é público (ranking).
+// Limite honesto: o placar é informado pelo próprio aparelho. As regras seguram o ritmo
+// (+1 por vez, no máximo a cada 5 s), mas não provam que a partida aconteceu. Para isso,
+// só o servidor do jogo online gravando os pontos.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artistas/{uid} {
+      function dono() { return request.auth != null && request.auth.uid == uid; }
+      function formato(d) {
+        return d.keys().hasOnly(['nome','vitorias','partidas','obras','em'])
+          && d.keys().hasAll(['nome','vitorias','partidas','obras','em'])
+          && d.nome is string && d.nome.size() >= 1 && d.nome.size() <= 24
+          && d.vitorias is int && d.partidas is int && d.obras is int && d.em is timestamp
+          && d.vitorias >= 0 && d.vitorias <= d.partidas && d.partidas >= 0 && d.obras >= 0;
+      }
+      function sobe(k) {
+        return request.resource.data[k] - resource.data[k] >= 0
+          && request.resource.data[k] - resource.data[k] <= 1;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if dono() && formato(request.resource.data)
+        && request.resource.data.vitorias == 0 && request.resource.data.partidas == 0
+        && request.resource.data.obras == 0 && request.resource.data.em == request.time;
+      allow update: if dono() && formato(request.resource.data) && (
+        // só o apelido
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome'])
+        || // só a pontuação
+        (request.resource.data.nome == resource.data.nome
+          && request.resource.data.em == request.time
+          && request.time > resource.data.em + duration.value(5, 's')
+          && sobe('vitorias') && sobe('partidas') && sobe('obras'))
+      );
+      allow delete: if dono();
+    }
+    // todo o resto: negado
+  }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Arte &amp; Caos</title>
+<link rel="stylesheet" href="client/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24130f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arte &amp; Caos">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="stylesheet" href="client/paint.css">
+<link rel="stylesheet" href="client/online.css">
+<link rel="stylesheet" href="client/platform.css">
+</head><body>
+<canvas id="cv"></canvas>
+<div id="ctl"><div id="who"></div><div id="info"><div id="clock"></div><div id="stats"></div><button id="pz" aria-label="Pausar">❚❚</button></div>
+<div id="pad" aria-label="Direcional"><i style="left:50px;top:4px">▲</i><i style="left:50px;bottom:4px">▼</i><i style="left:6px;top:47px">◀</i><i style="right:6px;top:47px">▶</i><div id="knob"></div></div>
+<div id="acts"><button id="power"><span></span></button><button id="bomb">TINTA</button></div><div id="turn">Deite o celular para a arena ficar maior</div></div>
+<div id="menu" class="screen">
+ <h1>ARTE<span><em>&amp;</em> CAOS</span></h1>
+ <div id="cards"></div>
+ <div id="maps" aria-label="Mapas"></div>
+ <div class="row"><button class="btn" id="niv">Bots: normais</button><button class="btn" id="fant">Fantasmas: sim</button></div>
+ <div class="row" id="mainrow"><button class="btn go" id="play">JOGAR</button></div>
+ <p>Vence quem levar 3 rodadas. Morreu? Ande pela borda e jogue bombas para dentro.</p>
+</div>
+<div id="result" class="screen" hidden><h2 id="res"></h2><img id="obra" alt="Obra coletiva criada na rodada"><p>Toque e segure a obra para salvar.</p><div class="row" id="resrow"><button class="btn go" id="next">Próxima rodada</button></div></div>
+<div id="pause" class="screen" hidden><h2>Pausa para o café</h2><button class="btn go" id="resume">Voltar</button><button class="btn" id="mute">Som: ligado</button><button class="btn" id="quit">Sair</button></div>
+<script src="shared/core.js"></script>
+<script src="shared/maps.js"></script>
+<script src="shared/items.js"></script>
+<script src="client/app.js"></script>
+<script src="client/art.js"></script>
+<script src="client/render.js"></script>
+<script src="client/mapart.js"></script>
+<script src="client/itemart.js"></script>
+<script src="client/paint.js"></script>
+<script src="client/audio.js"></script>
+<script src="client/main.js"></script>
+<script src="client/vendor/socket.io.min.js"></script>
+<script src="client/online.js"></script>
+<script src="client/account-config.js"></script>
+<script src="client/account.js"></script>
+<script src="client/platform.js"></script>
+</body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Entrar — Arte &amp; Caos</title>
+<style>
+@font-face{font-family:"Permanent Marker";src:url(assets/marker.woff2) format("woff2")}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;box-sizing:border-box;background:#e9dfc6;color:#2b2230;font-family:system-ui,sans-serif;text-align:center}
+h1{font:400 34px "Permanent Marker",fantasy;margin:0}p{max-width:380px;line-height:1.5;margin:0}
+a,button{font:400 20px "Permanent Marker",fantasy;background:#8c3326;color:#fff6e0;border:1px solid #2b2230;border-radius:4px;padding:12px 28px;text-decoration:none}
+button:disabled{opacity:.5}[hidden]{display:none}
+</style></head><body>
+<h1>Arte &amp; Caos</h1>
+<p id="txt">Carregando…</p>
+<button id="go" disabled>Entrar com Google</button>
+<a id="volta" hidden>Voltar ao jogo</a>
+<script src="client/account-config.js"></script>
+<script>
+/* Só para o APK: entra com o Google no navegador e devolve os tokens ao app por artecaos://login.
+ * No Android usa intent:// com o pacote do app, para que outro app que registre o mesmo esquema não receba os tokens. */
+(()=>{
+'use strict';
+const CFG=window.ARTE_FIREBASE||{},PKG=window.ARTE_APK_PACKAGE||'',$=id=>document.getElementById(id),txt=t=>$('txt').textContent=t;
+const MOCK=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!!window.ARTE_AUTH_MOCK;
+const state=(new URLSearchParams(location.search).get('state')||'').replace(/[^\w-]/g,'').slice(0,64);
+function deliver(idToken,accessToken){const q=new URLSearchParams();if(idToken)q.set('id_token',idToken);if(accessToken)q.set('access_token',accessToken);if(state)q.set('state',state);
+ const url=/Android/.test(navigator.userAgent)&&/^[\w.]+$/.test(PKG)?'intent://login#'+q+'#Intent;scheme=artecaos;package='+PKG+';end':'artecaos://login#'+q;
+ $('go').hidden=true;$('volta').hidden=false;$('volta').href=url;txt('Pronto! Toque para voltar ao jogo.');location.href=url;}
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s);});
+(async()=>{
+ let popup;
+ if(MOCK)popup=async()=>({credential:{idToken:'aaa.bbb.ccc',accessToken:'tok-teste'}});
+ else{if(!CFG.apiKey)return txt('O login ainda não está disponível.');
+  await script('client/vendor/firebase-app-compat.js');await script('client/vendor/firebase-auth-compat.js');
+  firebase.initializeApp(CFG,'login-app');const auth=firebase.app('login-app').auth();auth.useDeviceLanguage();
+  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE); // o navegador não fica logado
+  popup=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return auth.signInWithPopup(p);};}
+ txt('Entre com sua conta Google para guardar apelido, vitórias e obras.');$('go').disabled=false;
+ $('go').onclick=()=>popup().then(r=>deliver(r.credential.idToken,r.credential.accessToken)).catch(e=>txt(e.code==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Libere e toque de novo.':'Não deu para entrar. Toque para tentar de novo.'));
+})().catch(()=>txt('Sem internet agora. Recarregue a página.'));
+})();
+</script>
+</body></html>
