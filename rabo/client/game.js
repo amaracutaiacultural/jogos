@@ -31,7 +31,7 @@ function explosao(x,y,r,w){
  const calm=cfgv.calm;if(!calm){shake=Math.min(16,r/4.5);flash=r/260}
  ART.play("s_explosao","efeitos",clamp(r/60,.5,1),rnd(.9,1.1)*(r>60?.85:r<30?1.25:1));
  ART.play("s_tijolo","efeitos",.5,rnd(.8,1.2));if(w&&w.id==="vaso")ART.play("s_ceramica","efeitos",1);if(w&&w.id==="havaiana")ART.play("s_chinelo","efeitos",1);
- FX.explosao(add,x,y,r,w?w.id:"",terr,cfgv.calm);miniDirty=true;
+ FX.explosao(add,x,y,r,w?w.id:"",terr,cfgv.calm);miniDirty=true;FX.quebra(x,y,r);
  if(cfgv.qual>0&&r>26){
   /* 1: miolo branco e luz quente em volta */
   add({forte:1,t:.55,fx:(c,k)=>{c.save();c.globalCompositeOperation="lighter";const R=r*(2.2+(1-k)*2.2),g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,"rgba(255,236,180,"+(.85*k*k)+")");g.addColorStop(.28,"rgba(255,140,50,"+(.45*k)+")");g.addColorStop(1,"rgba(255,80,40,0)");c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);c.restore()}});
@@ -316,6 +316,7 @@ function draw(t){
  cx.save();cx.translate(VW/2+sx,VH/2+sy);cx.scale(cam.z,cam.z);cx.translate(-cam.x,-cam.y);
  cx.drawImage(terr,0,0);
  if(s.zona&&real)FX.zona(cx,s.zona,t);
+ FX.decor(cx,t);
  for(const o of s.objs||[])FX.objeto(cx,o,t);
  for(const f of s.fedor||[])FX.fedor(cx,f,t);
  for(const g of s.geckos)if(!g.dead)gecko(g,t);
@@ -621,7 +622,7 @@ function start(){
  unlock();net=null;$("again").hidden=false;const mapa=opt.mapa==="sorteio"?RS.MAPAS[Math.random()*RS.MAPAS.length|0].id:opt.mapa;
  cfg={seed:Math.random()*4294967296>>>0,map:mapa,per:opt.per,clima:CLIMAS[opt.clima],formato:opt.formato==="sorteio"?RS.FORMATOS[Math.random()*RS.FORMATOS.length|0].id:opt.formato,teams:Array.from({length:opt.bandos},(_,i)=>({bot:i<opt.humanos?0:opt.nivel,veste:i<opt.humanos?PERFIL.le().veste:null}))};
  meu_=opt.humanos===1?0:null;
- zera();s=RS.create(cfg);$("teams").dataset.k="";cheia();$("wbtn").dataset.k="";$("slots").dataset.k="";ART.paint(terr,s);miniDirty=true;close();
+ zera();s=RS.create(cfg);$("teams").dataset.k="";cheia();$("wbtn").dataset.k="";$("slots").dataset.k="";ART.paint(terr,s);FX.decorNovo(s);miniDirty=true;close();
  cam.z=clamp(Math.min(VH/350,VW/520),.8,1.5);cam.x=s.cur.x;cam.y=s.cur.y;cam.free=false;document.body.classList.add("jogando");
 }
 /* fim de partida: online volta à sala (mesmos amigos); no aparelho volta à escolha de mapa */
@@ -697,7 +698,7 @@ function inicia(m,rede){
  net=rede;meu_=rede.team;zera();quadro=null;pend=[];moveu={x:0,y:0,t:0};miraEnviada=null;
  const c=m.cfg;cfg=c;s=RS.create(c);s.events.length=0;c.teams.forEach((t,i)=>{if(t.nome)s.teams[i].nome="Time "+t.nome});
  for(const[x,y,r,h]of m.buracos)h===undefined?RS.carve(s,x,y,r):RS.rect(s,x,y,r,h);s.events.length=0;
- aplica(m.estado);turno=-1;$("teams").dataset.k="";$("wbtn").dataset.k="";$("slots").dataset.k="";ART.paint(terr,s);for(const[x,y,r,h]of m.buracos)h===undefined?ART.crater(terr,{x,y,r}):ART.build(terr,{x,y,w:r,h});miniDirty=true;close();cheia();
+ aplica(m.estado);turno=-1;$("teams").dataset.k="";$("wbtn").dataset.k="";$("slots").dataset.k="";ART.paint(terr,s);FX.decorNovo(s);for(const[x,y,r,h]of m.buracos)h===undefined?(ART.crater(terr,{x,y,r}),FX.quebra(x,y,r)):ART.build(terr,{x,y,w:r,h});miniDirty=true;close();cheia();
  cam.z=clamp(Math.min(VH/350,VW/520),.8,1.5);cam.x=s.cur.x;cam.y=s.cur.y;cam.free=false;document.body.classList.add("jogando");
 }
 window.GAME={pronto,inicia,say,tela,miniaturas,

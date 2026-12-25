@@ -1,7 +1,8 @@
 /* Login com Google: guarda apelido, pontos, loja e partidas na conta (Firebase, plano gratuito). */
 (()=>{
 "use strict";
-if(/RaboApp/.test(navigator.userAgent))return; // no app o Google não deixa abrir a janela de login
+const APP=/RaboApp/.test(navigator.userAgent); // no app o Google não deixa a janela de login: entra pelo navegador do aparelho
+if(APP&&!(window.Android&&Android.entrar))return;
 if(!window.FIREBASE_TESTE&&!/(^|\.)github\.io$/.test(location.hostname))return; // o Google só libera o login no endereço do jogo
 const CFG={apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",storageBucket:"rabo-solto.firebasestorage.app",messagingSenderId:"59503350812",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"};
 const $=id=>document.getElementById(id);
@@ -54,6 +55,7 @@ PERFIL.grava=p=>{p.em=Date.now();gravaLocal(p);clearTimeout(espera);espera=setTi
 botao.onclick=()=>{
  if(window.ART&&ART.unlock)ART.unlock();
  if(user){if(confirm("Sair da conta Google neste aparelho?")){sobe();auth.signOut()}return}
+ if(APP){const e=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");grava("rabo_estado",e);avisa("Abrindo o navegador…");Android.entrar(e);return}
  if(/FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent))return avisa("Abra o jogo no Chrome ou Safari para entrar");
  if(!auth){avisa("Carregando… toque de novo");lib().catch(()=>avisa("Sem internet agora"));return}
  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{
@@ -61,7 +63,14 @@ botao.onclick=()=>{
   else if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")avisa("Não deu para entrar agora")});
 };
 
+/* volta do navegador para o app: só aceita a resposta do pedido que este aparelho fez */
+async function volta(){
+ if(!APP)return;let r=null;try{r=JSON.parse(Android.pegaLogin()||"null")}catch(e){}
+ if(!r||!r.t||!r.s||r.s!==le("rabo_estado"))return;grava("rabo_estado","");avisa("Entrando…");
+ try{await lib();await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.t))}catch(e){avisa("Não deu para entrar agora")}}
+
 window.CONTA={
+ volta,
  get uid(){return uid},
  salva:sobe,
  partida(r){if(uid&&sincronizado)doc().collection("historico").add(Object.assign({em:Date.now()},r)).catch(()=>{})},
@@ -69,4 +78,5 @@ window.CONTA={
  ranking(){return lib().then(()=>db.collection("jogadores").orderBy("total","desc").limit(50).get()).then(s=>s.docs.map(d=>{const o=d.data();return[d.id,{n:limpa(o.nome||""),s:o.total|0,v:o.vitorias|0,q:o.quedas|0,d:o.dano|0,a:o.acertos|0,t:o.tiros|0,m:o.maior|0}]}).filter(x=>x[1].n&&x[1].s>0))}};
 rotulo();
 setTimeout(()=>lib().catch(()=>{}),800);
+volta();
 })();
