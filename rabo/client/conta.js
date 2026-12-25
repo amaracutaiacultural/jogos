@@ -1,8 +1,11 @@
-/* Login com Google: guarda apelido, pontos, loja e partidas na conta (Firebase, plano gratuito). */
+/* Login com Google: guarda apelido, pontos, loja e partidas na conta (Firebase, plano gratuito).
+   No site: é o MESMO login do Salão de Jogos (../comum.js), coleção "rabo_jogadores".
+   No app Android (APK atual): continua no projeto antigo "rabo-solto" até o app ser recompilado. */
 (()=>{
 "use strict";
 const APP=/RaboApp/.test(navigator.userAgent); // no app o Google não deixa a janela de login: entra pelo navegador do aparelho
 if(APP&&!(window.Android&&Android.entrar))return;
+const SALAO_ON=!APP;
 if(!window.FIREBASE_TESTE&&!/(^|\.)github\.io$/.test(location.hostname))return; // o Google só libera o login no endereço do jogo
 const CFG={apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",storageBucket:"rabo-solto.firebasestorage.app",messagingSenderId:"59503350812",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"};
 const $=id=>document.getElementById(id);
@@ -19,18 +22,20 @@ function avisa(t){aviso=t;rotulo();setTimeout(()=>{aviso="";rotulo()},6000)}
 
 function script(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})}
 function lib(){return pronto||(pronto=(async()=>{
- for(const n of["app","auth","firestore"])await script("client/vendor/firebase-"+n+"-compat.js");
- firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();
+ if(!SALAO_ON)for(const n of["app","auth","firestore"])await script("client/vendor/firebase-"+n+"-compat.js");
+ if(SALAO_ON){if(!window.SALAO)await script("../comum.js");await SALAO.firebase()}else firebase.initializeApp(CFG);
+ auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();
  auth.onAuthStateChanged(entrou);
 })().catch(e=>{pronto=null;throw e}))}
 
-const doc=()=>db.collection("jogadores").doc(uid);
+const COL=SALAO_ON?"rabo_jogadores":"jogadores",DONO=SALAO_ON?"salao_rabo_uid":"rabo_uid";
+const doc=()=>db.collection(COL).doc(uid);
 function dados(){const p=PERFIL.le(),d={nome:limpa(le("rabo_rank")),comprados:p.comprados||[],veste:p.veste||{},em:p.em||Date.now()};for(const k of NUM)d[k]=Math.max(0,Math.round(+p[k]||0));return d}
 function sobe(){if(!uid||!sincronizado)return;doc().set(dados()).catch(()=>{sincronizado=false;rotulo()})}
 
 /* junta o que está no aparelho com o que está na conta */
 function junta(nuvem){
- const local=PERFIL.le(),dono=le("rabo_uid"),outro=dono&&dono!==uid;
+ const local=PERFIL.le(),dono=le(DONO),outro=dono&&dono!==uid;
  if(outro){ // este aparelho era de outra conta: não mistura o progresso de uma pessoa com o de outra
   grava("rabo_rank",nuvem?nuvem.nome||"":"");
   return Object.assign({pontos:0,total:0,vitorias:0,partidas:0,quedas:0,dano:0,acertos:0,tiros:0,maior:0,comprados:[],veste:{}},nuvem||{})}
@@ -45,7 +50,7 @@ async function entrou(u){
  user=u;uid=u?u.uid:"";sincronizado=false;rotulo();
  if(!u)return;
  try{const s=await doc().get({source:"server"}),p=junta(s.exists?s.data():null);delete p.nome;
-  gravaLocal(p);grava("rabo_uid",uid);sincronizado=true;sobe();rotulo();RANK.publica();
+  gravaLocal(p);if(SALAO_ON&&le("salao_nome"))grava("rabo_rank",limpa(le("salao_nome")));grava(DONO,uid);sincronizado=true;sobe();rotulo();RANK.publica();
   if(!le("rabo_rank"))avisa("Escolha um apelido no Ranking");
  }catch(e){avisa("Sem conexão com a sua conta")}
 }
@@ -75,7 +80,7 @@ window.CONTA={
  salva:sobe,
  partida(r){if(uid&&sincronizado)doc().collection("historico").add(Object.assign({em:Date.now()},r)).catch(()=>{})},
  /* os melhores de todas as contas, para o ranking geral */
- ranking(){return lib().then(()=>db.collection("jogadores").orderBy("total","desc").limit(50).get()).then(s=>s.docs.map(d=>{const o=d.data();return[d.id,{n:limpa(o.nome||""),s:o.total|0,v:o.vitorias|0,q:o.quedas|0,d:o.dano|0,a:o.acertos|0,t:o.tiros|0,m:o.maior|0}]}).filter(x=>x[1].n&&x[1].s>0))}};
+ ranking(){return lib().then(()=>db.collection(COL).orderBy("total","desc").limit(50).get()).then(s=>s.docs.map(d=>{const o=d.data();return[d.id,{n:limpa(o.nome||""),s:o.total|0,v:o.vitorias|0,q:o.quedas|0,d:o.dano|0,a:o.acertos|0,t:o.tiros|0,m:o.maior|0}]}).filter(x=>x[1].n&&x[1].s>0))}};
 rotulo();
 setTimeout(()=>lib().catch(()=>{}),800);
 volta();
