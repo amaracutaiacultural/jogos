@@ -106,6 +106,7 @@ function ouvir(){
   avisos.forEach(a=>a.remove());avisos=[];const lista=jogos();
   s.docs.forEach(d=>{const v=d.data(),quando=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now(),url=lista.get(v.jogo);
    if(!url||Date.now()-quando>900000)return;
+   window.SALAO.convite&&window.SALAO.convite(d.id,v);
    const a=el('div',{className:'av'}),ir=el('a',{href:url},'▶ Jogar'),nao=el('button',{type:'button'},'Agora não');
    const fim=()=>{a.remove();return db.collection('salao_convites').doc(d.id).delete().catch(()=>{})};
    nao.onclick=fim;ir.onclick=e=>{e.preventDefault();fim().then(()=>location.href=url)};

@@ -34,3 +34,6 @@ Quem editar a partir de uma cópia antiga desfaz as mudanças. Baixe a versão a
 - Sempre pede login com Google (no primeiro acesso precisa de internet). O login abre no navegador: `app-entrar.html`.
 - Código em `salao-apk-fonte.zip`. A chave de assinatura NÃO fica aqui: sem ela uma versão nova não atualiza o app instalado.
 - Os APKs antigos (Arte, Rabo Solto, Edgar, Empilha) não têm mais botão no site.
+
+## Avisos de convite
+Som e aviso no celular ficam em `comum.js` e `aviso-sw.js`. Funcionam com o Salão ou um jogo aberto (mesmo em segundo plano por um tempo); com tudo fechado, ainda não.
