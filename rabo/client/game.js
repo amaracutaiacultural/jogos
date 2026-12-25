@@ -486,6 +486,7 @@ function tela_cheia(so_entrar){
 }
 document.querySelectorAll("[data-cheia]").forEach(b=>{b.hidden=instalado;b.onclick=()=>{unlock();tela_cheia()}});
 $("iphoneok").onclick=()=>{$("iphone").classList.remove("show");if(!document.querySelector(".screen.show"))paused=false};
+$("foco").onclick=()=>{unlock();cam.free=false;drag=null;document.body.classList.remove("olhando")};
 $("zi").onclick=()=>cam.z*=1.25;$("zo").onclick=()=>cam.z*=.8;
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(!s)return;keys[k]=true;if(k===" "){e.preventDefault();pular()}if(k==="tab"){e.preventDefault();arsenal()}if(k==="escape")paused?close():pause()});
 addEventListener("keyup",e=>{delete keys[e.key.toLowerCase()]});
@@ -628,13 +629,13 @@ function cena(){
  if(balao&&(balao.time-=RS.DT)<=0)balao=null;
  for(const k in papos)if((papos[k].time-=RS.DT)<=0)delete papos[k];
  passo();
- if(!cam.free){const f=s.state==="fuga"&&s.raio?s.raio:s.shots[0]||s.geckos.find(g=>!g.dead&&!g.on&&Math.hypot(g.vx,g.vy)>60)||s.cur;const l=limites();cam.x+=(clamp(f.x,l.x0,l.x1)-cam.x)*.08;cam.y+=(clamp(Math.max(f.y,0)-(VH<500?25:0),l.y0,l.y1)-cam.y)*.08}
+ if(!cam.free){const f=s.state==="fuga"&&s.raio?s.raio:s.shots[0]||s.geckos.find(g=>!g.dead&&!g.on&&Math.hypot(g.vx,g.vy)>60)||s.cur;const l=limites();cam.x+=(clamp(f.x,l.x0,l.x1)-cam.x)*.11;cam.y+=(clamp(Math.max(f.y,0)-(VH<500?25:0),l.y0,l.y1)-cam.y)*.11}
 }
 function passo(){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=RS.DT;if(p.vx!==undefined){p.x+=p.vx*RS.DT;p.y+=p.vy*RS.DT;if(p.g)p.vy+=RS.G*p.g*RS.DT;if(p.puff){p.vx*=.97;p.vy*=.97}}if(p.t<=0)parts.splice(i,1)}}
 let last=performance.now(),acc=0;
 function loop(t){clock=t/1000;acc+=Math.min(.1,Math.max(0,(t-last)/1000));last=t;
  while(acc>=RS.DT){acc-=RS.DT;if(s&&(net||!paused)){if(s.state!=="over")tick();else passo()}}
- if(s)hud();faixas();draw(clock);requestAnimationFrame(loop)}
+ if(s)hud();faixas();$("foco").hidden=!(s&&cam.free&&!paused&&s.state!=="over");draw(clock);requestAnimationFrame(loop)}
 ajustes();resize();requestAnimationFrame(loop);
 const pronto=ART.load(p=>{$("carrega").style.width=p*100+"%"}).then(()=>{const f=document.fonts?document.fonts.load("20px Lilita").catch(()=>{}):null;Promise.resolve(f).then(()=>{fundoMenu();document.body.classList.add("pronto")})});
 function inicia(m,rede){
