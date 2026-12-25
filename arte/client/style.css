@@ -1,0 +1,83 @@
+
+@font-face{font-family:"Permanent Marker";src:url(../assets/marker.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#24130f;color:#fff3d6;font-family:system-ui,sans-serif;touch-action:none}
+#cv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw - 236px,100dvh*904/680);aspect-ratio:904/680}
+#ctl{display:none}
+body.playing #ctl{display:block}
+body:not(.playing) #cv{visibility:hidden}
+/* largura de cada margem ao lado da arena */
+:root{--side:max(118px,(100vw - min(100vw - 236px,100dvh*904/680))/2)}
+#who{position:fixed;left:env(safe-area-inset-left);top:6px;width:var(--side);display:flex;flex-direction:column;gap:4px;align-items:center}
+.pl{display:flex;align-items:center;gap:5px;width:min(104px,92%);background:#efe6cc;color:#2b2230;border-left:5px solid var(--c);border-radius:3px;padding:2px 4px}
+.pl canvas{width:30px;height:28px}.pl b{display:block;font:12px "Permanent Marker",fantasy}.pl i{font-style:normal;font-size:10px;color:var(--c)}
+.pl.out{opacity:.5}
+#info{position:fixed;right:env(safe-area-inset-right);top:6px;width:var(--side);text-align:center}
+#clock{font:30px "Permanent Marker",fantasy;color:#efe6cc}#clock.low{color:#f08a5d}
+#stats{font-size:10px;opacity:.75;padding:0 6px}
+#pz{margin-top:4px;width:34px;height:30px;border-radius:6px;border:1px solid #efe6cc88;background:none;color:#efe6cc;font-size:12px}
+#pad{position:fixed;left:calc(env(safe-area-inset-left) + (var(--side) - 112px)/2);bottom:max(10px,env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:#efe6cc14;border:1.5px solid #efe6cc66;touch-action:none}
+#pad i{position:absolute;font-style:normal;font-size:12px;opacity:.6}
+#knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#efe6cc;box-shadow:0 3px 6px #0006}
+#acts{position:fixed;right:env(safe-area-inset-right);bottom:max(10px,env(safe-area-inset-bottom));width:var(--side);display:flex;flex-direction:column;align-items:center;gap:8px}
+#bomb{width:80px;height:80px;border-radius:50%;border:2px solid #efe6cc;background:#b5483a;color:#fff6e0;font:17px "Permanent Marker",fantasy;box-shadow:0 4px 8px #0006;touch-action:none}
+#power{width:min(108px,94%);height:40px;border-radius:8px;border:1.5px solid #efe6cc88;background:linear-gradient(90deg,#8a6d2f var(--f,0%),#ffffff12 var(--f,0%));color:#efe6cc;font:11px "Permanent Marker",fantasy;touch-action:none}
+#power.ready{background:#d9a62f;color:#2b2230;border-color:#fff6e0;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 14px #f2c957}}
+#bomb:active,#power:active{transform:scale(.94)}
+#turn{display:none}
+@media (orientation:portrait){
+ :root{--side:128px}
+ #cv{width:100vw;top:120px;transform:translateX(-50%)}
+ #who{width:100%;flex-direction:row;justify-content:center;top:max(6px,env(safe-area-inset-top))}.pl{width:auto}
+ #info{top:52px;width:100%;display:flex;justify-content:center;gap:12px;align-items:center}
+ body.playing #turn{display:block;position:fixed;top:calc(128px + 100vw*680/904);width:100%;text-align:center;font-size:12px;opacity:.7}
+ #pad{left:24px;bottom:max(46px,env(safe-area-inset-bottom))}#acts{right:6px;bottom:max(46px,env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){#power.ready{animation:none}}
+.screen{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));background:#e9dfc6;color:#2b2230;gap:10px}
+.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+.screen[hidden]{display:none}
+h1{font:400 clamp(46px,13vw,76px)/.9 "Permanent Marker",fantasy;text-align:center;transform:rotate(-3deg);text-shadow:4px 4px 0 #24130f}
+h1 span{display:block;color:#ff5c93}h1 em{font-style:normal;color:#f4b81c}
+h2{font:400 26px "Permanent Marker",fantasy;text-align:center;text-shadow:3px 3px 0 #24130f}
+.tape{background:#f3e6c4;color:#24130f;padding:5px 14px;font-weight:700;font-size:13px;transform:rotate(1.2deg);clip-path:polygon(2% 8%,100% 0,97% 55%,100% 100%,1% 92%,3% 50%);text-align:center}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(560px,100%)}
+.card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 8px;background:#f3e6c4;color:#24130f;border:3px solid #24130f;box-shadow:4px 5px 0 rgba(0,0,0,.45);transform:rotate(-1.4deg);font:inherit}
+.card:nth-child(even){transform:rotate(1.6deg)}
+.card[aria-pressed=true]{background:var(--c);transform:scale(1.07);outline:4px solid #fff3d6}
+.card canvas{width:100%;max-width:92px}
+.card b{font:400 clamp(12px,3.6vw,18px) "Permanent Marker",fantasy}.card small{font-size:9px;line-height:1.1}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{font:400 18px "Permanent Marker",fantasy;background:#f3e6c4;color:#24130f;border:3px solid #24130f;padding:9px 18px;box-shadow:4px 5px 0 rgba(0,0,0,.45);transform:rotate(-1deg);text-decoration:none}
+.btn.go{background:#f4b81c;font-size:30px;padding:10px 54px}
+p{font-size:13px;text-align:center;max-width:460px;line-height:1.45}
+#obra{width:min(520px,100%,60dvh);-webkit-touch-callout:default;box-shadow:8px 10px 0 rgba(0,0,0,.45);transform:rotate(-1deg)}
+@media (orientation:landscape) and (max-height:500px){h1{font-size:40px}h1 span{display:inline;margin-left:.25em}.card canvas{max-width:52px}.card small{display:none}.screen{gap:7px}.btn{padding:5px 14px;font-size:15px}.btn.go{font-size:22px;padding:5px 44px}p{font-size:11px;max-width:640px;line-height:1.3}.card em{font-size:9px}h1{font-size:34px}#obra{width:min(100%,62dvh)}}
+h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{color:#a8842f}h2{text-shadow:none;color:#2b2230}
+.tape{background:none;clip-path:none;transform:none;border-block:1px solid #2b223066;font-weight:400;letter-spacing:.06em;padding:3px 10px}
+.card,.card:nth-child(even){transform:none;border:1px solid #2b223055;box-shadow:0 2px 6px #0002;background:#f6efdc}
+.card[aria-pressed=true]{background:#f6efdc;border:2px solid var(--c);outline:none;transform:translateY(-3px);box-shadow:0 6px 12px #0003}
+.card em{display:none;font-style:normal;font-size:10px;line-height:1.2;padding:0 4px}.card[aria-pressed=true] em{display:block}
+.btn{transform:none;border:1px solid #2b2230;box-shadow:none;background:#f6efdc;font-size:15px;padding:7px 14px;border-radius:4px}
+.btn.go{background:#8c3326;color:#fff6e0;font-size:22px;padding:8px 48px}
+
+#maps{display:flex;gap:8px;overflow-x:auto;width:min(680px,100%);padding:4px 2px 8px;flex:none;touch-action:pan-x}
+.mapa{flex:0 0 150px;text-align:left;background:#f6efdc;color:#2b2230;border:1px solid #2b223055;border-radius:4px;padding:6px 8px;font:inherit}
+.mapa[aria-pressed=true]{border:2px solid #8c3326;background:#fff8e6}.mapa b{display:block;font:13px "Permanent Marker",fantasy}.mapa small{font-size:10px;line-height:1.2;display:block}
+#who.many .pl canvas{width:20px;height:18px}#who.many .pl{padding:0 3px}#who.many .pl b{font-size:10px}#who.many .pl i{font-size:8px}
+
+/* menu em celular deitado com as barras do navegador: tudo à vista, JOGAR sempre alcançável */
+@media (orientation:landscape) and (max-height:430px){
+ #menu{gap:5px;padding-top:6px;padding-bottom:6px}
+ #menu h1{font-size:24px;margin-bottom:0}
+ #menu .card canvas{max-width:38px}
+ #menu .card{padding-top:2px;padding-bottom:2px}
+ #menu .card b,#menu .card strong{font-size:13px}
+ #menu .mapa{padding-top:4px;padding-bottom:4px}
+ #menu .mapa small,#menu .mapa span{display:none}
+ #menu .btn{padding:3px 12px;font-size:13px}
+ #menu .btn.go{font-size:18px;padding:4px 30px}
+ #menu>p{display:none}
+}
+#menu #mainrow{position:sticky;bottom:0;background:#e9dfc6;padding:3px 0;flex-wrap:wrap;justify-content:center}

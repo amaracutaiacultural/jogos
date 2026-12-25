@@ -1,0 +1,38 @@
+/* áreas seguras (recorte e barra do iPhone); variáveis para poder testar no computador */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html,body{height:100vh;height:100dvh;overscroll-behavior:none}
+.screen{padding-left:max(14px,var(--sl));padding-right:max(14px,var(--sr))}
+@media (orientation:landscape){
+ /* a arena encolhe o necessário para o direcional e os botões não passarem por cima dela no iPhone */
+ :root{--safe:max(var(--sl),var(--sr));--cvw:min(100vw - 236px - 2 * var(--safe),100dvh * 904 / 680);--side:max(118px,(100vw - 2 * var(--safe) - var(--cvw)) / 2)}
+ #cv{width:var(--cvw)}
+ #who{left:var(--sl);top:calc(6px + var(--st))}
+ #info{right:var(--sr);top:calc(6px + var(--st))}
+ #pad{left:calc(var(--sl) + (var(--side) - 112px) / 2);bottom:max(10px,var(--sb))}
+ #acts{right:var(--sr);bottom:max(10px,var(--sb))}
+}
+.fsbtn[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;touch-action:pan-y;background:#24130fdd;padding:max(10px,var(--st)) max(10px,var(--sr)) max(10px,var(--sb)) max(10px,var(--sl))}
+.modal[hidden]{display:none}
+.sheet{margin:auto;width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;background:#e9dfc6;color:#2b2230;padding:16px 16px 18px;border-radius:4px;box-shadow:0 8px 24px #0008}
+.sheet h3{font:400 17px "Permanent Marker",fantasy}
+.passos{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;counter-reset:p}
+.passos li{counter-increment:p;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;background:#f6efdc;border:1px solid #2b223044;border-radius:4px;padding:10px 6px}
+.passos li::before{content:counter(p);position:absolute;left:6px;top:4px;font:15px "Permanent Marker",fantasy;color:#8c3326}
+.passos b{font-size:12px;line-height:1.2}.passos small{font-size:10px;line-height:1.3;opacity:.8}
+.ic svg{width:34px;height:34px;fill:none;stroke:#8c3326;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fone{width:44px;height:76px;border:3px solid #2b2230;border-radius:8px;background:#f6efdc;animation:gira 2.4s ease-in-out infinite;margin:14px 0}
+@keyframes gira{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){.fone{animation:none;transform:rotate(-90deg)}}
+.apelido{display:flex;gap:6px}
+.apelido input{width:170px;font:16px system-ui,sans-serif;padding:6px 8px;border:1px solid #2b2230;border-radius:4px;background:#fff8e6;color:#2b2230;-webkit-user-select:text;user-select:text}
+.placar{display:flex;gap:22px;text-align:center}.placar b{display:block;font:24px "Permanent Marker",fantasy;color:#8c3326}.placar span{font-size:11px}
+.rank{width:min(320px,100%);padding-left:26px;font-size:13px;max-height:34dvh;overflow:auto;touch-action:pan-y}
+.rank li{padding:2px 0;border-bottom:1px solid #2b223022}.rank li span{display:inline-block;width:70%}.rank li.eu{font-weight:700;color:#8c3326}
+@media (orientation:landscape) and (max-height:500px){.sheet{gap:6px;padding:10px 14px}.sheet h2{font-size:20px}.passos li{padding:6px 4px}.ic svg{width:26px;height:26px}.fone{margin:4px 0}}
+/* deitado, o menu não tem altura sobrando: tela cheia e conta vão para os cantos do topo, sempre à vista */
+@media (orientation:landscape) and (max-height:500px){
+ #menu>#extras{position:absolute;top:max(8px,var(--st));left:max(10px,var(--sl));right:max(10px,var(--sr));justify-content:space-between;flex-wrap:nowrap;pointer-events:none}
+ #extras>.btn{pointer-events:auto;font-size:12px;padding:6px 10px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #extras>#conta{margin-left:auto}
+}

@@ -1,0 +1,35 @@
+/* Arte & Caos — pintura: botão do pincel, godê, ferramentas do quadro e galeria */
+#brushbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:min(108px,94%);height:38px;padding:0 4px;border-radius:8px;border:1.5px solid #efe6cc88;background:#ffffff12;color:#efe6cc;font:11px "Permanent Marker",fantasy;touch-action:none;white-space:nowrap;overflow:hidden}
+#brushbtn canvas{width:28px;height:28px;flex:none}
+#brushbtn.on{background:#efe6cc;color:#2b2230;border-color:var(--tinta);box-shadow:inset 0 -4px 0 var(--tinta)}
+#gode[hidden]{display:none}
+#gode{position:fixed;z-index:5;right:calc(env(safe-area-inset-right) + var(--side) + 4px);bottom:max(8px,env(safe-area-inset-bottom));width:min(292px,calc(100vw - 2*var(--side)));min-width:248px;max-height:calc(100dvh - 16px);overflow:auto;padding:26px 8px 9px;background:#efe6cc;color:#2b2230;border:2px solid #2b2230;border-radius:22px 26px 20px 30px;box-shadow:0 8px 22px #0008;touch-action:none}
+#gode .gclose{position:absolute;right:8px;top:2px;width:30px;height:24px;border:0;background:none;color:#2b2230;font-size:14px}
+#gode::before{content:"Godê";position:absolute;left:14px;top:6px;font:13px "Permanent Marker",fantasy}
+.gbrushes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.gbrush{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0 3px;border:1.5px solid #2b223033;border-radius:8px;background:#fbf6e6;color:#2b2230;font:inherit;touch-action:none}
+.gbrush canvas{width:100%;height:auto;aspect-ratio:76/32;pointer-events:none}
+.gbrush small{font-size:9.5px;line-height:1.1;white-space:nowrap}
+.gbrush[aria-pressed=true]{border-color:#8c3326;background:#fff;box-shadow:0 0 0 1.5px #8c3326}
+.gcolors{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px;justify-items:center}
+.gcolor{width:32px;height:30px;border-radius:52% 46% 50% 44%;border:1.5px solid #2b223088;box-shadow:inset 0 3px 5px #0004;touch-action:none}
+.gcolor.own{outline:1.5px dashed #2b2230;outline-offset:2px}
+.gcolor[aria-pressed=true]{border:3px solid #2b2230;transform:scale(1.12)}
+@media (orientation:portrait){
+ #gode{right:6px;bottom:calc(max(46px,env(safe-area-inset-bottom)) + 186px);width:min(300px,calc(100vw - 12px))}
+}
+/* resultado */
+#result #obra{width:min(640px,100%,calc(64dvh * 1.2));height:auto;transform:none;flex:none}
+#qtools{align-items:center;width:100%;max-width:640px}
+#qtitle{flex:1 1 200px;min-width:0;font:16px Georgia,serif;font-style:italic;padding:7px 10px;border:0;border-bottom:2px solid #2b2230;background:#f6efdc;color:#2b2230;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}
+#result .qb{font-size:14px;padding:7px 12px}
+@media (orientation:landscape) and (max-height:500px){#result #obra{width:min(100%,calc(58dvh * 1.176));box-shadow:4px 5px 0 #0004}#result #obra+p{display:none}#result .btn.go{font-size:18px;padding:5px 26px}}
+/* galeria */
+#gallery .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(760px,100%)}
+.gitem{display:flex;flex-direction:column;gap:3px;padding:6px 6px 8px;background:#f6efdc;border:1px solid #2b223055;border-radius:4px;box-shadow:0 3px 8px #0002;color:#2b2230;font:inherit;text-align:center;touch-action:pan-y}
+.gitem img{width:100%;height:auto;display:block;pointer-events:none}
+.gitem b{font:12px "Permanent Marker",fantasy;line-height:1.2}.gitem small{font-size:10px;opacity:.7}
+#gallery .gbig{max-width:min(100%,900px);max-height:calc(100dvh - 90px);-webkit-touch-callout:default;box-shadow:0 8px 20px #0005}
+#gallery .btn.danger{background:#8c3326;color:#fff6e0}
+#qaviso{position:fixed;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2230;color:#fff3d6;padding:8px 16px;border-radius:6px;font-size:13px;max-width:92vw;text-align:center}
+#qaviso[hidden]{display:none}
