@@ -35,6 +35,37 @@ service cloud.firestore {
       );
       allow delete: if dono();
     }
+
+    // Salão de Jogos: notas, presença e caixa de ideias
+    match /salao_notas/{id} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && id == request.resource.data.jogo + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['jogo','uid','nome','nota','texto','em'])
+        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.nota is int && request.resource.data.nota >= 1 && request.resource.data.nota <= 5
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 280
+        && request.resource.data.em == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /salao_online/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome','em'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.em == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    // ideias: qualquer um envia; só o dono lê, no console do Firebase
+    match /salao_ideias/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['jogo','texto','nome','em'])
+        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
+        && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.em == request.time;
+    }
     // todo o resto: negado
   }
 }
