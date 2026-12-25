@@ -84,12 +84,13 @@ function joined(r){me={code:r.code,token:r.token};remember(me);setUrl(r.code);if
 async function resume(s,strong){try{await connect();const r=await ask('join',{code:s.code,token:s.token,strong});if(r.erro){reset();status(r.erro,4000);return;}joined(r);}catch(_){status('Servidor indisponível.',4000);}}
 
 /* ---------- sala ---------- */
-function onRoom(r){room=r;if(!me)return;
+function onRoom(r){room=r;if(r.cfg&&r.cfg.goal)APP.goal=r.cfg.goal;if(!me)return;
+ const eu=r.members.find(m=>m.id===r.you),sk=eu&&APP.loja?APP.loja.skinOf(eu.artist):'';if(eu&&r.phase==='lobby'&&eu.skin!==sk)send('set',{skin:sk});
  if(r.phase==='lobby'){const G=APP.G;
   if(APP.online&&G&&!(G.over&&APP.champ>=0))backToRoom();
   else if(M&&!APP.online)M=null;}
  if(APP.screen==='on-room')renderRoom();}
-function onSay(d){log.push(d);if(log.length>5)log.shift();
+function onSay(d){log.push(d);const q=APP.online&&APP.G&&APP.G.players[d.idx];if(d.free&&q&&q.alive)APP.paint.write(q.x,q.y,d.text,q.a);if(log.length>5)log.shift();
  if(APP.online&&APP.G){if(d.idx>=0&&APP.G.players[d.idx])APP.say(d.idx,d.text);else APP.toast(d.nick+': '+d.text);}
  else if(APP.screen==='on-room')renderRoom();}
 function share(){const url=linkOf(room.code);
@@ -114,7 +115,9 @@ function renderRoom(){
   h('span',{class:'on-step'},h('button',{class:'btn',id:'on-bless','aria-label':'Menos bots',...dis,onclick:()=>send('cfg',{bots:Math.max(0,room.bots-1)})},'−'),h('b',{id:'on-bots'},'Bots: '+room.bots),
    h('button',{class:'btn',id:'on-bmore','aria-label':'Mais bots',...dis,onclick:()=>send('cfg',{bots:Math.min(room.max-room.members.length,room.bots+1)})},'+')),
   h('button',{class:'btn',...dis,onclick:()=>send('cfg',{level:(c.level+1)%3})},'Nível: '+NIVEL[c.level]),
-  h('button',{class:'btn',...dis,onclick:()=>send('cfg',{ghosts:!c.ghosts})},'Fantasmas: '+(c.ghosts?'sim':'não')));
+  h('button',{class:'btn',...dis,onclick:()=>send('cfg',{ghosts:!c.ghosts})},'Fantasmas: '+(c.ghosts?'sim':'não')),
+  h('button',{class:'btn',id:'on-goal',...dis,onclick:()=>send('cfg',{goal:{1:3,3:5,5:1}[c.goal]})},APP.txtRodadas(c.goal)),
+  h('button',{class:'btn',id:'on-time',...dis,onclick:()=>send('cfg',{time:{60:120,120:180,180:300,300:60}[c.time]})},APP.txtTempo(c.time)));
  let main;
  if(!lobby)main=h('p',{class:'on-wait'},room.phase==='count'?'Preparando as tintas…':'Partida em andamento. Você entra na próxima.');
  else if(host){const waiting=room.members.some(m=>m.id!==room.you&&m.on&&!m.ready);
@@ -212,7 +215,7 @@ function frame(dt){const G=APP.G;if(!M||!G||!sock)return;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&M&&M.sent&&sock&&sock.connected){M.seq++;M.sentAt[M.seq]=M.k;M.sent={key:'',msg:{r:M.round,s:M.seq,d:-1,br:0,ti:0}};sock.emit('in',M.sent.msg);}});
 
-APP.net={frame,leave,backToRoom,get state(){return{room,M,sock};}};
+APP.net={frame,leave,backToRoom,say:d=>sock&&sock.emit('say',d),falas:FALAS,get state(){return{room,M,sock};}};
 
 /* ---------- montagem ---------- */
 const tray=h('div',{id:'on-tray',hidden:''},...FALAS.map((t,i)=>h('button',{type:'button',onclick:()=>{sock&&sock.emit('say',{m:i});tray.hidden=true;}},t)));

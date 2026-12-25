@@ -60,6 +60,18 @@ new MutationObserver(rotate).observe(document.body,{attributes:true,attributeFil
 if(IOS&&!req&&!APK&&!installed()){let t=0;try{t=+localStorage.getItem('ac_guia')||0;}catch(_){}if(Date.now()-t>7*864e5)guide();}
 /* iOS às vezes deixa a página rolada depois de girar */
 addEventListener('orientationchange',()=>setTimeout(()=>scrollTo(0,0),300));
-document.addEventListener('gesturestart',e=>e.preventDefault());
+/* iPhone ignora "user-scalable=no": bloqueia a pinça e o toque duplo, e desfaz o zoom se ele acontecer */
+const zoomed=()=>window.visualViewport&&visualViewport.scale>1.02;
+for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(!zoomed())e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!zoomed())e.preventDefault();},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+const meta=document.querySelector('meta[name=viewport]'),base=meta.content;
+function semZoom(){meta.content=base+',minimum-scale=1';setTimeout(()=>{meta.content=base;scrollTo(0,0);},250);}
+const volta=el('button','zoomout','Tirar o zoom');volta.id='tirazoom';volta.hidden=true;volta.onclick=semZoom;document.body.append(volta);
+function viu(){const z=zoomed();volta.hidden=!z;document.body.classList.toggle('zoomed',!!z);
+ if(z){const v=visualViewport;volta.style.cssText='left:'+(v.offsetLeft+v.width/2)+'px;top:'+(v.offsetTop+8/v.scale)+'px;transform:translateX(-50%) scale('+1/v.scale+');transform-origin:top center';}}
+if(window.visualViewport){visualViewport.addEventListener('resize',viu);visualViewport.addEventListener('scroll',viu);}
+/* ao fechar o teclado o iPhone costuma continuar ampliado */
+document.addEventListener('focusout',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(semZoom,100);});
 if('serviceWorker'in navigator&&!APK&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 })();

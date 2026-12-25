@@ -3,16 +3,16 @@
 #brushbtn canvas{width:28px;height:28px;flex:none}
 #brushbtn.on{background:#efe6cc;color:#2b2230;border-color:var(--tinta);box-shadow:inset 0 -4px 0 var(--tinta)}
 #gode[hidden]{display:none}
-#gode{position:fixed;z-index:5;right:calc(env(safe-area-inset-right) + var(--side) + 4px);bottom:max(8px,env(safe-area-inset-bottom));width:min(292px,calc(100vw - 2*var(--side)));min-width:248px;max-height:calc(100dvh - 16px);overflow:auto;padding:26px 8px 9px;background:#efe6cc;color:#2b2230;border:2px solid #2b2230;border-radius:22px 26px 20px 30px;box-shadow:0 8px 22px #0008;touch-action:none}
+#gode{position:fixed;z-index:5;right:calc(env(safe-area-inset-right) + var(--side) + 4px);bottom:max(8px,env(safe-area-inset-bottom));width:min(300px,calc(100vw - 2*var(--side)));min-width:272px;max-height:calc(100dvh - 16px);overflow:auto;padding:26px 8px 9px;background:#efe6cc;color:#2b2230;border:2px solid #2b2230;border-radius:22px 26px 20px 30px;box-shadow:0 8px 22px #0008;touch-action:none}
 #gode .gclose{position:absolute;right:8px;top:2px;width:30px;height:24px;border:0;background:none;color:#2b2230;font-size:14px}
 #gode::before{content:"Godê";position:absolute;left:14px;top:6px;font:13px "Permanent Marker",fantasy}
-.gbrushes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.gbrushes{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 .gbrush{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0 3px;border:1.5px solid #2b223033;border-radius:8px;background:#fbf6e6;color:#2b2230;font:inherit;touch-action:none}
 .gbrush canvas{width:100%;height:auto;aspect-ratio:76/32;pointer-events:none}
-.gbrush small{font-size:9.5px;line-height:1.1;white-space:nowrap}
+.gbrush small{font-size:9px;line-height:1.1;white-space:nowrap}
 .gbrush[aria-pressed=true]{border-color:#8c3326;background:#fff;box-shadow:0 0 0 1.5px #8c3326}
-.gcolors{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px;justify-items:center}
-.gcolor{width:32px;height:30px;border-radius:52% 46% 50% 44%;border:1.5px solid #2b223088;box-shadow:inset 0 3px 5px #0004;touch-action:none}
+.gcolors{display:grid;grid-template-columns:repeat(8,1fr);gap:4px 2px;margin-top:8px;justify-items:center}
+.gcolor{width:30px;height:28px;padding:0;border-radius:52% 46% 50% 44%;border:1.5px solid #2b223088;box-shadow:inset 0 3px 5px #0004;touch-action:none}
 .gcolor.own{outline:1.5px dashed #2b2230;outline-offset:2px}
 .gcolor[aria-pressed=true]{border:3px solid #2b2230;transform:scale(1.12)}
 @media (orientation:portrait){
@@ -20,16 +20,47 @@
 }
 /* resultado */
 #result #obra{width:min(640px,100%,calc(64dvh * 1.2));height:auto;transform:none;flex:none}
+#result #obra+p{display:none}
 #qtools{align-items:center;width:100%;max-width:640px}
 #qtitle{flex:1 1 200px;min-width:0;font:16px Georgia,serif;font-style:italic;padding:7px 10px;border:0;border-bottom:2px solid #2b2230;background:#f6efdc;color:#2b2230;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}
 #result .qb{font-size:14px;padding:7px 12px}
-@media (orientation:landscape) and (max-height:500px){#result #obra{width:min(100%,calc(58dvh * 1.176));box-shadow:4px 5px 0 #0004}#result #obra+p{display:none}#result .btn.go{font-size:18px;padding:5px 26px}}
-/* galeria */
-#gallery .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(760px,100%)}
-.gitem{display:flex;flex-direction:column;gap:3px;padding:6px 6px 8px;background:#f6efdc;border:1px solid #2b223055;border-radius:4px;box-shadow:0 3px 8px #0002;color:#2b2230;font:inherit;text-align:center;touch-action:pan-y}
-.gitem img{width:100%;height:auto;display:block;pointer-events:none}
-.gitem b{font:12px "Permanent Marker",fantasy;line-height:1.2}.gitem small{font-size:10px;opacity:.7}
-#gallery .gbig{max-width:min(100%,900px);max-height:calc(100dvh - 90px);-webkit-touch-callout:default;box-shadow:0 8px 20px #0005}
-#gallery .btn.danger{background:#8c3326;color:#fff6e0}
-#qaviso{position:fixed;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2230;color:#fff3d6;padding:8px 16px;border-radius:6px;font-size:13px;max-width:92vw;text-align:center}
+#qnote{flex-basis:100%;text-align:center;font:italic 12px Georgia,serif;opacity:.75}
+@media (orientation:landscape) and (max-height:500px){#result #obra{width:min(100%,calc(58dvh * 1.2));box-shadow:4px 5px 0 #0004}#result .btn.go{font-size:18px;padding:5px 26px}}
+/* escolha: com ou sem moldura */
+#qsheet{z-index:55}
+#qsheet h3{text-align:center}
+.qopts{display:flex;gap:12px;justify-content:center;align-items:stretch;width:100%}
+.qopt{flex:1 1 0;max-width:230px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:10px 8px;background:#f6efdc;border:1.5px solid #2b2230;border-radius:6px;color:#2b2230;font:inherit;touch-action:manipulation}
+.qopt img{max-width:100%;max-height:min(150px,30dvh);margin:auto 0;box-shadow:0 4px 9px #0005}
+.qopt b{font:14px "Permanent Marker",fantasy}.qopt small{font-size:10px;opacity:.7}
+.qchips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:640px;flex:none}
+.qchip{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #2b223055;border-radius:14px;background:#f6efdc;color:#2b2230;font:12px Georgia,serif;touch-action:manipulation}
+.qchip::before{content:"";width:12px;height:12px;border-radius:2px;background:var(--c);border:1px solid #2b2230}
+.qchip[aria-pressed=true]{border-color:#8c3326;box-shadow:0 0 0 1.5px #8c3326;background:#fff}
+/* galeria: parede de museu */
+#gallery{background:repeating-linear-gradient(90deg,#ffffff07 0 2px,transparent 2px 46px),radial-gradient(120% 70% at 50% 0,#7d8d7c,#4d5c52 70%,#3f4c45);color:#f6efdc}
+#gallery h2{color:#f6efdc;border-bottom:5px solid #c9a75a;box-shadow:0 3px 4px -1px #0006;padding:0 26px 6px}
+#gallery>p{color:#f6efdcdd}
+.qwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:26px 22px;width:min(900px,100%);align-items:start;padding:6px 0}
+.gitem{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0;background:none;border:0;color:#2b2230;font:inherit;text-align:center;touch-action:pan-y}
+/* prego e arame */
+.qhang{position:relative;display:block;padding-top:22px;line-height:0;max-width:100%}
+.qhang::before{content:"";position:absolute;top:4px;left:28%;right:28%;height:18px;background:#e8dcc0aa;clip-path:polygon(0 100%,50% 0,100% 100%,calc(100% - 3px) 100%,50% 2px,3px 100%)}
+.qhang::after{content:"";position:absolute;top:0;left:50%;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f7e3a1,#8a6a24);box-shadow:0 2px 2px #0007}
+.qhang img{max-width:100%;height:auto;pointer-events:none;box-shadow:4px 12px 18px #0007}
+.qplaca{display:flex;flex-direction:column;gap:1px;min-width:130px;max-width:94%;padding:5px 12px;background:linear-gradient(160deg,#f7efd8,#dfcfa4);border:1px solid #8a6a24;border-radius:2px;box-shadow:0 2px 5px #0006;line-height:1.25}
+.qplaca b{font:12px "Permanent Marker",fantasy}.qplaca time{font:bold 11px Georgia,serif}.qplaca small{font:italic 10px Georgia,serif}
+.qwall.um{display:flex;justify-content:center;flex:none}
+.qwall.um .gitem{max-width:100%}
+#gallery .gbig{width:auto;max-width:100%;max-height:calc(100dvh - 190px);min-height:150px;object-fit:contain;pointer-events:auto;-webkit-touch-callout:default}
+#gallery .row{flex:none}
+#qaviso{position:fixed;z-index:70;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2230;color:#fff3d6;padding:8px 16px;border-radius:6px;font-size:13px;width:max-content;max-width:92vw;text-align:center}
 #qaviso[hidden]{display:none}
+/* impressão: só a obra, uma página, proporção preservada */
+#qprint{display:none}
+@media print{
+ html,body.qprinting{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important;position:static!important}
+ body.qprinting>*:not(#qprint){display:none!important}
+ body.qprinting>#qprint{display:flex!important;align-items:center;justify-content:center;width:100%;height:99%;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+ #qprint img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

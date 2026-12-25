@@ -70,7 +70,7 @@ const SONGS={
    if(s===2||s===10)for(const m of c.slice(1))k.lute(t,m,d*2,.035);
    const m=this.mel[(bar%4)*16+s];if(m)k.harpsi(t,m,d*2.2,.05);}}
 };
-const BYMAP={gogh:'jazz',leonardo:'classica',monet:'impressao',dali:'experimental',maracutaia:'brasileira',grafica:'prensa'};
+const BYMAP={gogh:'jazz',leonardo:'classica',monet:'impressao',dali:'experimental',maracutaia:'brasileira',grafica:'prensa',louvre:'classica',masp:'brasileira',inhotim:'impressao',guggenheim:'experimental',uffizi:'classica'};
 function songFor(id){const o=APP.mapMusic&&APP.mapMusic[id];if(typeof o==='string'&&SONGS[o])return o;if(BYMAP[id])return BYMAP[id];
  const n=Object.keys(SONGS);return n[hash(id)%n.length];}
 
@@ -148,7 +148,7 @@ function createEngine(c){
   shield:[4,.08,.6,(d,t)=>{for(const f of[1180,1770,2510])o(d,t,f,.5,.14);n(d,t,.08,.25,{type:'highpass',f:3000});}],
   item:[3,.06,.4,(d,t)=>{seq(d,t,[79,84,91],.06,.2,.22,{type:'triangle'});}],
   curse:[4,.08,.8,(d,t)=>{for(const m of[63,57])o(d,t,hz(m),.7,.16,{type:'square',lp:1300,to:hz(m-7),vib:12,depth:.04});o(d,t,95,.6,.25,{to:50});}],
-  power:[5,.1,1.2,(d,t,x)=>POWER[(x.a|0)%4](d,t)],
+  power:[5,.1,1.2,(d,t,x)=>POWER[AC.KIND[x.a|0]|0](d,t)],
   kick:[2,.08,.3,(d,t)=>{o(d,t,180,.1,.55,{to:60});n(d,t+.03,.2,.25,{type:'bandpass',f:1500,to:600,q:3});}],
   throw:[2,.1,.45,(d,t)=>{n(d,t,.4,.3,{type:'bandpass',f:300,to:2200,q:4,atk:.12});o(d,t,300,.35,.12,{to:700});}],
   warn:[6,.3,.55,(d,t)=>{for(const[dt,f]of[[0,1250],[.18,940]]){o(d,t+dt,f,.14,.3,{type:'triangle'});o(d,t+dt,f*2.4,.05,.12);}}],

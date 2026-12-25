@@ -81,3 +81,27 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
  #menu>p{display:none}
 }
 #menu #mainrow{position:sticky;bottom:0;background:#e9dfc6;padding:3px 0;flex-wrap:wrap;justify-content:center}
+
+/* sair e 12 artistas */
+#sair{margin:4px 0 0 4px;height:30px;padding:0 8px;border-radius:6px;border:1px solid #efe6cc88;background:none;color:#efe6cc;font-size:12px}
+#sair.sure{background:#8c3326;border-color:#8c3326}
+#menu #cards{grid-template-columns:repeat(6,1fr);width:min(660px,100%)}
+#menu .card b{font-size:12px}
+@media (orientation:portrait){#menu #cards{grid-template-columns:repeat(4,1fr)}}
+@media (orientation:landscape) and (max-height:430px){#menu .card[aria-pressed=true] em{display:none}}
+
+/* frases curtas */
+#escrever{display:block;margin:4px auto 0;height:28px;padding:0 8px;border-radius:6px;border:1px solid #efe6cc88;background:none;color:#efe6cc;font-size:12px}
+#on-say{display:none!important}
+#frase{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:35;width:min(380px,92vw);background:#f6efdc;color:#2b2230;border:2px solid #2b2230;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#frase[hidden],body:not(.playing) #frase{display:none}
+#frase>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#frase input{flex:1;min-width:0;font-size:16px;padding:6px 8px;border:1px solid #2b2230;border-radius:4px;background:#fff8e6;color:#2b2230;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#frase button{font:13px "Permanent Marker",fantasy;padding:5px 10px;border:1px solid #2b223066;border-radius:10px;background:#fffaf0;color:#2b2230}
+
+/* favoritos */
+.card,.mapa,.gitem{position:relative}
+.fav{position:absolute;right:0;top:0;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:#2b223088;cursor:pointer}
+.fav.on{color:#c98a00;text-shadow:0 1px 0 #2b2230}
+#maps .mapa{padding-right:26px}
+.mapa>span.fav,.card>span.fav,.gitem>span.fav{display:flex!important;margin:0}

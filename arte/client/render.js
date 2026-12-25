@@ -31,7 +31,7 @@ APP.on((e,g)=>{G=g;const P=e.p!==undefined&&g.players[e.p];
  if(e.t==='revive'){says[e.p]=null;say(e.p,'Voltei, meu bem!');}
  if(e.t==='frame')shake=Math.max(shake,.12);
  if(e.t==='item'){const I=AC.ITEMS[e.k];APP.toast(ARTISTS[P.a].nome+': '+(I?I.nome:e.k));}
- if(e.t==='power'){APP.toast(ARTISTS[e.a].nome+': '+AC.PODER[e.a][0]+'!');if(e.a===0||e.a===3)waves.push({x:e.x,y:e.y,t:.6,a:e.a});}
+ if(e.t==='power'){APP.toast(ARTISTS[e.a].nome+': '+AC.PODER[e.a][0]+'!');const k=AC.KIND[e.a];if(k===0||k===3)waves.push({x:e.x,y:e.y,t:.6,a:k});}
  if(e.t==='over'&&e.winner>=0){says[e.winner]=null;say(e.winner,'Obra-prima!');}
 });
 function drawBomb(b,now){const lift=b.fly?Math.sin((1-b.fly/.55)*Math.PI)*90:0,px=(b.x+.5)*T,py=(b.y+.5)*T;
@@ -73,7 +73,7 @@ function draw(g,now,dt){
    if(p.ghost){ctx.globalAlpha=.5;}else if(p.inv>0&&(now*12|0)%2)ctx.globalAlpha=.45;
    if(p.ghostwalk>0)ctx.globalAlpha=.65;
    const fl=p.ghost?Math.sin(now*3+p.i)*6-8:p.anim?0:Math.sin(now*3+p.i)*1.5;
-   ctx.drawImage(SPR[p.a][dir][fr],px-41,py-86+fl,82,92);ctx.restore();
+   ctx.drawImage((APP.sprites?APP.sprites(p):SPR[p.a])[dir][fr],px-41,py-86+fl,82,92);ctx.restore();
    if(p.shield){ctx.strokeStyle='#8ff0ff';ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(px,py-34,37,now*2,now*2+6.3);ctx.stroke();ctx.setLineDash([]);}
    if(p.curse>0)text(ctx,'@#?!',px,py-92,18,'#ffcf4d');
    if(p.name&&!p.bot&&APP.online)text(ctx,p.name,px,py+12,13,'#fff6e0');

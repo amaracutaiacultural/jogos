@@ -1,0 +1,45 @@
+/* loja e ranking */
+.screen.lj{gap:8px}
+.screen.lj>:first-child{margin-top:0}
+.lj>*{flex:none}
+.lj-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:min(820px,100%);position:sticky;top:calc(-1 * max(14px,env(safe-area-inset-top)));z-index:2;background:#e9dfc6;padding:6px 0}
+.lj-top>.lj-voltar{justify-self:start}
+.lj-top>.lj-saldo{justify-self:end;font:400 18px "Permanent Marker",fantasy;color:#8c3326;white-space:nowrap}
+.lj-artistas{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;width:min(820px,100%)}
+.lj-art{display:flex;flex-direction:column;align-items:center;min-width:0;padding:2px 0 3px;font:inherit;color:#2b2230;background:#f6efdc;border:1px solid #2b223044;border-radius:4px;touch-action:pan-y}
+.lj-art canvas{width:100%;max-width:48px;height:auto}.lj-art small{font-size:9px;max-width:100%;overflow:hidden;white-space:nowrap}
+.lj-art[aria-pressed=true]{border:2px solid #2b2230;box-shadow:inset 0 -5px 0 var(--c)}
+.lj-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(820px,100%)}
+.lj-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:5px 3px 7px;background:#f6efdc;border:1px solid #2b223055;border-radius:4px;box-shadow:0 2px 6px #0002;text-align:center}
+.lj-card.on{border:2px solid #8c3326;background:#fff8e6}
+.lj-card canvas{width:100%;max-width:92px;height:auto}
+.lj-card b{font:400 12px/1.15 "Permanent Marker",fantasy;min-height:28px;display:flex;align-items:center;justify-content:center}
+.lj-card small{font-size:10px;opacity:.75}
+.lj-card .btn{font-size:13px;padding:4px 6px;margin-top:auto;width:100%;max-width:110px;white-space:nowrap}
+.lj-card .btn:disabled{opacity:.45}
+.lj-card .btn.lj-sim{background:#8c3326;color:#fff6e0}
+.lj-card .btn.lj-usando{opacity:1;border-color:#8c3326;color:#8c3326}
+.lj .lj-nota{font-size:11px;max-width:640px}
+.lj-nums{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;text-align:center}
+.lj-nums b{display:block;font:400 24px "Permanent Marker",fantasy;color:#8c3326}.lj-nums span{font-size:11px}
+.lj-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(720px,100%);align-items:start}
+.lj-cols section{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.lj-cols h3{font:400 15px "Permanent Marker",fantasy;text-align:center}
+.lj-rank{width:100%;padding-left:24px;font-size:13px}
+.lj-rank li{padding:3px 0;border-bottom:1px solid #2b223022}
+.lj-rank li span{display:inline-block;width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom}
+.lj-rank li small{display:inline-block;width:22%;font-size:11px;opacity:.7}.lj-rank li b{display:inline-block;width:26%;text-align:right}
+#lj-ganho{font:400 15px "Permanent Marker",fantasy;color:#8c3326}
+#lj-ganho[hidden]{display:none}
+@media (orientation:portrait){
+ .lj-artistas{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .lj-grade{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lj-cols{grid-template-columns:1fr}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .screen.lj{gap:5px;padding-top:4px}
+ .lj-top{top:-4px;padding:3px 0}.lj-top h2{font-size:19px}
+ .lj-art canvas{max-width:32px}.lj-art small{display:none}
+ .lj-card canvas{max-width:72px}
+ .lj-nums b{font-size:19px}
+}

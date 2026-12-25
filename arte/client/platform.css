@@ -36,3 +36,12 @@ html,body{height:100vh;height:100dvh;overscroll-behavior:none}
  #extras>.btn{pointer-events:auto;font-size:12px;padding:6px 10px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #extras>#conta{margin-left:auto}
 }
+
+/* zoom do iPhone */
+input,textarea,select{font-size:16px!important}
+#qtitle{font-size:16px!important}
+button,canvas,.screen,.row,.card{touch-action:manipulation}
+#cv,#pad,#bomb,#power{touch-action:none}
+body.zoomed,body.zoomed *{touch-action:auto!important}
+#tirazoom{position:fixed;z-index:90;padding:10px 18px;border:2px solid #fff6e0;border-radius:8px;background:#8c3326;color:#fff6e0;font-size:15px}
+#tirazoom[hidden]{display:none}
