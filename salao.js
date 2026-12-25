@@ -1,6 +1,6 @@
 /* Login Google, notas, comentários, quem está no Salão e botão de ideia em cada cartão. */
 (()=>{
-const CFG={apiKey:'AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154',authDomain:'arte-e-caos.firebaseapp.com',projectId:'arte-e-caos',appId:'1:566310820406:web:6e7f3c5118ce82e4c91697'};
+const CFG=window.SALAO.cfg; /* em comum.js */
 const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
 const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').textContent.trim();
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -48,7 +48,7 @@ async function presenca(){if(!user||document.hidden)return;
  try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()});
   const s=await db.collection('salao_online').where('em','>',new Date(Date.now()-180000)).limit(50).get();
   online.textContent='● No Salão agora: ';
-  s.docs.forEach(d=>{if(d.id===user.uid)return online.append(el('span',null,d.data().nome+' (você) '));const b=el('button',{type:'button'},d.data().nome);b.onclick=()=>convidar({uid:d.id,nome:d.data().nome});online.append(b)})}catch(e){}}
+  s.docs.forEach(d=>{if(d.id===user.uid)return online.append(el('span',null,d.data().nome+' (você) '));const x=d.data(),b=el('button',{type:'button'},x.nome+(x.jogo?' · jogando '+x.jogo:''));b.onclick=()=>convidar({uid:d.id,nome:x.nome});online.append(b)})}catch(e){}}
 /* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */
 const jogos=()=>new Map([...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')&&li.querySelector('a.btn:not(.dl)')).map(li=>[nome(li),li.querySelector('a.btn:not(.dl)').href]));
 function convidar(quem){
