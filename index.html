@@ -50,11 +50,16 @@ footer b{display:block;font:400 11px PS,monospace;color:#ffe14d;margin-bottom:12
 @keyframes p{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){footer b{animation:none}}
 </style></head><body><main>
-<button type="button" id="luz"></button><script>/* noturno por padrão; a escolha fica guardada no aparelho */
+<div class="topo"><button type="button" id="vista"></button><button type="button" id="luz"></button></div><script>/* noturno por padrão; a escolha fica guardada no aparelho */
 (()=>{const h=document.documentElement,b=document.getElementById('luz'),m=document.querySelector('meta[name="theme-color"]');
 const poe=c=>{h.classList.toggle('claro',c);b.textContent=c?'🌙 Noturno':'☀️ Claro';if(m)m.content=c?'#f6f2e9':'#121022'};
 let c=false;try{c=localStorage.getItem('salao_tema')==='claro'}catch(e){}poe(c);
 b.onclick=()=>{c=!c;poe(c);try{localStorage.setItem('salao_tema',c?'claro':'noite')}catch(e){}}})()</script>
+<script>/* quadradinhos menores; a escolha fica guardada no aparelho */
+(()=>{const h=document.documentElement,b=document.getElementById('vista');
+const poe=m=>{h.classList.toggle('mini',m);b.textContent=m?'☰ Cartões grandes':'▦ Quadradinhos'};
+let m=false;try{m=localStorage.getItem('salao_vista')==='mini'}catch(e){}poe(m);
+b.onclick=()=>{m=!m;poe(m);try{localStorage.setItem('salao_vista',m?'mini':'grande')}catch(e){}}})()</script>
 <header><p class="k">A MARACUTAIA APRESENTA</p><h1>SALÃO<br>DE JOGOS</h1><div class="sun" aria-hidden="true"></div><p class="sub"><span id="n">11</span> jogos para a turma. Escolha o seu!</p></header>
 <p class="apk" id="appsalao" hidden style="--c:#ffe14d;margin:0 0 14px"><a class="btn dl" href="Salao-de-Jogos.apk" download>⬇ APP ANDROID DO SALÃO</a><br><small>Todos os jogos num app só. No iPhone: Compartilhar → Adicionar à Tela de Início.</small></p>
 <script>/* o botão só aparece quando o APK já está publicado */fetch('Salao-de-Jogos.apk',{method:'HEAD'}).then(r=>{if(r.ok)document.getElementById('appsalao').hidden=false}).catch(()=>{})</script>
@@ -96,7 +101,16 @@ a:focus-visible,button:focus-visible{outline:3px solid #7b4dff}
 .online strong{display:block}.online small{color:var(--suave)}.online .pessoa{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .online .aceita{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:40px;cursor:pointer}.online .aceita input{width:22px;height:22px;accent-color:#00a99d}
 .conta .online .pessoa button{font:700 13px system-ui,sans-serif;min-height:36px;background:#ffe14d;color:#141021;box-shadow:none;margin:0}
-#luz{display:block;margin:0 0 0 auto;min-height:40px;padding:0 12px;background:var(--cartao);color:var(--tinta);border:2px solid var(--borda);border-radius:4px;font:600 14px system-ui,sans-serif}
+.topo{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#luz,#vista{min-height:40px;padding:0 12px;background:var(--cartao);color:var(--tinta);border:2px solid var(--borda);border-radius:4px;font:600 14px system-ui,sans-serif}
+/* vista em quadradinhos: capa e nome; o quadradinho inteiro abre o jogo */
+html.mini ul{grid-template-columns:repeat(auto-fill,minmax(min(calc(33.33% - 7px),150px),1fr));gap:10px}
+html.mini li{box-shadow:3px 3px 0 var(--borda)}html.mini li:nth-child(3n+1){box-shadow:3px 3px 0 var(--verde)}html.mini li:nth-child(3n+2){box-shadow:3px 3px 0 var(--rosa)}html.mini li:nth-child(3n){box-shadow:3px 3px 0 #f2a900}
+html.mini li .btns,html.mini li .soc,html.mini li .info i,html.mini li .fav,html.mini li .apk{display:none}
+html.mini .art:after{content:'';position:absolute;inset:0;z-index:1}
+html.mini .info{padding:6px 4px;text-align:center}html.mini .info b{font:700 12px/1.25 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+html.mini .hits{font:11px system-ui,sans-serif}
+html.mini li.upd:after{font-size:6px}
 </style>
 
 <script>
