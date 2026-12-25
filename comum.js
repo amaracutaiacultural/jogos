@@ -33,7 +33,7 @@ function trava(){
  if(!le('salao_nome'))fecha();
  firebaseDoSalao().then(fb=>{auth=fb.auth();botao.disabled=false;auth.onAuthStateChanged(u=>{
    if(!u){try{localStorage.removeItem('salao_nome')}catch(e){}return fecha()}
-   if(!le('salao_nome')){try{localStorage.setItem('salao_nome',(le('salao_apelido')||(u.displayName||'Jogador').split(' ')[0]).slice(0,24))}catch(e){}return location.reload()}
+   if(!le('salao_nome')){try{localStorage.setItem('salao_nome',(le('salao_apelido')||(u.displayName||'Jogador').split(' ')[0]).slice(0,24))}catch(e){}if(le('salao_nome'))return location.reload()} /* sem armazenamento, não recarrega em laço */
    abre()})})
   .catch(()=>{if(porta)msg.textContent='Sem internet. Conecte e recarregue para entrar.'});
 }
