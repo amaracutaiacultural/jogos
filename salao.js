@@ -13,9 +13,10 @@ forma.append(campo,el('button',{type:'submit'},'Salvar'));
 troco.onclick=()=>{forma.hidden=!forma.hidden;if(!forma.hidden){campo.value=meu();campo.focus()}};
 function rotulo(){entrar.textContent=user?meu()+' · sair':'Entrar com Google';troco.hidden=!user;if(!user)forma.hidden=true;
  try{user?localStorage.setItem('salao_nome',meu()):(localStorage.removeItem('salao_nome'),localStorage.removeItem('salao_apelido'))}catch(e){}}
-forma.onsubmit=e=>{e.preventDefault();const v=campo.value.trim();if(!v)return;try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();forma.hidden=true;presenca()};
+forma.onsubmit=e=>{e.preventDefault();const v=campo.value.trim();if(!v)return;try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();forma.hidden=true;presenca();gravaNome()};
 addEventListener('storage',()=>{if(user)rotulo()});
-barra.append(entrar,troco,forma,online,chamar,aviso);main.querySelector('header').after(barra);
+const rk=el('button',{type:'button',className:'cv'},'🏆 Ranking');rk.onclick=()=>ranking();
+barra.append(entrar,troco,forma,online,chamar,rk,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const escolhido=()=>{try{return localStorage.getItem('salao_apelido')}catch(e){return null}};
 const meu=()=>user?(escolhido()||(user.displayName||'Jogador').split(' ')[0]).slice(0,12):'';
@@ -61,6 +62,43 @@ function convidar(quem){
  wa.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent('Bora jogar '+sel.value+'? '+lista.get(sel.value)),'_blank','noopener');
  const x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();c.append(wa,m,x);
 }
+/* ranking: 1 ponto por partida terminada, 3 por vitória */
+const agora=()=>firebase.firestore.FieldValue.serverTimestamp();
+let enviando=false;
+async function descarregar(){
+ if(!user||enviando)return;enviando=true;
+ try{let f={};try{f=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
+  for(const [jogo,x] of Object.entries(f)){const ref=db.collection('salao_pontos').doc(jogo+'_'+user.uid),d=await ref.get(),a=d.exists?d.data():{partidas:0,vitorias:0};
+   const p=Math.min(20,x.p),v=Math.min(p,x.v);
+   await ref.set({jogo,uid:user.uid,nome:meu(),partidas:a.partidas+p,vitorias:a.vitorias+v,em:agora()});
+   let n={};try{n=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
+   if(n[jogo]){n[jogo].p-=x.p;n[jogo].v-=x.v;if(n[jogo].p<=0)delete n[jogo]}
+   try{localStorage.setItem('salao_fila',JSON.stringify(n))}catch(e){}}
+ }catch(e){}enviando=false;
+}
+/* o apelido acompanha a conta, em qualquer aparelho */
+async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()})}catch(e){}}
+async function buscaNome(){try{const d=await db.collection('salao_pontos').doc('perfil_'+user.uid).get();if(d.exists){try{localStorage.setItem('salao_apelido',d.data().nome)}catch(e){}rotulo();presenca()}}catch(e){}}
+async function ranking(){
+ const f=el('div',{className:'nf'}),c=el('div'),sel=el('select'),lista=el('div',{className:'cm'},'Carregando…'),x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();
+ c.append(el('strong',null,'🏆 Ranking'),sel,lista,x);f.append(c);document.body.append(f);
+ if(!pronto){lista.textContent='Ainda carregando. Feche e toque de novo.';return}
+ await descarregar();
+ let dados=[];
+ try{dados=(await db.collection('salao_pontos').orderBy('em','desc').limit(1000).get()).docs.map(d=>d.data())}catch(e){lista.textContent='Não deu para ler o ranking.';return}
+ try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
+ const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});
+ sel.append(el('option',{value:''},'Geral'));
+ [...main.querySelectorAll('li .info b')].map(b=>b.textContent.trim()).sort((a,b)=>a.localeCompare(b)).forEach(n=>sel.append(el('option',{value:slug(n)},n)));
+ const mostra=()=>{const t=new Map();dados.forEach(d=>{if(d.jogo==='perfil'||sel.value&&d.jogo!==sel.value)return;
+   const a=t.get(d.uid)||{nome:apelidos[d.uid]||d.nome,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
+  lista.textContent='';const o=[...t.values()].map(a=>({...a,pts:a.p+2*a.v})).sort((a,b)=>b.pts-a.pts||b.v-a.v).slice(0,30);
+  o.forEach((a,i)=>lista.append(el('p',null,(i+1)+'º '+a.nome+' · '+a.pts+' pts ('+a.p+' part., '+a.v+' vit.)')));
+  if(!o.length)lista.append(el('p',null,'Ninguém pontuou aqui ainda.'))};
+ sel.onchange=mostra;mostra();
+}
+addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});
 let parar=null,avisos=[];
 function ouvir(){
  if(parar){parar();parar=null}avisos.forEach(a=>a.remove());avisos=[];if(!user)return;
@@ -88,7 +126,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
  if(!firebase.apps.length)firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
  auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);online.textContent='';aviso.hidden=!!u;
   rotulo();
-  ouvir();if(u){presenca();relogio=setInterval(presenca,60000)}});
+  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
  lerNotas();
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
 })();

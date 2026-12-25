@@ -22,6 +22,25 @@ function abrir(jogo){
  t.focus();
 }
 window.salaoIdeia=abrir;
+/* Ranking: percebe o fim da partida e guarda numa fila; o Salão grava na conta.
+   Só conta com login feito no Salão. Arte & Caos tem placar próprio, lido direto pelo Salão. */
+const FIM={
+ 'Palavra-Chave':()=>V&&V.phase==='end'&&{v:!!V.winner&&(V.players.find(p=>p.key===V.me)||{}).team===V.winner},
+ 'Breu':()=>V&&V.phase==='end'&&{v:false},
+ 'Matiz':()=>V&&V.phase==='end'&&maior(),
+ 'Miragem':()=>V&&V.phase==='end'&&maior(),
+ 'Chumbo Grosso':()=>ST&&ST.ph==='end'&&{v:ST.w===myId},
+ 'Bolha':()=>state==='over'&&{v:!!result&&result.m==='duelo'&&result.rows[0].id===myId},
+ 'Empilha':()=>{const e=document.getElementById('ovOver');return e&&e.classList.contains('on')&&{v:false}},
+ 'Edgar Aventureiro':()=>{const o=document.getElementById('ov'),h=o&&!o.hidden&&o.querySelector('h1');return !!h&&/concluída!|Edgar venceu|^Chegou!/.test(h.textContent)&&{v:h.textContent.startsWith('Edgar venceu')}},
+ 'Rabo Solto':()=>{const e=document.getElementById('end');return e&&e.classList.contains('show')&&{v:document.getElementById('winner').textContent==='Vitória!'}}
+};
+function maior(){const eu=V.players.find(p=>p.key===V.me);return !!eu&&{v:eu.score>0&&eu.score===Math.max(...V.players.map(p=>p.score))}}
+function anotar(jogo,venceu){const n=jogo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ let f={};try{f=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
+ const x=f[n]||(f[n]={p:0,v:0});x.p++;if(venceu)x.v++;try{localStorage.setItem('salao_fila',JSON.stringify(f))}catch(e){}}
+function placar(jogo){const olhar=FIM[jogo];if(!olhar)return;let antes=null;setInterval(()=>{let r=false;try{r=olhar()||false}catch(e){}
+ if(r&&antes===false&&ls('salao_nome'))anotar(jogo,r.v);antes=!!r},700)}
 /* Nome do login do Salão vale dentro dos jogos. */
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){return null}};
 /* jogo em outro endereço (ex.: Render): o Salão manda o primeiro nome depois do # */
@@ -35,7 +54,7 @@ function preencher(){const nome=ls('salao_nome');if(!nome)return;document.queryS
  c.dataset.salao=nome;c.value=nome.slice(0,c.maxLength>0?c.maxLength:12);c.dispatchEvent(new Event('input',{bubbles:true}))})}
 const vigiar=()=>{preencher();new MutationObserver(preencher).observe(document.body,{childList:true,subtree:true});addEventListener('storage',preencher)};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',vigiar):vigiar();
-const ini=()=>{document.head.append(css);const jogo=eu.dataset.jogo;if(!jogo)return;
+const ini=()=>{document.head.append(css);const jogo=eu.dataset.jogo;if(!jogo)return;placar(jogo);
  const b=el('button',{type:'button',className:'ij-b',title:'Mandar ideia'},'💡');b.setAttribute('aria-label','Mandar ideia ou sugestão');
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abrir(jogo)};document.body.append(b);
  addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')b.remove()},true)};
