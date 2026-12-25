@@ -1,16 +1,16 @@
 /* Caixa de ideias do Salão. Uso: <script src="ideias.js" data-jogo="Nome do jogo" defer></script> */
 (()=>{
-const eu=document.currentScript, P='arte-e-caos', KEY='AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154';
-const DOC='projects/'+P+'/databases/(default)/documents';
+const eu=document.currentScript;
 const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
 const css=el('style',null,'.ij-b{position:fixed;left:0;top:38%;z-index:99990;font:20px/1 system-ui;padding:10px 7px;border:0;border-radius:0 10px 10px 0;background:#ffe14d;opacity:.85}.ij-f{position:fixed;inset:0;z-index:99999;background:#000b;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}.ij-c{width:100%;max-width:420px;background:#1b0b3a;color:#fff;border:3px solid #ffe14d;padding:16px;font:16px/1.4 system-ui;-webkit-user-select:text;user-select:text}.ij-c textarea{box-sizing:border-box;width:100%;height:120px;margin:10px 0;font:16px system-ui;padding:8px;-webkit-user-select:text;user-select:text}.ij-c button{font:16px system-ui;min-height:44px;padding:0 16px;margin-right:8px;border:0;background:#35d9ff;color:#12062b}');
+/* só com login: usa a conta do Salão (comum.js) */
 async function enviar(jogo,texto){
  let nome='';try{nome=localStorage.getItem('salao_nome')||''}catch(e){}
- const id=Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>(b%36).toString(36)).join('');
- const r=await fetch('https://firestore.googleapis.com/v1/'+DOC+':commit?key='+KEY,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({writes:[{
-  update:{name:DOC+'/salao_ideias/'+id,fields:{jogo:{stringValue:jogo.slice(0,40)},texto:{stringValue:texto.slice(0,600)},nome:{stringValue:nome.slice(0,24)}}},
-  updateTransforms:[{fieldPath:'em',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
- if(!r.ok)throw 0;
+ if(!window.SALAO||!nome)throw 0;
+ const fb=await SALAO.firebase(),auth=fb.auth();
+ await new Promise(ok=>{const p=auth.onAuthStateChanged(()=>{setTimeout(()=>p&&p(),0);ok()})});
+ if(!auth.currentUser)throw 0;
+ await fb.firestore().collection('salao_ideias').add({jogo:jogo.slice(0,40),texto:texto.slice(0,600),nome:nome.slice(0,24),em:fb.firestore.FieldValue.serverTimestamp()});
 }
 function abrir(jogo){
  const f=el('div',{className:'ij-f'}),c=el('form',{className:'ij-c'}),t=el('textarea',{maxLength:600,placeholder:'Sua ideia ou sugestão'}),m=el('p'),ok=el('button',{type:'submit'},'Enviar'),x=el('button',{type:'button'},'Fechar');
@@ -18,7 +18,7 @@ function abrir(jogo){
  ['keydown','keyup','keypress','pointerdown','pointerup','touchstart','touchend','mousedown','click'].forEach(n=>f.addEventListener(n,e=>e.stopPropagation()));
  x.onclick=()=>f.remove();
  c.onsubmit=async e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){m.textContent='Escreva um pouco mais.';return}ok.disabled=true;m.textContent='Enviando…';
-  try{await enviar(jogo,v);m.textContent='Recebido. Obrigado!';t.value='';setTimeout(()=>f.remove(),1400)}catch(e){m.textContent='Não foi. Confira a internet e tente de novo.'}ok.disabled=false};
+  try{await enviar(jogo,v);m.textContent='Recebido. Obrigado!';t.value='';setTimeout(()=>f.remove(),1400)}catch(e){m.textContent='Não foi. Entre pelo Salão de Jogos e tente de novo.'}ok.disabled=false};
  t.focus();
 }
 window.salaoIdeia=abrir;

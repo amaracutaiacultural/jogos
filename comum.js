@@ -3,7 +3,7 @@
 (()=>{
 "use strict";
 if(window.SALAO)return;
-const eu=document.currentScript,base=new URL('.',eu.src).href,jogo=eu.dataset.jogo||'';
+const eu=document.currentScript,base=new URL('.',eu.src).href,jogo=eu.dataset.jogo||'',titulo=jogo||eu.dataset.trava||'';
 const cfg={apiKey:'AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154',authDomain:'arte-e-caos.firebaseapp.com',projectId:'arte-e-caos',appId:'1:566310820406:web:6e7f3c5118ce82e4c91697'};
 function script(n){const tem=()=>window.firebase&&window.firebase[n];if(tem())return Promise.resolve();
  return new Promise((ok,no)=>{let s=document.querySelector('script[src*="firebase-'+n+'-compat"]');
@@ -15,7 +15,7 @@ const firebaseDoSalao=()=>pronto||(pronto=(async()=>{for(const n of['app','auth'
 window.SALAO={cfg,firebase:firebaseDoSalao};
 /* só joga quem entrou com o Google (os apps APK levam os arquivos dentro e ficam de fora) */
 function trava(){
- if(!jogo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
+ if(!titulo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
  let porta=null,auth=null;
  const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
  const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
@@ -24,7 +24,7 @@ function trava(){
  function fecha(){if(porta)return;porta=el('div','position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#12072a;color:#fff;font:16px/1.4 system-ui;touch-action:manipulation');
   const volta=el('a','color:#3ee0ff','← Salão de Jogos');volta.href=base;
   msg.textContent=interno?'Para entrar, abra este link no Chrome ou no Safari.':'Entre com sua conta Google para jogar.';botao.disabled=!auth;botao.hidden=interno;
-  porta.append(el('strong','font-size:22px',jogo),msg,botao,volta);
+  porta.append(el('strong','font-size:22px',titulo),msg,botao);if(jogo)porta.append(volta);
   ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>porta.addEventListener(n,e=>e.stopPropagation()));
   document.documentElement.appendChild(porta)}
  function abre(){if(porta){porta.remove();porta=null}}
@@ -38,6 +38,12 @@ function trava(){
   .catch(()=>{if(porta)msg.textContent='Sem internet. Conecte e recarregue para entrar.'});
 }
 trava();
+/* veio do Mar Compartilhado sem passar pelo Salão: depois do login, volta para lá (endereço fixo) */
+const q=new URLSearchParams(location.search);
+if(eu.dataset.trava&&q.get('ir')==='mar')firebaseDoSalao().then(fb=>fb.auth().onAuthStateChanged(u=>{if(!u)return;
+ let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
+ const sala=(q.get('sala')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,6);
+ location.replace('https://mar-compartilhado.onrender.com/'+(sala?'?sala='+sala:'')+'#jogador='+encodeURIComponent(n||(u.displayName||'Jogador').split(' ')[0]))})).catch(()=>{});
 /* dentro de um jogo: quem entrou pelo Salão aparece lá como "jogando <jogo>" */
 let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
 if(!jogo||!logado||location.origin!==new URL(base).origin)return;

@@ -122,11 +122,10 @@ entrar.onclick=()=>{if(!user)return login();db.collection('salao_online').doc(us
 main.addEventListener('click',e=>{const a=e.target.closest('a[href*="rabo-solto.onrender.com"],a[href*="mar-compartilhado.onrender.com"]');if(a&&pronto)a.href=a.href.split('#')[0]+'#jogador='+encodeURIComponent(meu())},true);
 new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoes();
 (async()=>{try{
- for(const n of['app','auth','firestore'])if(!(window.firebase&&window.firebase[n]))await script('arte/client/vendor/firebase-'+n+'-compat.js');
- if(!firebase.apps.length)firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
+ await window.SALAO.firebase(); /* um carregamento só, em comum.js */
+ auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
  auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);online.textContent='';aviso.hidden=!!u;
   rotulo();
-  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
- lerNotas();
+  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
 })();
