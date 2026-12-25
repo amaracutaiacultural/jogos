@@ -53,6 +53,7 @@ function toca(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e)
  if(!som||som.state!=='running')return;
  [880,1175,880,1175].forEach((f,i)=>{const o=som.createOscillator(),g=som.createGain(),t=som.currentTime+i*.18;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(som.destination);o.start(t);o.stop(t+.17)})}
 const temAviso=()=>!!(window.Notification&&navigator.serviceWorker);
+window.SALAO.aceita=()=>{try{return localStorage.getItem('salao_aceita')!=='nao'}catch(e){return true}};
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
  if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
   .then(r=>r.showNotification('Salão de Jogos',{body:v.nome+' te chamou para jogar '+v.jogo,tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
@@ -70,7 +71,7 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null;
  let parar=null;
  const ouve=()=>{if(parar){parar();parar=null}if(!u)return;
   parar=fb.firestore().collection('salao_convites').where('para','==',u.uid).onSnapshot(s=>s.docs.forEach(d=>{const v=d.data(),q=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now();
-   if(Date.now()-q>900000)return;const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
+   if(Date.now()-q>900000||!window.SALAO.aceita())return;const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
    window.SALAO.convite(d.id,v);const t=document.createElement('a');t.href=base;t.textContent=v.nome+' te chamou para jogar '+v.jogo+' · abrir o Salão';
    t.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:2147483000;padding:14px;border-radius:10px;background:#ffe14d;color:#1a0b33;font:bold 15px system-ui;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),20000)}),()=>{})};
  auth.onAuthStateChanged(x=>{u=x;avisa();ouve()});setInterval(avisa,60000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),4000);

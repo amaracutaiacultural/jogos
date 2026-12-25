@@ -5,7 +5,7 @@ const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if
 const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').textContent.trim();
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.conta p button{min-height:36px;margin:3px;background:none;border:2px solid #3df5a6;color:#3df5a6;font:18px VT,monospace}.conta .cv{margin-top:8px;background:#35d9ff}.nf select{width:100%;min-height:44px;font:16px system-ui;margin:10px 0}.nf>div>.wa{display:block;width:100%;margin-top:8px}.av{position:fixed;left:10px;right:10px;bottom:10px;z-index:99997;max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #ffe14d;padding:12px;text-align:center}.av a,.av button{vertical-align:top;box-sizing:border-box;height:44px;display:inline-block;min-height:44px;line-height:44px;padding:0 16px;margin:8px 4px 0;font:18px VT,monospace;border:0;text-decoration:none;background:#3df5a6;color:#12062b}.cm p{border-top:1px dashed #555;padding:6px 0}'));
-const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('p'),aviso=el('small',null,'Entrando, seu apelido (ou primeiro nome) aparece para os outros jogadores.');
+const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('div',{className:'online'},'🟢 Entre com o Google para ver quem está online.'),aviso=el('small',null,'Entrando, seu apelido (ou primeiro nome) aparece para os outros jogadores.');
 const chamar=el('button',{type:'button',className:'cv'},'👥 Convidar');chamar.onclick=()=>convidar();
 const troco=el('button',{type:'button',className:'cv',hidden:true},'✏️ Trocar apelido'),forma=el('form',{hidden:true}),campo=el('input',{maxLength:12,autocomplete:'nickname'});
 campo.setAttribute('aria-label','Seu apelido em todos os jogos');campo.style.cssText='font:16px system-ui;min-height:44px;width:11em;padding:0 8px;margin:8px 6px 0 0';
@@ -45,10 +45,30 @@ function painel(jogo){
 }
 async function lerNotas(){try{notas=(await db.collection('salao_notas').orderBy('em','desc').limit(500).get()).docs.map(d=>d.data());cartoes()}catch(e){}}
 async function presenca(){if(!user||document.hidden)return;
- try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()});
-  const s=await db.collection('salao_online').where('em','>',new Date(Date.now()-180000)).limit(50).get();
-  online.textContent='● No Salão agora: ';
-  s.docs.forEach(d=>{if(d.id===user.uid)return online.append(el('span',null,d.data().nome+' (você) '));const x=d.data(),b=el('button',{type:'button'},x.nome+(x.jogo?' · jogando '+x.jogo:''));b.onclick=()=>convidar({uid:d.id,nome:x.nome});online.append(b)})}catch(e){}}
+ try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
+/* receber convites: ligado por padrão; a escolha vale neste aparelho */
+const aceita=()=>window.SALAO.aceita();
+function chaveConvite(){const l=el('label',{className:'aceita'}),c=el('input',{type:'checkbox',checked:aceita()});
+ c.onchange=()=>{try{localStorage.setItem('salao_aceita',c.checked?'sim':'nao')}catch(e){}ouvir();quadro()};
+ l.append(c,el('span',null,'Receber convites'));return l}
+/* quadro "Online agora": atualiza na hora; some quem passou 3 minutos sem dar sinal */
+let gente=[],ouveGente=null;
+function quadro(){if(!user)return;
+ const vivos=gente.filter(g=>!g.em||Date.now()-g.em<180000).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid)||a.nome.localeCompare(b.nome));
+ online.textContent='';online.append(el('strong',null,'🟢 Online agora: '+vivos.length));
+ vivos.forEach(g=>{const eu=g.id===user.uid,l=el('div',{className:'pessoa'});
+  l.append(el('span',null,g.nome+(eu?' (você)':'')+(g.jogo?' · jogando '+g.jogo:' · no Salão')));
+  if(!eu){const b=el('button',{type:'button'},'Convidar');b.onclick=()=>convidar({uid:g.id,nome:g.nome});l.append(b)}
+  online.append(l)});
+ online.append(chaveConvite());
+ if(vivos.length<2)online.append(el('small',null,'Ninguém mais por aqui agora. Chame alguém no botão Convidar.'));
+}
+function verGente(){if(ouveGente){ouveGente();ouveGente=null}gente=[];if(!user){online.textContent='🟢 Entre com o Google para ver quem está online.';return}
+ online.textContent='🟢 Procurando quem está online…';
+ ouveGente=db.collection('salao_online').orderBy('em','desc').limit(50).onSnapshot(s=>{
+  gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:x.jogo,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
+  ()=>{online.textContent='Não deu para ver quem está online. Recarregue a página.'})}
+setInterval(quadro,30000);
 /* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */
 const jogos=()=>new Map([...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')&&li.querySelector('a.btn:not(.dl)')).map(li=>[nome(li),li.querySelector('a.btn:not(.dl)').href]));
 function convidar(quem){
@@ -103,7 +123,7 @@ let parar=null,avisos=[];
 function ouvir(){
  if(parar){parar();parar=null}avisos.forEach(a=>a.remove());avisos=[];if(!user)return;
  parar=db.collection('salao_convites').where('para','==',user.uid).onSnapshot(s=>{
-  avisos.forEach(a=>a.remove());avisos=[];const lista=jogos();
+  avisos.forEach(a=>a.remove());avisos=[];const lista=jogos();if(!aceita())return;
   s.docs.forEach(d=>{const v=d.data(),quando=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now(),url=lista.get(v.jogo);
    if(!url||Date.now()-quando>900000)return;
    window.SALAO.convite&&window.SALAO.convite(d.id,v);
@@ -126,7 +146,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
 (async()=>{try{
  await window.SALAO.firebase(); /* um carregamento só, em comum.js */
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
- auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);online.textContent='';aviso.hidden=!!u;
+ auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();aviso.hidden=!!u;
   rotulo();
   ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
