@@ -338,5 +338,10 @@ function enfeite(x,q){
  else if(k==="muro"){if(x.urbano){x.fillStyle=pattern(x,img.tijolo,170);x.fillRect(a,b,w,h);x.fillStyle="#3a1c4a30";x.fillRect(a,b,w,h);x.fillStyle="#c9aec0";x.fillRect(a-3,b,w+6,9);x.fillStyle="#ffe6d0aa";x.fillRect(a-3,b,w+6,3);x.fillStyle="#2a102c88";x.fillRect(a,b+9,w,5)}else{x.strokeRect(a+1.5,b+1.5,w-3,h-3);x.fillStyle="#ffffff38";x.fillRect(a,b,w,6)}}
  x.restore();
 }
-window.ART={dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
+/* passinho de lagartixa: um toque curto e abafado, feito na hora (sem arquivo) */
+function passo(){
+ if(!ac)return;if(!buf.s_passo){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
+  for(let i=0;i<n;i++){const u=i/n,env=Math.min(1,i/60)*Math.pow(1-u,4);v+=((Math.random()*2-1)-v)*.22;d[i]=v*env*1.6}buf.s_passo=b}
+ play("s_passo","efeitos",.3,.85+Math.random()*.4)}
+window.ART={passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
 })();
