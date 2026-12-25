@@ -85,6 +85,25 @@ service cloud.firestore {
         && request.resource.data.em == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    match /salao_pontos/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['jogo','uid','nome','partidas','vitorias','em'])
+        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.partidas is int && request.resource.data.vitorias is int
+        && request.resource.data.partidas >= 0 && request.resource.data.partidas <= 20
+        && request.resource.data.vitorias >= 0 && request.resource.data.vitorias <= request.resource.data.partidas
+        && request.resource.data.em == request.time;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','partidas','vitorias','em'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.partidas is int && request.resource.data.vitorias is int
+        && request.resource.data.partidas >= resource.data.partidas && request.resource.data.partidas <= resource.data.partidas + 20
+        && request.resource.data.vitorias >= resource.data.vitorias && request.resource.data.vitorias <= request.resource.data.partidas
+        && request.resource.data.em == request.time;
+    }
     // todo o resto: negado
   }
 }
