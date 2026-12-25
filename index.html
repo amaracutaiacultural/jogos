@@ -50,6 +50,11 @@ footer b{display:block;font:400 11px PS,monospace;color:#ffe14d;margin-bottom:12
 @keyframes p{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){footer b{animation:none}}
 </style></head><body><main>
+<button type="button" id="luz"></button><script>/* noturno por padrão; a escolha fica guardada no aparelho */
+(()=>{const h=document.documentElement,b=document.getElementById('luz'),m=document.querySelector('meta[name="theme-color"]');
+const poe=c=>{h.classList.toggle('claro',c);b.textContent=c?'🌙 Noturno':'☀️ Claro';if(m)m.content=c?'#f6f2e9':'#121022'};
+let c=false;try{c=localStorage.getItem('salao_tema')==='claro'}catch(e){}poe(c);
+b.onclick=()=>{c=!c;poe(c);try{localStorage.setItem('salao_tema',c?'claro':'noite')}catch(e){}}})()</script>
 <header><p class="k">A MARACUTAIA APRESENTA</p><h1>SALÃO<br>DE JOGOS</h1><div class="sun" aria-hidden="true"></div><p class="sub"><span id="n">11</span> jogos para a turma. Escolha o seu!</p></header>
 <p class="apk" id="appsalao" hidden style="--c:#ffe14d;margin:0 0 14px"><a class="btn dl" href="Salao-de-Jogos.apk" download>⬇ APP ANDROID DO SALÃO</a><br><small>Todos os jogos num app só. No iPhone: Compartilhar → Adicionar à Tela de Início.</small></p>
 <script>/* o botão só aparece quando o APK já está publicado */fetch('Salao-de-Jogos.apk',{method:'HEAD'}).then(r=>{if(r.ok)document.getElementById('appsalao').hidden=false}).catch(()=>{})</script>
@@ -58,9 +63,11 @@ footer b{display:block;font:400 11px PS,monospace;color:#ffe14d;margin-bottom:12
 </main>
 <style id="tema">
 /* visual anos 90 limpo: papel claro, contorno preto, confete geométrico. Capas em capa-*.webp */
-:root{--tinta:#1d1b2e;--papel:#f6f2e9;--rosa:#ff5da2;--verde:#00a99d;--sol:#ffd23f}
+/* noturno é o padrão; html.claro = versão clara (botão no topo) */
+:root{--tinta:#ece9f7;--papel:#121022;--cartao:#1c1933;--borda:#4a456e;--suave:#aaa5c8;--inv:#14122a;--verde-txt:#4fd8cb;--rosa-txt:#ff9ac2;--rosa:#ff5da2;--verde:#00a99d;--sol:#ffd23f}
+html.claro{--tinta:#1d1b2e;--papel:#f6f2e9;--cartao:#fff;--borda:#1d1b2e;--suave:#4d4a63;--inv:#fff;--verde-txt:#00756d;--rosa-txt:#8a2458}
 html{background:var(--papel)}
-body{color:var(--tinta);font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--papel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke-width='3' opacity='.22'%3E%3Cpath d='M12 30l8-9 8 9 8-9 8 9' stroke='%2300a99d'/%3E%3Ccircle cx='120' cy='42' r='7' stroke='%23ff5da2'/%3E%3Cpath d='M38 112l14 2-8 12z' stroke='%237b4dff'/%3E%3Cpath d='M112 122q7-10 14 0t14 0' stroke='%23f2a900'/%3E%3C/svg%3E")}
+body{color:var(--tinta);font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--papel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke-width='3' opacity='.13'%3E%3Cpath d='M12 30l8-9 8 9 8-9 8 9' stroke='%2300a99d'/%3E%3Ccircle cx='120' cy='42' r='7' stroke='%23ff5da2'/%3E%3Cpath d='M38 112l14 2-8 12z' stroke='%237b4dff'/%3E%3Cpath d='M112 122q7-10 14 0t14 0' stroke='%23f2a900'/%3E%3C/svg%3E")}
 main{max-width:960px}
 .k{color:var(--verde);font-size:8px}
 h1{font-size:clamp(24px,8vw,48px);color:var(--tinta);text-shadow:3px 3px 0 var(--sol),6px 6px 0 var(--rosa);margin:10px 0}
@@ -69,22 +76,23 @@ h1{font-size:clamp(24px,8vw,48px);color:var(--tinta);text-shadow:3px 3px 0 var(-
 .sub{color:var(--tinta);font-size:16px}
 h2{color:var(--tinta);text-shadow:none;margin:26px 0 12px}h2 span:before{content:'■ ';color:var(--rosa)}h2 span:after{content:' ■';color:var(--verde)}
 ul{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
-li{--c:var(--tinta)!important;background:#fff;border:2px solid var(--tinta);border-radius:6px;box-shadow:6px 6px 0 var(--tinta)}
+li{--c:var(--tinta)!important;background:var(--cartao);border:2px solid var(--borda);border-radius:6px;box-shadow:6px 6px 0 var(--borda)}
 li:nth-child(3n+1){box-shadow:6px 6px 0 var(--verde)}li:nth-child(3n+2){box-shadow:6px 6px 0 var(--rosa)}li:nth-child(3n){box-shadow:6px 6px 0 #f2a900}
-.art{aspect-ratio:5/3;background:var(--tinta);border-bottom:2px solid var(--tinta)}
+.art{aspect-ratio:5/3;background:#1d1b2e;border-bottom:2px solid var(--borda)}
 .art img{display:block;width:100%;height:100%;object-fit:cover}li.upd .art img{opacity:.45}
-.info{padding:12px 12px 2px}.info b{font-size:11px;line-height:1.7;margin:0 0 4px;color:var(--tinta)}.info i{display:block;font-style:normal;font-size:15px;color:#4d4a63}
-.btns{padding:10px 12px}.btn{font:700 16px system-ui,sans-serif;background:var(--tinta);color:#fff;border-radius:4px;box-shadow:none}
+.info{padding:12px 12px 2px}.info b{font-size:11px;line-height:1.7;margin:0 0 4px;color:var(--tinta)}.info i{display:block;font-style:normal;font-size:15px;color:var(--suave)}
+.btns{padding:10px 12px}.btn{font:700 16px system-ui,sans-serif;background:var(--tinta);color:var(--inv);border-radius:4px;box-shadow:none}
 .btn.dl{color:var(--tinta)}
-.soc{padding:0 12px 12px}.soc button{font:600 14px system-ui,sans-serif;border-radius:4px;border:1.5px solid var(--tinta)}
-.conta button{border:2px solid var(--tinta);box-shadow:3px 3px 0 var(--tinta);border-radius:4px}.conta p{color:#00756d}.conta small{color:#8a2458;font-size:14px}
+.soc{padding:0 12px 12px}.soc button{font:600 14px system-ui,sans-serif;border-radius:4px;border:1.5px solid var(--borda);color:var(--tinta)}
+.conta button{border:2px solid var(--borda);box-shadow:3px 3px 0 var(--borda);border-radius:4px}.conta p{color:var(--verde-txt)}.conta small{color:var(--rosa-txt);font-size:14px}
 .nf,.av{color:#f4eaff}
-footer{color:#4d4a63}
-.tabs button{background:#fff!important;color:var(--tinta)!important;border:2px solid var(--tinta)!important;border-radius:4px;box-shadow:none!important;font:600 14px system-ui,sans-serif!important}
-.tabs button.on,.tabs button[aria-pressed="true"],.tabs button[aria-selected="true"],.tabs button.ativo{background:var(--tinta)!important;color:#fff!important}
-.conta button{font:700 14px system-ui,sans-serif}.conta button:not(:first-child){background:#fff}
-#view p{color:#4d4a63}.hits{color:var(--tinta)}
+footer{color:var(--suave)}
+.tabs button{background:var(--cartao)!important;color:var(--tinta)!important;border:2px solid var(--borda)!important;border-radius:4px;box-shadow:none!important;font:600 14px system-ui,sans-serif!important}
+.tabs button.on,.tabs button[aria-pressed="true"],.tabs button[aria-selected="true"],.tabs button.ativo{background:var(--tinta)!important;color:var(--inv)!important}
+.conta button{font:700 14px system-ui,sans-serif}.conta button:not(:first-child){background:var(--cartao);color:var(--tinta)}
+#view p{color:var(--suave)}.hits{color:var(--tinta)}
 a:focus-visible,button:focus-visible{outline:3px solid #7b4dff}
+#luz{display:block;margin:0 0 0 auto;min-height:40px;padding:0 12px;background:var(--cartao);color:var(--tinta);border:2px solid var(--borda);border-radius:4px;font:600 14px system-ui,sans-serif}
 </style>
 
 <script>
