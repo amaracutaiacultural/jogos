@@ -102,4 +102,64 @@ new MutationObserver(marca).observe(document.querySelector('main'),{childList:tr
 ler();setInterval(ler,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ler()});
 })();
 </script>
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 4px}
+.tabs button{font:8px/1.4 PS,monospace;min-height:44px;padding:6px 2px;background:#1b0b3a;color:#35d9ff;border:2px solid #35d9ff;cursor:pointer;touch-action:manipulation}
+.tabs button[aria-pressed="true"]{background:#35d9ff;color:#12062b;box-shadow:3px 3px 0 #000}
+main.v>h2,main.v>ul{display:none}
+.hits{display:block;font:18px VT,monospace;color:#f4eaff;margin-top:2px}
+#view p{text-align:center;color:#ff9ed0;margin:14px 0}
+</style>
+<script>
+/* Abas: Todos, Mais jogados, Recentes e Tipos. Para um jogo novo entrar num tipo, acrescente o nome em TIPOS. */
+(()=>{
+const TIPOS={'Ação e aventura':['Edgar Aventureiro','Rabo Solto','Chumbo Grosso','Bolha','Arte & Caos'],'Tabuleiro e mistério':['Mar Compartilhado','Breu','Palavra-Chave','Empilha'],'Arte e criação':['Mutirão','Miragem','Matiz']};
+const NS='https://abacus.jasoncameron.dev/', KEY='maracutaia-salao';
+const main=document.querySelector('main'),head=main.querySelector('header');
+const bar=document.createElement('nav'),view=document.createElement('div');
+bar.className='tabs';view.id='view';
+bar.innerHTML=[['todos','Todos'],['top','Mais jogados'],['rec','Recentes'],['tipo','Tipos']].map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
+head.after(bar,view);
+const nome=li=>li.querySelector('.info b').textContent.trim();
+const chave=li=>nome(li).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const json=async u=>{const r=await fetch(u);if(r.status==404)return null;if(!r.ok)throw 0;return r.json()};
+let atual='todos',casa=[],vez=0;
+const volta=()=>{casa.forEach(([li,ul])=>ul.append(li));casa=[];view.textContent='';main.classList.remove('v');document.querySelectorAll('.hits').forEach(e=>e.remove())};
+const bloco=(titulo,lis)=>{if(!lis.length)return;const h=document.createElement('h2'),s=document.createElement('span'),ul=document.createElement('ul');s.textContent=titulo;h.append(s);ul.append(...lis);view.append(h,ul)};
+const aviso=t=>{const p=document.createElement('p');p.textContent=t;view.append(p)};
+async function acessos(li){try{const d=await json(NS+'get/'+KEY+'/'+chave(li));return d?d.value:0}catch(e){return null}}
+async function data(li){
+ let f=(li.dataset.f||li.querySelector('.btn').getAttribute('href')).replace(/\/$/,'');
+ if(/rabo-solto/.test(f))f='rabo';
+ if(/mar-compartilhado/.test(f))return Date.parse('2026-12-23');
+ const c='salao-data-'+f;
+ try{const g=JSON.parse(localStorage.getItem(c));if(g&&Date.now()-g.q<36e5)return g.d}catch(e){}
+ try{const r=await json('https://api.github.com/repos/amaracutaiacultural/jogos/commits?per_page=1&path='+encodeURIComponent(f));const d=Date.parse(r[0].commit.committer.date);try{localStorage.setItem(c,JSON.stringify({d,q:Date.now()}))}catch(e){}return d}catch(e){return 0}
+}
+async function mostra(v){
+ const eu=++vez;atual=v;volta();
+ bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
+ if(v=='todos')return;
+ const lis=[...main.querySelectorAll(':scope>ul>li')];
+ let vals;
+ if(v!='tipo'){main.classList.add('v');aviso('Carregando…');vals=await Promise.all(lis.map(v=='top'?acessos:data));if(eu!=vez)return;view.textContent=''}
+ casa=lis.map(li=>[li,li.parentNode]);main.classList.add('v');
+ if(v=='tipo'){
+  const resto=new Set(lis);
+  for(const [t,n] of Object.entries(TIPOS)){const g=lis.filter(li=>n.includes(nome(li)));g.forEach(li=>resto.delete(li));bloco(t,g)}
+  bloco('Outros',[...resto]);return
+ }
+ const ord=lis.map((li,i)=>[li,vals[i]]).sort((a,b)=>(b[1]||0)-(a[1]||0));
+ if(v=='top'){
+  if(vals.every(x=>x===null))aviso('O contador não respondeu. Tente de novo mais tarde.');
+  else{aviso('Toques em Jogar neste Salão, somando todo mundo.');ord.forEach(([li,n])=>{if(n===null)return;const s=document.createElement('span');s.className='hits';s.textContent=n+(n==1?' acesso':' acessos');li.querySelector('.info').append(s)})}
+  bloco('Mais jogados',ord.map(x=>x[0]))
+ }else bloco('Atualizados há pouco',ord.map(x=>x[0]))
+}
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostra(b.dataset.v)});
+main.addEventListener('click',e=>{const a=e.target.closest('li a:not(.dl)');if(a)fetch(NS+'hit/'+KEY+'/'+chave(a.closest('li')),{keepalive:true}).catch(()=>{})});
+new MutationObserver(m=>{if(atual!='todos'&&m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))mostra(atual)}).observe(main,{childList:true});
+mostra('todos');
+})();
+</script>
 </body></html>
