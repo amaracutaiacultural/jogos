@@ -12,14 +12,16 @@ function script(n){const tem=()=>window.firebase&&window.firebase[n];if(tem())re
 let pronto=null;
 const firebaseDoSalao=()=>pronto||(pronto=(async()=>{for(const n of['app','auth','firestore'])await script(n);
  if(!firebase.apps.length)firebase.initializeApp(cfg);return firebase})().catch(e=>{pronto=null;throw e}));
-window.SALAO={cfg,firebase:firebaseDoSalao};
+window.SALAO={cfg,firebase:firebaseDoSalao,
+ /* o app Android entra pelo navegador (app-entrar.html) e devolve os tokens aqui */
+ doApp:(i,a)=>firebaseDoSalao().then(fb=>fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(i,a)))};
 /* só joga quem entrou com o Google (os apps APK levam os arquivos dentro e ficam de fora) */
 function trava(){
  if(!titulo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
  let porta=null,auth=null;
  const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
  const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
- const interno=/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
+ const interno=!window.AndroidSalao&&/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
  const msg=el('p','margin:0;max-width:320px'),botao=el('button','font:bold 18px system-ui;padding:14px 22px;border:0;border-radius:10px;background:#ffe14d;color:#1a0b33','Entrar com Google');
  function fecha(){if(porta)return;porta=el('div','position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#12072a;color:#fff;font:16px/1.4 system-ui;touch-action:manipulation');
   const volta=el('a','color:#3ee0ff','← Salão de Jogos');volta.href=base;
@@ -29,7 +31,7 @@ function trava(){
   document.documentElement.appendChild(porta)}
  function abre(){if(porta){porta.remove();porta=null}}
  ['keydown','keyup','keypress'].forEach(n=>window.addEventListener(n,e=>{if(porta&&e.key!=='Tab'&&e.key!=='Enter')e.stopImmediatePropagation()},true));
- botao.onclick=()=>{if(!auth)return;auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))msg.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'})};
+ botao.onclick=()=>{if(window.AndroidSalao)return window.AndroidSalao.login();if(!auth)return;auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))msg.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'})};
  if(!le('salao_nome'))fecha();
  firebaseDoSalao().then(fb=>{auth=fb.auth();botao.disabled=false;auth.onAuthStateChanged(u=>{
    if(!u){try{localStorage.removeItem('salao_nome')}catch(e){}return fecha()}

@@ -28,3 +28,9 @@ Um só login Google (projeto Firebase `arte-e-caos`). **Só joga quem entrou** (
 
 ## Cuidado
 Quem editar a partir de uma cópia antiga desfaz as mudanças. Baixe a versão atual antes.
+
+## App Android do Salão (Salao-de-Jogos.apk)
+- Com internet o app mostra o site (atualizações aparecem sozinhas); sem internet usa a cópia que vai dentro dele.
+- Sempre pede login com Google (no primeiro acesso precisa de internet). O login abre no navegador: `app-entrar.html`.
+- Código em `salao-apk-fonte.zip`. A chave de assinatura NÃO fica aqui: sem ela uma versão nova não atualiza o app instalado.
+- Os APKs antigos (Arte, Rabo Solto, Edgar, Empilha) não têm mais botão no site.

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="salao" content="off">
+<title>Entrar no app — Salão de Jogos</title>
+<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#12072a;color:#fff;font:16px/1.4 system-ui;text-align:center}a,button{font:bold 18px system-ui;padding:14px 22px;border:0;border-radius:10px;background:#ffe14d;color:#1a0b33;text-decoration:none}button:disabled{opacity:.5}[hidden]{display:none}</style></head><body>
+<h1>Salão de Jogos</h1>
+<p id="txt">Carregando…</p>
+<button id="go" disabled>Entrar com Google</button>
+<a id="volta" hidden>Voltar ao app</a>
+<script src="comum.js"></script>
+<script>
+/* Só para o app Android: entra com o Google no navegador e devolve os tokens ao app (intent:// preso ao pacote). */
+(()=>{
+const $=i=>document.getElementById(i),txt=t=>$('txt').textContent=t;
+const state=(new URLSearchParams(location.search).get('state')||'').replace(/[^\w-]/g,'').slice(0,64);
+if(!state)return txt('Abra o app do Salão de Jogos e toque em "Entrar com Google".');
+SALAO.firebase().then(async()=>{
+ const app=firebase.initializeApp(SALAO.cfg,'app-entrar'),auth=app.auth();auth.useDeviceLanguage();
+ await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+ txt('Entre com a sua conta Google para jogar no app.');$('go').disabled=false;
+ $('go').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  auth.signInWithPopup(p).then(r=>{const q=new URLSearchParams({state});
+   if(r.credential.idToken)q.set('id_token',r.credential.idToken);if(r.credential.accessToken)q.set('access_token',r.credential.accessToken);
+   const url='intent://login#'+q+'#Intent;scheme=salaojogos;package=br.maracutaia.salao;end';
+   $('go').hidden=true;$('volta').hidden=false;$('volta').href=url;txt('Pronto! Toque para voltar ao app.');location.href=url})
+  .catch(()=>txt('Não deu para entrar. Toque para tentar de novo.'))};
+}).catch(()=>txt('Sem internet. Recarregue a página.'));
+})();
+</script>
+</body></html>

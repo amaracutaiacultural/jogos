@@ -113,6 +113,7 @@ function ouvir(){
  },()=>{});
 }
 function login(){
+ if(window.AndroidSalao)return window.AndroidSalao.login();
  if(!pronto){online.textContent='Carregando… toque de novo.';return}
  if(/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent)){online.textContent='Abra no Chrome ou Safari para entrar.';return}
  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))online.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'});
