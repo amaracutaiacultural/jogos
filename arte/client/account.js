@@ -43,7 +43,11 @@ async function fireBack(){for(const n of['app','auth','firestore'])if(!(window.f
 function lib(){return loading||(loading=(async()=>{back=MOCK?mockBack():await fireBack();back.watch(entered);})().catch(e=>{loading=null;throw e;}));}
 async function entered(u){user=u;me=null;rank=null;clearTimeout(timer);draw();APP.emit({t:'conta',uid:u?u.uid:''});if(!u)return;
  try{const d=await back.load(u.uid,{nome:'Artista '+(1000+Math.random()*9000|0),vitorias:0,partidas:0,obras:0});
-  if(user!==u)return;me={nome:limpa(d.nome),vitorias:d.vitorias|0,partidas:d.partidas|0,obras:d.obras|0};msg='';draw();sync();ranking();}
+  if(user!==u)return;me={nome:limpa(d.nome),vitorias:d.vitorias|0,partidas:d.partidas|0,obras:d.obras|0};msg='';
+  /* mesmo apelido em todos os jogos: vale o escolhido no Salão */
+  let ap='';try{ap=limpa(localStorage.getItem('salao_nome')||'');}catch(_){}
+  if(ap&&ap!==me.nome){me.nome=ap;back.rename(u.uid,ap).catch(()=>{});}
+  draw();sync();ranking();}
  catch(_){say('Sem conexão com a sua conta');timer=setTimeout(()=>{if(user===u)entered(u);},15000);}}
 function ranking(){back.top().then(l=>{rank=l;draw();}).catch(()=>{rank=false;draw();});}
 
