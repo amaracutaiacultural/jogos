@@ -66,6 +66,16 @@ service cloud.firestore {
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
         && request.resource.data.em == request.time;
     }
+    match /salao_convites/{id} {
+      allow read, delete: if request.auth != null && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow create, update: if request.auth != null
+        && id == request.resource.data.para + '_' + request.auth.uid
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.keys().hasOnly(['de','para','nome','jogo','em'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
+        && request.resource.data.em == request.time;
+    }
     // todo o resto: negado
   }
 }
