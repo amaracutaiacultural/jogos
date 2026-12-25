@@ -45,11 +45,11 @@ function painel(jogo){
 }
 async function lerNotas(){try{notas=(await db.collection('salao_notas').orderBy('em','desc').limit(500).get()).docs.map(d=>d.data());cartoes()}catch(e){}}
 async function presenca(){if(!user||document.hidden)return;
- try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
+ try{await db.collection('salao_online').doc(user.uid).set({nome:meu(),aceita:aceita(),em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 /* receber convites: ligado por padrão; a escolha vale neste aparelho */
 const aceita=()=>window.SALAO.aceita();
 function chaveConvite(){const l=el('label',{className:'aceita'}),c=el('input',{type:'checkbox',checked:aceita()});
- c.onchange=()=>{try{localStorage.setItem('salao_aceita',c.checked?'sim':'nao')}catch(e){}ouvir();quadro()};
+ c.onchange=()=>{try{localStorage.setItem('salao_aceita',c.checked?'sim':'nao')}catch(e){}ouvir();presenca();quadro()};
  l.append(c,el('span',null,'Receber convites'));return l}
 /* quadro "Online agora": atualiza na hora; some quem passou 3 minutos sem dar sinal */
 let gente=[],ouveGente=null;
@@ -58,7 +58,8 @@ function quadro(){if(!user)return;
  online.textContent='';online.append(el('strong',null,'🟢 Online agora: '+vivos.length));
  vivos.forEach(g=>{const eu=g.id===user.uid,l=el('div',{className:'pessoa'});
   l.append(el('span',null,g.nome+(eu?' (você)':'')+(g.jogo?' · jogando '+g.jogo:' · no Salão')));
-  if(!eu){const b=el('button',{type:'button'},'Convidar');b.onclick=()=>convidar({uid:g.id,nome:g.nome});l.append(b)}
+  if(!eu&&g.aceita===false)l.append(el('em',null,'não recebe convites'));
+  else if(!eu){const b=el('button',{type:'button'},'Convidar');b.onclick=()=>convidar({uid:g.id,nome:g.nome});l.append(b)}
   online.append(l)});
  online.append(chaveConvite());
  if(vivos.length<2)online.append(el('small',null,'Ninguém mais por aqui agora. Chame alguém no botão Convidar.'));
@@ -66,7 +67,7 @@ function quadro(){if(!user)return;
 function verGente(){if(ouveGente){ouveGente();ouveGente=null}gente=[];if(!user){online.textContent='🟢 Entre com o Google para ver quem está online.';return}
  online.textContent='🟢 Procurando quem está online…';
  ouveGente=db.collection('salao_online').orderBy('em','desc').limit(50).onSnapshot(s=>{
-  gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:x.jogo,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
+  gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:x.jogo,aceita:x.aceita!==false,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
   ()=>{online.textContent='Não deu para ver quem está online. Recarregue a página.'})}
 setInterval(quadro,30000);
 /* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */

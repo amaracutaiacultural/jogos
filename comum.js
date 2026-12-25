@@ -67,7 +67,7 @@ let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
 if(!jogo||!logado||location.origin!==new URL(base).origin)return;
 setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null;
  const avisa=()=>{if(!u||document.hidden)return;let nome='';try{nome=localStorage.getItem('salao_nome')||''}catch(e){}
-  if(nome)fb.firestore().collection('salao_online').doc(u.uid).set({nome:nome.slice(0,24),jogo:jogo.slice(0,40),em:fb.firestore.FieldValue.serverTimestamp()}).catch(()=>{})};
+  if(nome)fb.firestore().collection('salao_online').doc(u.uid).set({nome:nome.slice(0,24),jogo:jogo.slice(0,40),aceita:window.SALAO.aceita(),em:fb.firestore.FieldValue.serverTimestamp()}).catch(()=>{})};
  let parar=null;
  const ouve=()=>{if(parar){parar();parar=null}if(!u)return;
   parar=fb.firestore().collection('salao_convites').where('para','==',u.uid).onSnapshot(s=>s.docs.forEach(d=>{const v=d.data(),q=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now();
