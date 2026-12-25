@@ -73,5 +73,5 @@ function viu(){const z=zoomed();volta.hidden=!z;document.body.classList.toggle('
 if(window.visualViewport){visualViewport.addEventListener('resize',viu);visualViewport.addEventListener('scroll',viu);}
 /* ao fechar o teclado o iPhone costuma continuar ampliado */
 document.addEventListener('focusout',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(semZoom,100);});
-if('serviceWorker'in navigator&&!APK&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+if('serviceWorker'in navigator&&!APK&&!window.AndroidSalao&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 })();
