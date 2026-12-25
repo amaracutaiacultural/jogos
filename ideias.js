@@ -22,6 +22,19 @@ function abrir(jogo){
  t.focus();
 }
 window.salaoIdeia=abrir;
+/* Nome do login do Salão vale dentro dos jogos. */
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){return null}};
+/* jogo em outro endereço (ex.: Render): o Salão manda o primeiro nome depois do # */
+const h=/^#jogador=([^&]*)$/.exec(location.hash);
+if(h){try{ls('salao_nome',decodeURIComponent(h[1]).slice(0,24))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+const CAMPOS='#nm,#name,#rcName,#iName,#apelido,#ranknome,#endnome,#on-nick',postos=new WeakSet();
+/* um apelido só em todos os jogos: trocou em um, vale nos outros */
+function preencher(){const nome=ls('salao_nome');if(!nome)return;document.querySelectorAll(CAMPOS).forEach(c=>{
+ if(!postos.has(c)){postos.add(c);c.addEventListener('change',e=>{const v=c.value.trim().slice(0,12);if(e.isTrusted&&v&&ls('salao_nome')){ls('salao_apelido',v);ls('salao_nome',v)}})}
+ else if(c.dataset.salao===nome)return;
+ c.dataset.salao=nome;c.value=nome.slice(0,c.maxLength>0?c.maxLength:12);c.dispatchEvent(new Event('input',{bubbles:true}))})}
+const vigiar=()=>{preencher();new MutationObserver(preencher).observe(document.body,{childList:true,subtree:true});addEventListener('storage',preencher)};
+document.readyState==='loading'?addEventListener('DOMContentLoaded',vigiar):vigiar();
 const ini=()=>{document.head.append(css);const jogo=eu.dataset.jogo;if(!jogo)return;
  const b=el('button',{type:'button',className:'ij-b',title:'Mandar ideia'},'💡');b.setAttribute('aria-label','Mandar ideia ou sugestão');
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abrir(jogo)};document.body.append(b);
