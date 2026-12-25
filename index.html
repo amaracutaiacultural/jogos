@@ -85,7 +85,7 @@ try{
    if(g.apk){const a=document.createElement('a');a.className='btn dl';a.href=g.apk;a.textContent='⬇ APK';li.querySelector('.btns').append(a)}
    ul.append(li)
   }
-  main.querySelector('header').after(h,ul)
+  (main.querySelector('#view')||main.querySelector('header')).after(h,ul)
  }
  document.getElementById('n').textContent=document.querySelectorAll('li').length;
 }catch(e){}
@@ -103,7 +103,7 @@ ler();setInterval(ler,60000);document.addEventListener('visibilitychange',()=>{i
 })();
 </script>
 <style>
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 4px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 4px}
 .tabs button{font:8px/1.4 PS,monospace;min-height:44px;padding:6px 2px;background:#1b0b3a;color:#35d9ff;border:2px solid #35d9ff;cursor:pointer;touch-action:manipulation}
 .tabs button[aria-pressed="true"]{background:#35d9ff;color:#12062b;box-shadow:3px 3px 0 #000}
 main.v>h2,main.v>ul{display:none}
@@ -114,16 +114,19 @@ main.v>h2,main.v>ul{display:none}
 /* Abas: Todos, Mais jogados, Recentes e Tipos. Para um jogo novo entrar num tipo, acrescente o nome em TIPOS. */
 (()=>{
 const TIPOS={'Ação e aventura':['Edgar Aventureiro','Rabo Solto','Chumbo Grosso','Bolha','Arte & Caos'],'Tabuleiro e mistério':['Mar Compartilhado','Breu','Palavra-Chave','Empilha'],'Arte e criação':['Mutirão','Miragem','Matiz']};
+/* Favoritos (nesta ordem) e jogos com modo online. */
+const FAVORITOS=['Mutirão','Rabo Solto','Edgar Aventureiro','Breu'];
+const ONLINE=['Arte & Caos','Bolha','Rabo Solto','Mar Compartilhado','Chumbo Grosso','Breu','Palavra-Chave','Miragem','Matiz','Mutirão','Edgar Aventureiro'];
 const NS='https://abacus.jasoncameron.dev/', KEY='maracutaia-salao';
 const main=document.querySelector('main'),head=main.querySelector('header');
 const bar=document.createElement('nav'),view=document.createElement('div');
 bar.className='tabs';view.id='view';
-bar.innerHTML=[['todos','Todos'],['top','Mais jogados'],['rec','Recentes'],['tipo','Tipos']].map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
+bar.innerHTML=[['fav','★ Favoritos'],['top','Mais acessados'],['online','Online'],['rec','Recentes'],['tipo','Tipos'],['todos','Todos']].map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
 head.after(bar,view);
 const nome=li=>li.querySelector('.info b').textContent.trim();
 const chave=li=>nome(li).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const json=async u=>{const r=await fetch(u);if(r.status==404)return null;if(!r.ok)throw 0;return r.json()};
-let atual='todos',casa=[],vez=0;
+let atual='fav',casa=[],vez=0;
 const volta=()=>{casa.forEach(([li,ul])=>ul.append(li));casa=[];view.textContent='';main.classList.remove('v');document.querySelectorAll('.hits').forEach(e=>e.remove())};
 const bloco=(titulo,lis)=>{if(!lis.length)return;const h=document.createElement('h2'),s=document.createElement('span'),ul=document.createElement('ul');s.textContent=titulo;h.append(s);ul.append(...lis);view.append(h,ul)};
 const aviso=t=>{const p=document.createElement('p');p.textContent=t;view.append(p)};
@@ -141,6 +144,12 @@ async function mostra(v){
  bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
  if(v=='todos')return;
  const lis=[...main.querySelectorAll(':scope>ul>li')];
+ if(v=='fav'||v=='online'){
+  casa=lis.map(li=>[li,li.parentNode]);main.classList.add('v');
+  if(v=='fav')bloco('Favoritos',FAVORITOS.map(n=>lis.find(li=>nome(li)==n)).filter(Boolean));
+  else bloco('Jogar online',lis.filter(li=>ONLINE.includes(nome(li))));
+  return
+ }
  let vals;
  if(v!='tipo'){main.classList.add('v');aviso('Carregando…');vals=await Promise.all(lis.map(v=='top'?acessos:data));if(eu!=vez)return;view.textContent=''}
  casa=lis.map(li=>[li,li.parentNode]);main.classList.add('v');
@@ -153,13 +162,13 @@ async function mostra(v){
  if(v=='top'){
   if(vals.every(x=>x===null))aviso('O contador não respondeu. Tente de novo mais tarde.');
   else{aviso('Toques em Jogar neste Salão, somando todo mundo.');ord.forEach(([li,n])=>{if(n===null)return;const s=document.createElement('span');s.className='hits';s.textContent=n+(n==1?' acesso':' acessos');li.querySelector('.info').append(s)})}
-  bloco('Mais jogados',ord.map(x=>x[0]))
+  bloco('Mais acessados',ord.map(x=>x[0]))
  }else bloco('Atualizados há pouco',ord.map(x=>x[0]))
 }
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostra(b.dataset.v)});
 main.addEventListener('click',e=>{const a=e.target.closest('li a:not(.dl)');if(a)fetch(NS+'hit/'+KEY+'/'+chave(a.closest('li')),{keepalive:true}).catch(()=>{})});
 new MutationObserver(m=>{if(atual!='todos'&&m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))mostra(atual)}).observe(main,{childList:true});
-mostra('todos');
+mostra('fav');
 })();
 </script>
 </body></html>
