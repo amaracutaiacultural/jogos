@@ -37,3 +37,6 @@ Quem editar a partir de uma cópia antiga desfaz as mudanças. Baixe a versão a
 
 ## Avisos de convite
 Som e aviso no celular ficam em `comum.js` e `aviso-sw.js`. Funcionam com o Salão ou um jogo aberto (mesmo em segundo plano por um tempo); com tudo fechado, ainda não.
+
+## Capas e descrições
+Cada jogo tem `capa-<nome>.webp` (600×360, foto da tela) e a descrição no cartão em `index.html`. O tema visual está no bloco `<style id="tema">`.
