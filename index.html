@@ -90,4 +90,16 @@ try{
  document.getElementById('n').textContent=document.querySelectorAll('li').length;
 }catch(e){}
 })();
-</script></body></html>
+</script><style>li{position:relative}li.upd:after{content:'⚠ ATUALIZANDO';position:absolute;top:6px;left:6px;right:6px;padding:6px 2px;text-align:center;font:8px PS,monospace;background:#ffe14d;color:#12062b;box-shadow:3px 3px 0 #000;pointer-events:none;z-index:1}li.upd .art svg{opacity:.45}</style>
+<script>
+/* Para marcar um jogo em obras: escreva o nome dele em atualizando.json, ex.: ["Bolha"]. Ao terminar, volte para []. */
+(()=>{
+let nomes=[];
+const norm=t=>t.trim().toLowerCase();
+const marca=()=>{document.getElementById('n').textContent=document.querySelectorAll('li').length;document.querySelectorAll('li').forEach(li=>li.classList.toggle('upd',nomes.includes(norm(li.querySelector('.info b').textContent))))};
+const ler=async()=>{try{const r=await fetch('atualizando.json?t='+Date.now(),{cache:'no-store'});if(r.ok){nomes=(await r.json()).map(norm);marca()}}catch(e){}};
+new MutationObserver(marca).observe(document.querySelector('main'),{childList:true});
+ler();setInterval(ler,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ler()});
+})();
+</script>
+</body></html>
