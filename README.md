@@ -13,7 +13,7 @@ Site: https://amaracutaiacultural.github.io/jogos/
 | Regras de segurança (cópia; valem as do console do Firebase) | `arte/firestore.rules` |
 
 ## Login único
-Um só login Google (projeto Firebase `arte-e-caos`), feito no Salão.
+Um só login Google (projeto Firebase `arte-e-caos`). **Só joga quem entrou** (trava em `comum.js`).
 
 ## Jogo novo
 1. Coloque o `.html` na raiz e o cartão em `index.html`.
@@ -21,6 +21,7 @@ Um só login Google (projeto Firebase `arte-e-caos`), feito no Salão.
 3. Para entrar no ranking: acrescente o fim de partida na tabela `FIM` em `ideias.js`.
 
 ## Exceções
+- **Apps APK e Mar Compartilhado:** ainda abrem sem login.
 - **Rabo Solto (APK):** o app atual usa a conta antiga (projeto `rabo-solto`). O site já usa a do Salão.
 - **Mutirão:** não tem vencedor, fica fora do ranking.
 - **Mar Compartilhado:** código em outro repositório (privado), roda no Render.

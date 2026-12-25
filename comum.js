@@ -13,6 +13,31 @@ let pronto=null;
 const firebaseDoSalao=()=>pronto||(pronto=(async()=>{for(const n of['app','auth','firestore'])await script(n);
  if(!firebase.apps.length)firebase.initializeApp(cfg);return firebase})().catch(e=>{pronto=null;throw e}));
 window.SALAO={cfg,firebase:firebaseDoSalao};
+/* só joga quem entrou com o Google (os apps APK levam os arquivos dentro e ficam de fora) */
+function trava(){
+ if(!jogo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
+ let porta=null,auth=null;
+ const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+ const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
+ const interno=/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
+ const msg=el('p','margin:0;max-width:320px'),botao=el('button','font:bold 18px system-ui;padding:14px 22px;border:0;border-radius:10px;background:#ffe14d;color:#1a0b33','Entrar com Google');
+ function fecha(){if(porta)return;porta=el('div','position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#12072a;color:#fff;font:16px/1.4 system-ui;touch-action:manipulation');
+  const volta=el('a','color:#3ee0ff','← Salão de Jogos');volta.href=base;
+  msg.textContent=interno?'Para entrar, abra este link no Chrome ou no Safari.':'Entre com sua conta Google para jogar.';botao.disabled=!auth;botao.hidden=interno;
+  porta.append(el('strong','font-size:22px',jogo),msg,botao,volta);
+  ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>porta.addEventListener(n,e=>e.stopPropagation()));
+  document.documentElement.appendChild(porta)}
+ function abre(){if(porta){porta.remove();porta=null}}
+ ['keydown','keyup','keypress'].forEach(n=>window.addEventListener(n,e=>{if(porta&&e.key!=='Tab'&&e.key!=='Enter')e.stopImmediatePropagation()},true));
+ botao.onclick=()=>{if(!auth)return;auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))msg.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'})};
+ if(!le('salao_nome'))fecha();
+ firebaseDoSalao().then(fb=>{auth=fb.auth();botao.disabled=false;auth.onAuthStateChanged(u=>{
+   if(!u){try{localStorage.removeItem('salao_nome')}catch(e){}return fecha()}
+   if(!le('salao_nome')){try{localStorage.setItem('salao_nome',(le('salao_apelido')||(u.displayName||'Jogador').split(' ')[0]).slice(0,24))}catch(e){}return location.reload()}
+   abre()})})
+  .catch(()=>{if(porta)msg.textContent='Sem internet. Conecte e recarregue para entrar.'});
+}
+trava();
 /* dentro de um jogo: quem entrou pelo Salão aparece lá como "jogando <jogo>" */
 let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
 if(!jogo||!logado||location.origin!==new URL(base).origin)return;
