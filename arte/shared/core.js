@@ -6,7 +6,10 @@
 const COLS=15,ROWS=11,DT=1/60,DIRS=[[0,1],[-1,0],[1,0],[0,-1]];
 const START=[[1,1],[13,9],[13,1],[1,9],[7,1],[7,9],[1,5],[13,5]];
 const RING=2*(COLS-1)+2*(ROWS-1);
-const PODER=[['Noite Estrelada','gira as bombas próximas para longe'],['Invenção','bomba remota: aperte de novo para explodir'],['Resistência','escudo por 3 segundos'],['Grande Onda','empurra bombas e rivais']];
+const PODER=[['Noite Estrelada','gira as bombas próximas para longe'],['Invenção','bomba remota: aperte de novo para explodir'],['Resistência','escudo por 3 segundos'],['Grande Onda','empurra bombas e rivais'],
+ ['Coluna de Ferro','escudo por 3 segundos'],['Cinzel','bomba remota: aperte de novo para explodir'],['Antropofagia','gira as bombas próximas para longe'],['Bicho','escudo por 3 segundos'],['Maman','empurra bombas e rivais'],['Em Série','bomba remota: aperte de novo para explodir'],['Coroa','gira as bombas próximas para longe'],['Parangolé','empurra bombas e rivais']];
+/* tipo de poder de cada artista: 0 gira, 1 remota, 2 escudo, 3 onda */
+const KIND=[0,1,2,3,2,1,0,2,3,1,0,3];
 /* Registros que os outros módulos preenchem */
 const MAPS={},ITEMS={},BOMBS={};
 
@@ -32,7 +35,7 @@ function createGame(o){
    else if(x%2===0&&y%2===0)c={s:1,w:M.wall?M.wall(G,x,y):'pilar'};
    else if(!START.slice(0,Math.max(4,list.length)).some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<3)&&rnd(G)<(M.density??.6))c={s:2,k:M.soft?M.soft(G):0};
    G.grid[y].push(c);}}
- list.forEach((q,i)=>G.players.push({i,a:q.artist%4,name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:2,spd:3.6,
+ list.forEach((q,i)=>G.players.push({i,a:q.artist%PODER.length,skin:q.skin||'',k:KIND[q.artist%PODER.length],name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:2,spd:3.6,
   kick:false,shield:false,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
  G.spiral=spiral();
  if(M.init)M.init(G,api);
@@ -84,11 +87,11 @@ const remoteBomb=(G,p)=>p.remote&&G.bombs.find(b=>b.id===p.remote);
 function usePower(G,p){if(!p.alive||(p.curse>0&&p.curseK==='critica'))return;
  const rb=remoteBomb(G,p);if(rb){rb.t=.05;p.remote=0;return;}
  if(p.insp<100)return;const x=Math.round(p.x),y=Math.round(p.y);
- if(p.a===0||p.a===3){const reach=p.a===0?3:2.6;
+ if(p.k===0||p.k===3){const reach=p.k===0?3:2.6;
   for(const b of G.bombs){if(b.fly||Math.hypot(b.x-p.x,b.y-p.y)>reach)continue;const[dx,dy]=shove(p,b),bx=Math.round(b.x),by=Math.round(b.y);if(free(G,bx+dx,by+dy)){b.x=bx+dx;b.y=by+dy;b.vx=b.vy=0;b.pass=[];}}
-  if(p.a===3)for(const q of G.players){if(q===p||!q.alive||Math.hypot(q.x-p.x,q.y-p.y)>reach)continue;const[dx,dy]=shove(p,q),qx=Math.round(q.x)+dx,qy=Math.round(q.y)+dy;if(canEnter(G,q,qx,qy)){q.x=qx;q.y=qy;q.tx=qx;q.ty=qy;q.lx=qx;q.ly=qy;}}}
- if(p.a===1){if(bombAt(G,x,y))return;p.remote=addBomb(G,{x,y,o:p.i,t:5,r:p.range,remote:true}).id;}
- if(p.a===2){p.shield=true;p.shieldT=3;}
+  if(p.k===3)for(const q of G.players){if(q===p||!q.alive||Math.hypot(q.x-p.x,q.y-p.y)>reach)continue;const[dx,dy]=shove(p,q),qx=Math.round(q.x)+dx,qy=Math.round(q.y)+dy;if(canEnter(G,q,qx,qy)){q.x=qx;q.y=qy;q.tx=qx;q.ty=qy;q.lx=qx;q.ly=qy;}}}
+ if(p.k===1){if(bombAt(G,x,y))return;p.remote=addBomb(G,{x,y,o:p.i,t:5,r:p.range,remote:true}).id;}
+ if(p.k===2){p.shield=true;p.shieldT=3;}
  p.insp=0;ev(G,'power',{p:p.i,a:p.a,x:p.x,y:p.y});}
 
 /* ---------- movimento na grade ---------- */
@@ -135,7 +138,7 @@ function botMove(G,p,dt){p.think-=dt;const at=Math.abs(p.x-p.tx)<.02&&Math.abs(p
 function botPower(G,p){const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<r,d=dangerMap(G),x=Math.round(p.x),y=Math.round(p.y),b=remoteBomb(G,p);
  if(b){const hit=q=>(Math.round(q.x)===b.x&&Math.abs(q.y-b.y)<=b.r)||(Math.round(q.y)===b.y&&Math.abs(q.x-b.x)<=b.r);if(!hit(p)&&G.players.some(q=>q!==p&&q.alive&&hit(q)))usePower(G,p);return;}
  if(p.insp<100)return;const foe=G.players.some(q=>q!==p&&q.alive&&near(q,2.4)),bomb=G.bombs.some(q=>near(q,2.4));
- if((p.a===0&&bomb&&d[y][x]<99)||(p.a===2&&d[y][x]<.8)||(p.a===3&&(foe||d[y][x]<99))||(p.a===1&&foe&&d[y][x]===99)){usePower(G,p);if(p.a===1){p.think=0;p.tx=x;p.ty=y;}}}
+ if((p.k===0&&bomb&&d[y][x]<99)||(p.k===2&&d[y][x]<.8)||(p.k===3&&(foe||d[y][x]<99))||(p.k===1&&foe&&d[y][x]===99)){usePower(G,p);if(p.k===1){p.think=0;p.tx=x;p.ty=y;}}}
 function botGhost(G,p,dt){const t=G.players.find(q=>q.alive);if(!t)return;const goal=ringOf(t.x,t.y);const diff=((goal-p.s)%RING+RING*1.5)%RING-RING/2;
  p.s+=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.5);[p.x,p.y]=ringPos(Math.round(p.s*10)/10);
  if(p.cd<=0&&Math.abs(diff)<.6&&rnd(G)<[.3,.6,.9][G.level])ghostThrow(G,p);}
@@ -148,6 +151,7 @@ function step(G,inputs){
  for(const i of G.items)i.age+=dt;
  if(!G.over){const before=Math.ceil(G.time);G.time=Math.max(0,G.time-dt);if(G.time<=33&&G.time>30&&Math.ceil(G.time)!==before)ev(G,'warn');}
  if(M.tick&&!G.over)M.tick(G,api,dt);
+ for(const h of AC.HOOKS||[])h(G,api,dt);
  for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);
   if(p.ghostwalk>0){p.ghostwalk-=dt;if(p.ghostwalk<=0&&G.grid[Math.round(p.y)][Math.round(p.x)]){p.x=p.lx;p.y=p.ly;p.tx=p.x;p.ty=p.y;}}
   if(p.shieldT>0){p.shieldT-=dt;if(p.shieldT<=0)p.shield=false;}
@@ -177,6 +181,6 @@ function step(G,inputs){
  if(!G.over&&(alive.length<=1||G.time<=0)){G.over=true;G.winner=alive.length===1?alive[0].i:-1;ev(G,'over',{winner:G.winner});}
 }
 const api={rnd,irnd,ev,cell,inside,bombAt,free,canEnter,gain,kill,addBomb,fireCell,breakSoft,line,explode,placeBomb,ringPos,inward,DIRS,COLS,ROWS};
-const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,remoteBomb,ringPos,inward};
+const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,remoteBomb,ringPos,inward};
 root.AC=AC;if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);

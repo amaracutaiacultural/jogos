@@ -160,5 +160,114 @@ base({id:'grafica',nome:'Gráfica Experimental',desc:'a prensa avisa e carimba: 
  danger(G,d){const m=G.m;if(m.ph==='idle')return;const t=m.ph==='warn'?m.left:0;
   for(const[x,y]of padCells(m.c))d[y][x]=Math.min(d[y][x],t);}});
 
+/* ================= museus: plantas desenhadas à mão sobre a grade ================= */
+/* tira os pilares regulares (keep = quais ficam), repovoa essas casas e põe as paredes do museu */
+function museum(G,walls,keep){const dens=AC.MAPS[G.map].density;
+ for(let y=2;y<ROWS-1;y+=2)for(let x=2;x<COLS-1;x+=2)if(!keep||!keep(x,y))G.grid[y][x]=A.rnd(G)<dens?{s:2,k:A.irnd(G,4)}:null;
+ for(const[x,y,w]of walls)G.grid[y][x]={s:1,w};}
+const rect=(x0,y0,x1,y1)=>{const o=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)o.push([x,y]);return o;};
+const typed=(w,cells)=>cells.map(([x,y])=>[x,y,w]);
+const uniq=cells=>cells.filter(([x,y],i)=>at(cells,x,y)===i);
+/* bombas soltas (e a hipotética do bot) */
+const loose=(G,d)=>[...G.bombs.filter(b=>!b.fly),...hypothetical(G,d)];
+
+/* ================= 7. Louvre: o sol atravessa a pirâmide e acende as bombas ================= */
+const BEAMS=[uniq([...rect(7,1,7,3),...rect(7,7,7,9),...rect(1,5,5,5),...rect(9,5,13,5)]),[...rect(1,3,13,3),...rect(1,7,13,7)],[...rect(3,1,3,9),...rect(11,1,11,9)]];
+base({id:'louvre',nome:'Louvre',desc:'o sol bate na pirâmide: bombas no facho explodem',density:.62,
+ wall:()=>'pilar_museu',
+ soft:G=>[0,0,1,1,2,3][A.irnd(G,6)],
+ init(G){museum(G,[...typed('piramide',rect(6,4,8,6)),...typed('galeria',[[2,2],[3,2],[4,2],[10,2],[11,2],[12,2],[2,8],[3,8],[4,8],[10,8],[11,8],[12,8],[4,4],[4,5],[4,6],[10,4],[10,5],[10,6]])],(x,y)=>x===6||x===8);
+  G.m={ph:'idle',left:10,k:0,beams:BEAMS};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){m.k=(m.k+1+A.irnd(G,2))%BEAMS.length;m.ph='warn';m.left=2.6;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=.9;fx(G,'go');for(const b of G.bombs)if(!b.fly&&at(BEAMS[m.k],...cellOf(b))>=0)b.t=Math.min(b.t,.35);}
+  else{m.ph='idle';m.left=8;}},
+ danger(G,d){const m=G.m;if(m.ph!=='warn')return;
+  for(const b of loose(G,d)){const[x,y]=cellOf(b);if(b.t>m.left&&at(BEAMS[m.k],x,y)>=0)markBlast(G,d,x,y,b.r,m.left+.35);}}});
+
+/* ================= 8. MASP: vão livre e cavaletes de vidro que mudam de lugar ================= */
+const EASELS=[[[5,4],[7,4],[9,4],[6,6],[8,6]],[[6,4],[8,4],[5,6],[7,6],[9,6]]];
+const taken=(G,x,y)=>G.players.some(p=>p.alive&&Math.abs(p.x-x)<.75&&Math.abs(p.y-y)<.75)||G.bombs.some(b=>!b.fly&&Math.abs(b.x-x)<.75&&Math.abs(b.y-y)<.75);
+function hang(G,k){for(const[x,y]of EASELS[1-k])if(G.grid[y][x]&&G.grid[y][x].w==='cavalete')G.grid[y][x]=null;
+ for(const[x,y]of EASELS[k]){if(taken(G,x,y)||(G.grid[y][x]&&G.grid[y][x].s===1))continue;A.breakSoft(G,x,y,-1);G.items=G.items.filter(i=>i.x!==x||i.y!==y);G.grid[y][x]={s:1,w:'cavalete'};}}
+base({id:'masp',nome:'MASP',desc:'vão livre: os cavaletes de vidro trocam de lugar',density:.56,
+ wall:()=>'pilar_museu',
+ soft:G=>[0,0,1,2,2,3][A.irnd(G,6)],
+ init(G){museum(G,typed('coluna',[[3,3],[11,3],[3,7],[11,7]]),(x,y)=>x===2||x===12);
+  /* o vão começa quase vazio */
+  for(const[x,y]of rect(4,3,10,7))if(G.grid[y][x]&&(y>=4&&y<=6||A.rnd(G)<.6))G.grid[y][x]=null;
+  for(const[x,y]of EASELS[0])G.grid[y][x]={s:1,w:'cavalete'};
+  G.m={ph:'idle',left:12,k:0,sets:EASELS};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){if(G.time<36){m.left=99;return;}m.ph='warn';m.left=2.5;fx(G,'warn');}
+  else{m.k=1-m.k;hang(G,m.k);m.ph='idle';m.left=10;fx(G,'go');}},
+ /* um cavalete que sai deixa o fogo passar: o bot considera também a planta nova */
+ danger(G,d){const m=G.m;if(m.ph!=='warn')return;const bombs=loose(G,d).filter(b=>b.t>m.left);if(!bombs.length)return;
+  const saved=EASELS.flat().map(([x,y])=>[x,y,G.grid[y][x]]);
+  for(const[x,y]of EASELS[m.k])if(G.grid[y][x]&&G.grid[y][x].w==='cavalete')G.grid[y][x]=null;
+  for(const b of bombs)markBlast(G,d,...cellOf(b),b.r,b.t);
+  for(const[x,y,c]of saved)G.grid[y][x]=c;}});
+
+/* ================= 9. Inhotim: o jardim cresce de novo ================= */
+const POND=[[7,4],[6,5],[7,5],[8,5],[8,6]];
+const near=(a,b,x,y)=>Math.abs(Math.round(a)-x)+Math.abs(Math.round(b)-y);
+/* nunca brota perto de artista ou bomba: não fecha a rota de fuga de ninguém */
+const canGrow=(G,x,y)=>!G.grid[y][x]&&!G.items.some(i=>i.x===x&&i.y===y)&&!G.fires.some(f=>f.x===x&&f.y===y)&&
+ !G.players.some(p=>p.alive&&near(p.x,p.y,x,y)<3)&&!G.bombs.some(b=>near(b.fly?b.tx:b.x,b.fly?b.ty:b.y,x,y)<b.r+3);
+base({id:'inhotim',nome:'Inhotim',desc:'jardins e pavilhões; o mato brota e fecha caminhos',density:.54,
+ soft:G=>[0,0,1,1,2,3][A.irnd(G,6)],
+ init(G){museum(G,[...typed('pavilhao',[[3,3],[4,3],[3,4],[10,2],[11,2],[11,3],[3,7],[4,7],[10,7],[10,8],[11,7]]),...typed('lago',POND),...typed('palmeira',[[6,2],[2,5],[12,5],[6,8],[9,3],[5,6]])]);
+  G.m={ph:'idle',left:9,sprouts:[],pond:POND};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){const free=rect(1,1,COLS-2,ROWS-2).filter(([x,y])=>canGrow(G,x,y)),soft=G.grid.flat().filter(c=>c&&c.s===2).length;
+   const n=G.time<36?0:Math.min(7,48-soft,free.length);if(n<1){m.left=2;return;}
+   m.sprouts=[];for(let i=0;i<n;i++)m.sprouts.push(free.splice(A.irnd(G,free.length),1)[0]);m.ph='warn';m.left=2.4;fx(G,'warn');}
+  else{for(const[x,y]of m.sprouts)if(canGrow(G,x,y))G.grid[y][x]={s:2,k:A.irnd(G,4)};m.sprouts=[];m.ph='idle';m.left=8;fx(G,'go');}}});
+
+/* ================= 10. Guggenheim: a esfera desce a rampa em espiral ================= */
+const RAMP=(()=>{const o=[[2,2]];for(const[x,y]of[[12,2],[12,8],[2,8],[2,4],[10,4],[10,6],[4,6]]){let[a,b]=o[o.length-1];while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);o.push([a,b]);}}return o;})();
+const NICHES=[[5,1],[9,1],[1,3],[1,7],[13,3],[13,7],[5,9],[9,9]];
+const ROLL=7;
+const offRamp=(x,y)=>at(RAMP,x,y)<0;
+/* a esfera só sai se todo mundo na rampa alcança um recuo em até 4 passos */
+function rampClear(G){return G.players.every(p=>{if(!p.alive)return true;const[sx,sy]=cellOf(p);if(offRamp(sx,sy))return true;
+ const q=[[sx,sy,0]],seen=new Set([sx+sy*COLS]);
+ for(let i=0;i<q.length;i++){const[x,y,n]=q[i];if(offRamp(x,y))return true;if(n>=4)continue;
+  for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,k=a+b*COLS;if(!seen.has(k)&&A.canEnter(G,p,a,b)){seen.add(k);q.push([a,b,n+1]);}}}
+ return false;});}
+base({id:'guggenheim',nome:'Guggenheim',desc:'uma esfera desce a rampa em espiral: saia do caminho',density:.85,
+ soft:G=>[0,1,1,2,2,3][A.irnd(G,6)],
+ init(G){museum(G,typed('parapeito',[[4,3],[5,3],[9,3],[10,3],[3,7],[4,7],[8,7],[9,7],[5,5],[6,5],[7,5]]));
+  clear(G,RAMP);clear(G,NICHES);G.m={ph:'idle',left:12,pos:0,path:RAMP};},
+ tick(G,a,dt){const m=G.m;
+  if(m.ph==='roll'){m.pos+=ROLL*dt;const i=Math.round(m.pos),c=RAMP[i];
+   if(!c||G.time<31){m.ph='idle';m.left=14;return;}
+   const[x,y]=c;for(const b of G.bombs)if(!b.fly&&Math.round(b.x)===x&&Math.round(b.y)===y)b.t=Math.min(b.t,.05);
+   for(const p of G.players)if(p.alive&&Math.abs(p.x-x)<.55&&Math.abs(p.y-y)<.55)A.kill(G,p,-1);return;}
+  m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){if(G.time<40||!rampClear(G)){m.left=1;return;}m.ph='warn';m.left=3;fx(G,'warn');}
+  else{m.ph='roll';m.pos=0;fx(G,'go');}},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const from=m.ph==='roll'?Math.max(0,Math.round(m.pos)):0;
+  const bombs=loose(G,d);
+  for(let i=from;i<RAMP.length;i++){const[x,y]=RAMP[i],t=m.ph==='warn'?m.left+i/ROLL:Math.max(0,(i-m.pos)/ROLL);if(t>2.6)break;d[y][x]=Math.min(d[y][x],t);
+   for(const b of bombs)if(b.t>t&&Math.round(b.x)===x&&Math.round(b.y)===y)markBlast(G,d,x,y,b.r,t);}}});
+
+/* ================= 11. Uffizi: o olhar das estátuas petrifica o corredor ================= */
+const HALLS=[[3,7],[5],[1,9]];
+const hallCells=rows=>rows.flatMap(y=>rect(1,y,COLS-2,y));
+base({id:'uffizi',nome:'Uffizi',desc:'o olhar das estátuas deixa lento e segura o pavio',density:.6,
+ soft:G=>[0,0,1,2,3,3][A.irnd(G,6)],
+ init(G){museum(G,[...typed('parede',[[2,4],[3,4],[4,4],[5,4],[9,4],[10,4],[11,4],[12,4],[2,6],[3,6],[4,6],[5,6],[9,6],[10,6],[11,6],[12,6]]),
+   ...typed('estatua',[[2,2],[4,2],[6,2],[8,2],[10,2],[12,2],[2,8],[4,8],[6,8],[8,8],[10,8],[12,8]])]);
+  G.m={ph:'idle',left:10,k:0,halls:HALLS};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){m.k=(m.k+1+A.irnd(G,2))%HALLS.length;m.ph='warn';m.left=2.4;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=1;fx(G,'go');const rows=HALLS[m.k];
+   for(const p of G.players)if(p.alive&&rows.includes(Math.round(p.y)))p.slow=Math.max(p.slow,3);
+   for(const b of G.bombs)if(!b.fly&&rows.includes(Math.round(b.y))){b.x=Math.round(b.x);b.y=Math.round(b.y);b.vx=b.vy=0;b.t=Math.min(5,b.t+2);}}
+  else{m.ph='idle';m.left=8;}},
+ /* não mata, mas os bots preferem sair do corredor */
+ danger(G,d){const m=G.m;if(m.ph!=='warn')return;for(const[x,y]of hallCells(HALLS[m.k]))if(!G.grid[y][x])d[y][x]=Math.min(d[y][x],m.left);}});
+
 if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);
