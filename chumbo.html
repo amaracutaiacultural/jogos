@@ -101,7 +101,7 @@ table.sc tr.me td{color:var(--gold)}
     <div class="set">
      <div><label for="sGoal">Meta de abates</label><select id="sGoal"><option>10</option><option>15</option><option>20</option><option>30</option></select></div>
      <div><label for="sTime">Tempo máximo</label><select id="sTime"><option value="3">3 min</option><option value="5">5 min</option><option value="8">8 min</option><option value="12">12 min</option></select></div>
-     <div><label for="sBots">Bots</label><select id="sBots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+     <div><label for="sBots">Bots</label><select id="sBots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></div>
      <div><label for="sDiff">Bots jogam</label><select id="sDiff"><option value="0">Fácil</option><option value="1">Médio</option><option value="2">Difícil</option></select></div>
      <div style="grid-column:1/-1"><label for="sMap">Mapa</label><select id="sMap"></select></div>
     </div>
@@ -154,9 +154,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let toastT=0;function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 
 /* ================= mundo ================= */
-const PREFIX='chumbogrosso-v1-',MAXP=8;
-const COLORS=['#ff5a4e','#3fa7ff','#ffd23f','#5ee27a','#c77dff','#ff8fd0','#ff9a3c','#4ef0e0'];
-const BOTN=['Zé Bala','Dona Cida','Tonho','Bigode','Ruço','Nena','Pipoca','Jaca'];
+const PREFIX='chumbogrosso-v1-',MAXP=12;
+const COLORS=['#ff5a4e','#3fa7ff','#ffd23f','#5ee27a','#c77dff','#ff8fd0','#ff9a3c','#4ef0e0','#b8f53a','#6d6dff','#c08a5a','#f2f2f2'];
+const BOTN=['Zé Bala','Dona Cida','Tonho','Bigode','Ruço','Nena','Pipoca','Jaca','Xodó','Zica','Lelê','Tatu'];
 const T=40,PR=15,BR=17;
 const MAPS=(()=>{
  const pm=(W,H,b)=>[...b,...b.map(r=>[W-r[0]-r[2],H-r[1]-r[3],r[2],r[3],r[4]])];
@@ -316,7 +316,10 @@ function newPeer(id){return new Promise((res,rej)=>{if(!window.Peer){rej(new Err
  const p=id?new Peer(id,{debug:0}):new Peer({debug:0});const t=setTimeout(()=>{try{p.destroy()}catch(e){}rej(new Error('tempo'))},12000);
  p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',e=>{clearTimeout(t);rej(e)})})}
 function send(m){if(host)hostHandle(myId,m);else if(hostConn&&hostConn.open){try{hostConn.send(m)}catch(e){}}}
-function bcast(m,except){if(!host)return;for(const [pid,c] of conns){if(except&&pid2id.get(pid)===except)continue;if(c.open)try{c.send(m)}catch(e){}}if(except!==myId)onMsg(m)}
+const BATCH=new Set(['f','g','x','k','pk','tp']);let OUTQ=[],outT=0;
+function queueOut(m,except){if(conns.size)OUTQ.push([m,except])}
+function flushOut(){if(!OUTQ.length)return;const q=OUTQ;OUTQ=[];for(const [pid,c] of conns){if(!c.open)continue;const me2=pid2id.get(pid),list=[];for(const [m,ex] of q)if(ex!==me2)list.push(m);if(list.length)try{c.send(list.length===1?list[0]:{t:'b',m:list})}catch(e){}}}
+function bcast(m,except){if(!host)return;if(BATCH.has(m.t))queueOut(m,except);else for(const [pid,c] of conns){if(except&&pid2id.get(pid)===except)continue;if(c.open)try{c.send(m)}catch(e){}}if(except!==myId)onMsg(m)}
 function sendTo(id,m){if(id===myId){onMsg(m);return}for(const [pid,c] of conns)if(pid2id.get(pid)===id&&c.open)try{c.send(m)}catch(e){}}
 
 async function createRoom(isSolo){
@@ -416,7 +419,7 @@ function hostHandle(id,m){
   for(const [bi,d] of m.v){const dm=clamp(+d||0,0,maxT-s.tot);if(dm<=0)continue;s.tot+=dm;hitBarrel(bi|0,dm,p)}break}
  case 'g':{if(!p.alive||HS.ph!=='play'||p.gr<=0)return;p.gr--;p.inv=0;throwGren(p,clamp(+m.x||0,0,W),clamp(+m.y||0,0,H),+m.a||0,clamp(+m.v||0,150,720),m.tk|0);break}
  case 'tpx':bcast({t:'tp',x0:+m.x0,y0:+m.y0,x1:+m.x1,y1:+m.y1,c:String(m.c||'#fff').slice(0,9)},id);break;
- case 'set':if(id!==myId||HS.ph!=='lobby')return;{const s=m.s||{};HS.set.goal=clamp(s.goal|0,5,50);HS.set.time=clamp(s.time|0,1,20);HS.set.bots=clamp(s.bots|0,0,7);HS.set.diff=clamp(s.diff|0,0,2);
+ case 'set':if(id!==myId||HS.ph!=='lobby')return;{const s=m.s||{};HS.set.goal=clamp(s.goal|0,5,50);HS.set.time=clamp(s.time|0,1,20);HS.set.bots=clamp(s.bots|0,0,MAXP-1);HS.set.diff=clamp(s.diff|0,0,2);
   HS.set.map=clamp(s.map===undefined?HS.set.map:s.map|0,-1,MAPS.length-1);if(HS.set.map>=0&&HS.set.map!==HS.map){HS.map=HS.set.map;resetArena()}
   syncBots();rosterChanged();pushState()}break;
  case 'start':if(id===myId&&(HS.ph==='lobby'||HS.ph==='end'))startMatch();break;
@@ -485,7 +488,8 @@ function hostTick(dt){
   for(const p of Object.values(HS.pl))if(p.bot)botTick(p,dt);
  } else if(HS.ph==='count')for(const p of Object.values(HS.pl))if(p.bot)botMove(p,0,0,dt);
  for(const [k,s] of HS.shots)if(now-s.t>2500)HS.shots.delete(k);
- HS.stT-=dt;if(HS.stT<=0){HS.stT=1/20;pushState()}
+ outT-=dt;if(outT<=0){outT=1/30;flushOut()}
+ HS.stT-=dt;if(HS.stT<=0){HS.stT=1/20;flushOut();pushState()}
 }
 
 /* ---------- bots ---------- */
@@ -536,7 +540,7 @@ function botFire(b){const w=b.w||'e',D=WPN[w];b.cool=D.cool*[1.6,1.25,1][HS.set.
  if(w==='e'){b.shells--;b.reloadT=GUN.reloadDelay}else{b.am--;if(b.am<=0)b.w='e'}
  if(D.rocket){fireRocket(b,b.x,b.y,a,0);return}
  const mul=(b.fury>0?FURY:1)*[.6,.8,1][HS.set.diff];
- for(const c of conns.values())if(c.open)try{c.send({t:'f',id:b.id,x:Math.round(b.x),y:Math.round(b.y),a,sd,m:b.fury>0?1:0,w})}catch(e){}
+ queueOut({t:'f',id:b.id,x:Math.round(b.x),y:Math.round(b.y),a,sd,m:b.fury>0?1:0,w},b.id);
  spawnShot(b.id,b.x,b.y,a,sd,'bot',0,mul,b.fury>0,w);shotFx(b.id,b.x,b.y,a,w)}
 
 /* ================= tiros (todos) ================= */
@@ -591,6 +595,7 @@ let RT=[];function renderTargets(){return RT}
 /* ================= cliente: mensagens ================= */
 function onMsg(m){
  switch(m.t){
+ case 'b':if(Array.isArray(m.m))for(const x of m.m)if(x&&typeof x==='object'&&x.t!=='b')onMsg(x);break;
  case 'w':myId=m.id;joined=true;lostSince=0;setNet('');err('err1');$('bJoin').disabled=false;sset('cg-name',me.name);break;
  case 'r':if(m.v<=rosterV&&!host)return;rosterV=m.v;ROSTER=m;renderLobby();break;
  case 's':onState(m);break;
@@ -603,7 +608,7 @@ function onMsg(m){
  case 'pk':{const k=PICKS[m.i];if(!k)break;const ki=KINFO[m.k]||KINFO.h;if(m.id===myId){sfx(m.k>='A'&&m.k<='Z'?'weapon':'pick',.9);texts.push({x:L.x,y:L.y-30,s:ki[0],c:ki[1],life:1.3,max:1.3,big:true})}
   else{const d=Math.hypot(k.x-L.x,k.y-L.y);sfx('pick',clamp(1-d/900,0,1)*.5)}
   for(let i=0;i<10;i++)parts.push({k:'spark',x:k.x,y:k.y,vx:rnd(-120,120),vy:rnd(-120,120),life:.4,max:.4,c:ki[1]});break}
- case 'full':bye('A sala está cheia (8 pessoas).');break;
+ case 'full':bye('A sala está cheia ('+MAXP+' pessoas).');break;
  case 'bye':if(!host)bye('Quem criou a sala saiu. A partida acabou.');break;
  }
 }
