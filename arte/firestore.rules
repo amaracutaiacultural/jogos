@@ -76,6 +76,15 @@ service cloud.firestore {
         && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
         && request.resource.data.em == request.time;
     }
+    // pontos e skins da loja: cada pessoa só lê e grava o próprio documento
+    match /lojas/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dados','em'])
+        && request.resource.data.dados is string && request.resource.data.dados.size() < 8000
+        && request.resource.data.em == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     // todo o resto: negado
   }
 }
