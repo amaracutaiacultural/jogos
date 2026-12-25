@@ -263,6 +263,18 @@ body.olhando #barra{opacity:.12}body:not(.jogando) #barra{display:none}
 @media (orientation:landscape){#vez{bottom:76px}}
 body.olhando #hud,body.olhando #barra,body.olhando #vez,body.olhando #alerta{opacity:.12!important;animation:none}
 #hud{transition:opacity .2s}
+#armanome{pointer-events:auto;text-align:center;max-width:100%;line-height:1.15!important;cursor:pointer}#armanome b{font-weight:900;display:block}
+#armanome small{display:none;font:600 11px/1.25 system-ui,sans-serif;color:#ffe39a}#armanome.aberta small{display:block}
+#slots button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#arsenal .orgl{display:flex;gap:8px;justify-content:center;margin:0 0 8px;flex:none}#arsenal .orgl button{width:auto;min-width:130px;min-height:34px;margin:0;padding:4px 14px;font-size:13px}#arsenal .orgl button[hidden]{display:none}
+#weps.org{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+#weps.org button{position:relative;flex-direction:column;justify-content:flex-start;gap:1px;text-align:center;padding:4px 2px}#weps.org img{width:40px;height:40px}#weps.org span{font-size:10px;line-height:1.1}
+#weps.org em{position:absolute;left:4px;top:2px;font:900 11px system-ui,sans-serif;font-style:normal;color:#8a3b52}
+#weps.org button.on{outline:3px solid #ee3f55;background:#ffd23f}
+#ctrl #fire.sem{display:none!important}#ctrl #fire{width:96px}
+#barra{right:calc(max(8px,env(safe-area-inset-right)) + 96px)}body.usar #barra{right:calc(max(8px,env(safe-area-inset-right)) + 200px)}
+body.canhoto #barra{left:calc(max(8px,env(safe-area-inset-left)) + 96px);right:calc(max(8px,env(safe-area-inset-right)) + 134px)}body.canhoto.usar #barra{left:calc(max(8px,env(safe-area-inset-left)) + 200px)}
+@media (orientation:portrait){#barra,body.usar #barra,body.canhoto #barra,body.canhoto.usar #barra{left:6px;right:6px}}
 </style>
 </head>
 <body>
@@ -329,7 +341,7 @@ body.olhando #hud,body.olhando #barra,body.olhando #vez,body.olhando #alerta{opa
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
 <button id="mao"></button><button id="calm"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar xis" aria-label="Sair">✕</button></div>
-<div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
+<div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div class="orgl"><button id="orgbt">⇅ Organizar</button><button id="orgzera" hidden>Ordem original</button></div><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
 <div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
 <div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
@@ -340,15 +352,15 @@ body.olhando #hud,body.olhando #barra,body.olhando #vez,body.olhando #alerta{opa
 <div id="rankentra"><input id="ranknome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="rankok" class="verde">Entrar no ranking</button><p>Seu apelido e seus pontos ficam visíveis para todos que jogam.</p></div>
 <div id="rankabas" class="row"></div><div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
-<script src="shared/core.js?v=20"></script>
-<script src="client/art.js?v=20"></script>
-<script src="client/perfil.js?v=20"></script>
-<script src="client/falas.js?v=20"></script>
-<script src="client/fx.js?v=20"></script>
-<script src="client/game.js?v=20"></script>
-<script src="client/conversa.js?v=20"></script>
-<script src="client/online.js?v=20"></script>
-<script src="client/conta.js?v=20"></script>
-<script src="client/atualiza.js?v=20"></script>
+<script src="shared/core.js?v=21"></script>
+<script src="client/art.js?v=21"></script>
+<script src="client/perfil.js?v=21"></script>
+<script src="client/falas.js?v=21"></script>
+<script src="client/fx.js?v=21"></script>
+<script src="client/game.js?v=21"></script>
+<script src="client/conversa.js?v=21"></script>
+<script src="client/online.js?v=21"></script>
+<script src="client/conta.js?v=21"></script>
+<script src="client/atualiza.js?v=21"></script>
 </body>
 </html>
