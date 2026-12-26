@@ -16,7 +16,8 @@ function rotulo(){entrar.textContent=user?meu()+' · sair':'Entrar com Google';t
 forma.onsubmit=e=>{e.preventDefault();const v=campo.value.trim();if(!v)return;try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();forma.hidden=true;presenca();gravaNome()};
 addEventListener('storage',()=>{if(user)rotulo()});
 const rk=el('button',{type:'button',className:'cv'},'🏆 Ranking');rk.onclick=()=>ranking();
-barra.append(entrar,troco,forma,online,chamar,rk,aviso);main.querySelector('header').after(barra);
+const baixar=el('button',{type:'button',className:'cv ap'},'📲 Apps');baixar.onclick=()=>{const a=document.getElementById('apps');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})};
+barra.append(entrar,troco,forma,online,chamar,rk,baixar,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const escolhido=()=>{try{return localStorage.getItem('salao_apelido')}catch(e){return null}};
 const meu=()=>user?(escolhido()||(user.displayName||'Jogador').split(' ')[0]).slice(0,12):'';
@@ -103,31 +104,69 @@ async function descarregar(){
 /* o apelido acompanha a conta, em qualquer aparelho */
 async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()})}catch(e){}}
 async function buscaNome(){try{const d=await db.collection('salao_pontos').doc('perfil_'+user.uid).get();if(d.exists){try{localStorage.setItem('salao_apelido',d.data().nome)}catch(e){}rotulo();presenca()}}catch(e){}}
+/* janela do ranking: pódio, lista e a sua posição */
+document.head.append(el('style',null,`
+.rk{position:fixed;inset:0;z-index:99998;background:#000b;display:flex;align-items:flex-end;justify-content:center;font:15px/1.35 system-ui,sans-serif}
+.rk .cx{width:100%;max-width:460px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;background:var(--cartao,#1b0b3a);color:var(--tinta,#fff);border:2px solid var(--borda,#35d9ff);border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden}
+.rk header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 0 16px;margin:0;text-align:left}.rk header strong{font-size:20px}
+.rk .x{width:44px;height:44px;border:0;border-radius:50%;background:#8883;color:inherit;font-size:20px;cursor:pointer}
+.rk .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;flex:0 0 auto;scrollbar-width:none}.rk .chips::-webkit-scrollbar{display:none}
+.rk .chips button{flex:0 0 auto;min-height:38px;padding:0 14px;border:1px solid #8886;border-radius:20px;background:none;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
+.rk .chips button[aria-pressed=true]{background:#ffe14d;border-color:#ffe14d;color:#141021}
+.rk .corpo{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(18px + env(safe-area-inset-bottom))}
+.rk .podio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;margin:8px 0 14px}
+.rk .lugar{min-width:0;text-align:center}.rk .av1{width:52px;height:52px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#141021}
+.rk .p1 .av1{width:66px;height:66px;font-size:28px;box-shadow:0 0 0 4px #ffd23f66}.rk .lugar b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .lugar small{display:block;opacity:.75;font-size:12px}
+.rk .degrau{margin-top:6px;border-radius:10px 10px 0 0;font-size:26px;display:flex;align-items:center;justify-content:center;background:#8882}
+.rk .p1 .degrau{height:74px;background:#ffd23f55}.rk .p2 .degrau{height:54px;background:#c9d2e055}.rk .p3 .degrau{height:40px;background:#d9915455}
+.rk .linha{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;border-radius:12px;background:#8881}
+.rk .linha .n{width:24px;text-align:center;font-weight:700;opacity:.7}.rk .linha .av1{width:34px;height:34px;margin:0;font-size:15px;flex:0 0 auto}
+.rk .linha .q{flex:1;min-width:0}.rk .linha .q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .linha .q small{opacity:.7;font-size:12px}
+.rk .linha .t{font-weight:800;font-size:16px;white-space:nowrap}.rk .eu{outline:2px solid #00a99d;background:#00a99d26}
+.rk h4{margin:16px 0 4px;font-size:15px}.rk .dica{margin-top:14px;text-align:center;opacity:.65;font-size:12px}.rk .vazio{text-align:center;padding:26px 8px;opacity:.8}`));
+const CORES=['#ff8a3d','#3df5a6','#35d9ff','#c77dff','#ff5da2','#ffe14d'];
+function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];return e}
+function linha(i,a,valor,detalhe){const souEu=user&&a.uid===user.uid,l=el('div',{className:'linha'+(souEu?' eu':'')}),q=el('div',{className:'q'});
+ q.append(el('b',null,a.nome+(souEu?' (você)':'')));if(detalhe)q.append(el('small',null,detalhe));
+ l.append(el('span',{className:'n'},i+1),bola(a.nome,a.uid),q,el('span',{className:'t'},valor));return l}
+const plural=(n,um,muitos)=>n+' '+(n===1?um:muitos);
 async function ranking(){
- const f=el('div',{className:'nf'}),c=el('div'),sel=el('select'),lista=el('div',{className:'cm'},'Carregando…'),x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();
- c.append(el('strong',null,'🏆 Ranking'),sel,lista,x);f.append(c);document.body.append(f);
- if(!pronto){lista.textContent='Ainda carregando. Feche e toque de novo.';return}
- await descarregar();
+ const f=el('div',{className:'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),chips=el('div',{className:'chips'}),corpo=el('div',{className:'corpo'});
+ const tecla=e=>{if(e.key==='Escape')fecha()},fecha=()=>{f.remove();removeEventListener('keydown',tecla)};
+ x.setAttribute('aria-label','Fechar');x.onclick=fecha;f.onclick=e=>{if(e.target===f)fecha()};addEventListener('keydown',tecla);
+ topo.append(el('strong',null,'🏆 Ranking'),x);c.append(topo,chips,corpo);f.append(c);document.body.append(f);
+ const diz=t=>{corpo.textContent='';corpo.append(el('div',{className:'vazio'},t))};
+ if(!pronto)return diz('Ainda carregando. Feche e toque de novo.');
+ diz('Carregando…');await descarregar();
  let dados=[];
- try{dados=(await db.collection('salao_pontos').orderBy('em','desc').limit(1000).get()).docs.map(d=>d.data())}catch(e){lista.textContent='Não deu para ler o ranking.';return}
+ try{dados=(await db.collection('salao_pontos').orderBy('em','desc').limit(1000).get()).docs.map(d=>d.data())}catch(e){return diz('Não deu para ler o ranking.')}
  try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
  const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});
- sel.append(el('option',{value:''},'Geral'));
- [...main.querySelectorAll('li .info b')].map(b=>b.textContent.trim()).sort((a,b)=>a.localeCompare(b)).forEach(n=>sel.append(el('option',{value:slug(n)},n)));
+ let escolha='';
  /* Maracutaia Tycoon usa recordes em vez de pontos */
- const recordes=async()=>{lista.textContent='Carregando…';let l;
-  try{l=(await db.collection('salao_recordes').orderBy('em','desc').limit(200).get()).docs.map(d=>d.data()).filter(d=>d.jogo==='maracutaia-tycoon')}catch(e){if(sel.value==='maracutaia-tycoon')lista.textContent='O ranking de recordes ainda não está ligado.';return}
-  if(sel.value!=='maracutaia-tycoon')return;lista.textContent='';
-  [['lucro','💰 Maior lucro numa noite',v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['publico','👥 Maior público',v=>v+' pessoas'],['sat','😊 Melhor satisfação',v=>v+'%'],['noites','🌙 Casa mais antiga',v=>v+' noites']].forEach(([k,t,f])=>{
-   lista.append(el('p',null,t));const o=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10);
-   o.forEach((d,i)=>lista.append(el('p',null,(i+1)+'º '+(apelidos[d.uid]||d.nome)+' · '+f(d[k]))));
-   if(!o.length)lista.append(el('p',null,'Ninguém ainda.'))})};
- const mostra=()=>{const t=new Map();dados.forEach(d=>{if(d.jogo==='perfil'||sel.value&&d.jogo!==sel.value)return;
-   const a=t.get(d.uid)||{nome:apelidos[d.uid]||d.nome,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
-  lista.textContent='';const o=[...t.values()].map(a=>({...a,pts:a.p+2*a.v})).sort((a,b)=>b.pts-a.pts||b.v-a.v).slice(0,30);
-  o.forEach((a,i)=>lista.append(el('p',null,(i+1)+'º '+a.nome+' · '+a.pts+' pts ('+a.p+' part., '+a.v+' vit.)')));
-  if(!o.length)lista.append(el('p',null,'Ninguém pontuou aqui ainda.'))};
- sel.onchange=()=>sel.value==='maracutaia-tycoon'?recordes():mostra();mostra();
+ const recordes=async()=>{diz('Carregando…');let l;
+  try{l=(await db.collection('salao_recordes').orderBy('em','desc').limit(200).get()).docs.map(d=>d.data()).filter(d=>d.jogo==='maracutaia-tycoon')}catch(e){if(escolha==='maracutaia-tycoon')diz('O ranking de recordes ainda não está ligado.');return}
+  if(escolha!=='maracutaia-tycoon')return;corpo.textContent='';
+  [['lucro','💰 Maior lucro numa noite',v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['publico','👥 Maior público',v=>v+' pessoas'],['sat','😊 Melhor satisfação',v=>v+'%'],['noites','🌙 Casa mais antiga',v=>v+' noites']].forEach(([k,t,fmt])=>{
+   corpo.append(el('h4',null,t));const o=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10);
+   o.forEach((d,i)=>corpo.append(linha(i,{uid:d.uid,nome:apelidos[d.uid]||d.nome},fmt(d[k]))));
+   if(!o.length)corpo.append(el('div',{className:'dica'},'Ninguém ainda.'))})};
+ const mostra=()=>{const t=new Map();dados.forEach(d=>{if(d.jogo==='perfil'||escolha&&d.jogo!==escolha)return;
+   const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
+  const todos=[...t.values()].map(a=>({...a,pts:a.p+2*a.v})).sort((a,b)=>b.pts-a.pts||b.v-a.v),o=todos.slice(0,30);
+  if(!o.length)return diz('Ninguém pontuou aqui ainda. Que tal ser a primeira pessoa?');
+  corpo.textContent='';const podio=el('div',{className:'podio'}),det=a=>plural(a.p,'partida','partidas')+' · '+plural(a.v,'vitória','vitórias');
+  [1,0,2].forEach(i=>{const a=o[i],d=el('div',{className:'lugar p'+(i+1)+(a&&user&&a.uid===user.uid?' eu':'')});
+   if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,plural(a.pts,'ponto','pontos')),el('small',null,plural(a.v,'vitória','vitórias')),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]))}podio.append(d)});
+  corpo.append(podio);o.slice(3).forEach((a,i)=>corpo.append(linha(i+3,a,plural(a.pts,'pt','pts'),det(a))));
+  const meuLugar=user?todos.findIndex(a=>a.uid===user.uid):-1;if(meuLugar>=30)corpo.append(linha(meuLugar,todos[meuLugar],plural(todos[meuLugar].pts,'pt','pts'),det(todos[meuLugar])));
+  corpo.append(el('div',{className:'dica'},'Cada partida vale 1 ponto. Vitória vale 3.'))};
+ const nomes=[...new Set([...main.querySelectorAll('li .info b')].map(b=>b.textContent.trim()))].sort((a,b)=>a.localeCompare(b));
+ /* primeiro os jogos que já têm pontos */
+ const tem=new Set(dados.map(d=>d.jogo));nomes.sort((a,b)=>tem.has(slug(b))-tem.has(slug(a)));
+ [['','Geral'],...nomes.map(n=>[slug(n),n])].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v==='');
+  b.onclick=()=>{escolha=v;chips.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));corpo.scrollTop=0;v==='maracutaia-tycoon'?recordes():mostra()};chips.append(b)});
+ mostra();
 }
 addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});

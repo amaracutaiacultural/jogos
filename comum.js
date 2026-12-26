@@ -12,6 +12,18 @@ function script(n){const tem=()=>window.firebase&&window.firebase[n];if(tem())re
 let pronto=null;
 const firebaseDoSalao=()=>pronto||(pronto=(async()=>{for(const n of['app','auth','firestore'])await script(n);
  if(!firebase.apps.length)firebase.initializeApp(cfg);return firebase})().catch(e=>{pronto=null;throw e}));
+/* sem internet: esconde o que é on-line e deixa só o que dá para jogar sozinho; volta sozinho quando a rede volta */
+(()=>{const SO_ONLINE=['Matiz','Miragem','Palavra-Chave','Mar Compartilhado'];
+ const css=document.createElement('style');css.textContent='html.sem-rede :is(#bCreate,#bJoin,#code,#iCode,#criar,#entrar,#onlinebtn,#on-create,#on-join,#bShare,.so-online){display:none!important}'+(jogo==='Mutirão'?'html.sem-rede #bCreate{display:inline-block!important}':'');
+ document.head.appendChild(css);let faixa=null;
+ const botoes=()=>{if(!document.documentElement.classList.contains('sem-rede'))return;document.querySelectorAll('button:not(.so-online)').forEach(b=>{if(/jogar on-?line|em dupla \(on-line\)/i.test(b.textContent))b.classList.add('so-online')})};
+ const poe=()=>{const off=navigator.onLine===false;document.documentElement.classList.toggle('sem-rede',off);
+  if(faixa){faixa.remove();faixa=null}
+  if(off&&document.body){faixa=document.createElement('div');faixa.textContent=SO_ONLINE.includes(jogo)?jogo+' precisa de internet':'Sem internet · só o modo sozinho';
+   faixa.style.cssText='position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:2147482000;pointer-events:none;white-space:nowrap;padding:3px 10px;border-radius:20px;background:#ffe14d;color:#1a0b33;font:bold 12px system-ui';document.body.appendChild(faixa);setTimeout(()=>{faixa&&faixa.remove()},6000);botoes()}};
+ addEventListener('online',poe);addEventListener('offline',poe);
+ const liga=()=>{poe();new MutationObserver(botoes).observe(document.body,{childList:true,subtree:true})};
+ document.body?liga():addEventListener('DOMContentLoaded',liga)})();
 window.SALAO={cfg,firebase:firebaseDoSalao,
  /* o app Android entra pelo navegador (app-entrar.html) e devolve os tokens aqui */
  doApp:(i,a)=>firebaseDoSalao().then(fb=>fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(i,a)))};
@@ -45,7 +57,7 @@ const q=new URLSearchParams(location.search);
 if(eu.dataset.trava&&q.get('ir')==='mar')firebaseDoSalao().then(fb=>fb.auth().onAuthStateChanged(u=>{if(!u)return;
  let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
  const sala=(q.get('sala')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,6);
- location.replace('https://mar-compartilhado.onrender.com/'+(sala?'?sala='+sala:'')+'#jogador='+encodeURIComponent(n||(u.displayName||'Jogador').split(' ')[0]))})).catch(()=>{});
+ location.replace('https://rabo-solto.onrender.com/mar/'+(sala?'?sala='+sala:'')+'#jogador='+encodeURIComponent(n||(u.displayName||'Jogador').split(' ')[0]))})).catch(()=>{});
 /* convite: som, vibração e, para quem autorizar, aviso do celular (com o Salão ou um jogo aberto) */
 let som=null;const vistos=new Set();
 ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,()=>{try{som=som||new (window.AudioContext||window.webkitAudioContext)();if(som.state==='suspended')som.resume()}catch(e){}},true));
@@ -61,7 +73,7 @@ window.SALAO.frase=v=>{const c=window.SALAO.ler(v.jogo);return v.nome+(c.nao?' n
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
  if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
   .then(r=>r.showNotification('Salão de Jogos',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
-const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'https://mar-compartilhado.onrender.com'};
+const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'https://rabo-solto.onrender.com/mar/'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
 (()=>{const q=new URLSearchParams(location.search),criar=q.get('criar'),sala=criar||q.get('entrar');
