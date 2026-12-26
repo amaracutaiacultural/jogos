@@ -32,6 +32,7 @@ const FIM={
  'Miragem':()=>V&&V.phase==='end'&&maior(),
  'Chumbo Grosso':()=>ST&&ST.ph==='end'&&{v:ST.w===myId},
  'Bolha':()=>state==='over'&&{v:!!result&&result.m==='duelo'&&result.rows[0].id===myId},
+ 'Capivara':()=>(state==='over'||state==='win')&&{v:state==='win'},
  'Empilha':()=>{const e=document.getElementById('ovOver');return e&&e.classList.contains('on')&&{v:false}},
  'Edgar Aventureiro':()=>{const o=document.getElementById('ov'),h=o&&!o.hidden&&o.querySelector('h1');return !!h&&/concluída!|Edgar venceu|^Chegou!/.test(h.textContent)&&{v:h.textContent.startsWith('Edgar venceu')}},
  'Orixá.DLL':()=>!!document.querySelector('[data-fim="orixa"]')&&{v:true},
