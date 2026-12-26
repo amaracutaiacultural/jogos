@@ -989,7 +989,7 @@ function enter(c,isNew){const nm=$('iName').value.trim().slice(0,14);if(!nm){$('
  if(isNew)openNew();else showHint()}
 function leave(){endS();act=null;saveLocal(true);pub({t:'bye'});netLeave();code='';turn=null;try{history.replaceState(null,'',location.pathname)}catch(e){}homeUI();screen('sHome')}
 function homeUI(){const l=LS.get('mutirao-last'),b=$('bBack');b.hidden=!(l&&LS.get('mutirao2-sala-'+l));if(l)b.textContent='Voltar para a sala '+l;b.onclick=()=>enter(l,false)}
-$('bCreate').onclick=()=>enter(String(Math.floor(1000+Math.random()*9000)),true);
+$('bCreate').onclick=()=>enter(window.SALAO_SALA||String(Math.floor(1000+Math.random()*9000)),true);
 $('bJoin').onclick=()=>{const c=$('iCode').value.replace(/\D/g,'');if(c.length!==4){$('err1').textContent='O código da sala tem 4 números.';return}enter(c,false)};
 $('iCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
 window.addEventListener('pagehide',()=>{if(code){endS();saveLocal(true);pub({t:'bye'})}});

@@ -633,7 +633,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 async function createRoom(){
  err('err1');if(!me.name){err('err1','Digite seu nome primeiro.');$('name').focus();return}
  $('bCreate').disabled=true;
- for(let t=0;t<4;t++){code=String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
+ for(let t=0;t<4;t++){code=(!t&&window.SALAO_SALA)||String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
  $('bCreate').disabled=false;
  if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
  host=true;saveRoom();

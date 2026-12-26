@@ -555,7 +555,7 @@ async function createRoom(solo){
  if(!me.name){if(solo){me.name='Narrador'}else{err('err1','Digite seu nome primeiro.');$('name').focus();return}}
  if(solo){code='';HS=freshState(true);addPlayer(myKey,me.name);host=true;push();return}
  $('bCreate').disabled=true;err('err1','Abrindo a sala…');
- for(let t=0;t<4;t++){code=String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
+ for(let t=0;t<4;t++){code=(!t&&window.SALAO_SALA)||String(Math.floor(1000+Math.random()*9000));try{peer=await newPeer(PREFIX+code);break}catch(e){peer=null;if(String(e.type)!=='unavailable-id')break}}
  $('bCreate').disabled=false;
  if(!peer){err('err1','Não consegui criar a sala. Confira a internet e tente de novo.');return}
  err('err1','');HS=freshState(false);addPlayer(myKey,me.name);hostOn();

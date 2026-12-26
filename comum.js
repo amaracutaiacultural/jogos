@@ -54,9 +54,24 @@ function toca(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e)
  [880,1175,880,1175].forEach((f,i)=>{const o=som.createOscillator(),g=som.createGain(),t=som.currentTime+i*.18;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(som.destination);o.start(t);o.stop(t+.17)})}
 const temAviso=()=>!!(window.Notification&&navigator.serviceWorker);
 window.SALAO.aceita=()=>{try{return localStorage.getItem('salao_aceita')!=='nao'}catch(e){return true}};
+/* convite: "Jogo", "Jogo#1234" (com sala) ou "nao:Jogo" (recusa) */
+window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão'];
+window.SALAO.ler=t=>{const m=/^(nao:)?(.*?)(?:#(\d{4}))?$/.exec(t||'');return{nao:!!m[1],jogo:m[2],sala:m[3]||''}};
+window.SALAO.frase=v=>{const c=window.SALAO.ler(v.jogo);return v.nome+(c.nao?' não pode jogar '+c.jogo+' agora':' te chamou para jogar '+c.jogo)};
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
  if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
-  .then(r=>r.showNotification('Salão de Jogos',{body:v.nome+' te chamou para jogar '+v.jogo,tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
+  .then(r=>r.showNotification('Salão de Jogos',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
+const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'https://mar-compartilhado.onrender.com'};
+window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
+/* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
+(()=>{const q=new URLSearchParams(location.search),criar=q.get('criar'),sala=criar||q.get('entrar');
+ if(!/^\d{4}$/.test(sala||''))return;let n=0;
+ const t=setInterval(()=>{const g=i=>document.getElementById(i),nm=g('name')||g('iName'),cod=g('code')||g('iCode'),b=g(criar?'bCreate':'bJoin');
+  if(++n>50)clearInterval(t);if(!b||!nm||!b.onclick)return;clearInterval(t);
+  const poe=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
+  if(!nm.value.trim()){let v='';try{v=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}poe(nm,(v||'Jogador').slice(0,nm.maxLength>0?nm.maxLength:12))}
+  if(criar)window.SALAO_SALA=criar;else poe(cod,sala);
+  history.replaceState(null,'',location.pathname);b.click()},300)})();
 /* botão para autorizar, só no Salão */
 if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=document.createElement('button');b.type='button';b.textContent='🔔 Ativar avisos de convite';
  b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;font:bold 14px system-ui;padding:10px 14px;border:0;border-radius:10px;background:#3ee0ff;color:#12072a';
@@ -71,8 +86,12 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null;
  let parar=null;
  const ouve=()=>{if(parar){parar();parar=null}if(!u)return;
   parar=fb.firestore().collection('salao_convites').where('para','==',u.uid).onSnapshot(s=>s.docs.forEach(d=>{const v=d.data(),q=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now();
-   if(Date.now()-q>900000||!window.SALAO.aceita())return;const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
-   window.SALAO.convite(d.id,v);const t=document.createElement('a');t.href=base;t.textContent=v.nome+' te chamou para jogar '+v.jogo+' · abrir o Salão';
-   t.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:2147483000;padding:14px;border-radius:10px;background:#ffe14d;color:#1a0b33;font:bold 15px system-ui;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),20000)}),()=>{})};
+   if(Date.now()-q>900000||!/^nao:/.test(v.jogo)&&!window.SALAO.aceita())return;const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
+   window.SALAO.convite(d.id,v);const x=window.SALAO.ler(v.jogo),t=document.createElement('div'),ref=fb.firestore().collection('salao_convites').doc(d.id),fim=()=>{t.remove();return ref.delete().catch(()=>{})};
+   t.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:2147483000;padding:14px;border-radius:10px;background:#ffe14d;color:#1a0b33;font:bold 15px system-ui;text-align:center';t.textContent=window.SALAO.frase(v);
+   const bt=(n,f)=>{const e=document.createElement('button');e.type='button';e.textContent=n;e.style.cssText='margin:10px 4px 0;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#1a0b33;color:#fff;font:bold 15px system-ui';e.onclick=f;t.appendChild(e)};
+   if(x.nao)bt('Ok',fim);else{bt('✔ Aceitar',()=>{const ir=window.SALAO.destino(x);fim().then(()=>location.href=ir)});
+    bt('✖ Recusar',()=>{let n='';try{n=localStorage.getItem('salao_nome')||'Jogador'}catch(e){}fb.firestore().collection('salao_convites').doc(v.de+'_'+u.uid).set({de:u.uid,para:v.de,nome:n.slice(0,24),jogo:('nao:'+x.jogo).slice(0,40),em:fb.firestore.FieldValue.serverTimestamp()}).catch(()=>{});if(v.de+'_'+u.uid===d.id)t.remove();else fim()})}
+   document.body.appendChild(t);setTimeout(()=>t.remove(),60000)}),()=>{})};
  auth.onAuthStateChanged(x=>{u=x;avisa();ouve()});setInterval(avisa,60000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),4000);
 })();
