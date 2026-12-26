@@ -1,0 +1,24 @@
+Sprites dos chefes de Orixá.DLL
+Autor: bevouliin.com  |  Fonte: OpenGameArt.org  |  Licença: CC0 1.0 (conferida na página de cada pacote em 26/12/2026)
+Modificações: quadros recortados, reduzidos e reunidos em folhas WebP; recolorição no jogo.
+
+chefe-02.webp | walking monter sprite sheets.zip (214 KB) | https://opengameart.org/content/bevouliin-free-walking-monster-sprite-sheets | ['CC0']
+chefe-03.webp | Grumpy flappy bird.zip (355 KB) | https://opengameart.org/content/bevouliin-free-game-character-grumpy-bird | ['CC0']
+chefe-04.webp | rock monster enemy character.zip (14 KB) | https://opengameart.org/content/enemy-game-character-rock-monster-0 | ['CC0']
+chefe-05.webp | Orange land monster sprites.zip (342 KB) | https://opengameart.org/content/bevouliin-free-orange-bubble-land-monster-sprite-sheets | ['CC0']
+chefe-06.webp | land monster sprites.zip (328 KB) | https://opengameart.org/content/land-monster-game-character-add-enemy-into-your-game | ['CC0']
+chefe-07.webp | furry walking.zip (979 KB) | https://opengameart.org/content/furr-walking-monster | ['CC0']
+chefe-08.webp | Shadow Skull Sprite sheet for game developers.zip (213 KB) | https://opengameart.org/content/bevouliin-shadow-skull-game-asset | ['OGA-BY 3.0', 'CC0']
+chefe-09.webp | spider_enemy_game_character.zip (18 KB) | https://opengameart.org/content/enemy-game-character-cute-spider | ['CC0']
+chefe-10.webp | icy rock monster.zip (28 KB) | https://opengameart.org/content/icy-rock-monster-enemy-game-character | ['CC0']
+chefe-11.webp | ufo_game_enemy.zip (36 KB) | https://opengameart.org/content/ufo-enemy-game-character | ['CC0']
+chefe-12.webp | Free flower plant sprite sheets.zip (60 KB) | https://opengameart.org/content/bevouliin-free-sprite-sheets-plant-monster | ['CC0']
+chefe-13.webp | dark_monster_sprite_sheets_game_char.zip (30 KB) | https://opengameart.org/content/enemy-game-character-dark-monster | ['CC0']
+chefe-14.webp | Underground Worm Sprite Sheets Game Character.zip (227 KB) | https://opengameart.org/content/bevouliin-underground-worm-sprite-sheets-for-game-dev | ['CC0']
+chefe-15.webp | free red zombie sprite sheets for game developers.zip (256 KB) | https://opengameart.org/content/bevouliin-free-zombie-sprite-sheets-game-character-for-game-developers | ['CC0']
+chefe-16.webp | walking monster sprite sheets.zip (512 KB) | https://opengameart.org/content/bevouliin-free-sprite-sheets-monster-game-asset | ['CC0']
+chefe-16.webp | underground worm monster sprite sheets.zip (192 KB) | https://opengameart.org/content/bevouliin-free-sprite-sheets-underground-worm-monster | ['CC0']
+chefe-17.webp | Green Horn Monster Sprite Sheets.zip (192 KB) | https://opengameart.org/content/bevouliin-green-horn-monster-sprite-sheets | ['OGA-BY 3.0', 'CC0']
+chefe-18.webp | Horns Skull Sprite sheets.zip (181 KB) | https://opengameart.org/content/bevouliin-horns-skull-sprite-sheets | ['OGA-BY 3.0', 'CC0']
+chefe-19.webp | Skull land monster sprites.zip (150 KB) | https://opengameart.org/content/bevouliin-flying-skull-sprite-sheets | ['OGA-BY 3.0', 'CC0']
+chefe-20.webp | flappy-dragon-sprite-sheets.zip (242 KB) | https://opengameart.org/content/flappy-dragon-sprite-sheets | ['CC0']
