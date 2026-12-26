@@ -15,6 +15,8 @@
 (()=>{
 const $=i=>document.getElementById(i),txt=t=>$('txt').textContent=t;
 const state=(new URLSearchParams(location.search).get('state')||'').replace(/[^\w-]/g,'').slice(0,64);
+/* só apps conhecidos recebem os tokens */
+const app_=(new URLSearchParams(location.search).get('app')||'')==='tycoon'?{esquema:'maracutaiatycoon',pacote:'br.maracutaia.tycoon'}:{esquema:'salaojogos',pacote:'br.maracutaia.salao'};
 if(!state)return txt('Abra o app do Salão de Jogos e toque em "Entrar com Google".');
 SALAO.firebase().then(async()=>{
  const app=firebase.initializeApp(SALAO.cfg,'app-entrar'),auth=app.auth();auth.useDeviceLanguage();
@@ -23,7 +25,7 @@ SALAO.firebase().then(async()=>{
  $('go').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   auth.signInWithPopup(p).then(r=>{const q=new URLSearchParams({state});
    if(r.credential.idToken)q.set('id_token',r.credential.idToken);if(r.credential.accessToken)q.set('access_token',r.credential.accessToken);
-   const url='intent://login#'+q+'#Intent;scheme=salaojogos;package=br.maracutaia.salao;end';
+   const url='intent://login#'+q+'#Intent;scheme='+app_.esquema+';package='+app_.pacote+';end';
    $('go').hidden=true;$('volta').hidden=false;$('volta').href=url;txt('Pronto! Toque para voltar ao app.');location.href=url})
   .catch(()=>txt('Não deu para entrar. Toque para tentar de novo.'))};
 }).catch(()=>txt('Sem internet. Recarregue a página.'));

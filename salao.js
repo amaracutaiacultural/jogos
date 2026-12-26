@@ -111,12 +111,20 @@ async function ranking(){
  const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});
  sel.append(el('option',{value:''},'Geral'));
  [...main.querySelectorAll('li .info b')].map(b=>b.textContent.trim()).sort((a,b)=>a.localeCompare(b)).forEach(n=>sel.append(el('option',{value:slug(n)},n)));
+ /* Maracutaia Tycoon usa recordes em vez de pontos */
+ const recordes=async()=>{lista.textContent='Carregando…';let l;
+  try{l=(await db.collection('salao_recordes').orderBy('em','desc').limit(200).get()).docs.map(d=>d.data()).filter(d=>d.jogo==='maracutaia-tycoon')}catch(e){if(sel.value==='maracutaia-tycoon')lista.textContent='O ranking de recordes ainda não está ligado.';return}
+  if(sel.value!=='maracutaia-tycoon')return;lista.textContent='';
+  [['lucro','💰 Maior lucro numa noite',v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['publico','👥 Maior público',v=>v+' pessoas'],['sat','😊 Melhor satisfação',v=>v+'%'],['noites','🌙 Casa mais antiga',v=>v+' noites']].forEach(([k,t,f])=>{
+   lista.append(el('p',null,t));const o=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10);
+   o.forEach((d,i)=>lista.append(el('p',null,(i+1)+'º '+(apelidos[d.uid]||d.nome)+' · '+f(d[k]))));
+   if(!o.length)lista.append(el('p',null,'Ninguém ainda.'))})};
  const mostra=()=>{const t=new Map();dados.forEach(d=>{if(d.jogo==='perfil'||sel.value&&d.jogo!==sel.value)return;
    const a=t.get(d.uid)||{nome:apelidos[d.uid]||d.nome,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
   lista.textContent='';const o=[...t.values()].map(a=>({...a,pts:a.p+2*a.v})).sort((a,b)=>b.pts-a.pts||b.v-a.v).slice(0,30);
   o.forEach((a,i)=>lista.append(el('p',null,(i+1)+'º '+a.nome+' · '+a.pts+' pts ('+a.p+' part., '+a.v+' vit.)')));
   if(!o.length)lista.append(el('p',null,'Ninguém pontuou aqui ainda.'))};
- sel.onchange=mostra;mostra();
+ sel.onchange=()=>sel.value==='maracutaia-tycoon'?recordes():mostra();mostra();
 }
 addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});

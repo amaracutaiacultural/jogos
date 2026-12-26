@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maracutaia">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Maracutaia Tycoon</title>
 <meta name="claude:search" content="Maracutaia Tycoon, jogo de gestão de uma casa cultural em 3D com vista isométrica. Vários mapas, mais de cem itens. Monte a casa, abra a noite, venda bebidas, ouça o público e reinvista. Estilo simulador de parque.">
@@ -1023,6 +1024,41 @@ const SND=(()=>{let ac,out,noise,next=0,step=0,on=true;
   fx(kind){if(!ensure())return;const t=ac.currentTime;if(kind==='put'){tone(330,t,.09,.22,'square',495)}else if(kind==='no'){tone(160,t,.16,.22,'sawtooth',110)}else if(kind==='money'){tone(880,t,.07,.2);tone(1320,t+.07,.14,.2)}else if(kind==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.1,.25,.2,'triangle'))}else tone(520,t,.04,.08,'triangle')},
  }})();
 
+</script><script>/* records.js */
+// Recordes: no aparelho (sempre) e no ranking da turma (quando há internet e login do Salão)
+const REC=(()=>{
+const LOC='maracutaia-recordes', JOGO='maracutaia-tycoon';
+const CATS=[['lucro','💰 Maior lucro numa noite',v=>money(v)],['publico','👥 Maior público',v=>v+' pessoas'],['sat','😊 Melhor satisfação',v=>v+'%'],['noites','🌙 Casa mais antiga',v=>v+(v===1?' noite':' noites')]];
+const le=()=>{const r=store.get(LOC)||{};for(const [k] of CATS)r[k]=r[k]||{v:0};return r};
+function noite(r,S){ if(S.cheated||S.free)return[];
+ const rec=le(),novo={lucro:Math.max(0,Math.round(r.profit)),publico:r.total,sat:r.total>=10?r.sat:0,noites:S.day-1},batidos=[];
+ for(const [k,n] of CATS)if(novo[k]>rec[k].v){if(rec[k].v&&k!=='noites')batidos.push(n);rec[k]={v:novo[k],mapa:MAPS.get(S.map.id).name,dia:r.day}}
+ store.set(LOC,rec);enviar().catch(()=>{});return batidos}
+async function banco(){if(!window.SALAO||!localStorage.getItem('salao_nome'))throw'login';
+ const fb=await SALAO.firebase(),auth=fb.auth();
+ await new Promise(ok=>{let p;p=auth.onAuthStateChanged(()=>{setTimeout(()=>p&&p(),0);ok()})});
+ if(!auth.currentUser)throw'login';
+ return{col:fb.firestore().collection('salao_recordes'),uid:auth.currentUser.uid,agora:fb.firestore.FieldValue.serverTimestamp}}
+const prazo=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no('rede'),8000))]);
+async function enviar(){const r=le();if(!r.noites.v)return;const b=await banco(),ref=b.col.doc(JOGO+'_'+b.uid),d=await ref.get(),a=d.exists?d.data():{};
+ const x={jogo:JOGO,uid:b.uid,nome:(localStorage.getItem('salao_nome')||'Jogador').slice(0,24)};
+ for(const [k] of CATS)x[k]=Math.max(a[k]||0,r[k].v);
+ x.em=b.agora();await ref.set(x)}
+async function turma(){await enviar();const b=await banco();return(await b.col.orderBy('em','desc').limit(200).get()).docs.map(d=>d.data()).filter(d=>d.jogo===JOGO)}
+let aba='meus';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function abrir(qual){aba=qual||aba;const rec=le();
+ const topo=`<h3>🏆 Recordes</h3><div class="seg">${btn('rec:meus','Os meus',aba==='meus'?'on':'')}${btn('rec:turma','Da turma',aba==='turma'?'on':'')}</div>`;
+ const pe=`<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`;
+ if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Noites com dinheiro livre não contam.</small></p>'+pe);return}
+ modal(topo+'<p id="recT">Carregando…</p>'+pe);
+ prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join(''):'<p><small>Ninguém ainda.</small></p>')}).join('')})
+ .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Salão de Jogos, com o login Google.':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
+addEventListener('online',()=>enviar().catch(()=>{}));
+setTimeout(()=>enviar().catch(()=>{}),6000);
+return{noite,abrir};
+})();
+
 </script><script>/* ui.js */
 const $=id=>document.getElementById(id), cv=$('c');
 const KEY='maracutaia-tycoon-1', LAST='maracutaia-ultimo', slot=id=>id==='casa'?KEY:'maracutaia-mapa-'+id;
@@ -1154,16 +1190,16 @@ function ui(){
   const p=$('panel'),st=p.scrollTop,h=panel(); if(p._h!==h){p.innerHTML=h;p._h=h;p.scrollTop=st;} p.style.display=h?'block':'none';
   put($('tabs'),[['noite','🎉 Noite'],['obra','🔨 Obra'],['estoque','🥤 Estoque'],['povo','💬 Povo'],['caixa','💰 Caixa']].map(([k,l])=>btn('tab:'+k,l,tab===k?'on':'')).join(''));
   buildBar();
-  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('snd',SND.on?'🔊':'🔇')+btn('help','❓'));
+  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('help','❓'));
   hud();
 }
 function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${CAP}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span><span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`;
   if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}$('alert').textContent=a;}}
-function finish(){report=closeNight(S,E);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
+function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const nm={comida:'Barracas de comida',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
-  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
+  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';}
 function act(a){
@@ -1175,13 +1211,14 @@ function act(a){
   if(k==='redo'){modal(`<h3>Recomeçar ${MAPS.get(v).name}?</h3><p>O jogo salvo deste mapa será apagado.</p>${btn('redook:'+v,'Sim, apagar')} ${btn('maps','Voltar','go')}`);return}
   if(k==='redook'){enter(v,true);return}
   if(k==='help'){TUT.help();return}
+  if(k==='rec'){REC.abrir(v);return}
   if(k==='snd'){SND.toggle();return ui()}
   if(k==='undo'){undo();return ui()}
   if(k==='tab'){tab=tab===v?null:v;build=null;hi=null}
   else if(k==='sp')speed=d;
   else if(k==='cat'){cat=v;$('panel').scrollTop=0}
   else if(k==='brush'){brush=!brush;build.at=null;flash(brush?'Arraste o dedo no mapa para pintar':'Pincel desligado')}
-  else if(k==='free'){S.free=!S.free;if(S.free)S.cash=Math.max(S.cash,10000000)}
+  else if(k==='free'){S.free=!S.free;S.cheated=true;if(S.free)S.cash=Math.max(S.cash,10000000)}
   else if(k==='copy'){const i=pick.item;build={t:i.t,rot:i.rot||0,style:0,at:null};pick=null;tab=null;flash('Toque no mapa para colocar outro')}
   else if(k==='b'){build={t:v,rot:0,style:0,at:null};hi=null;tab=null;pick=null;flash(v==='remove'?'Toque no objeto para vender':CAT[v].att?'Toque numa parede':'Toque no mapa')}
   else if(k==='ev')S.ev=(S.ev+d+EVENTS.length)%EVENTS.length;
@@ -1281,6 +1318,8 @@ const HELP=[
  ['🎉 Noite','O DJ precisa da cabine; sem cabine, use a playlist. Cada atendente precisa de um módulo de balcão. Divulgação traz mais gente. Muita gente sem estrutura vira fila.'],
  ['🥤 Estoque e comidas','Água e refrigerante desde o começo. Depois da 1ª noite: estante de salgadinhos e pesquisa da cerveja (precisa de freezer). Geladeira aumenta o estoque. Barracas e jogos dão lucro sozinhos, sem estoque.'],
  ['🌧 Chuva e som','Chuva na cabine do DJ desliga o som: monte um <b>toldo</b> em cima (pode durante a festa). Se reclamarem do som alto ou baixo, toque na caixa e mude o volume.'],
+ ['🏆 Recordes','O botão <b>🏆</b> guarda seu maior lucro, maior público, melhor satisfação e casa mais antiga, e compara com a turma. Noites com dinheiro livre não contam.'],
+ ['📴 Sem internet','Depois de entrar uma vez, o jogo abre sem internet: no Android pelo app, no iPhone pela mesma página. Os recordes sobem quando a conexão voltar.'],
  ['⭐ Missões e mapas','Cada mapa tem missões com prêmio em dinheiro. Nos mapas lisos você começa do zero e pode ligar o <b>dinheiro livre</b> no painel Noite.'],
  ['🆘 Travou?','<b>Fila na bebida:</b> mais atendente e balcão. <b>Banheiro:</b> instale outro. <b>Achou caro:</b> baixe os preços. <b>Sem lugar:</b> cadeiras e sofás. <b>Sujo:</b> limpeza e lixeiras. <b>Prejuízo:</b> DJ mais barato ou playlist grátis.'],
 ];
@@ -1298,4 +1337,5 @@ return{help,start,active:()=>i>=0,seen:()=>!!store.get(DONE)};
 </script>
 <style>.ij-b{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 150px)}body:has(#panel[style*="block"]) .ij-b,body:has(#modal[style*="flex"]) .ij-b{display:none}</style>
 <script src="ideias.js" data-jogo="Maracutaia Tycoon" defer></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('maracutaia-sw.js',{scope:'./maracutaia.html'}).catch(()=>{})</script>
 </body></html>

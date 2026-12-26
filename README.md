@@ -24,7 +24,8 @@ Um só login Google (projeto Firebase `arte-e-caos`). **Só joga quem entrou** (
 - **Apps APK e Mar Compartilhado:** ainda abrem sem login.
 - **Rabo Solto (APK):** o app atual usa a conta antiga (projeto `rabo-solto`). O site já usa a do Salão.
 - **Mutirão:** não tem vencedor, fica fora do ranking.
-- **Maracutaia Tycoon:** jogo de um só, sem vencedor, fica fora do ranking. O save fica no aparelho.
+- **Maracutaia Tycoon:** ranking por recordes (coleção `salao_recordes`), fora dos pontos. O save fica no aparelho.
+- **Maracutaia-Tycoon.apk:** app próprio, pede o login Google na primeira vez e joga sem internet. `maracutaia-sw.js` faz o mesmo no navegador (iPhone). Chave de assinatura fora daqui.
 - **Mar Compartilhado:** código em outro repositório (privado), roda no Render.
 
 ## Cuidado
