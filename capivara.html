@@ -47,6 +47,8 @@ const LEVELS=[
  {n:'FASE 3 · FIM DE TARDE',type:'run',len:3400,sky:'#e2653f',gap:1},
  {n:'FASE FINAL · O LADRÃO ESPACIAL',type:'boss'}];
 
+// ponto salvo nunca cai dentro de um buraco
+function chaoFirme(x){const h=holes.find(h=>x>h[0]-14&&x<h[1]+14);return h?h[0]-40:x}
 function load(i,keep){
  level=i;const L=LEVELS[i];items=[];foes=[];shots=[];bad=[];pops=[];plats=[];holes=[];boss=null;cam=0;T=0;
  if(!keep)checkpoint=null;
@@ -92,7 +94,7 @@ function step(){
   if(P.y>H+40){P.inv=0;hurt(3);if(state!=='play')return;const h=holes.filter(h=>h[0]<P.x+30).pop();P.x=h?h[0]-40:40;P.y=80;P.vy=0;P.jumps=1}
   if(key.f&&!cool){cool=18;shots.push({x:P.x+P.dir*16,y:P.y-18,vx:P.dir*6,vy:0,l:45});beep(700,.07,'square',.03,300)}
   cam=Math.max(0,Math.min(len-W,P.x-170));
-  if(Math.floor(P.x/850)>0){const c=Math.floor(P.x/850)*850;if(c<len-200&&(!checkpoint||c>checkpoint)){checkpoint=c;energy=Math.min(12,energy+3);pop(c,GY-70,'SALVO!');beep(880,.25,'triangle',.08)}}
+  if(Math.floor(P.x/850)>0){const m=Math.floor(P.x/850)*850,c=chaoFirme(m);if(m<len-200&&(!checkpoint||c>checkpoint)){checkpoint=c;energy=Math.min(12,energy+3);pop(c,GY-70,'SALVO!');beep(880,.25,'triangle',.08)}}
   if(P.x>len-90){score+=energy*100;beep(660,.4,'triangle',.1,1320);end('next');return}
   for(const f of foes){f.x+=f.v;if(f.x>f.b||f.x<f.a)f.v*=-1;
    f.yy=f.t==='sapo'?f.y-Math.max(0,Math.sin((T+f.ph)/22))*(L.gap?46:22):f.y+Math.sin((T+f.ph)/18)*30;
@@ -158,7 +160,7 @@ function drawRun(){
  g.save();g.translate(-(cam|0),0);
  let x=0;for(const [a,b] of [...holes,[len+100,len+100]]){R(x,GY,a-x,H-GY,'#3b2416');R(x,GY,a-x,9,'#22b32a');for(let i=x+8;i<a-6;i+=23)if(i>cam-30&&i<cam+W){R(i,GY+4,7,5,'#178a1f');R(i+9,GY+20,4,3,'#5a3a22')}x=b}
  for(const [px,py,w] of plats){R(px,py,w,10,'#c0262c');for(let i=4;i<w-5;i+=12)R(px+i,py+3,5,5,'#fff')}
- for(let c=850;c<len-200;c+=850){R(c,GY-60,3,60,'#eee');R(c+3,GY-60,22,14,checkpoint>=c?'#2fd34a':'#e8303a')}
+ for(let m=850;m<len-200;m+=850){const c=chaoFirme(m);R(c,GY-60,3,60,'#eee');R(c+3,GY-60,22,14,checkpoint>=c?'#2fd34a':'#e8303a')}
  const fx=len-60;R(fx-26,GY-70,66,70,'#f4d9a0');R(fx-32,GY-86,78,18,'#c0262c');R(fx-4,GY-34,22,34,'#5a3a22');text('PADARIA',fx+7,GY-73,10);
  for(const i of items)pao(i.x,i.y);
  for(const f of foes){const y=f.yy||f.y;if(f.t==='sapo'){R(f.x-12,y-14,24,14,'#1f9d55');R(f.x-10,y-20,7,7,'#1f9d55');R(f.x+3,y-20,7,7,'#1f9d55');R(f.x-8,y-18,3,3,'#000');R(f.x+5,y-18,3,3,'#000');R(f.x-8,y-7,16,3,'#e9f7a0')}

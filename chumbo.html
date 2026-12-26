@@ -764,9 +764,17 @@ function tpFx(x0,y0,x1,y1,c){for(const [x,y] of [[x0,y0],[x1,y1]])for(let i=0;i<
  const d=Math.min(Math.hypot(x0-L.x,y0-L.y),Math.hypot(x1-L.x,y1-L.y));sfx('tele',clamp(1-d/900,0,1)*.6)}
 
 /* ================= laço ================= */
-let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(host&&HS)hostTick(dt);
+let last=performance.now(),simT=performance.now();
+/* a simulação da sala é do anfitrião: se a tela dele sai da frente o navegador para os quadros, então um relógio num Worker continua o jogo para os outros */
+function simular(now){let t=(now-simT)/1000;simT=now;if(!host||!HS||!(t>0))return;
+ if(t>2){const n=performance.now();for(const p of Object.values(HS.pl))p.lastSeen=n;t=.05} // o aparelho ficou suspenso: não derruba quem estava na sala
+ for(;t>0;t-=.05)hostTick(Math.min(.05,t))}
+let relogio=null;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(host&&HS&&!solo&&!relogio)try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));relogio=new Worker(u);URL.revokeObjectURL(u);relogio.onmessage=()=>{if(document.hidden)simular(performance.now())}}catch(e){}}
+ else if(relogio){relogio.terminate();relogio=null}});
+function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+ simular(performance.now());
  if(!host&&joined){
   if(!lostSince&&now-lastMsg>7000){const c=hostConn;hostConn=null;try{c&&c.close()}catch(e){}onLost()}
   else if(lostSince&&hostConn&&hostConn.open&&now-lastMsg<1500){lostSince=0;setNet('')}

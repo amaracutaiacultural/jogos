@@ -22,6 +22,15 @@ function abrir(jogo){
  t.focus();
 }
 window.salaoIdeia=abrir;
+/* 💡 e ❓ somem enquanto a partida está rolando e voltam no menu */
+const emFase=()=>!!V&&!!V.phase&&V.phase!=='lobby'&&V.phase!=='end',id=i=>document.getElementById(i);
+const EM_JOGO={'Palavra-Chave':emFase,'Breu':emFase,'Matiz':emFase,'Miragem':emFase,
+ 'Chumbo Grosso':()=>screenNow==='game',
+ 'Bolha':()=>state==='ready'||state==='count'||state==='play'||state==='pause',
+ 'Capivara':()=>state==='play',
+ 'Empilha':()=>!!S&&!S.over&&!id('ovMenu').classList.contains('on'),
+ 'Edgar Aventureiro':()=>id('ov').hidden,
+ 'Mutirão':()=>!id('sStudio').hidden};
 /* tutorial "Como jogar" (tutorial.js): só aparece nos jogos da lista de lá */
 if(eu.dataset.jogo){const t=el('script',{src:new URL('tutorial.js',eu.src).href});t.dataset.jogo=eu.dataset.jogo;document.head.appendChild(t)}
 if(!window.SALAO&&eu.dataset.jogo){const s=el('script',{src:new URL('comum.js',eu.src).href});s.dataset.jogo=eu.dataset.jogo;document.head.appendChild(s)}
@@ -60,8 +69,11 @@ function preencher(){const nome=ls('salao_nome');if(!nome)return;document.queryS
 const vigiar=()=>{preencher();new MutationObserver(preencher).observe(document.body,{childList:true,subtree:true});addEventListener('storage',preencher)};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',vigiar):vigiar();
 const ini=()=>{document.head.append(css);const jogo=eu.dataset.jogo;if(!jogo)return;placar(jogo);
+ const jogando=EM_JOGO[jogo];
+ if(jogando){css.textContent+='html[data-partida="1"] .ij-b,html[data-partida="1"] .tut-b{display:none!important}';
+  const ver=()=>{let r=false;try{r=!!jogando()}catch(e){}document.documentElement.dataset.partida=r?'1':'0'};ver();setInterval(ver,300)}
  const b=el('button',{type:'button',className:'ij-b',title:'Mandar ideia'},'💡');b.setAttribute('aria-label','Mandar ideia ou sugestão');
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abrir(jogo)};document.body.append(b);
- addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')b.remove()},true)};
+ addEventListener('pointerdown',e=>{if(!jogando&&e.target.tagName==='CANVAS')b.remove()},true)};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',ini):ini();
 })();

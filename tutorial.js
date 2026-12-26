@@ -47,7 +47,7 @@ function abre(){if(document.querySelector('.tut'))return;
 function ini(){document.head.append(css);
  const b=el('button',{type:'button',className:'tut-b',title:'Como jogar'},'❓');b.setAttribute('aria-label','Como jogar');
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abre()};document.body.append(b);
- addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')b.remove()},true);
+ addEventListener('pointerdown',e=>{if(!document.documentElement.dataset.partida&&e.target.tagName==='CANVAS')b.remove()},true);
  let visto=false,logado=false;try{visto=!!localStorage.getItem(chave);logado=!!localStorage.getItem('salao_nome')}catch(e){}
  /* chegou por convite (há menos de 1 min): vai direto para a sala; o tutorial fica no ❓ e aparece na próxima visita */
  let chamado=false;try{chamado=Date.now()-sessionStorage.getItem('salao_convidado')<60000}catch(e){}

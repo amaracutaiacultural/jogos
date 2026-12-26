@@ -99,7 +99,7 @@ function hits(p,o){
 
 function update(dt){
  const v=Math.min(215,125+obsCount*2.2);travel+=v*dt;
- nextObs-=v*dt;if(nextObs<0){spawn();nextObs=rnd(245,290)}
+ nextObs-=v*dt;if(nextObs<0){spawn();nextObs=wr(245,290)}
  for(const p of P){
   p.safe-=dt;
   if(!p.alive){ // modo dupla: a bolha estourada volta presa numa bolhinha de resgate
@@ -240,10 +240,10 @@ async function connect(code,isHost){
  el('st').textContent='Conectando…';el('criar').disabled=el('entrar').disabled=true;
  const fail=m=>{if(el('st')){el('st').textContent=m;el('criar').disabled=el('entrar').disabled=false}};
  try{await loadLib()}catch(e){return fail('Sem internet? Não consegui carregar a conexão.')}
- room=code;host=isHost;joined=Date.now();peers={};go=null;round=0;placar={};let ok=false;
+ room=code;host=isHost;joined=Date.now();viuDono=isHost;desde=0;peers={};go=null;round=0;placar={};let ok=false;
  const topic='maracutaia/bolha/v1/'+room+'/';
  clients=BROKERS.map(url=>{const m=window.mqtt.connect(url,{reconnectPeriod:2000,connectTimeout:9000});
-  m.on('connect',()=>{m.subscribe(topic+'+',()=>{if(!ok&&clients.includes(m)){ok=true;mode='on';state='lobby';P=[];obs=[];items=[];parts=[];msgs=[];setTimeout(lobby,900);send()}})});
+  m.on('connect',()=>{m.subscribe(topic+'+',()=>{if(!ok&&clients.includes(m)){ok=true;mode='on';state='lobby';desde=Date.now();P=[];obs=[];items=[];parts=[];msgs=[];setTimeout(lobby,900);send()}})});
   m.on('message',(tp,buf)=>{try{receive(JSON.parse(buf.toString()))}catch(e){}});
   m.on('error',()=>{});return m});
  clearInterval(beat);beat=setInterval(pulse,90);
@@ -255,13 +255,16 @@ function send(){
  const p=P[0];
  publish({go:host?go:null,rd:round,y:p?Math.round(p.y):200,r:p?Math.round(p.r):19,a:p&&p.alive?1:0,s:score,d:deaths,dt:deadTick,sv:saved});
 }
-let pulses=0;
+let pulses=0,viuDono=false,desde=0;
+function semSala(){const c=room;leave();sala=c;openOnline();el('st').textContent='Sala '+c+' não encontrada. Confira o código ou peça um convite novo.'}
 function pulse(){
  if(!room)return;pulses++;
  const now=Date.now();
  for(const id in peers)if(now-peers[id].seen>6000){delete peers[id];if(!ui.hidden)lobby()}
  // se quem criou a sala sair, outra pessoa assume
- if(!host&&mode==='on'&&now-joined>5000&&!Object.values(peers).some(q=>q.h)&&Object.keys(peers).every(id=>id>myId)){host=true;if(!ui.hidden)lobby()}
+ // código errado não cria sala: sem nunca ter visto ninguém, avisa e sai
+ if(!host&&mode==='on'&&!viuDono&&!Object.keys(peers).length&&desde&&now-desde>8000)return semSala();
+ if(!host&&mode==='on'&&now-joined>5000&&(viuDono||Object.keys(peers).length)&&!Object.values(peers).some(q=>q.h)&&Object.keys(peers).every(id=>id>myId)){host=true;if(!ui.hidden)lobby()}
  if(state==='play'||state==='count'||pulses%8===0)send();
  if(state==='count'&&performance.now()>=countEnd){state='play';t0=performance.now();tick=0}
  if(state==='play')checkEnd();
@@ -273,7 +276,7 @@ function receive(m){
  if(old&&m.n<=old.n)return; // repetida (chega pelos dois servidores) ou atrasada
  if(!old&&Object.keys(peers).length>=7)return;
  m.nm=clean(m.nm)||'?';m.seen=Date.now();m.vy=old?old.vy:m.y;
- peers[m.id]=m;
+ peers[m.id]=m;if(m.h)viuDono=true;
  if(m.go&&m.go.n>round&&m.go.ids.includes(myId))begin(m.go);
  else if(!old&&!ui.hidden)lobby();
  else if(old&&!ui.hidden&&!!old.h!==!!m.h)lobby();
