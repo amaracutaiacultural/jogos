@@ -32,7 +32,8 @@ const EM_JOGO={'Palavra-Chave':emFase,'Breu':emFase,'Matiz':emFase,'Miragem':emF
  'Edgar Aventureiro':()=>id('ov').hidden,
  'Mutirão':()=>!id('sStudio').hidden,
  'Mar Compartilhado':()=>id('board').classList.contains('on'),
- 'Arte & Caos':()=>document.body.classList.contains('playing')};
+ 'Arte & Caos':()=>document.body.classList.contains('playing'),
+ 'Marinoca Fome Fome':()=>document.body.classList.contains('jogando')};
 /* tutorial "Como jogar" (tutorial.js): só aparece nos jogos da lista de lá */
 if(eu.dataset.jogo){const t=el('script',{src:new URL('tutorial.js',eu.src).href});t.dataset.jogo=eu.dataset.jogo;document.head.appendChild(t)}
 if(!window.SALAO&&eu.dataset.jogo){const s=el('script',{src:new URL('comum.js',eu.src).href});s.dataset.jogo=eu.dataset.jogo;document.head.appendChild(s)}
@@ -50,7 +51,8 @@ const FIM={
  'Edgar Aventureiro':()=>{const o=document.getElementById('ov'),h=o&&!o.hidden&&o.querySelector('h1');return !!h&&/concluída!|Edgar venceu|^Chegou!/.test(h.textContent)&&{v:h.textContent.startsWith('Edgar venceu')}},
  'Mar Compartilhado':()=>window.MAR_FIM,
  'Orixá.DLL':()=>!!document.querySelector('[data-fim="orixa"]')&&{v:true},
- 'Rabo Solto':()=>{const e=document.getElementById('end');return e&&e.classList.contains('show')&&{v:document.getElementById('winner').textContent==='Vitória!'}}
+ 'Rabo Solto':()=>{const e=document.getElementById('end');return e&&e.classList.contains('show')&&{v:document.getElementById('winner').textContent==='Vitória!'}},
+ 'Marinoca Fome Fome':()=>{const e=document.getElementById('fim');return e&&!e.hidden&&{v:e.dataset.v==='1'}}
 };
 function maior(){const eu=V.players.find(p=>p.key===V.me);return !!eu&&{v:eu.score>0&&eu.score===Math.max(...V.players.map(p=>p.score))}}
 function anotar(jogo,venceu){const n=jogo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
