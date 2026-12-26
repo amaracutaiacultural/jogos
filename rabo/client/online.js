@@ -74,6 +74,7 @@ window.SALA_ATUAL=()=>sala?sala.code:'';
 const pedido=new URLSearchParams(location.search),criar=pedido.get("criar"),entrar=(pedido.get("entrar")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
 G.pronto.then(()=>{
  if(criar||entrar){
+  {const para=pedido.get('para');if(criar&&para)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para,em:Date.now()}))}catch(e){}}
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   if(!$("apelido").value)$("apelido").value=(le("salao_apelido")||le("salao_nome")||"Jogador").slice(0,$("apelido").maxLength>0?$("apelido").maxLength:12);
   $("onlinebtn").onclick();if(!criar)$("codigo").value=entrar;$(criar?"oncriar":"onentrar").onclick();return}
