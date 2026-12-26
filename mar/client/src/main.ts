@@ -1,4 +1,5 @@
 import './style.css';
+import { RAIZ } from './raiz';
 import { io } from 'socket.io-client';
 import { COSTS, FLEET, type View, type Config, type Power } from '../../shared/rules';
 import { settings, saveSettings, store } from './settings';
@@ -13,8 +14,12 @@ const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt
 const ui = $('#ui'), overlay = $('#overlay'), boardEl = $('#board');
 startOcean($<HTMLCanvasElement>('#ocean'));
 
-const socket = io({ path: new URL('socket.io', location.href).pathname, transports: ['websocket', 'polling'], tryAllTransports: true });
+const socket = io(RAIZ ? new URL(RAIZ).origin : location.origin, { path: new URL('socket.io', RAIZ || location.href).pathname, transports: ['websocket', 'polling'], tryAllTransports: true });
 let profile = store.get('profile', { name: '', avatar: 0, color: 0 });
+/* no Salão vale o apelido do login, o mesmo dos outros jogos */
+const apelido = () => { try { return RAIZ ? (localStorage.getItem('salao_apelido') || localStorage.getItem('salao_nome') || '').slice(0, 14) : ''; } catch { return ''; } };
+/* o Salão (comum.js e ideias.js) lê daqui o código da sala e o resultado da partida */
+(window as any).SALA_ATUAL = () => room?.code || '';
 let myId = '', room: any = null, view: View | null = null, viewAt = 0, board: Board | null = null;
 let mode: 'fire' | Power | 'fog' | 'mark' = 'fire', pick: { x: number; y: number } | null = null;
 let moveShip = { type: 'submarine', h: true }, screen = '', chat: any[] = [], muted = new Set<string>(), history: string[] = [], unread = 0;
@@ -44,10 +49,11 @@ const closeModal = () => { overlay.innerHTML = ''; };
 
 /* ---------- início ---------- */
 function home() {
+  (window as any).MAR_FIM = null; profile.name = apelido() || profile.name;
   setTrack(false); view = null; room = null; ocean.intensity = 0; closeModal();
   const invite = new URLSearchParams(location.search).get('sala') || '';
   show('home', `
-  <div class="fleet" aria-hidden="true"><img src="art/carrier.png"><img src="art/cruiser.png"><img src="art/submarine.png"></div>
+  <div class="fleet" aria-hidden="true"><img src="${RAIZ}art/carrier.png"><img src="${RAIZ}art/cruiser.png"><img src="${RAIZ}art/submarine.png"></div>
   <header class="logo"><span>MAR</span><b>COMPARTILHADO</b><small>um só oceano · até 8 capitães</small></header>
   <section class="card">
     <input id="name" maxlength="14" placeholder="Seu apelido" value="${esc(profile.name)}" autocomplete="nickname">
@@ -105,7 +111,7 @@ function tutorial() {
     ['Fantasma', 'Sem navios, você vira Fantasma do Mar e pode cobrir uma área com neblina uma vez por rodada.', 'submarine'],
     ['Vencer', 'Ganha quem tiver mais pontos, mesmo que já tenha sido eliminado.', 'carrier']];
   let i = 0;
-  const draw = () => modal(`<img class="tut" src="art/${steps[i][2]}.png" alt=""><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p>
+  const draw = () => modal(`<img class="tut" src="${RAIZ}art/${steps[i][2]}.png" alt=""><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p>
     <div class="row between"><button id="skip">Pular</button><span class="muted">${i + 1}/${steps.length}</span><button class="primary" id="next">${i < steps.length - 1 ? 'Próximo' : 'Entendi'}</button></div>`, () => {
     click('#skip', closeModal, overlay); click('#next', () => { if (++i >= steps.length) closeModal(); else draw(); }, overlay);
   });
@@ -126,13 +132,14 @@ function settingsModal() {
 /* ---------- sala ---------- */
 function lobby() {
   if (!room) return;
+  (window as any).MAR_FIM = null;
   setTrack(false); const host = room.host === myId, me = room.members.find((m: any) => m.id === myId); if (!me) return;
   const c: Config = room.cfg, dis = host ? '' : 'disabled';
   const sel = (k: string, l: string, opts: [unknown, string][], v: unknown) => `<label>${l}<select data-cfg="${k}" ${dis}>${opts.map(([o, t]) => `<option value="${o}" ${o === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const yn: [unknown, string][] = [[true, 'Ligados'], [false, 'Desligados']];
   const draft = $<HTMLInputElement>('#msg')?.value || ''; const open = $<HTMLDetailsElement>('#cfg')?.open;
   show('lobby', `
-  <header class="bar"><button id="back">‹ Sair</button><div class="code"><small>SALA</small>${room.code}</div><button id="conf" class="ic" aria-label="Configurações">${ICON.gear}</button></header>
+  <header class="bar"><button id="back">‹ Sair</button><div class="code"><small>SALA</small><b>${room.code}</b></div><button id="conf" class="ic" aria-label="Configurações">${ICON.gear}</button></header>
   <div class="scroll">
   <div class="row"><button id="copy">Copiar código</button><button class="primary" id="share">Convidar</button></div>
   <ul class="players card">${room.members.map((m: any) => `<li style="--c:${HEX[m.color]}">
@@ -258,7 +265,7 @@ function hud() {
   click('#menu', () => modal(`<h2>Menu</h2><button id="s">Configurações</button><button id="h">Como jogar</button><button id="q">Abandonar partida</button>`, () => {
     click('#s', settingsModal, overlay); click('#h', tutorial, overlay); click('#q', () => { closeModal(); quit(); }, overlay); }));
   const ships = `<div class="fleetleft">${me.ships.map(s => `<span class="${s.hits.every(Boolean) ? 'sunk' : moveShip.type === s.type && (mode === 'move' || v.phase === 'placing') ? 'sel' : ''}" data-s="${s.type}">
-    <img src="art/${s.type}.png" alt="${FLEET.find(f => f.type === s.type)!.name}"><em>${s.hits.map((h, i) => `<i class="${h ? 'h' : s.shields?.[i] ? 'sh' : ''}"></i>`).join('')}</em></span>`).join('')}</div>`;
+    <img src="${RAIZ}art/${s.type}.png" alt="${FLEET.find(f => f.type === s.type)!.name}"><em>${s.hits.map((h, i) => `<i class="${h ? 'h' : s.shields?.[i] ? 'sh' : ''}"></i>`).join('')}</em></span>`).join('')}</div>`;
   let actions = '';
   if (v.phase === 'placing') {
     actions = me.ready ? '<p class="hint">Frota confirmada. Esperando os outros…</p>' :
@@ -350,6 +357,8 @@ function results() {
   const v = view, me = meP(), won = v.winners.includes(v.you);
   const got = training || room?.members.some((m: any) => m.bot) ? [] : record(v, radarUses, subsSunk);
   sound(won ? 'win' : 'lose'); setTrack(false); ocean.intensity = 0;
+  /* ranking do Salão: como nas estatísticas, treino e partida com bot não contam */
+  (window as any).MAR_FIM = training || room?.members.some((m: any) => m.bot) ? null : { v: won };
   const rank = [...v.players].sort((a, b) => b.score - a.score || b.sunk - a.sunk || b.stats!.intact - a.stats!.intact);
   const acc = (p: (typeof rank)[number]) => p.stats!.shots ? p.stats!.hits / p.stats!.shots : 0;
   const top = (f: (p: (typeof rank)[number]) => number) => rank.reduce((a, b) => f(b) > f(a) ? b : a);
@@ -372,7 +381,7 @@ let criar = (pedido.get('criar') || '').replace(/\D/g, '').slice(0, 4), entrar =
 const doSalao = new URLSearchParams(location.hash.slice(1)).get('jogador');
 if (doSalao) { profile.name = doSalao.slice(0, 14); store.set('profile', profile); }
 function convite() {
-  const eu = { ...profile, name: profile.name || 'Marujo' };
+  const eu = { ...profile, name: apelido() || profile.name || 'Marujo' };
   window.history.replaceState(null, '', location.pathname);
   if (criar) { send('create', { ...eu, want: criar }, r => { if (!r.error) entered(r); }); criar = ''; return; }
   const sala = entrar; let vezes = 0; entrar = '';
@@ -417,5 +426,5 @@ socket.on('chat', (m: any) => {
 socket.on('kicked', () => { store.set('session', null); toast('Você foi removido da sala'); home(); });
 socket.on('replaced', () => { store.set('session', null); toast('Você entrou por outra janela'); home(); });
 document.addEventListener('touchmove', e => { if (screen === 'game' && !(e.target as Element).closest('.modal,.rank,.powers')) e.preventDefault(); }, { passive: false });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if (!RAIZ && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 home();

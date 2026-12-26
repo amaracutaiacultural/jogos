@@ -3,6 +3,7 @@ import type { View } from '../../shared/rules';
 import { cellsOf } from '../../shared/rules';
 import { settings } from './settings';
 import { sound, buzz } from './audio';
+import { RAIZ } from './raiz';
 
 export const COLORS = [0x3fd6ff, 0xffb23f, 0x7dff8a, 0xff6bb5, 0xb58cff, 0xfff25c, 0xff6b4a, 0xe8f0f4];
 export type Sel = { x: number; y: number; w: number; h: number } | null;
@@ -18,9 +19,9 @@ class BoardScene extends Phaser.Scene {
   private ships = new Map<string, Phaser.GameObjects.Container>();
   constructor() { super('board'); }
   preload() {
-    for (const n of ['carrier', 'cruiser', 'destroyer', 'submarine']) this.load.image(n, `art/${n}.png`);
-    this.load.spritesheet('boom', 'art/boom.png', { frameWidth: 128, frameHeight: 128 });
-    for (const n of ['circle', 'flame', 'spark', 'smoke', 'scorch']) this.load.image(n, `art/p_${n}.png`);
+    for (const n of ['carrier', 'cruiser', 'destroyer', 'submarine']) this.load.image(n, `${RAIZ}art/${n}.png`);
+    this.load.spritesheet('boom', `${RAIZ}art/boom.png`, { frameWidth: 128, frameHeight: 128 });
+    for (const n of ['circle', 'flame', 'spark', 'smoke', 'scorch']) this.load.image(n, `${RAIZ}art/p_${n}.png`);
   }
   create() {
     const c = () => this.add.container(0, 0);

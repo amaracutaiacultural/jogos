@@ -1,8 +1,9 @@
 import { Howl } from 'howler';
 import { settings } from './settings';
+import { RAIZ } from './raiz';
 const names = ['cannon', 'boom', 'splash', 'sonar', 'select', 'shield', 'turn', 'tick', 'engine', 'win', 'lose'] as const;
-const fx = Object.fromEntries(names.map(n => [n, new Howl({ src: [`sfx/${n}.mp3`] })])) as Record<typeof names[number], Howl>;
-const loop = (n: string) => new Howl({ src: [`sfx/${n}.mp3`], loop: true, volume: 0, preload: false });
+const fx = Object.fromEntries(names.map(n => [n, new Howl({ src: [`${RAIZ}sfx/${n}.mp3`] })])) as Record<typeof names[number], Howl>;
+const loop = (n: string) => new Howl({ src: [`${RAIZ}sfx/${n}.mp3`], loop: true, volume: 0, preload: false });
 const ocean = loop('ocean'), music = loop('music'), battle = loop('battle');
 let started = false, track = music;
 export function sound(n: keyof typeof fx, v = 1) { if (settings.sfx > 0) { const id = fx[n].play(); fx[n].volume(settings.sfx * v, id); } }
