@@ -21,7 +21,7 @@ const cell=(G,x,y)=>G.grid[y]&&G.grid[y][x];
 const inside=(x,y)=>x>0&&y>0&&x<COLS-1&&y<ROWS-1;
 const bombAt=(G,x,y)=>G.bombs.find(b=>!b.fly&&Math.round(b.x)===x&&Math.round(b.y)===y);
 const free=(G,x,y)=>inside(x,y)&&!G.grid[y][x]&&!bombAt(G,x,y);
-function canEnter(G,p,x,y){if(!inside(x,y))return false;const c=G.grid[y][x];if(c&&!(c.s===2&&p.ghostwalk>0))return false;const b=bombAt(G,x,y);return !b||b.pass.includes(p.i);}
+function canEnter(G,p,x,y){if(!inside(x,y))return false;const c=G.grid[y][x];if(c&&!(c.s===2&&p.ghostwalk>0))return false;const b=bombAt(G,x,y);return !b||p.dash>0||b.pass.includes(p.i);}
 function gain(p,n){p.insp=Math.min(100,p.insp+n);}
 const map=G=>MAPS[G.map];
 
@@ -36,7 +36,7 @@ function createGame(o){
    else if(!START.slice(0,Math.max(4,list.length)).some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<3)&&rnd(G)<(M.density??.6))c={s:2,k:M.soft?M.soft(G):0};
    G.grid[y].push(c);}}
  list.forEach((q,i)=>G.players.push({i,a:q.artist%PODER.length,skin:q.skin||'',k:KIND[q.artist%PODER.length],name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:1,spd:2.7,
-  kick:false,shield:false,bn:0,cat:0,stuck:0,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
+  kick:false,shield:false,bn:0,cat:0,catCd:0,dash:0,stuck:0,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
  G.spiral=spiral();
  if(M.init)M.init(G,api);
  return G;}
@@ -56,7 +56,7 @@ function ghostThrow(G,p){if(p.cd>0||!G.ghosts)return;const[ix,iy]=inward(p);let 
  G.bombs.push({id:G.nid++,x:p.x,y:p.y,sx:p.x,sy:p.y,tx,ty,fly:.55,o:p.i,t:2,r:2,pass:[],vx:0,vy:0,type:'',ghost:true});p.cd=5;ev(G,'throw',{p:p.i});}
 
 function kill(G,p,by){if(!p.alive||p.inv>0)return;
- if(p.cat>0){p.cat=0;p.inv=1.5;ev(G,'shield',{p:p.i});return;}
+ if(p.cat>0){p.cat=0;p.dash=0;p.inv=1.5;ev(G,'shield',{p:p.i});return;}
  if(p.shield){p.shield=false;p.shieldT=0;p.inv=1.5;ev(G,'shield',{p:p.i});return;}
  p.alive=false;p.remote=0;p.brush=0;const q=by>=0?G.players[by]:null;if(q&&q!==p)gain(q,25);
  const vx=Math.round(p.x),vy=Math.round(p.y);ev(G,'death',{p:p.i,x:p.x,y:p.y,by});
@@ -85,13 +85,23 @@ function explode(G,b){const i=G.bombs.indexOf(b);if(i<0)return;G.bombs.splice(i,
 /* ---------- poderes ---------- */
 function shove(p,q){const dx=q.x-p.x,dy=q.y-p.y;return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];}
 const remoteBomb=(G,p)=>p.remote&&G.bombs.find(b=>b.id===p.remote);
-/* gato azul (1) pula a casa da frente; gato laranja (2) chuta a bomba da frente; o verde (3) só corre mais */
+/* cada gato tem um poder no botão do gato, com recarga:
+ * azul (1) PULA por cima de parede, caixa ou bomba; laranja (2) dá PATADA (chuta a bomba ou quebra a caixa); verde (3) DISPARA e atravessa bombas */
+const CATCD=[0,4,4,7];
 function catCan(G,p){if(!p.alive||!(p.cat>0))return null;const[dx,dy]=DIRS[p.dir],x=Math.round(p.x),y=Math.round(p.y),ax=x+dx,ay=y+dy;
- if(p.cat===1&&(cell(G,ax,ay)||bombAt(G,ax,ay))&&free(G,ax+dx,ay+dy))return{jump:[ax+dx,ay+dy]};
- if(p.cat===2){const b=bombAt(G,ax,ay);if(b&&!b.vx&&!b.vy&&free(G,ax+dx,ay+dy))return{kick:b,d:[dx,dy]};}
- return null;}
+ if(p.cat===1){if(free(G,ax+dx,ay+dy))return{jump:[ax+dx,ay+dy]};return free(G,ax,ay)?{jump:[ax,ay]}:null;}
+ if(p.cat===2){for(const b of[bombAt(G,ax,ay),bombAt(G,x,y)]){if(!b||b.vx||b.vy)continue;if(free(G,Math.round(b.x)+dx,Math.round(b.y)+dy))return{kick:b,d:[dx,dy]};}
+  const c=cell(G,ax,ay);return c&&c.s===2?{paw:[ax,ay]}:null;}
+ return{dash:true};}
+function useCat(G,p){if(!p.alive||!(p.cat>0)||p.catCd>0||(p.curse>0&&p.curseK==='critica'))return false;const c=catCan(G,p);if(!c)return false;
+ const e={p:p.i,k:p.cat,x:p.x,y:p.y,d:p.dir};
+ if(c.jump){[p.x,p.y]=c.jump;p.tx=p.lx=p.x;p.ty=p.ly=p.y;p.think=0;p.inv=Math.max(p.inv,.3);}
+ else if(c.kick){[c.kick.vx,c.kick.vy]=c.d;c.kick.pass=[];}
+ else if(c.paw){breakSoft(G,c.paw[0],c.paw[1],p.i);}
+ else p.dash=2.2;
+ const q=c.jump||c.paw||(c.kick&&[Math.round(c.kick.x),Math.round(c.kick.y)])||[p.x,p.y];e.tx=q[0];e.ty=q[1];
+ p.catCd=CATCD[p.cat];ev(G,'cat',e);return true;}
 function usePower(G,p){if(!p.alive||(p.curse>0&&p.curseK==='critica'))return;
- const c=catCan(G,p);if(c){if(c.jump){[p.x,p.y]=c.jump;p.tx=p.lx=p.x;p.ty=p.ly=p.y;p.think=0;}else{[c.kick.vx,c.kick.vy]=c.d;}ev(G,'throw',{p:p.i});return;}
  const rb=remoteBomb(G,p);if(rb){rb.t=.05;p.remote=0;return;}
  if(p.insp<100)return;const x=Math.round(p.x),y=Math.round(p.y);
  if(p.k===0||p.k===3){const reach=p.k===0?3:2.6;
@@ -110,7 +120,7 @@ function move(G,p,d,dist){const[dx,dy]=DIRS[d];p.dir=d;p.anim+=dist*2.6;
  let tx=p.x+dx*dist,ty=p.y+dy*dist;
  if(!canEnter(G,p,nx,ny)){if((tx-rx)*dx>0)tx=rx;if((ty-ry)*dy>0)ty=ry;}
  p.x=tx;p.y=ty;}
-const speed=(G,p)=>{const M=map(G);return p.spd*(p.cat===3?1.2:1)*(p.stuck>0?.12:1)*(p.slow>0?.6:1)*(p.curse>0&&p.curseK==='tinta'?.65:1)*(M.speed?M.speed(G,p,Math.round(p.x),Math.round(p.y)):1);};
+const speed=(G,p)=>{const M=map(G);return p.spd*(p.cat===3?1.2:1)*(p.dash>0?1.8:1)*(p.stuck>0?.12:1)*(p.slow>0?.6:1)*(p.curse>0&&p.curseK==='tinta'?.65:1)*(M.speed?M.speed(G,p,Math.round(p.x),Math.round(p.y)):1);};
 
 /* ---------- bots ---------- */
 function dangerMap(G,extra){const d=Array.from({length:ROWS},()=>Array(COLS).fill(99));
@@ -144,7 +154,8 @@ function botMove(G,p,dt){p.think-=dt;const at=Math.abs(p.x-p.tx)<.02&&Math.abs(p
  if(p.x===bx&&p.y===by){p.tx=Math.round(p.x);p.ty=Math.round(p.y);}}
 function botPower(G,p){const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<r,d=dangerMap(G),x=Math.round(p.x),y=Math.round(p.y),b=remoteBomb(G,p);
  if(b){const hit=q=>(Math.round(q.x)===b.x&&Math.abs(q.y-b.y)<=b.r)||(Math.round(q.y)===b.y&&Math.abs(q.x-b.x)<=b.r);if(!hit(p)&&G.players.some(q=>q!==p&&q.alive&&hit(q)))usePower(G,p);return;}
- if(p.cat>0){const c=catCan(G,p);if(c&&((c.jump&&d[y][x]<99&&d[c.jump[1]][c.jump[0]]===99)||(c.kick&&c.kick.t>.3))){usePower(G,p);return;}}
+ if(p.cat>0&&!(p.catCd>0)){const c=catCan(G,p),perigo=d[y][x]<99;
+  if(c&&((c.jump&&d[c.jump[1]][c.jump[0]]===99&&(perigo||rnd(G)<.004))||(c.kick&&c.kick.t>.3)||(c.paw&&!perigo&&rnd(G)<.02)||(c.dash&&(perigo||rnd(G)<.002))))useCat(G,p);}
  if(p.insp<100)return;const foe=G.players.some(q=>q!==p&&q.alive&&near(q,2.4)),bomb=G.bombs.some(q=>near(q,2.4));
  if((p.k===0&&bomb&&d[y][x]<99)||(p.k===2&&d[y][x]<.8)||(p.k===3&&(foe||d[y][x]<99))||(p.k===1&&foe&&d[y][x]===99)){usePower(G,p);if(p.k===1){p.think=0;p.tx=x;p.ty=y;}}}
 function botGhost(G,p,dt){const t=G.players.find(q=>q.alive);if(!t)return;const goal=ringOf(t.x,t.y);const diff=((goal-p.s)%RING+RING*1.5)%RING-RING/2;
@@ -160,14 +171,14 @@ function step(G,inputs){
  if(!G.over){const before=Math.ceil(G.time);G.time=Math.max(0,G.time-dt);if(G.time<=33&&G.time>30&&Math.ceil(G.time)!==before)ev(G,'warn');}
  if(M.tick&&!G.over)M.tick(G,api,dt);
  for(const h of AC.HOOKS||[])h(G,api,dt);
- for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);p.stuck=Math.max(0,(p.stuck||0)-dt);
+ for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);p.stuck=Math.max(0,(p.stuck||0)-dt);p.catCd=Math.max(0,(p.catCd||0)-dt);p.dash=Math.max(0,(p.dash||0)-dt);
   if(p.ghostwalk>0){p.ghostwalk-=dt;if(p.ghostwalk<=0&&G.grid[Math.round(p.y)][Math.round(p.x)]){p.x=p.lx;p.y=p.ly;p.tx=p.x;p.ty=p.y;}}
   if(p.shieldT>0){p.shieldT-=dt;if(p.shieldT<=0)p.shield=false;}
   if(p.alive){
    if(inp.brush!==undefined)p.brush=inp.brush;if(inp.tint!==undefined)p.tint=inp.tint;
    const ox=p.x,oy=p.y;
    if(p.bot){botPower(G,p);botMove(G,p,dt);}
-   else{if(inp.power)usePower(G,p);let d=inp.dir;if(d>=0){if(p.curse>0&&p.curseK==='crise')d=[3,2,1,0][d];move(G,p,d,speed(G,p)*dt);}else p.anim=0;if(inp.bomb)placeBomb(G,p);}
+   else{if(inp.cat)useCat(G,p);if(inp.power)usePower(G,p);let d=inp.dir;if(d>=0){if(p.curse>0&&p.curseK==='crise')d=[3,2,1,0][d];move(G,p,d,speed(G,p)*dt);}else p.anim=0;if(inp.bomb)placeBomb(G,p);}
    if(p.brush&&(p.x!==ox||p.y!==oy))ev(G,'stroke',{p:p.i,a:p.a,x0:ox,y0:oy,x1:p.x,y1:p.y,brush:p.brush,tint:p.tint});
    const rx=Math.round(p.x),ry=Math.round(p.y);
    if(!G.grid[ry][rx]){if(rx!==p.lx||ry!==p.ly){p.lx=rx;p.ly=ry;if(M.enter)M.enter(G,api,p,rx,ry);}}
@@ -189,6 +200,6 @@ function step(G,inputs){
  if(!G.over&&(alive.length<=1||G.time<=0)){G.over=true;G.winner=alive.length===1?alive[0].i:-1;ev(G,'over',{winner:G.winner});}
 }
 const api={rnd,irnd,ev,cell,inside,bombAt,free,canEnter,gain,kill,addBomb,fireCell,breakSoft,line,explode,placeBomb,ringPos,inward,DIRS,COLS,ROWS};
-const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,catCan,remoteBomb,ringPos,inward};
+const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,useCat,CATCD,catCan,remoteBomb,ringPos,inward};
 root.AC=AC;if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);

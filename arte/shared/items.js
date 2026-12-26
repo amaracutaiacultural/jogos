@@ -170,8 +170,8 @@ const create=AC.createGame;AC.createGame=o=>{hook();return create(o);};
 I.tubo={nome:'+1 bomba',weight:32,pick:(G,a,p)=>p.max=Math.min(6,p.max+1)};
 I.pincel={nome:'+ alcance',weight:32,pick:(G,a,p)=>p.range=Math.min(8,p.range+1)};
 /* tubo de gato: um gato de tinta para montar; vale uma vida */
-const gato=(k,n,nome)=>I['gato'+n]={nome,weight:8,cat:'especial',pick:(G,a,p)=>p.cat=k};
-gato(1,'Azul','gato azul: o botão de poder pula obstáculo');gato(2,'Laranja','gato laranja: chuta bombas');gato(3,'Verde','gato verde: corre mais');
+const gato=(k,n,nome)=>I['gato'+n]={nome,weight:8,cat:'especial',pick:(G,a,p)=>{p.cat=k;p.catCd=0;p.dash=0;}};
+gato(1,'Azul','gato azul: PULA por cima das coisas');gato(2,'Laranja','gato laranja: dá PATADA');gato(3,'Verde','gato verde: DISPARA correndo');
 I.tenis={nome:'+ velocidade',weight:12,pick:(G,a,p)=>p.spd=Math.min(4.32,p.spd+.27)};
 I.espatula={nome:'chuta bombas',weight:5,pick:(G,a,p)=>p.kick=true};
 I.verniz={nome:'escudo',weight:5,pick:(G,a,p)=>p.shield=true};
