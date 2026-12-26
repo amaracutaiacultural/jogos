@@ -74,7 +74,7 @@ function startCount(r){r.phase='count';let n=Math.ceil(COUNT/1000);lobby(r);
 function startMatch(r){const hs=online(r);if(!hs.length||hs.length+botCount(r)<2){r.phase='lobby';return lobby(r);}
  for(const m of r.members.values())m.idx=-1;
  /* app antigo não sabe desenhar os mapas grandes: a partida vai para um clássico */
- if((AC.MAPS[r.cfg.map]||{}).tam&&hs.some(m=>m.v<3)){r.cfg.map='gogh';io.to(r.code).emit('toast','Alguém está numa versão antiga: jogando no Ateliê de Van Gogh.');}
+ {const M=AC.MAPS[r.cfg.map]||{};if(M.tam&&hs.some(m=>m.v<(M.v||3))){const velho=hs.some(m=>m.v<3);r.cfg.map=velho?'gogh':'feira';io.to(r.code).emit('toast','Alguém está numa versão antiga: jogando '+(velho?'no Ateliê de Van Gogh.':'na Feira Livre.'));}}
  const list=hs.map((m,i)=>{m.idx=i;return{artist:m.artist,skin:m.skin,name:m.nick};});
  const used=AC.PODER.map(()=>0);for(const q of list)used[q.artist]++;
  for(let b=Math.min(botCount(r),MAX-list.length);b>0;b--){const min=Math.min(...used),free=used.map((n,i)=>n===min?i:-1).filter(i=>i>=0),a=free[Math.random()*free.length|0];used[a]++;list.push({artist:a,bot:true,name:''});}
