@@ -6,19 +6,20 @@ const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').t
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.conta p button{min-height:36px;margin:3px;background:none;border:2px solid #3df5a6;color:#3df5a6;font:18px VT,monospace}.conta .cv{margin-top:8px;background:#35d9ff}.nf select{width:100%;min-height:44px;font:16px system-ui;margin:10px 0}.nf>div>.wa{display:block;width:100%;margin-top:8px}.av{position:fixed;left:10px;right:10px;bottom:10px;z-index:99997;max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #ffe14d;padding:12px;text-align:center}.av a,.av button{vertical-align:top;box-sizing:border-box;height:44px;display:inline-block;min-height:44px;line-height:44px;padding:0 16px;margin:8px 4px 0;font:18px VT,monospace;border:0;text-decoration:none;background:#3df5a6;color:#12062b}.cm p{border-top:1px dashed #555;padding:6px 0}'));
 const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('div',{className:'faixa'}),onlineChat=el('div',{className:'faixa'}),aviso=el('small',null,'Entrando, seu apelido (ou primeiro nome) aparece para os outros jogadores.');
-const troco=el('button',{type:'button',className:'cv',hidden:true},'✏️ Trocar apelido'),forma=el('form',{hidden:true}),campo=el('input',{maxLength:12,autocomplete:'nickname'});
-campo.setAttribute('aria-label','Seu apelido em todos os jogos');campo.style.cssText='font:16px system-ui;min-height:44px;width:11em;padding:0 8px;margin:8px 6px 0 0';
-forma.append(campo,el('button',{type:'submit'},'Salvar'));
-troco.onclick=()=>{forma.hidden=!forma.hidden;if(!forma.hidden){campo.value=meu();campo.focus()}};
-function rotulo(){entrar.textContent=user?'Sair':'Entrar com Google';troco.hidden=!user;if(!user)forma.hidden=true;
+function rotulo(){entrar.textContent=user?'Sair':'Entrar com Google';
  try{user?localStorage.setItem('salao_nome',meu()):(localStorage.removeItem('salao_nome'),localStorage.removeItem('salao_apelido'))}catch(e){}}
-forma.onsubmit=e=>{e.preventDefault();const v=campo.value.trim();if(!v)return;try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();forma.hidden=true;presenca();gravaNome();verTira();if(atual==='perfil')ir('perfil')};
+/* apelido: o mesmo em todos os jogos; é editado no alto do Perfil */
+function mudaNome(v){try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();presenca();gravaNome();verTira();quadro();verChat();if(atual==='perfil')ir('perfil')}
+function editaNome(){const l=el('div',{className:'nome'}),b=el('button',{type:'button'},'✏️ Editar nome');
+ b.onclick=()=>{const f=el('form'),c=el('input',{maxLength:12,value:meu(),autocomplete:'nickname',enterKeyHint:'done'});c.setAttribute('aria-label','Seu nome em todos os jogos');
+  f.append(c,el('button',{type:'submit',className:'forte'},'Salvar'));f.onsubmit=e=>{e.preventDefault();const v=c.value.trim().slice(0,12).trim();if(v)mudaNome(v)};l.replaceWith(f);f.className='nome';c.focus();c.select()};
+ l.append(b);return l}
 addEventListener('storage',()=>{if(user)rotulo()});
 const baixar=el('button',{type:'button',className:'cv ap'},'📲 Apps');baixar.onclick=()=>{ir('jogos');const a=document.getElementById('apps');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})};
 /* círculo do topo: abre o Perfil, em qualquer aba */
 const bolinha=main.querySelector('#meu-perfil');bolinha.onclick=()=>ir('perfil');
 function verTira(){bolinha.hidden=!user;if(user)bolinha.replaceChildren(bola(meu(),user.uid))}
-barra.append(entrar,troco,forma,online,aviso);main.querySelector('header').after(barra);
+barra.append(entrar,online,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const escolhido=()=>{try{return localStorage.getItem('salao_apelido')}catch(e){return null}};
 const meu=()=>user?(escolhido()||(user.displayName||'Jogador').split(' ')[0]).slice(0,12):'';
@@ -156,7 +157,7 @@ async function perfil(uid,nomeDe,alvo){
  try{const d=await db.collection('salao_recordes').doc('maracutaia-tycoon_'+uid).get();if(d.exists)rec=d.data()}catch(e){}
  const p=perfis.get(uid)||{},quem=eu?meu():apelidos[uid]||nomeDe;corpo.textContent='';
  const cabeca=el('div',{className:'cabeca'}),foto=bola(quem,uid),txt=el('div');
- txt.append(el('b',null,quem));if(p.bio)txt.append(el('i',null,p.bio));cabeca.append(foto,txt);corpo.append(cabeca);
+ txt.append(el('b',null,quem));if(eu)txt.append(editaNome());if(p.bio)txt.append(el('i',null,p.bio));cabeca.append(foto,txt);corpo.append(cabeca);
  if(eu&&pode){
   const arq=el('input',{type:'file',accept:'image/*',hidden:true}),bio=el('input',{maxLength:80,value:p.bio||'',placeholder:'Sua frase (opcional)'}),m=el('p',{className:'msg'}),form=el('form',{className:'edita'});
   let nova=fotoOk(p.foto)?p.foto:'';
@@ -250,6 +251,9 @@ main[data-aba=chat] .chat[hidden]{display:none}main[data-aba=chat] .chat .msgs{f
 main .chat .sugere button{flex:0 0 auto;min-height:40px;margin:0;padding:0 12px;border-radius:20px;border:1.5px solid var(--borda,#4a456e);background:none;color:inherit;box-shadow:none;font:700 14px system-ui}
 main .chat form button.chama{flex:0 0 44px;padding:0;background:none;border:1.5px solid var(--borda,#4a456e)!important;font-size:19px}
 .abas i.arroba{width:18px;height:18px;top:4px;font:800 12px/18px system-ui;font-style:normal;text-align:center;color:#fff}`));
+document.head.append(el('style',null,`
+.rk .nome{display:flex;gap:6px;margin:4px 0}.rk .nome button{flex:0 0 auto;white-space:nowrap;min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #8886;background:none;color:inherit;font:600 14px system-ui;cursor:pointer}
+.rk .nome button.forte{background:#ffe14d;border-color:#ffe14d;color:#141021}.rk .nome input{width:100%;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #8886;background:transparent;color:inherit;font:16px system-ui}`));
 const CORES=['#ff8a3d','#3df5a6','#35d9ff','#c77dff','#ff5da2','#ffe14d'];
 function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];
  const p=perfis.get(uid);if(p&&fotoOk(p.foto)){e.textContent='';e.style.background=`center/cover url("${p.foto}")`}
@@ -396,7 +400,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
 (async()=>{try{
  await window.SALAO.firebase(); /* um carregamento só, em comum.js */
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
- auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();abas.hidden=!u;document.body.classList.toggle('com-abas',!!u);if(u){acoes.replaceChildren(chaveConvite(),entrar,troco,forma,baixar)}else{barra.prepend(entrar);ir('jogos');}if(u)lerPerfis();aviso.hidden=!!u;
+ auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();abas.hidden=!u;document.body.classList.toggle('com-abas',!!u);if(u){acoes.replaceChildren(chaveConvite(),entrar,baixar)}else{barra.prepend(entrar);ir('jogos');}if(u)lerPerfis();aviso.hidden=!!u;
   rotulo();verTira();
   ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
