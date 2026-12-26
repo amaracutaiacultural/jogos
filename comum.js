@@ -204,6 +204,34 @@ if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=do
  b.onclick=()=>Notification.requestPermission().then(()=>{b.remove();toca()});
  /* fica na barra do topo, sem cobrir os jogos nem o chat */
  const poe=()=>(document.querySelector('.topo')||document.body).prepend(b);addEventListener('DOMContentLoaded',poe);if(document.body)poe()}
+/* tempo jogado: só conta com o jogo na tela e a pessoa mexendo (parada há 90 s, para de contar).
+   As regras do banco não têm um campo de tempo: cada jogo vira um documento "tempo:<jogo>" em salao_pontos,
+   onde "partidas" são os MINUTOS e "vitorias" fica 0. O ranking de pontos ignora esses documentos. */
+(()=>{
+ const F='salao_tempo',le=()=>{try{return JSON.parse(localStorage.getItem(F))||{}}catch(e){return{}}},grava=x=>{try{localStorage.setItem(F,JSON.stringify(x))}catch(e){}};
+ const soma=(uid,j,s)=>{const x=le();x.f=x.f||{};const u=x.f[uid]=x.f[uid]||{};u[j]=Math.max(0,(u[j]||0)+s);grava(x)};
+ let indo=false;
+ const envia=async(db,uid,nome)=>{if(indo||!uid||navigator.onLine===false)return;indo=true;
+  try{for(const j of Object.keys((le().f||{})[uid]||{}))for(let v=0;v<15;v++){const min=Math.min(20,Math.floor((((le().f||{})[uid]||{})[j]||0)/60));if(min<1)break;
+    soma(uid,j,-min*60); /* reserva antes de mandar, para duas abas não mandarem o mesmo tempo */
+    try{const ref=db.collection('salao_pontos').doc('tempo:'+j+'_'+uid);
+     await db.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{jogo:'tempo:'+j,uid,nome:(nome||'Jogador').slice(0,24),partidas:(d.exists?d.data().partidas:0)+min,vitorias:0,em:window.firebase.firestore.FieldValue.serverTimestamp()})})}
+    catch(e){soma(uid,j,min*60);return}}}
+  finally{indo=false}};
+ window.SALAO.tempo={envia};
+ let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
+ if(!logado||location.origin!==new URL(base).origin)return;
+ const slug=jogo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
+ let mexeu=0,antes=Date.now(),db=null,uid='';
+ ['pointerdown','pointermove','pointerup','touchstart','touchmove','keydown','keyup','wheel','input'].forEach(n=>window.addEventListener(n,()=>{mexeu=Date.now()},{capture:true,passive:true}));
+ const conta=()=>{const agora=Date.now(),passou=Math.min(6000,agora-antes);antes=agora;
+  if(!slug||!uid||document.hidden||agora-mexeu>90000)return;
+  const x=le(),s=Math.min(passou,x.t?Math.max(0,agora-x.t):passou)/1000;x.t=agora;grava(x);if(s>0)soma(uid,slug,s)};
+ const manda=()=>{let n='';try{n=localStorage.getItem('salao_nome')||''}catch(e){}if(db&&uid)envia(db,uid,n).catch(()=>{})};
+ setTimeout(()=>firebaseDoSalao().then(fb=>{fb.auth().onAuthStateChanged(u=>{uid=u?u.uid:'';db=u?fb.firestore():null;antes=Date.now();manda()})}).catch(()=>{}),1500);
+ setInterval(conta,5000);setInterval(manda,60000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){conta();manda()}else antes=Date.now()});
+})();
 /* dentro de um jogo: quem entrou pelo Salão aparece lá como "jogando <jogo>" */
 let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
 if(!jogo||!logado||location.origin!==new URL(base).origin)return;
