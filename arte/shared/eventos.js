@@ -6,9 +6,9 @@
 (function(root){
 'use strict';
 const AC=root.AC||require('./core.js');
-const {COLS,ROWS}=AC;
+let {COLS,ROWS}=AC;AC.onSize.push((c,r)=>{COLS=c;ROWS=r;});
 const AVISO=3,MINIMO=44; /* só começa com folga antes da moldura final (30 s) */
-const ROWS_LIVRES=[1,3,5,7,9];
+
 
 const open=(G,A,x,y)=>A.inside(x,y)&&!G.grid[y][x]&&!A.bombAt(G,x,y)&&!G.items.some(i=>i.x===x&&i.y===y)&&!G.fires.some(f=>f.x===x&&f.y===y)&&!G.feat.some(f=>f.x===x&&f.y===y);
 function freeCell(G,A){const c=[];for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(open(G,A,x,y))c.push([x,y]);return c.length?c[A.rnd(G)*c.length|0]:null;}
@@ -17,7 +17,7 @@ const mimo=(G,A,k)=>{const c=freeCell(G,A);if(c)give(G,A,c[0],c[1],k||['tubo','p
 const unremote=(G,b)=>{const p=G.players[b.o];if(p&&p.remote===b.id)p.remote=0;};
 /* quem atravessa a sala: x em casas, de um lado ao outro */
 function walk(G,d,dur,left){const k=1-Math.max(0,left)/dur;d.x=d.dir>0?-.6+k*(COLS+.2):COLS-.4-k*(COLS+.2);return Math.round(d.x);}
-const crossing=(G,A)=>({y:ROWS_LIVRES[A.rnd(G)*ROWS_LIVRES.length|0],dir:A.rnd(G)<.5?1:-1,x:-9,last:-9,n:0});
+const crossing=(G,A)=>({y:1+2*(A.rnd(G)*((ROWS-1)/2)|0),dir:A.rnd(G)<.5?1:-1,x:-9,last:-9,n:0});
 
 const LISTA={
  gato:{nome:'O gato do museu',aviso:'Miau... alguém deixou a porta aberta',dur:7,

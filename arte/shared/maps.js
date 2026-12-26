@@ -4,7 +4,7 @@
 (function(root){
 'use strict';
 const AC=root.AC||require('./core.js');
-const A=AC.api,{COLS,ROWS,DIRS}=AC;
+const A=AC.api,{DIRS}=AC;let {COLS,ROWS}=AC;AC.onSize.push((c,r)=>{COLS=c;ROWS=r;});
 
 /* ---------- utilidades ---------- */
 const at=(list,x,y)=>list.findIndex(c=>c[0]===x&&c[1]===y);
@@ -269,5 +269,90 @@ base({id:'uffizi',nome:'Uffizi',desc:'o olhar das estátuas deixa lento e segura
  /* não mata, mas os bots preferem sair do corredor */
  danger(G,d){const m=G.m;if(m.ph!=='warn')return;for(const[x,y]of hallCells(HALLS[m.k]))if(!G.grid[y][x])d[y][x]=Math.min(d[y][x],m.left);}});
 
+/* ================= mapas grandes (tam:true): a planta se ajusta ao tamanho escolhido ================= */
+/* todo artista dentro da área de risco consegue sair dela em poucos passos? */
+function fugaDe(G,dentro,max=4){return G.players.every(p=>{if(!p.alive)return true;const[sx,sy]=cellOf(p);if(!dentro(sx,sy))return true;
+ const q=[[sx,sy,0]],seen=new Set([sx+sy*COLS]);
+ for(let i=0;i<q.length;i++){const[x,y,n]=q[i];if(!dentro(x,y))return true;if(n>=max)continue;
+  for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,k=a+b*COLS;if(!seen.has(k)&&A.canEnter(G,p,a,b)){seen.add(k);q.push([a,b,n+1]);}}}
+ return false;});}
+const acende=(G,x,y)=>{for(const b of G.bombs)if(!b.fly&&Math.round(b.x)===x&&Math.round(b.y)===y)b.t=Math.min(b.t,.08);};
+const algum=(G,list)=>list[A.irnd(G,list.length)];
+
+/* ---------- 12. Fábrica de Tintas: válvulas varrem um corredor inteiro; muitas latas ---------- */
+const naLinha=m=>(x,y)=>m.axis?x===m.idx:y===m.idx;
+base({id:'fabrica',nome:'Fábrica de Tintas',desc:'latas em cadeia e válvulas que lavam um corredor inteiro',tam:true,density:.64,mix:[.08,.05,.17],
+ wall:(G,x,y)=>(x+y)%4===0?'tanque':'cano',
+ soft:G=>[0,0,1,2,2,3][A.irnd(G,6)],
+ init(G){G.m={ph:'idle',left:10,axis:0,idx:1,n:0};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.ph==='on')for(const p of G.players){const[x,y]=cellOf(p);if(p.alive&&naLinha(m)(x,y))A.kill(G,p,-1);}
+  if(m.left>0)return;
+  if(m.ph==='idle'){const vivos=G.players.filter(p=>p.alive),axis=A.irnd(G,2);let idx=1+2*A.irnd(G,((axis?COLS:ROWS)-1)/2);
+   if(vivos.length&&A.rnd(G)<.55){const[x,y]=cellOf(algum(G,vivos)),v=axis?x:y;if(v%2===1)idx=v;}
+   m.axis=axis;m.idx=idx;if(!fugaDe(G,naLinha(m))){m.left=1;return;}m.ph='warn';m.left=2.6;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=.45;m.n++;for(const b of G.bombs)if(!b.fly&&naLinha(m)(...cellOf(b)))b.t=Math.min(b.t,.08);fx(G,'go');}
+  else{m.ph='idle';m.left=8;}},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const t=m.ph==='warn'?m.left:0,dentro=naLinha(m);
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(dentro(x,y)&&!(G.grid[y][x]&&G.grid[y][x].s===1))d[y][x]=Math.min(d[y][x],t);}});
+
+/* ---------- 13. Feira Livre: o carrinho de mão cruza uma rua e leva tudo ---------- */
+const CARRO=5;
+base({id:'feira',nome:'Feira Livre',desc:'um carrinho desgovernado atravessa as ruas quebrando as barracas',tam:true,density:.66,mix:[.08,.09,.06],
+ wall:(G,x,y)=>['barraca','barraca2','barraca3'][((x>>1)+(y>>1))%3],
+ soft:G=>[0,0,0,1,2,3][A.irnd(G,6)],
+ init(G){G.m={ph:'idle',left:11,y:1,dir:1,pos:0,n:0};},
+ tick(G,a,dt){const m=G.m;
+  if(m.ph==='roll'){m.pos+=CARRO*dt;const x=Math.round(m.dir>0?m.pos:COLS-1-m.pos),y=m.y;
+   if(m.pos>COLS-1.5){m.ph='idle';m.left=9;return;}
+   if(x>0&&x<COLS-1){if(G.grid[y][x]&&G.grid[y][x].s===2){G.grid[y][x].hit=1;A.breakSoft(G,x,y,-1);}acende(G,x,y);
+    for(const p of G.players)if(p.alive&&Math.abs(p.x-x)<.55&&Math.abs(p.y-y)<.55)A.kill(G,p,-1);}return;}
+  m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){const vivos=G.players.filter(p=>p.alive);let y=1+2*A.irnd(G,(ROWS-1)/2);
+   if(vivos.length&&A.rnd(G)<.55){const v=cellOf(algum(G,vivos))[1];if(v%2===1)y=v;}
+   if(!fugaDe(G,(a,b)=>b===y,5)){m.left=1;return;}m.y=y;m.dir=A.rnd(G)<.5?1:-1;m.pos=0;m.ph='warn';m.left=2.8;m.n++;fx(G,'warn');}
+  else{m.ph='roll';m.pos=0;fx(G,'go');}},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const bombs=loose(G,d);
+  for(let k=1;k<COLS-1;k++){const x=m.dir>0?k:COLS-1-k;if(m.ph==='roll'&&k<m.pos-.6)continue;const t=m.ph==='warn'?m.left+k/CARRO:Math.max(0,(k-m.pos)/CARRO);if(t>3)continue;
+   d[m.y][x]=Math.min(d[m.y][x],t);for(const b of bombs)if(b.t>t&&Math.round(b.x)===x&&Math.round(b.y)===m.y)markBlast(G,d,x,m.y,b.r,t);}}});
+
+/* ---------- 14. Praia: arena aberta; a maré sobe, deixa lento, apaga bombas e traz presentes ---------- */
+const molhado=(x,y)=>y>=ROWS-4&&y<ROWS-1;
+base({id:'praia',nome:'Praia do Ateliê',desc:'arena aberta: a maré apaga as bombas, atrasa quem pisa e traz presentes',tam:true,density:.5,mix:[.07,.1,.05],
+ wall:()=>'coqueiro',
+ soft:G=>[0,0,1,2,3,3][A.irnd(G,6)],
+ init(G){museum(G,[],(x,y)=>x%4===2&&y%4===2);G.m={ph:'idle',left:12,n:0};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.ph==='on'){const levou=G.bombs.filter(b=>!b.fly&&molhado(...cellOf(b)));
+   for(const b of levou){const p=G.players[b.o];if(p.remote===b.id)p.remote=0;G.bombs.splice(G.bombs.indexOf(b),1);A.ev(G,'limpa',{x:Math.round(b.x),y:Math.round(b.y),bomba:true});}}
+  if(m.left>0)return;
+  if(m.ph==='idle'){m.ph='warn';m.left=2.5;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=5;m.n++;fx(G,'go');}
+  else{m.ph='idle';m.left=9;
+   const bons=Object.keys(AC.ITEMS).filter(k=>AC.ITEMS[k].weight>0&&!AC.ITEMS[k].bad),vazias=[];
+   for(let y=ROWS-4;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(A.free(G,x,y)&&!G.items.some(i=>i.x===x&&i.y===y))vazias.push([x,y]);
+   for(let i=0;i<2&&vazias.length&&bons.length;i++){const[x,y]=vazias.splice(A.irnd(G,vazias.length),1)[0];G.items.push({x,y,k:algum(G,bons),age:0});}}},
+ speed:(G,p,x,y)=>G.m.ph==='on'&&molhado(x,y)?.65:1});
+
+/* ---------- 15. Pirâmide: blocos reforçados e lajes que cospem fogo ---------- */
+const naLaje=m=>(x,y)=>m.cells.some(c=>c[0]===x&&c[1]===y);
+base({id:'tumba',nome:'Tumba da Pirâmide',desc:'blocos reforçados, tesouros e lajes que cospem fogo',tam:true,density:.66,mix:[.28,.12,.05],
+ wall:(G,x,y)=>(x+y)%4===0?'sarcofago':'obelisco',
+ soft:G=>[0,0,1,2,3][A.irnd(G,5)],
+ init(G){G.m={ph:'idle',left:9,cells:[],n:0};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.ph==='on')for(const p of G.players){const[x,y]=cellOf(p);if(p.alive&&naLaje(m)(x,y))A.kill(G,p,-1);}
+  if(m.left>0)return;
+  if(m.ph==='idle'){const vazias=rect(1,1,COLS-2,ROWS-2).filter(([x,y])=>!G.grid[y][x]),cells=[];
+   for(const p of G.players)if(p.alive&&cells.length<3&&A.rnd(G)<.5){const c=cellOf(p);if(at(cells,...c)<0)cells.push(c);}
+   const n=Math.round(COLS*ROWS/18);while(cells.length<n&&vazias.length){const c=vazias.splice(A.irnd(G,vazias.length),1)[0];if(at(cells,...c)<0)cells.push(c);}
+   m.cells=cells;while(m.cells.length&&!fugaDe(G,naLaje(m),3))m.cells.shift();
+   if(!m.cells.length){m.left=1;return;}m.ph='warn';m.left=2.4;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=.7;m.n++;for(const[x,y]of m.cells)acende(G,x,y);fx(G,'go');}
+  else{m.ph='idle';m.left=7;m.cells=[];}},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const t=m.ph==='warn'?m.left:0;for(const[x,y]of m.cells)d[y][x]=Math.min(d[y][x],t);}});
+
+/* os mapas grandes aparecem primeiro na lista */
+for(const id of Object.keys(AC.MAPS)){const M=AC.MAPS[id];if(!M.tam){delete AC.MAPS[id];AC.MAPS[id]=M;}}
 if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);

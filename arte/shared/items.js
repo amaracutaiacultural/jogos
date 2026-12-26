@@ -4,7 +4,7 @@
 (function(root){
 'use strict';
 const AC=root.AC||require('./core.js');const I=AC.ITEMS,B=AC.BOMBS,A=AC.api;
-const {COLS,ROWS,DIRS}=AC;
+const {DIRS}=AC;let {COLS,ROWS}=AC;AC.onSize.push((c,r)=>{COLS=c;ROWS=r;});
 const DIAG=[[1,1],[-1,1],[-1,-1],[1,-1]];
 const Z=G=>(G.sp||(G.sp={z:[]})).z;
 const SPECIAL=['aquarela','nanquim','spray','oleo','cubista','colagem','gravura','arco','controle','mina','trincha','grude'];
