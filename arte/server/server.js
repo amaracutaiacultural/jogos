@@ -14,7 +14,6 @@ const env=(k,d)=>process.env[k]!==undefined?+process.env[k]:d; /* os testes encu
 const WINS=env('AC_WINS',3),COUNT=env('AC_COUNT',3000),BETWEEN=env('AC_BETWEEN',7000),GRACE=env('AC_GRACE',30000),EMPTY_TTL=env('AC_EMPTY_TTL',5*60000),
  IDLE_TTL=30*60000,HOST_GRACE=env('AC_HOST_GRACE',5000),ROUND_TIME=env('AC_TIME',0),MAX_ROOMS=300,MAX=8,SNAP=3,HIST_MAX=30000;
 const FALAS=['Bora!','Boa!','Que obra!','Ops...','Peraí','Vem que tem','Sem chance','Kkkkk','Mais uma?','Valeu!'];
-const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /* ---------- arquivos estáticos: só o que o jogo precisa ---------- */
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml',
@@ -40,7 +39,8 @@ const io=new Server(server,{cors:{origin:'*'},maxHttpBufferSize:2048,serveClient
 
 /* ---------- salas ---------- */
 const rooms=new Map();
-const newCode=()=>{let c;do{c='';for(let i=0;i<6;i++)c+=ALPHA[crypto.randomInt(ALPHA.length)];}while(rooms.has(c));return c;};
+/* sala com 4 números; o número pedido pelo convite do Salão vale se estiver livre */
+const newCode=want=>{if(typeof want==='string'&&/^\d{4}$/.test(want)&&!rooms.has(want))return want;let c;do{c=String(crypto.randomInt(1000,10000));}while(rooms.has(c));return c;};
 const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
 const cleanNick=s=>(typeof s==='string'?s.replace(/[\p{C}<>]/gu,'').replace(/\s+/g,' ').trim().slice(0,14):'')||'Artista';
 const humans=r=>[...r.members.values()];
@@ -154,7 +154,7 @@ io.on('connection',sock=>{
  const ctx=()=>{const r=sock.data.room,m=sock.data.member;return r&&m&&rooms.get(r.code)===r?[r,m]:null;};
  const leave=()=>{const c=ctx();if(c)remove(...c);};
  on('create',cmdLimit,(d,ack)=>{if(!ipOk(ipOf(sock)))return ack({erro:'Muitas tentativas. Espere um minuto.'});if(rooms.size>=MAX_ROOMS)return ack({erro:'Servidor cheio. Tente daqui a pouco.'});
-  leave();const code=newCode();const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:Object.keys(AC.MAPS)[0],bots:3,level:1,ghosts:true,goal:3,time:180},G:null,wins:null,active:Date.now()};
+  leave();const code=newCode(d.want);const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:Object.keys(AC.MAPS)[0],bots:3,level:1,ghosts:true,goal:3,time:180},G:null,wins:null,active:Date.now()};
   rooms.set(code,r);const m=addMember(r,sock,d);ack({code,token:m.token});lobby(r);});
  on('join',cmdLimit,(d,ack)=>{const code=typeof d.code==='string'?d.code.toUpperCase().slice(0,6):'';const r=rooms.get(code);
   let m=r&&typeof d.token==='string'?humans(r).find(q=>q.token===d.token):null;
