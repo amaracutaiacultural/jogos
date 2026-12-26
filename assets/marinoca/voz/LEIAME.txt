@@ -1,0 +1,10 @@
+Bordões da Marinoca: gravação real enviada pelo dono do jogo (um arquivo por frase, tom e velocidade originais).
+Para trocar um, grave um MP3 curto e substitua o arquivo com o mesmo nome. Para ouvir todos: Opções > Ouvir os bordões.
+eu-hein.mp3        Eu hein!?
+e-aceita.mp3       E aceita!
+to-passada.mp3     Tô passada
+to-gag.mp3         Tô gag de lá gay
+babado.mp3         Babado!
+o-primo.mp3        O primo
+seloko.mp3         Seloko
+me-lembra-o-vo.mp3 Me lembra o vô
