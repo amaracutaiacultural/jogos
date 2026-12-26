@@ -37,19 +37,26 @@ h3{margin:4px 0 6px;font-size:15px;color:#f6bd69}
 @media(min-width:800px){#bottom{left:auto;top:110px;width:360px;max-height:none;border-left:2px solid #50324d}#panel{flex:1;order:2}#zoom{right:370px}}
 body.night{background:linear-gradient(#171d31,#0f1322)}
 #c{-webkit-touch-callout:none}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
-#zoom{margin-top:-140px}#zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{right:370px;bottom:12px}}
+#zoom{margin-top:-140px}#zoom button{width:44px;padding:3px 0;line-height:1.05}#zoom small{display:block;font-size:9px;font-weight:700}
+#fotobar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:none;gap:6px;justify-content:center}#fotobar button{min-width:42px;min-height:44px;background:#171d31e6}#fotobar .go{background:#2f7d6d;flex:1;max-width:170px}
+body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style){display:none!important}body.foto>#fotobar{display:flex}
+#fotoimg{display:block;max-width:100%;max-height:52vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#fbaixa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#50324d;color:#fff;text-decoration:none;font-weight:700}
+#zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{right:370px;bottom:12px}}
 #tut{position:fixed;left:8px;right:56px;display:none;background:#232b47f5;border:2px solid #f6bd69;border-radius:12px;padding:9px 10px;box-shadow:0 6px 18px #0006;max-width:360px}
 #tut p{margin:4px 0 8px}.th{display:flex;justify-content:space-between;gap:8px;color:#f6bd69}
 .tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#tut .tb button{min-height:36px;padding:4px 10px}
 .tutmark{outline:3px solid #fff!important;outline-offset:1px;animation:tp .8s ease-in-out infinite alternate}@keyframes tp{from{box-shadow:0 0 0 2px #f6bd69}to{box-shadow:0 0 0 9px #f6bd6955}}
 details{border-bottom:1px solid #ffffff20}summary{padding:10px 0;font-weight:700;cursor:pointer}details p{margin:0 0 10px}
 @media(max-width:380px){#speed button{font-size:12px}}
+@media(max-height:500px){#zoom{top:auto;bottom:calc(env(safe-area-inset-bottom) + 62px);margin:0;display:grid;grid-template-columns:repeat(4,44px)}#zoom button{min-height:38px}}
+@media(max-height:500px) and (min-width:800px){#zoom{bottom:10px}}
 #erro{position:fixed;left:12px;right:12px;top:38%;max-width:360px;margin:0 auto;display:none;z-index:50;background:#232b47;border:2px solid #f6bd69;border-radius:12px;padding:14px;text-align:center}#erro button{margin:4px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
-<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡</button><button data-r="-1">⟲</button><button data-r="1">⟳</button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button></div>
+<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
 <div id="bottom"><div id="panel"></div><div id="tabs"></div></div>
+<div id="fotobar"><button data-r="-1" aria-label="Girar a casa">⟲</button><button data-r="1" aria-label="Girar a casa">⟳</button><button data-z="0.77" aria-label="Afastar">－</button><button data-z="1.3" aria-label="Aproximar">＋</button><button class="go" data-a="ftirar">📷 Tirar</button><button data-a="fsair" aria-label="Sair do modo foto">✕</button></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="erro" role="alert"></div>
 <script>/* three.min.js */
@@ -1786,7 +1793,12 @@ function frame(S,E,now,sel,hl){
  tune(now);R.render(scene,cam);
  return night;
 }
-return{pickFixo,yAt,setFloor,stale,lost,restore,stats:()=>({calls:R.info.render.calls,tri:R.info.render.triangles,geo:R.info.memory.geometries,tex:R.info.memory.textures}),building:b=>roofs.forEach(r=>r.visible=!b),reset:()=>{mapKey='';trashSig='x';for(const p of people.values())dynG.remove(p.g);people.clear();for(const p of pets.values())dynG.remove(p);pets.clear();for(const p of perfs.values())dynG.remove(p);perfs.clear()},pickVaral,thumb,init,sync,frame,fit,setArea,pan,zoomBy,rotate,pickAt,groundAt,edgeAt,wallHit,ghost,toScreen};
+// foto: uma renderização maior (lado menor até 2160 px), com o céu atrás, e volta ao tamanho da tela
+function foto(ceu){const w=innerWidth,h=innerHeight,antes=R.getPixelRatio(),pr=Math.max(1,Math.min(3,2160/Math.min(w,h),3840/Math.max(w,h))),c=document.createElement('canvas');
+ try{R.setPixelRatio(pr);R.setSize(w,h,false);R.render(scene,cam);c.width=R.domElement.width;c.height=R.domElement.height;const g=c.getContext('2d'),f=g.createLinearGradient(0,0,0,c.height);f.addColorStop(0,ceu[0]);f.addColorStop(1,ceu[1]);g.fillStyle=f;g.fillRect(0,0,c.width,c.height);g.drawImage(R.domElement,0,0)}
+ finally{R.setPixelRatio(antes);R.setSize(w,h,false);R.render(scene,cam)}
+ return c}
+return{foto,pickFixo,yAt,setFloor,stale,lost,restore,stats:()=>({calls:R.info.render.calls,tri:R.info.render.triangles,geo:R.info.memory.geometries,tex:R.info.memory.textures}),building:b=>roofs.forEach(r=>r.visible=!b),reset:()=>{mapKey='';trashSig='x';for(const p of people.values())dynG.remove(p.g);people.clear();for(const p of pets.values())dynG.remove(p);pets.clear();for(const p of perfs.values())dynG.remove(p);perfs.clear()},pickVaral,thumb,init,sync,frame,fit,setArea,pan,zoomBy,rotate,pickAt,groundAt,edgeAt,wallHit,ghost,toScreen};
 })();
 
 </script><script>/* audio.js */
@@ -1943,7 +1955,7 @@ function showMaps(){const cards=MAPS.list.filter(m=>mapTab==='lisos'?m.blank:!m.
   modal(`<h3>Escolha o mapa</h3><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
 let flashT=0; function flash(m){$('alert').textContent=m;flashT=performance.now()+3500}
 // ---------- câmera e toque
-function area(){const top=$('hud').offsetHeight,wide=innerWidth>=800,bh=wide?0:$('tabs').offsetHeight+6;return{w:innerWidth-(wide?360:0),h:innerHeight-top-bh,cx:(innerWidth-(wide?360:0))/2,cy:top+(innerHeight-top-bh)/2}}
+function area(){if(modoFoto)return{w:innerWidth,h:innerHeight-70,cx:innerWidth/2,cy:(innerHeight-70)/2};const top=$('hud').offsetHeight,wide=innerWidth>=800,bh=wide?0:$('tabs').offsetHeight+6;return{w:innerWidth-(wide?360:0),h:innerHeight-top-bh,cx:(innerWidth-(wide?360:0))/2,cy:top+(innerHeight-top-bh)/2}}
 const fit=()=>W3.fit(area());
 const ptr=new Map(); let moved=0,pinch=0;
 // ---------- arrastar o que já está colocado: segure o dedo (ou use o modo ✋ Arrastar)
@@ -1977,7 +1989,7 @@ function dragCancel(){clearTimeout(holdT);drag=null}
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){ } ptr.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptr.size===1){moved=0;lastPaint='';dragCancel();
     if(obraPool&&!e.button)poolDesce(e.clientX,e.clientY);
-    else if(!build&&!e.button){const r=pickCena(e.clientX,e.clientY,null);
+    else if(!build&&!e.button&&!modoFoto){const r=pickCena(e.clientX,e.clientY,null);
       if(draggable(r)){drag={ref:r,x0:e.clientX,y0:e.clientY,xy:[e.clientX,e.clientY],off:[0,0],now:moveMode&&!(r.item&&(CAT[r.item.t].floor||CAT[r.item.t].slab))};holdT=setTimeout(dragStart,450)}}}
   else{moved=99;pinch=0;dragCancel();if(obraPool)obraPool.down=null}});
 cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId); if(!o)return; const n=[e.clientX,e.clientY];ptr.set(e.pointerId,n);
@@ -1993,7 +2005,7 @@ const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);clearTimeou
   if(obraPool){if(e.type==='pointerup'&&ptr.size===0&&obraPool.down)poolSolta(moved<=10,e.clientX,e.clientY);else obraPool.down=null;return}
   if(drag&&drag.live){if(e.type==='pointerup')dragDrop();else drag=null;return}
   const parado=drag?Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<=9:moved<=8;drag=null;
-  if(e.type==='pointerup'&&parado&&moved<99&&ptr.size===0)tap(e.clientX,e.clientY)};
+  if(e.type==='pointerup'&&parado&&moved<99&&ptr.size===0&&!modoFoto)tap(e.clientX,e.clientY)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 // com o objeto na mão perto da borda, o mapa anda junto
@@ -2274,6 +2286,27 @@ function dicasFesta(){const l=[],add=d=>d&&l.push(d),n=k=>E.counts[k]?E.counts[k
 function abreDicas(){pausaJanela();
   dicasAtuais=(E?dicasFesta():dicasAntes()).sort((a,b)=>a.p-b.p).slice(0,3);
   modal(`<h3>💡 Dicas de agora</h3>`+dicasAtuais.map((d,i)=>`<div class="dica"><p>${d.t}</p>${d.l?btn('dica:'+i,d.l,'go'):''}</div>`).join('')+(E?'<small>A festa fica pausada enquanto esta janela está aberta.</small>':'')+`<div class="tb">${btn('cmd','⌨️ Comandos')}${btn('cmdx','Voltar ao jogo')}</div>`);$('mbox').scrollTop=0}
+// ---------- 📱 girar a tela e 📷 foto (a imagem só sai do aparelho se a pessoa tocar em compartilhar ou salvar)
+let modoFoto=false,fotoArq=null,fotoUrl='';
+const COMO_GIRAR=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)?'No iPhone o jogo não consegue girar sozinho: abra a <b>Central de Controle</b> (deslize do canto de cima à direita), desligue o <b>cadeado de rotação</b> e vire o aparelho.':'Este navegador não deixa o jogo girar sozinho: ligue o <b>Girar automaticamente</b> nos atalhos do celular e vire o aparelho.';
+async function girarTela(){const deitado=matchMedia('(orientation: landscape)').matches,d=document,el=d.documentElement;
+  if(deitado&&d.fullscreenElement){try{screen.orientation.unlock()}catch(e){}try{await d.exitFullscreen()}catch(e){}flash('Tela normal');return}
+  let entrou=false;
+  try{if(!d.fullscreenElement){await el.requestFullscreen();entrou=true}await screen.orientation.lock(deitado?'portrait':'landscape');flash(deitado?'Tela em pé':'Tela deitada. Toque de novo em 📱 para voltar')}
+  catch(e){if(entrou)try{await d.exitFullscreen()}catch(_){}modal(`<h3>📱 Girar a tela</h3><p>${COMO_GIRAR()}</p>${btn('close','Entendi','go')}`)}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch(e){}});
+function entraFoto(){pausaJanela();modoFoto=true;tab=null;build=null;pick=null;hi=null;moveMode=false;obraPool=null;follow=false;ui();document.body.classList.add('foto');W3.setArea(area())}
+function saiFoto(){modoFoto=false;document.body.classList.remove('foto');fechaComandos();W3.setArea(area());if(fotoUrl)URL.revokeObjectURL(fotoUrl);fotoUrl='';fotoArq=null;ui()}
+function moldura(c){const g=c.getContext('2d'),W=c.width,H=c.height,u=Math.min(W,H)/100,faixa=u*13;
+  const f=g.createLinearGradient(0,H-faixa*1.4,0,H);f.addColorStop(0,'rgba(23,29,49,0)');f.addColorStop(.45,'rgba(23,29,49,.82)');f.addColorStop(1,'rgba(23,29,49,.95)');g.fillStyle=f;g.fillRect(0,H-faixa*1.4,W,faixa*1.4);
+  g.strokeStyle='#f6bd69';g.lineWidth=u*.8;g.strokeRect(u*1.4,u*1.4,W-u*2.8,H-u*2.8);
+  g.textAlign='center';g.fillStyle='#f6bd69';g.font=`800 ${u*5}px system-ui,sans-serif`;g.fillText('Maracutaia Tycoon',W/2,H-u*8,W-u*8);
+  g.fillStyle='#fff';g.font=`600 ${u*3}px system-ui,sans-serif`;g.fillText(`Arte, Liberdade e Amor · ${MAPS.get(S.map.id).name} · noite ${S.day}`,W/2,H-u*3.6,W-u*8)}
+function tiraFoto(){let c;try{const m=S.map;c=W3.foto(m.sky||(isNight?['#171d31','#0f1322']:['#e0a184','#7a6692']));moldura(c)}catch(e){console.error(e);flash('Não consegui tirar a foto');return}
+  c.toBlob(b=>{if(!b)return flash('Não consegui tirar a foto');if(fotoUrl)URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(b);
+    try{fotoArq=new File([b],`maracutaia-noite-${S.day}.jpg`,{type:'image/jpeg'})}catch(e){fotoArq=null}
+    const pode=!!(fotoArq&&navigator.canShare&&navigator.canShare({files:[fotoArq]}));SND.fx('click');
+    modal(`<h3>📷 Sua foto</h3><img id="fotoimg" src="${fotoUrl}" alt="Foto da sua casa"><div class="tb">${pode?btn('fshare','📤 Compartilhar ou salvar','go'):''}<a id="fbaixa" href="${fotoUrl}" download="maracutaia-noite-${S.day}.jpg">⬇ Baixar</a>${btn('close','Tirar outra')}${btn('fsair','Voltar ao jogo')}</div><p><small>A foto fica só no seu aparelho. Se os botões não salvarem, segure o dedo na imagem.</small></p>`)},'image/jpeg',.92)}
 function act(a){
   const [k,v,w2]=a.split(':'),d=+v,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   if(k!=='snd')SND.wake();
@@ -2281,6 +2314,11 @@ function act(a){
   if(k==='cmd'){abreComandos();return}
   if(k==='cmdx'){fechaComandos();return ui()}
   if(k==='dicas'){abreDicas();return}
+  if(k==='girar'){girarTela();return}
+  if(k==='foto'){entraFoto();return}
+  if(k==='ftirar'){tiraFoto();return}
+  if(k==='fsair'){$('modal').style.display='none';saiFoto();return}
+  if(k==='fshare'){if(fotoArq)navigator.share({files:[fotoArq],title:'Maracutaia Tycoon'}).catch(e=>{if(e.name!=='AbortError')flash('Use o botão Baixar')});return}
   if(k==='dica'){const x=dicasAtuais[d];fechaComandos();if(x?.f)x.f();return ui()}
   if(k==='cmdp'){$('cmdi').value=v;$('mbox').scrollTop=0;return}
   if(k==='maps'){if(E)return;save();showMaps();return}
@@ -2359,7 +2397,7 @@ function act(a){
   ui();
 }
 document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z){const f=+z.dataset.z;f?W3.zoomBy(f):fit();return}const rr=e.target.closest('[data-r]');if(rr){W3.rotate(+rr.dataset.r);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(modoFoto){if(e.key==='Escape')act('fsair');return}if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
   const d={ArrowLeft:[1,0],a:[1,0],ArrowRight:[-1,0],d:[-1,0],ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1]}[e.key];if(d)W3.pan(d[0]*40,d[1]*40)});
 addEventListener('resize',fit);
 let last=0,acc=0,uiT=0,holding=false,previewUntil=0;
@@ -2439,6 +2477,7 @@ const HELP=[
  ['👆 Controles','Arraste para andar, dois dedos para aproximar, <b>⟲ ⟳</b> giram a casa, <b>⤢</b> centraliza. Toque em pessoas e objetos para ver detalhes.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>🖌 Pintar</b> arrasta pisos e paredes, <b>↶</b> desfaz. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
+ ['📷 Foto e tela','<b>📷 foto</b> esconde os menus: enquadre com o dedo, toque em <b>Tirar</b> e depois compartilhe ou baixe. <b>📱 tela</b> deita ou levanta a tela (no iPhone, desligue o cadeado de rotação e vire o aparelho). <b>⟲ ⟳ casa</b> giram só a casa.'],
  ['💡 Dicas','O botão <b>💡</b>, na lateral do mapa, olha o que está acontecendo (antes e durante a festa) e sugere o que fazer, com um botão que leva direto.'],
  ['⌨️ Comandos','No botão <b>⌨️</b> (no alto) ou em <b>Caixa</b> dá para digitar comandos como <b>dinheiro 5000</b> ou <b>chuva</b>. O jogo salvo que usar comandos não conta para o ranking.'],
  ['🏞 Terreno e andares','Em <b>Obra › 🏞 Terreno</b> você compra lotes (preço fixo, sem limite, para os lados e fundos). O puxadinho, os caixotes, as latas e os fios de luz que vêm no mapa dá para <b>vender ou arrastar</b>: toque neles. Os botões <b>Térreo, 1º e 2º</b> escolhem o andar. Para subir: <b>pilar ou parede</b> embaixo, <b>laje</b> em cima (a até 2 casas do apoio; dá para pintar) e uma <b>escada ou rampa</b> para o povo chegar. Use o <b>guarda-corpo</b> na beira.'],
