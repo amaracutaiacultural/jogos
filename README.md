@@ -9,6 +9,7 @@ Site: https://amaracutaiacultural.github.io/jogos/
 | Login, apelido, quem está online, convites, notas e ranking | `salao.js` |
 | Configuração do Firebase e "quem joga o quê" | `comum.js` |
 | Caixa de ideias, apelido nos jogos e contagem de partidas | `ideias.js` |
+| Tutorial "Como jogar" (todo jogo precisa de um) | `tutorial.js` |
 | Selo "ATUALIZANDO" | `atualizando.json` |
 | Regras de segurança (cópia; valem as do console do Firebase) | `arte/firestore.rules` |
 

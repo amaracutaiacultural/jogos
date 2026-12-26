@@ -273,6 +273,15 @@ new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')
 monta();
 })();
 </script>
+<script>/* o GitHub guarda a página por 10 minutos no celular: se já saiu versão nova, baixa e recarrega sozinho */
+(()=>{if(window.AndroidSalao||!window.fetch)return;
+const arqs=[location.pathname,'comum.js','ideias.js','salao.js'];
+const marca=modo=>Promise.all(arqs.map(a=>fetch(a,{cache:modo}).then(r=>{if(!r.ok)throw 0;return (r.headers.get('etag')||r.headers.get('last-modified')||'').replace('W/','')}))).then(x=>x.join('|'));
+let usada='';
+const confere=async()=>{try{if(navigator.onLine===false)return;if(!usada)usada=await marca('force-cache');const nova=await marca('no-cache');
+ if(nova===usada||sessionStorage.getItem('salao_versao')===nova||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName))return;
+ sessionStorage.setItem('salao_versao',nova);location.reload()}catch(e){}};
+addEventListener('load',confere);document.addEventListener('visibilitychange',()=>{if(!document.hidden)confere()})})()</script>
 <script src="comum.js" data-trava="Salão de Jogos"></script>
 <script src="ideias.js"></script>
 <script src="salao.js"></script>

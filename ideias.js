@@ -22,6 +22,8 @@ function abrir(jogo){
  t.focus();
 }
 window.salaoIdeia=abrir;
+/* tutorial "Como jogar" (tutorial.js): só aparece nos jogos da lista de lá */
+if(eu.dataset.jogo){const t=el('script',{src:new URL('tutorial.js',eu.src).href});t.dataset.jogo=eu.dataset.jogo;document.head.appendChild(t)}
 if(!window.SALAO&&eu.dataset.jogo){const s=el('script',{src:new URL('comum.js',eu.src).href});s.dataset.jogo=eu.dataset.jogo;document.head.appendChild(s)}
 /* Ranking: percebe o fim da partida e guarda numa fila; o Salão grava na conta.
    Só conta com login feito no Salão. Arte & Caos tem placar próprio, lido direto pelo Salão. */
