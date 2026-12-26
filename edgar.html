@@ -2398,6 +2398,7 @@ function start(d){
   window.SALA_ATUAL=()=>RC.on?RC.code:'';
   /* convite do Salão: ?criar= abre a corrida com esse número, ?entrar= vai direto para ela */
   {const q=new URLSearchParams(location.search),criar=q.get('criar'),cod=(criar||q.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+   {const para=q.get('para');if(criar&&para)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para,em:Date.now()}))}catch(e){}}
    if(cod.length===4){window.history.replaceState(null,'',location.pathname);rcMenu();let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
     if(n)document.getElementById('rcName').value=n.slice(0,12);if(criar)rcDo(1,cod);else{document.getElementById('rcCode').value=cod;rcDo(0)}}}
 }

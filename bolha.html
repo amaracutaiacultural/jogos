@@ -397,6 +397,7 @@ requestAnimationFrame(frame);
 window.SALA_ATUAL=()=>room;
 /* convite do Salão: ?criar= abre a sala com esse número, ?entrar= vai direto para ela */
 {const q=new URLSearchParams(location.search),criar=q.get('criar'),cod=(criar||q.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+ {const para=q.get('para');if(criar&&para)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para,em:Date.now()}))}catch(e){}}
  if(cod.length>=4){let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
   window.history.replaceState(null,'',location.pathname);openOnline();if(n)el('nm').value=n.slice(0,12);connect(cod,!!criar)}
  else if(sala)openOnline()}
