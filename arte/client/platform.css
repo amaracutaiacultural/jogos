@@ -63,3 +63,4 @@ body.zoomed,body.zoomed *{touch-action:auto!important}
  #bomb{width:104px;height:104px;font-size:21px}
  #acts{bottom:max(36px,env(safe-area-inset-bottom));right:14px}
 }
+#bomb.eq{background-repeat:no-repeat;background-position:50% 12px;background-size:44px;padding-top:44px;font-size:13px;line-height:1.1}

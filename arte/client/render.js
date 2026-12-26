@@ -40,6 +40,13 @@ function selo(i,now){if(i.k!=='tubo'&&i.k!=='pincel')return;const b=i.k==='tubo'
  ell(ctx,x,y,15,15,b?'#17141c':'#e2331f',3);ctx.lineCap='round';
  if(b){ell(ctx,x-2,y+2,7,7,'#fff6e0',0);stroke(ctx,x+2,y-3,x+7,y-9,'#ffd21f',3);}
  else for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){stroke(ctx,x,y,x+dx*9,y+dy*9,'#fff6e0',3.5);ell(ctx,x+dx*9,y+dy*9,2.6,2.6,'#ffd21f',0);}}
+const CORGATO=['','#2f8fd0','#f5821f','#2fa84a'];
+function gato(p,px,py){const c=CORGATO[p.cat],s=p.dir===1?-1:1,b=p.anim?Math.sin(p.anim*3)*2:0;ctx.save();ctx.translate(px,py-13+b);ctx.scale(s,1);ctx.lineCap='round';
+ ctx.strokeStyle=INK;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-24,0);ctx.quadraticCurveTo(-42,-6,-34,-26);ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=6;ctx.stroke();
+ ell(ctx,0,2,29,15,c,3);for(const x of[-17,-6,8,19])ell(ctx,x,14,5,6,c,2);ctx.restore();}
+function patas(p,px,py){const c=CORGATO[p.cat],s=p.dir===1?-1:1,b=p.anim?Math.sin(p.anim*3)*2:0,x=px+(p.dir===3?0:p.dir===0?0:s*24),y=py-12+b+(p.dir===3?-2:3);
+ if(p.dir===3)return;path(ctx,[x-13,y-6, x-12,y-19, x-4,y-11, x+4,y-11, x+12,y-19, x+13,y-6, x+9,y+7, x,y+10, x-9,y+7, x-13,y-6],c,3);
+ ell(ctx,x-5,y-3,2.4,2.8,INK,0);ell(ctx,x+5,y-3,2.4,2.8,INK,0);ell(ctx,x,y+3,2,1.5,'#ff8fa8',0);}
 function drawBomb(b,now){const lift=b.fly?Math.sin((1-b.fly/.55)*Math.PI)*90:0,px=(b.x+.5)*T,py=(b.y+.5)*T;
  const k=1+Math.sin(now*(b.t<.8?26:11))*(b.t<.8?.11:.05);ctx.fillStyle='rgba(20,5,0,.4)';ctx.beginPath();ctx.ellipse(px,py+22,21,8,0,0,7);ctx.fill();
  ctx.save();ctx.translate(px,py+6-lift);ctx.scale(k,2-k);ctx.drawImage(BOMB[G.players[b.o].a],-32,-42);ctx.restore();if(b.remote){ctx.strokeStyle='#f3e6c4';ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(px,py,29,now*3,now*3+6.28);ctx.stroke();ctx.setLineDash([]);}
@@ -80,7 +87,7 @@ function draw(g,now,dt){
    if(p.ghost){ctx.globalAlpha=.94;ctx.shadowColor='#e9fbff';ctx.shadowBlur=16;}else if(p.inv>0&&(now*12|0)%2)ctx.globalAlpha=.45;
    if(p.ghostwalk>0)ctx.globalAlpha=.65;
    const fl=p.ghost?Math.sin(now*3+p.i)*6-8:p.anim?0:Math.sin(now*3+p.i)*1.5;
-   const img=(APP.sprites?APP.sprites(p):SPR[p.a])[dir][fr];ctx.drawImage(img,px-41,py-86+fl,82,92);if(p.ghost)ctx.drawImage(img,px-41,py-86+fl,82,92);ctx.restore();
+   const img=(APP.sprites?APP.sprites(p):SPR[p.a])[dir][fr],monta=p.cat>0&&!p.ghost?17:0;if(monta)gato(p,px,py);ctx.drawImage(img,px-41,py-86+fl-monta,82,92);if(monta)patas(p,px,py);if(p.ghost)ctx.drawImage(img,px-41,py-86+fl,82,92);ctx.restore();
    if(p.ghost){ctx.lineWidth=6;ctx.strokeStyle='#17141c';ctx.beginPath();ctx.ellipse(px,py-2,33,14,0,0,7);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.setLineDash([9,7]);ctx.lineDashOffset=-now*20;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;}
    if(p.shield){ctx.strokeStyle='#8ff0ff';ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(px,py-34,37,now*2,now*2+6.3);ctx.stroke();ctx.setLineDash([]);}
    if(p.curse>0)text(ctx,'@#?!',px,py-92,18,'#ffcf4d');

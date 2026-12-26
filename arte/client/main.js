@@ -28,7 +28,13 @@ function hud(){const G=APP.G,me=G.players[APP.me],t=Math.ceil(G.time);
  if(key!==hudKey){hudKey=key;const box=$('who');box.textContent='';for(const p of G.players){const d=document.createElement('div');d.className='pl'+(p.alive?'':' out');d.style.setProperty('--c',AR[p.a].cor);const[c,g]=mk(68,62);g.drawImage((APP.sprites?APP.sprites(p):SPR[p.a])[0][p.alive?0:5],14,0,68,62,0,0,68,62);const s=document.createElement('span');const n=document.createElement('b');n.textContent=p.i===APP.me?'Você':(p.name||AR[p.a].nome);const w=document.createElement('i');const v=APP.wins[p.i]||0;w.textContent='●'.repeat(v)+'○'.repeat(Math.max(0,APP.goal-v));s.append(n,w);d.append(c,s);box.append(d);}box.classList.toggle('many',G.players.length>4);}
  $('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').classList.toggle('low',t<=30);
  $('stats').textContent='bombas '+me.max+' · alcance '+me.range+' · veloc. '+(1+Math.round((me.spd-(G.v?2.7:3.6))/(G.v?.27:.36)))+(APP.online&&window.SALA_ATUAL&&SALA_ATUAL()?' · sala '+SALA_ATUAL():'');
- const b=$('power'),rem=!!AC.remoteBomb(G,me);b.style.setProperty('--f',(rem?100:me.insp)+'%');b.classList.toggle('ready',me.alive&&(rem||me.insp>=100));b.firstElementChild.textContent=rem?'EXPLODIR':AC.PODER[me.a][0];}
+ equipada(me);
+ const b=$('power'),rem=!!AC.remoteBomb(G,me),miau=AC.catCan&&AC.catCan(G,me);b.style.setProperty('--f',(rem||miau?100:me.insp)+'%');b.classList.toggle('ready',me.alive&&!!(rem||miau||me.insp>=100));b.firstElementChild.textContent=miau?(miau.jump?'PULAR':'CHUTAR'):rem?'EXPLODIR':AC.PODER[me.a][0];}
+/* o botão de bomba mostra qual está equipada e quantas cargas restam */
+const NOMEB={mina:'MINA',controle:'REMOTA',nanquim:'NANQUIM',grude:'COLA'};let eqAtual=null;
+function equipada(me){const t=me.alive?me.bombType||'':'',chave=t+':'+(me.bn|0);if(chave===eqAtual)return;eqAtual=chave;
+ const bt=$('bomb'),ic=t&&(APP.icons[t==='controle'?'controle':'b_'+t]);bt.style.backgroundImage=ic?`url(${ic.toDataURL()})`:'';bt.classList.toggle('eq',!!ic);
+ bt.textContent=t?(NOMEB[t]||t.toUpperCase())+(me.bn>1?' ×'+me.bn:''):'TINTA';}
 /* laço: passo fixo */
 let last=0,acc=0;
 function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;const G=APP.G;
