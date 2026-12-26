@@ -104,7 +104,8 @@ io.on('connection', (socket: Socket) => {
   };
   const create = (p: any, pub: boolean) => {
     if (rooms.size >= 500) return { error: 'Servidor cheio, tente daqui a pouco.' };
-    const r: Room = { code: code(), host: '', members: [], cfg: { ...DEFAULTS }, max: 8, public: pub, game: null, chat: [], emptySince: 0, botAt: 0, rematch: new Set() };
+    const want = String(p.want || '');   // número do convite do Salão
+    const r: Room = { code: /^\d{4}$/.test(want) && !rooms.has(want) ? want : code(), host: '', members: [], cfg: { ...DEFAULTS }, max: 8, public: pub, game: null, chat: [], emptySince: 0, botAt: 0, rematch: new Set() };
     const m = newMember(r, p, socket.id); r.members.push(m); r.host = m.id; rooms.set(r.code, r);
     return attach(r, m);
   };
