@@ -31,7 +31,8 @@ const T={
   'O botão redondo enche aos poucos. Cheio, solta o poder especial.',
   'Vence quem ganhar mais rodadas (o padrão é 3). Morreu? Ande pela borda e jogue bombas para dentro.',
   'Bombas especiais (3 cargas, aparecem no botão): mina some no chão e explode ao pisar; remota explode quando você mandar; nanquim atravessa blocos; cola prende quem pisar.',
-  'Tubo com cara de gato: monte! Ele vale uma vida. Azul pula obstáculo, laranja chuta bomba (botão de poder), verde corre mais.',
+  'Tubo com cara de gato: monte! Ele vale uma vida e ganha o botão do gato (tecla Q), com recarga. Azul PULA paredes, caixas e bombas; laranja dá PATADA (chuta a bomba ou quebra a caixa); verde DISPARA e atravessa bombas.',
+  'O botão ♪ liga e desliga a música e os efeitos.',
   'Deite o celular para a arena ficar maior.']
 };
 const passos=T[jogo];if(!passos)return;
