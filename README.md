@@ -24,6 +24,7 @@ Um só login Google (projeto Firebase `arte-e-caos`). **Só joga quem entrou** (
 - **Apps APK e Mar Compartilhado:** ainda abrem sem login.
 - **Rabo Solto (APK):** o app atual usa a conta antiga (projeto `rabo-solto`). O site já usa a do Salão.
 - **Mutirão:** não tem vencedor, fica fora do ranking.
+- **Maracutaia Tycoon:** jogo de um só, sem vencedor, fica fora do ranking. O save fica no aparelho.
 - **Mar Compartilhado:** código em outro repositório (privado), roda no Render.
 
 ## Cuidado
