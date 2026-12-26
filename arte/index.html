@@ -18,19 +18,20 @@
 <link rel="stylesheet" href="client/show.css">
 </head><body>
 <canvas id="cv"></canvas>
-<div id="ctl"><div id="who"></div><div id="info"><div id="clock"></div><div id="stats"></div><button id="pz" aria-label="Pausar">❚❚</button><button id="sair">Sair</button></div>
+<div id="ctl"><div id="who"></div><div id="info"><div id="clock"></div><div id="stats"></div><button id="pz" aria-label="Pausar">❚❚</button><button id="sair">Sair</button><button id="somjogo" aria-label="Opções de som">♪</button></div>
 <div id="zona" aria-hidden="true"></div>
 <div id="pad" aria-label="Direcional"><i class="u">▲</i><i class="d">▼</i><i class="l">◀</i><i class="r">▶</i><div id="knob"></div></div>
-<div id="acts"><button id="power"><span></span></button><button id="bomb">TINTA</button></div><div id="turn">Deite o celular para a arena ficar maior</div></div>
+<div id="acts"><button id="power"><span></span></button><button id="gatobtn" hidden><img alt=""><b></b></button><button id="bomb">TINTA</button></div><div id="turn">Deite o celular para a arena ficar maior</div></div>
 <div id="menu" class="screen">
  <h1>ARTE<span><em>&amp;</em> CAOS</span></h1>
  <div id="cards"></div>
  <div id="maps" aria-label="Mapas"></div>
  <button class="btn" id="fechar" hidden>Sair do jogo</button>
- <div class="row"><button class="btn" id="botq">Nº de bots: 3</button><button class="btn" id="niv">Bots: normais</button><button class="btn" id="fant">Fantasmas: sim</button><button class="btn" id="rod">Vence com: 3 vitórias</button><button class="btn" id="tempo">Tempo: 3 min</button></div>
+ <div class="row"><button class="btn" id="botq">Nº de bots: 3</button><button class="btn" id="niv">Bots: normais</button><button class="btn" id="sommenu">♪ Som</button><button class="btn" id="fant">Fantasmas: sim</button><button class="btn" id="rod">Vence com: 3 vitórias</button><button class="btn" id="tempo">Tempo: 3 min</button></div>
  <div class="row" id="mainrow"><button class="btn go" id="play">JOGAR</button></div>
  <p>Vence quem levar 3 rodadas. Morreu? Ande pela borda e jogue bombas para dentro.</p>
 </div>
+<div id="sompainel" class="modal" hidden><div class="sheet"><h2>Som</h2><button class="btn" id="som-mus">Música: ligada</button><button class="btn" id="som-sfx">Efeitos: ligados</button><button class="btn go" id="som-ok">Pronto</button></div></div>
 <div id="result" class="screen" hidden><h2 id="res"></h2><img id="obra" alt="Obra coletiva criada na rodada"><p>Toque e segure a obra para salvar.</p><div class="row" id="resrow"><button class="btn go" id="next">Próxima rodada</button><button class="btn" id="tomenu">Sair para o menu</button></div></div>
 <div id="pause" class="screen" hidden><h2>Pausa para o café</h2><button class="btn go" id="resume">Voltar</button><button class="btn" id="mute">Som: ligado</button><button class="btn" id="quit">Sair da partida</button></div>
 <script>/* o Arte & Caos roda no servidor: sem internet, avisa em vez de deixar tentar */(()=>{let a=null;const p=()=>{if(a){a.remove();a=null}if(navigator.onLine!==false)return;a=document.createElement('div');a.id='semrede';a.innerHTML='<b style="font-size:22px">Sem internet</b><span>O Arte &amp; Caos precisa de internet para jogar.<br>Assim que a rede voltar, esta tela some.</span><button type="button">Voltar ao Salão</button>';a.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#141021;color:#fff;font:16px/1.4 system-ui,sans-serif';const b=a.querySelector('button');b.style.cssText='min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#ffe14d;color:#141021;font:700 15px system-ui';b.onclick=()=>location.href=new URL('../',location.href).href;document.body.appendChild(a)};addEventListener('online',p);addEventListener('offline',p);p()})()</script>
