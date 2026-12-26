@@ -27,29 +27,78 @@ const firebaseDoSalao=()=>pronto||(pronto=(async()=>{for(const n of['app','auth'
 window.SALAO={cfg,firebase:firebaseDoSalao,
  /* o app Android entra pelo navegador (app-entrar.html) e devolve os tokens aqui */
  doApp:(i,a)=>firebaseDoSalao().then(fb=>fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(i,a)))};
+/* tela de entrada (usada aqui e no app-entrar.html). Fica num shadow DOM para o CSS dos jogos e do Salão não mexer nela,
+   e o botão segue o padrão de marca do Google (claro, "G" nas quatro cores) */
+window.SALAO.entrada=({jogo='',voltar='',interno=false})=>{
+ const e=(t,c,txt)=>{const x=document.createElement(t);if(c)x.className=c;if(txt!=null)x.textContent=txt;return x};
+ if(!document.getElementById('salao-fontes')){const f=e('style');f.id='salao-fontes';f.textContent=[['SalaoTitulo','SpaceGrotesk_700Bold',700],['SalaoTexto','DMSans_400Regular',400],['SalaoTexto','DMSans_700Bold',700]].map(([n,a,p])=>'@font-face{font-family:'+n+';src:url('+base+'assets/fontes/'+a+'.ttf) format("truetype");font-weight:'+p+';font-display:swap}').join('');(document.head||document.documentElement).appendChild(f)}
+ const host=document.createElement('salao-entrada');host.style.cssText='position:fixed;inset:0;z-index:2147483647;display:block;touch-action:manipulation';
+ const raiz=host.attachShadow({mode:'open'});
+ const css=e('style');css.textContent=`
+*{box-sizing:border-box;margin:0;padding:0}
+.tela{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;background:#1a1326 linear-gradient(180deg,#38224f 0,#1a1326 62%);color:#fff1db;font:400 15px/1.45 SalaoTexto,system-ui,sans-serif;text-align:center;-webkit-text-size-adjust:100%;
+ padding:calc(14px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(14px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+.cx{margin:auto;width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,22px)}
+.marca{display:flex;align-items:center;gap:9px;text-align:left;font:700 20px/1 SalaoTitulo,system-ui;letter-spacing:-.8px}
+.marca i{width:36px;height:36px;border-radius:8px;background:#f2cb58;box-shadow:inset 0 -4px 0 #ac8138;display:grid;place-items:center;color:#302039}
+.marca small{display:block;margin-top:4px;font:700 10px/1 SalaoTexto,system-ui;letter-spacing:1.7px;color:#c7b7d9}
+.mosaico{--t:clamp(78px,13vh,112px);width:100%;transform:rotate(-3deg);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.mosaico div{height:var(--t);background:url("${base}entrada-capas.webp") repeat-x 0 0/calc(var(--t)*8) calc(var(--t)*2);animation:anda 46s linear infinite}
+.mosaico div+div{background-position-y:calc(var(--t)*-1);animation-direction:reverse}
+@keyframes anda{from{background-position-x:0}to{background-position-x:calc(var(--t)*-8)}}
+.lado{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.8vh,16px);padding:0 22px}
+h1{font:700 clamp(27px,7.4vw,34px)/1.08 SalaoTitulo,system-ui;letter-spacing:-.6px}h1 b{color:#f2cb58}
+p{max-width:340px;color:#d9cdea}
+ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+li{padding:5px 11px;border-radius:6px;border:1px solid #735d93;background:#38264d;color:#f6d575;font-weight:700;font-size:13px}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.g{width:100%;max-width:320px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border:1px solid #747775;border-radius:27px;background:#fff;color:#1f1f1f;font:500 17px/20px Roboto,system-ui,sans-serif;box-shadow:0 4px 0 #0d0816}
+.g:active{transform:translateY(2px);box-shadow:0 2px 0 #0d0816}.g:disabled{cursor:default}.g:disabled span{opacity:.5}
+.g svg{width:20px;height:20px;flex:0 0 auto}
+.amarelo{min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#f2cb58;color:#2c1c31;font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
+.msg{color:#ffd9d9;font-weight:700}.msg:empty{display:none}
+.nota{font-size:12.5px;color:#b6a7cb;max-width:320px}
+a.volta{color:#f6d575;min-height:44px;display:inline-flex;align-items:center}
+button:focus-visible,a:focus-visible{outline:3px solid #35d9ff;outline-offset:3px}
+@media (orientation:landscape) and (max-height:560px){.cx{max-width:860px;flex-direction:row;flex-wrap:wrap;align-content:center;column-gap:8px;row-gap:8px}
+ .marca{width:100%;justify-content:center}.mosaico{--t:clamp(70px,27vh,120px);flex:1 1 0;min-width:0}.lado{flex:1 1 0;min-width:0;gap:8px;padding:0 16px}h1{font-size:clamp(21px,3.4vw,30px)}p{font-size:14px}.g{min-height:48px}a.volta{min-height:32px}}
+@media (max-width:340px){li{padding:4px 8px;font-size:12px}ul{gap:6px}}
+@media (max-height:600px) and (orientation:portrait){.mosaico div+div{display:none}}
+@media (prefers-reduced-motion:reduce){.mosaico div{animation:none}}`;
+ const tela=e('div','tela'),cx=e('main','cx'),lado=e('div','lado');
+ const marca=e('div','marca'),ico=e('i'),nm=e('div');ico.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h5m-2.5-2.5v5M16 10h.01M19 13h.01"/><path d="M6 6h12a4 4 0 0 1 3.9 3.2l1.1 6a3 3 0 0 1-5 2.7L15.5 15h-7L6 17.9a3 3 0 0 1-5-2.7l1.1-6A4 4 0 0 1 6 6z"/></svg>';
+ nm.append('maracutaia.',e('small','','SALÃO DE JOGOS'));marca.append(ico,nm);
+ const mosaico=e('div','mosaico');mosaico.setAttribute('aria-hidden','true');mosaico.append(e('div'),e('div'));
+ const h=e('h1');h.append('Bora jogar com ',e('b','','a turma?'));
+ const frase=e('p','',interno?'Para entrar, abra este link no Chrome ou no Safari.':jogo?'Entre para jogar '+jogo+'. É de graça e leva um toque.':'Mais de uma dúzia de jogos. É de graça e você entra com um toque.');
+ const vant=e('ul');['Ranking','Convites','Chat','Perfil'].forEach(t=>vant.append(e('li','',t)));
+ const botao=e('button','g');botao.type='button';botao.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+ botao.append(e('span','','Entrar com Google'));botao.hidden=interno;
+ const copia=e('button','amarelo','Copiar o link');copia.type='button';copia.hidden=!interno||!navigator.clipboard;copia.onclick=()=>navigator.clipboard.writeText(location.href).then(()=>copia.textContent='Link copiado ✓',()=>{});
+ const msg=e('p','msg');msg.setAttribute('role','status');
+ const nota=e('p','nota','Os outros jogadores veem seu apelido ou primeiro nome, nunca seu e-mail.');
+ lado.append(h,frase,vant,botao,copia,msg,nota);if(voltar){const a=e('a','volta','← Salão de Jogos');a.href=voltar;lado.append(a)}
+ cx.append(marca,mosaico,lado);tela.append(cx);raiz.append(css,tela);
+ ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>host.addEventListener(n,v=>v.stopPropagation()));
+ return{host,botao,lado,diz:t=>msg.textContent=t||'',frase:t=>frase.textContent=t}};
 /* só joga quem entrou com o Google (os apps APK levam os arquivos dentro e ficam de fora) */
 function trava(){
  if(!titulo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
  let porta=null,auth=null;
  const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
- const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
  const interno=!window.AndroidSalao&&/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
- const msg=el('p','margin:0;max-width:320px'),botao=el('button','font:bold 18px system-ui;padding:14px 22px;border:0;border-radius:10px;background:#ffe14d;color:#1a0b33','Entrar com Google');
- function fecha(){if(porta)return;porta=el('div','position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#12072a;color:#fff;font:16px/1.4 system-ui;touch-action:manipulation');
-  const volta=el('a','color:#3ee0ff','← Salão de Jogos');volta.href=base;
-  msg.textContent=interno?'Para entrar, abra este link no Chrome ou no Safari.':'Entre com sua conta Google para jogar.';botao.disabled=!auth;botao.hidden=interno;
-  porta.append(el('strong','font-size:22px',titulo),msg,botao);if(jogo)porta.append(volta);
-  ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>porta.addEventListener(n,e=>e.stopPropagation()));
-  document.documentElement.appendChild(porta)}
- function abre(){if(porta){porta.remove();porta=null}}
+ function fecha(){if(porta)return;porta=window.SALAO.entrada({jogo,voltar:jogo?base:'',interno});porta.botao.disabled=!auth;
+  porta.botao.onclick=()=>{if(window.AndroidSalao)return window.AndroidSalao.login();if(!auth)return;porta.diz('');auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(porta&&!/popup-closed|cancelled-popup/.test(e.code))porta.diz('Não deu para entrar. Permita a janela do Google e tente de novo.')})};
+  document.documentElement.appendChild(porta.host)}
+ function abre(){if(porta){porta.host.remove();porta=null}}
  ['keydown','keyup','keypress'].forEach(n=>window.addEventListener(n,e=>{if(porta&&e.key!=='Tab'&&e.key!=='Enter')e.stopImmediatePropagation()},true));
- botao.onclick=()=>{if(window.AndroidSalao)return window.AndroidSalao.login();if(!auth)return;auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))msg.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'})};
  if(!le('salao_nome'))fecha();
- firebaseDoSalao().then(fb=>{auth=fb.auth();botao.disabled=false;auth.onAuthStateChanged(u=>{
+ firebaseDoSalao().then(fb=>{auth=fb.auth();if(porta)porta.botao.disabled=false;auth.onAuthStateChanged(u=>{
    if(!u){try{localStorage.removeItem('salao_nome')}catch(e){}return fecha()}
    if(!le('salao_nome')){try{localStorage.setItem('salao_nome',(le('salao_apelido')||(u.displayName||'Jogador').split(' ')[0]).slice(0,24))}catch(e){}if(le('salao_nome'))return location.reload()} /* sem armazenamento, não recarrega em laço */
    abre()})})
-  .catch(()=>{if(porta)msg.textContent='Sem internet. Conecte e recarregue para entrar.'});
+  .catch(()=>{if(porta)porta.diz('Sem internet. Conecte e recarregue para entrar.')});
 }
 trava();
 /* veio do Mar Compartilhado sem passar pelo Salão: depois do login, volta para lá (endereço fixo) */
