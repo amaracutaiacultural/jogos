@@ -15,7 +15,10 @@ interface ChatMsg { from: string; name: string; text: string; team?: number; at:
 
 const app = express();
 const http = createServer(app);
-const io = new Server(http, { maxHttpBufferSize: 4_000, cors: { origin: false } });
+/* a tela do jogo é servida pelo Salão (GitHub Pages); só ele pode ler daqui de outro endereço */
+const SALAO = process.env.SALAO_URL || 'https://amaracutaiacultural.github.io/jogos/';
+const ORIGEM_SALAO = new URL(SALAO).origin;
+const io = new Server(http, { maxHttpBufferSize: 4_000, cors: { origin: [ORIGEM_SALAO] } });
 const rooms = new Map<string, Room>();
 const IDLE_MS = Number(process.env.ROOM_IDLE_MS || 10 * 60_000);
 const clean = (s: unknown, n: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -227,8 +230,14 @@ app.use(compression());
 /* o endereço antigo leva ao servidor único */
 if (process.env.RENDER_SERVICE_NAME === 'mar-compartilhado') app.use((req, res) => res.redirect(302, 'https://rabo-solto.onrender.com/mar' + req.url));
 app.get('/health', (_q, res) => { res.send('ok'); });
+app.use((_q, res, next) => { res.setHeader('Access-Control-Allow-Origin', ORIGEM_SALAO); next(); });
+/* link antigo do jogo: abre a tela do Salão, com o mesmo ?sala= (o navegador mantém o que vem depois do #) */
+if (process.env.RENDER && process.env.JOGOS_JUNTOS) app.get('/', (req, res) => {
+  const i = req.url.indexOf('?');
+  res.redirect(302, SALAO + 'mar/' + (i < 0 ? '' : req.url.slice(i)));
+});
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
-app.use(express.static(dist, { setHeaders: (res, p) => res.setHeader('Cache-Control', p.includes('/build/') ? 'public, max-age=31536000, immutable' : 'no-cache') }));
+app.use(express.static(dist, { setHeaders: (res, p) => res.setHeader('Cache-Control', p.includes('/build/') && !/\/mar\.(js|css)$/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache') }));
 const port = Number(process.env.PORT || 3000);
 /* no servidor único dos jogos quem abre a porta é o servidor-juntos.js */
 if (!process.env.JOGOS_JUNTOS) http.listen(port, () => console.log('Mar Compartilhado na porta ' + port));
