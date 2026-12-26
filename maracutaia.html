@@ -14,7 +14,7 @@ button.go{background:#2f7d6d;border-color:#46d5c5;font-weight:700}
 button:disabled{opacity:.45}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:#171d31e8;border-bottom:2px solid #50324d}
 #stats{display:flex;gap:4px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:700}
-#speed{display:flex;gap:4px;margin-top:5px}#speed button{flex:1;max-width:64px;min-width:0;min-height:34px;padding:2px}
+#cmdf{display:flex;gap:6px}#cmdi{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:9px;border-radius:8px;border:2px solid #50324d;background:#141a30;color:#fff;user-select:text;-webkit-user-select:text}.cmdl{display:block;width:100%;text-align:left;margin:4px 0}.cmdl small{display:block;opacity:.8}#cmdr{font-weight:700;min-height:1.2em}#speed{display:flex;gap:4px;margin-top:5px}#speed button{flex:1;max-width:64px;min-width:0;min-height:34px;padding:2px}
 #alert{font-size:13px;color:#f6bd69;margin-top:4px;min-height:17px}
 #bottom{position:fixed;left:0;right:0;bottom:0;background:#171d31f2;border-top:2px solid #50324d;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;max-height:56%}
 #panel{overflow:auto;padding:8px;display:none;-webkit-overflow-scrolling:touch}
@@ -37,7 +37,7 @@ h3{margin:4px 0 6px;font-size:15px;color:#f6bd69}
 @media(min-width:800px){#bottom{left:auto;top:110px;width:360px;max-height:none;border-left:2px solid #50324d}#panel{flex:1;order:2}#zoom{right:370px}}
 body.night{background:linear-gradient(#171d31,#0f1322)}
 #c{-webkit-touch-callout:none}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
-#zoom{margin-top:-140px}@media(min-width:800px){#bbar{right:370px;bottom:12px}}
+#zoom{margin-top:-140px}#zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{right:370px;bottom:12px}}
 #tut{position:fixed;left:8px;right:56px;display:none;background:#232b47f5;border:2px solid #f6bd69;border-radius:12px;padding:9px 10px;box-shadow:0 6px 18px #0006;max-width:360px}
 #tut p{margin:4px 0 8px}.th{display:flex;justify-content:space-between;gap:8px;color:#f6bd69}
 .tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#tut .tb button{min-height:36px;padding:4px 10px}
@@ -48,7 +48,7 @@ details{border-bottom:1px solid #ffffff20}summary{padding:10px 0;font-weight:700
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
-<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button></div><div id="zoom"><button data-r="-1">⟲</button><button data-r="1">⟳</button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button></div>
+<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡</button><button data-r="-1">⟲</button><button data-r="1">⟳</button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button></div>
 <div id="bottom"><div id="panel"></div><div id="tabs"></div></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="erro" role="alert"></div>
@@ -296,7 +296,7 @@ function canPlace(S,t,x,y,E,z=0,rot=0){
   if(c.luz) return 'As luzes se aplicam tocando no lugar';
   if(c.uma&&S.items.some(i=>i.t===t)) return 'Só uma Marina por festa (arraste para mudar de lugar)';
   if(t==='catuaba'&&S.items.some(i=>i.t==='catuaba')) return 'Só existe um Catuaba (arraste para mudar de lugar)';
-  if(c.need==='night1'&&S.day<2) return 'Libera depois da primeira noite';
+  if(c.need==='night1'&&S.day<2&&!S.liberado) return 'Libera depois da primeira noite';
   if(E&&!c.cover) return 'Durante a festa, só dá para montar toldo';
   if(x<T_.x0||y<T_.y0||x>=T_.x1||y>=16||z<0||z>2) return 'Fora do terreno (compre mais em Obra › Terreno)';
   if(S.cash<c.c&&!S.free) return 'Dinheiro insuficiente';
@@ -531,8 +531,10 @@ function openNight(S){
     give:{entrada:0,bar:0,banheiro:0,caro:0,chuva:0},peak:0,satSum:0,satN:0,soldout:{},cashStart:S.cash,counts:{}};
   E.log=m=>{E.msgs.push({t:E.t,m});if(E.msgs.length>30)E.msgs.shift()};
   const pre=nightCost(S); S.cash-=pre; S.ledger.push({d:S.day,k:'custos da noite',c:-pre});
-  const total=Math.min(200+20*lotsBonus(S),Math.max(8,Math.round(demand(S)*(.9+rnd()*.2)*(S.news?.demand||1))));
+  const total=S.lotado?200+20*lotsBonus(S):Math.min(200+20*lotsBonus(S),Math.max(8,Math.round(demand(S)*(.9+rnd()*.2)*(S.news?.demand||1))));
   if(S.news?.rain!=null) E.rain=S.news.rain?{from:OPEN+90,len:110}:null;
+  if(S.tempo) E.rain=S.tempo==='chuva'?{from:OPEN+60,len:120}:null;
+  delete S.tempo; delete S.lotado;
   for(let i=0;i<total;i++) E.arrivals.push(OPEN+Math.floor((rnd()+rnd()+rnd())/3*270));
   E.arrivals.sort((a,b)=>a-b);
   Object.defineProperty(S,'_nav',{value:navBuild(S),writable:true,configurable:true,enumerable:false});
@@ -1894,7 +1896,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function abrir(qual){aba=qual||aba;const rec=le();
  const topo=`<h3>🏆 Recordes</h3><div class="seg">${btn('rec:meus','Os meus',aba==='meus'?'on':'')}${btn('rec:turma','Da turma',aba==='turma'?'on':'')}</div>`;
  const pe=`<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`;
- if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Noites com dinheiro livre não contam.</small></p>'+pe);return}
+ if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Jogos com dinheiro livre ou comandos não contam.</small></p>'+pe);return}
  modal(topo+'<p id="recT">Carregando…</p>'+pe);
  prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join(''):'<p><small>Ninguém ainda.</small></p>')}).join('')})
  .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Salão de Jogos, com o login Google.':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
@@ -2113,7 +2115,7 @@ function panel(){
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
      (S.map.blank?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
   }
-  if(tab==='obra'){const card=([k,c])=>{const lock=(c.need==='night1'&&S.day<2)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${S.free?'livre':money(c.c)}</small></button>`};
+  if(tab==='obra'){const card=([k,c])=>{const lock=(c.need==='night1'&&S.day<2&&!S.liberado)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${S.free?'livre':money(c.c)}</small></button>`};
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return `<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>c.cat===cat).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
@@ -2122,7 +2124,7 @@ function panel(){
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
       return `<div data-a="hl:${k}" style="padding:6px 0"><div class="row" style="border:0"><span>${good?'👍':'👎'} ${TH[k][0]}</span><b>${s.size}</b></div><div class="bar"><i style="width:${pc}%;background:${good?'#6fca7a':'#e8705a'}"></i></div></div>`}).join('')||'<p>Ninguém comentou ainda.</p>');}
-  if(tab==='caixa')return caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
+  if(tab==='caixa')return `<p>${btn('cmd','⌨️ Comandos especiais')}</p>`+caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
     `<h3>Lançamentos</h3>`+S.ledger.slice(-14).reverse().map(l=>`<div class="row"><small>noite ${l.d} · ${l.k}</small><b>${money(l.c)}</b></div>`).join('');
   if(tab==='ver'&&pick){
     if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>Piscina ${c?'cheia':'vazia'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
@@ -2146,7 +2148,7 @@ function ui(){
   const p=$('panel'),st=p.scrollTop,h=panel(); if(p._h!==h){p.innerHTML=h;p._h=h;p.scrollTop=st;} p.style.display=h?'block':'none';
   put($('tabs'),[['noite','🎉 Noite'],['obra','🔨 Obra'],['estoque','🥤 Estoque'],['povo','💬 Povo'],['caixa','💰 Caixa']].map(([k,l])=>btn('tab:'+k,l,tab===k?'on':'')).join(''));
   buildBar();
-  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('help','❓'));
+  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
   hud();
 }
 function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
@@ -2158,10 +2160,129 @@ function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</sp
   $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';}
+// ---------- comandos especiais: só uma lista fixa de palavras; o texto digitado nunca vira código
+let cmdVel=null;
+const CMD_LISTA=[['dinheiro 10000','Ganha dinheiro (sem número: R$ 10.000)'],['dinheiro infinito','Liga ou desliga o dinheiro infinito'],['estoque cheio','Enche o estoque de bebidas e salgadinho'],['publico cheio','Lota a festa (a de agora ou a próxima)'],['chuva','Faz chover'],['sol','Para a chuva e abre o tempo'],['fama','Reputação 100 e todo mundo feliz'],['limpar pragas','Some com pragas e lixo'],['sarue','Um saruê de graça (ex.: sarue 3)'],['catuaba','O Catuaba de graça'],['marina','A Marina de graça'],['liberar tudo','Destrava o que só libera depois'],['ajuda','Mostra a lista']];
+const CMD_AVISO=()=>S.cheated?'⚠ Este jogo salvo usou comandos ou dinheiro livre: <b>não conta para o ranking</b> da turma.':'Atenção: usar um comando tira <b>este jogo salvo</b> do ranking da turma. Os outros mapas continuam valendo.';
+function pausaJanela(){if(cmdVel==null){cmdVel=speed;if(E)speed=0}}
+function abreComandos(){pausaJanela();
+  modal(`<h3>⌨️ Comandos</h3><form id="cmdf" autocomplete="off"><input id="cmdi" type="text" maxlength="40" placeholder="ex.: dinheiro 5000" aria-label="Comando" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="go">Enviar</button></form><p id="cmdr" role="status"></p><p class="news" id="cmda">${CMD_AVISO()}</p>${E?'<small>A festa fica pausada enquanto esta janela está aberta.</small>':''}<h3>Ajuda</h3>`+CMD_LISTA.map(([c,d])=>`<button class="cmdl" data-a="cmdp:${c}"><b>${c}</b><small>${d}</small></button>`).join('')+`<div class="tb">${btn('cmdx','Voltar ao jogo','go')}</div>`);$('mbox').scrollTop=0}
+function fechaComandos(){$('modal').style.display='none';if(cmdVel!=null){speed=cmdVel;cmdVel=null}}
+function lugarLivre(t){const T_=terr(S),v=[];for(let y=T_.y0;y<15;y++)for(let x=T_.x0;x<T_.x1;x++)v.push([x,y,Math.abs(x-9)+Math.abs(y-10)]);
+  v.sort((a,b)=>a[2]-b[2]);const p=v.find(([x,y])=>!canPlace({...S,cash:1e12},t,x,y,null));return p?{x:p[0],y:p[1]}:null}
+function ganha(t,n){let q=0;while(q<n){const p=lugarLivre(t);if(!p)break;S.items.push({id:S.nextId++,t,x:p.x,y:p.y,rot:0});q++}return q}
+function comando(txt){
+  const t=String(txt).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();let m;
+  const nao=x=>({x}), sim=x=>({x,ok:true}), fechada='Só com a casa fechada: tente depois da festa.';
+  let r;
+  if(!t)r=nao('Digite um comando.');
+  else if(t==='ajuda')r=nao('A lista de comandos está logo abaixo. Toque num deles para preencher.');
+  else if(m=t.match(/^dinheiro infinito(?: (liga|ligar|desliga|desligar))?$/)){const on=m[1]?m[1].startsWith('liga'):!S.free;
+    if(on){S.free=true;S.cash=Math.max(S.cash,10000000);r=sim('Dinheiro infinito ligado.')}else if(S.free){S.free=false;r=sim('Dinheiro infinito desligado.')}else r=nao('O dinheiro infinito já está desligado.')}
+  else if(m=t.match(/^dinheiro(?: (?:r\$ ?)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?)?$/)){const v=m[1]?+m[1].replace(/\./g,''):10000;
+    if(!v)r=nao('Diga uma quantia maior que zero.');else{const c=Math.min(v,10000000)*100;S.cash+=c;S.ledger.push({d:S.day,k:'presente (comando)',c});r=sim('Você ganhou '+money(c)+'.')}}
+  else if(t==='estoque'||t==='estoque cheio'){const l=['water','soda'];if(count(S,'freezer'))l.push('beer');if(count(S,'snack'))l.push('snack');
+    let cabe=storage(S)-Object.values(S.stock).reduce((a,b)=>a+b,0)-(E?E.orders.reduce((a,o)=>a+PROD[o.p].pack,0):0);
+    if(cabe<=0)r=nao('O estoque já está cheio.');else{l.forEach((p,i)=>{const q=Math.ceil(cabe/(l.length-i));S.stock[p]+=q;cabe-=q});r=sim('Estoque cheio.'+(count(S,'freezer')?'':' Cerveja só com freezer.'))}}
+  else if(t==='publico cheio'||t==='lotar'){if(!E){S.lotado=true;r=sim('A próxima festa vai lotar.')}
+    else if(E.t>CLOSE-60)r=nao('A casa já está fechando: use antes da próxima festa.');
+    else{for(let i=0;i<50;i++)E.arrivals.push(E.t+rnd()*Math.min(90,CLOSE-30-E.t));E.arrivals.sort((a,b)=>a-b);r=sim('Vem gente chegando!')}}
+  else if(t==='chuva'){if(E){E.rain={from:E.t,len:120};r=sim('Vai cair água!')}else{S.tempo='chuva';S.forecast=90;r=sim('Vai chover na próxima festa.')}}
+  else if(t==='sol'){if(E){E.rain=null;r=sim('O tempo abriu.')}else{S.tempo='sol';S.forecast=0;r=sim('Próxima festa sem chuva.')}}
+  else if(t==='fama'){S.rep=100;if(E)for(const v of E.vis)v.sat=100;r=sim(E?'Todo mundo feliz e reputação 100!':'Reputação 100!')}
+  else if(t==='limpar pragas'||t==='limpar'){S.pragas=[];if(E){E.trash=[];E.dirt=0;for(const w of E.workers)if(w.role==='limpeza'&&w.job&&w.job!=='wc')w.job=null}r=sim('Casa limpinha, sem praga nenhuma.')}
+  else if(m=t.match(/^saru(?:e|es)(?: (\d+))?$/)){if(E)r=nao(fechada);else{const n=Math.min(5,Math.max(1,+(m[1]||1)),Math.max(0,20-count(S,'sarue')));const q=ganha('sarue',n);
+    r=q?sim((q>1?q+' saruês chegaram.':'Um saruê chegou.')+(sarueSobra(S)?' Cuidado: saruê demais espanta o público.':'')):nao(n?'Não achei lugar livre.':'Já tem saruê demais!')}}
+  else if(t==='catuaba'||t==='marina'){const k=t==='marina'?'art_marina':'catuaba';
+    if(S.items.some(i=>i.t===k))r=nao(t==='marina'?'A Marina já está na casa.':'O Catuaba já está na casa.');else if(E)r=nao(fechada);else r=ganha(k,1)?sim(t==='marina'?'A Marina chegou, de peruca roxa!':'O Catuaba chegou. Faz um carinho!'):nao('Não achei lugar livre: abra espaço no chão.')}
+  else if(t==='liberar tudo'){if(S.liberado)r=nao('Já está tudo liberado.');else{S.liberado=true;r=sim('Tudo liberado na Obra.')}}
+  else r=nao('Comando desconhecido. Veja a lista na ajuda abaixo.');
+  if(r.ok){S.cheated=true;undos=[];obraPool=null;build=null;pick=null;hi=null;moveMode=false;if(!E)acesso=semAcesso(S);W3.sync(S);dirtyW=true;save();SND.fx('money')}
+  return r}
+document.addEventListener('submit',e=>{if(e.target.id!=='cmdf')return;e.preventDefault();const i=$('cmdi'),r=comando(i.value);
+  $('cmdr').textContent=r.x;$('cmda').innerHTML=CMD_AVISO();if(r.ok){i.value='';i.blur();$('mbox').scrollTop=0}ui()});
+// ---------- 💡 dicas: olham o que está acontecendo agora e levam direto à ação
+let dicasAtuais=[];
+function irPara(k,c){moveMode=false;build=null;hi=null;pick=null;obraPool=null;tab=k;if(c)cat=c;$('panel').scrollTop=0}
+function montar(t,at,z=0){moveMode=false;pick=null;hi=null;obraPool=null;tab=null;andar(z);build={t,rot:0,style:0,at:at===undefined?lugarLivre(t):at,cor:CAT[t].cor};flash(build.at?'Toque em ✓ Colocar, ou toque em outro lugar':'Toque no mapa para colocar')}
+function toldoNaCabine(b){for(const [dx,dy] of [[0,0],[-1,0],[0,-1],[-1,-1]])if(!canPlace({...S,cash:1e12},'awning',b.x+dx,b.y+dy,E,Z(b)))return{x:b.x+dx,y:b.y+dy};return null}
+function dicaToldo(prio,texto){const b=S.items.find(i=>i.t==='djbooth');if(!b)return null;const at=toldoNaCabine(b);
+  if(at&&(S.free||S.cash>=CAT.awning.c))return{p:prio,t:texto,l:'⛱ Montar toldo na cabine · '+(S.free?'livre':money(CAT.awning.c)),f:()=>montar('awning',at,Z(b))};
+  if(!at&&count(S,'awning'))return{p:prio,t:texto+' Há um toldo por perto, mas ele não cobre a cabine: arraste o toldo para cima dela.',l:'✋ Arrastar o toldo',f:()=>{andar(Z(b));moveMode=true;build=null;pick=null;if(innerWidth<800)tab=null}};
+  return{p:prio,t:texto+(at?' O toldo custa '+money(CAT.awning.c)+'.':' Libere espaço em volta da cabine para o toldo.')}}
+const compra=p=>{const q=PROD[p];return{l:`Comprar +${q.pack} ${q.n.toLowerCase()} · ${money(q.cost*q.pack)}`,f:()=>flash(restock(S,p,E)||'Compra feita')}};
+const vende=p=>(p==='water'||p==='soda'||(p==='beer'&&count(S,'freezer'))||(p==='snack'&&count(S,'snack')));
+const cabeCompra=p=>S.cash>=PROD[p].cost*PROD[p].pack&&Object.values(S.stock).reduce((a,b)=>a+b,0)+(E?E.orders.reduce((a,o)=>a+PROD[o.p].pack,0):0)+PROD[p].pack<=storage(S);
+function dicaMissao(){const m=MAPS.get(S.map.id),i=m.goals.findIndex((g,i)=>!(S.done||[]).includes(i));if(i<0)return null;const g=m.goals[i],v=goalValue(S,g,null);
+  const agora=g.k==='money'?money(v):v, d={p:8,t:`Próxima missão: ${goalText(g)} (agora: ${agora}).`};
+  if(g.k==='beauty')Object.assign(d,{l:'🌿 Ver plantas e enfeites',f:()=>irPara('obra','Plantas')});
+  else if(g.k==='art')Object.assign(d,{l:'🎨 Ver obras de arte',f:()=>irPara('obra','Arte')});
+  else if(g.k==='sat')Object.assign(d,{l:'💬 Ver o que o povo pensa',f:()=>irPara('povo')});
+  else Object.assign(d,{t:d.t+(g.k==='people'?' Divulgação e um DJ melhor trazem mais gente.':' Cuide do preço da entrada e das bebidas.'),l:'🎉 Ajustar a noite',f:()=>irPara('noite')});
+  return d}
+function dicasAntes(){const l=[],add=d=>d&&l.push(d),motivo=impede(S),pub=demand(S),semGrana=!!motivo&&motivo.startsWith('Falta dinheiro');
+  const booth=S.items.find(i=>i.t==='djbooth'),chuva=S.tempo==='chuva'||(S.tempo!=='sol'&&(S.news?.rain===true||(S.news?.rain!==false&&S.forecast>=50)));
+  if(semGrana){const e=planoEmprestimo(S);add({p:0,t:`A noite custa ${money(nightCost(S))} e você tem ${money(S.cash)}. Dá para abrir ${e.v?'com um empréstimo de '+money(e.v)+' (5% de juros, pago com 30% do lucro)':''}${e.eco?' no modo econômico: playlist e equipe mínima':''}.`,l:e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico',f:()=>act('open')})}
+  else if(motivo){const d={p:0,t:'Não dá para abrir ainda: '+motivo.replace(/\.$/,'')+'.'};
+    if(motivo.startsWith('Monte pelo'))Object.assign(d,{l:'Montar balcão',f:()=>montar('counter')});
+    else if(motivo.startsWith('Instale'))Object.assign(d,{l:'Montar banheiro',f:()=>montar('toilet')});
+    else if(motivo.startsWith('A entrada'))Object.assign(d,{l:'✋ Arrastar o que está no caminho',f:()=>{andar(0);moveMode=true;build=null;pick=null;if(innerWidth<800)tab=null}});
+    else if(motivo.startsWith('Nenhum'))Object.assign(d,{l:'Ver escadas e rampas',f:()=>irPara('obra','Andares')});
+    else if(motivo.startsWith('Para ter DJ'))Object.assign(d,{l:'Usar a playlist (sem DJ)',f:()=>{S.dj=0;save();flash('Som: playlist da casa. Já dá para abrir')}});
+    add(d)}
+  const trava=motivo&&!semGrana;
+  if(chuva&&booth){if(!covered(S,booth.x,booth.y,Z(booth)))add(dicaToldo(1,'Vem chuva e a cabine do DJ está descoberta: o som vai parar.'));
+    else add({p:trava?5:2,t:'Vem chuva, e a cabine do DJ já está coberta: o som está protegido.'+(motivo?'':' Pode abrir a casa.'),...(motivo?{}:{l:'🎉 Abrir a casa',f:()=>act('open')})})}
+  const minimo=Math.max(12,Math.min(48,Math.round(pub/4))),baixos=Object.keys(PROD).filter(p=>vende(p)&&S.stock[p]<minimo).sort((a,b)=>S.stock[a]-S.stock[b]);
+  if(baixos.length){const p=baixos[0];add({p:S.stock[p]?3:2,t:'Estoque baixo para cerca de '+pub+' pessoas: '+baixos.map(p=>PROD[p].n.toLowerCase()+' '+S.stock[p]).join(', ')+'.',...(cabeCompra(p)?compra(p):{l:'🥤 Ver estoque',f:()=>irPara('estoque')})})}
+  const assentos=S.items.filter(i=>CAT[i.t].seat).length,querAss=Math.min(40,Math.ceil(pub/8));
+  if(assentos<querAss)add({p:4,t:`Faltam assentos: há ${assentos} para cerca de ${pub} pessoas.`,l:'🪑 Colocar cadeira',f:()=>montar('chair')});
+  const banh=S.items.filter(i=>CAT[i.t].wc).length;
+  if(banh&&banh<Math.ceil(pub/70))add({p:4,t:`${banh} banheiro${banh>1?'s':''} para cerca de ${pub} pessoas vai dar fila.`,l:'🚻 Montar mais um',f:()=>montar('toilet')});
+  const r=report&&report.day===S.day-1?report:null;
+  if(r){if(r.give.entrada>3&&S.staff.porta<3)add({p:4,t:`Na última noite ${r.give.entrada} desistiram na entrada.`,l:'+1 na portaria',f:()=>{S.staff.porta++;save();irPara('noite')}});
+    if(r.give.bar>3&&S.staff.bar<3)add({p:4,t:`Na última noite ${r.give.bar} desistiram da fila do balcão.`,l:'+1 atendente',f:()=>{S.staff.bar++;save();irPara('noite')}});
+    if(r.give.caro>5&&S.ticket)add({p:4,t:`${r.give.caro} pessoas acharam caro na última noite.`,l:'Baixar a entrada em R$ 2',f:()=>{S.ticket=Math.max(0,S.ticket-200);save();irPara('noite')}})}
+  const sb=sarueStatus(S),npr=(S.pragas||[]).length;
+  if(sarueSobra(S))add({p:3,t:`Saruê demais (${count(S,'sarue')}; o ideal é até ${sb.max}): espanta o público. Venda um.`,l:'🦝 Escolher um saruê',f:()=>{const i=S.items.find(i=>i.t==='sarue');irPara('ver');pick={item:i}}});
+  else if(npr>pragaMax(S)/3&&sb.est==='poucos')add({p:4,t:`Há ${npr} pragas no quintal e poucos saruês (ideal: ${sb.min} a ${sb.max}).`,l:'🦝 Colocar um saruê',f:()=>montar('sarue')});
+  if(semAcesso(S).length)add({p:3,t:'Há andar sem escada nem rampa: ninguém sobe até lá.',l:'Ver escadas e rampas',f:()=>irPara('obra','Andares')});
+  if(!trava&&l.filter(d=>d.p<8).length<3){const urgente=l.some(d=>d.p<8);add(dicaMissao());if(!urgente)add({p:9,t:'Tudo pronto para a noite '+S.day+'.',l:'🎉 Abrir a casa',f:()=>act('open')})}
+  return l}
+function lugarToldoChuva(){const m=E.vis.filter(v=>v.paid&&!Z(v)&&!covered(S,v.x,v.y,0));let best=null,q=0;
+  for(const v of m){for(const [a,b] of [[v.x-1,v.y-1],[v.x,v.y],[v.x-1,v.y],[v.x,v.y-1]]){const k=m.filter(o=>o.x>=a&&o.x<=a+1&&o.y>=b&&o.y<=b+1).length;if(k>q&&!canPlace({...S,cash:1e12},'awning',a,b,E)){q=k;best={x:a,y:b}}}}
+  return best}
+function dicasFesta(){const l=[],add=d=>d&&l.push(d),n=k=>E.counts[k]?E.counts[k].size:0,booth=S.items.find(i=>i.t==='djbooth');
+  if(!E.music){if(booth&&!covered(S,booth.x,booth.y,Z(booth)))add(dicaToldo(0,'Sem som: está chovendo na cabine do DJ.'));
+    else add({p:1,t:booth?'A cabine já está coberta: o som volta em instantes.':'A festa está sem som: depois dela, monte uma caixa de som ou a cabine.'})}
+  for(const p of Object.keys(PROD).filter(p=>vende(p)&&S.stock[p]<8).slice(0,2)){const vindo=E.orders.some(o=>o.p===p);
+    add(vindo?{p:6,t:`${PROD[p].n}: o pedido já está a caminho.`}:cabeCompra(p)&&E.t<CLOSE-60?{p:S.stock[p]?3:2,t:`${PROD[p].n}: ${S.stock[p]?'acabando ('+S.stock[p]+')':'esgotou'}. A entrega leva 45 minutos.`,...compra(p)}:{p:5,t:`${PROD[p].n}: ${S.stock[p]?'acabando':'esgotou'} e agora não dá para repor (dinheiro, espaço ou horário).`})}
+  if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. Na próxima noite, mais um atendente ou balcão.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
+  if(E.wcQ.length>4||n('banheiro')>=4)add({p:4,t:`Fila no banheiro (${E.wcQ.length}). Depois da festa, monte mais um.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
+  if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. Na próxima, ponha mais gente na portaria.`});
+  if(n('semban')>=2||semAcesso(S).length)add({p:3,t:'Tem gente sem conseguir chegar onde quer (andar sem escada ou caminho fechado). Ajuste depois da festa.',l:'💬 Ver o povo',f:()=>irPara('povo')});
+  if(E.raining&&n('chuva')>=3){const at=lugarToldoChuva();add({p:3,t:`${n('chuva')} pessoas reclamaram da chuva.`,...(at&&(S.free||S.cash>=CAT.awning.c)?{l:'⛱ Montar toldo · '+(S.free?'livre':money(CAT.awning.c)),f:()=>montar('awning',at)}:{})})}
+  const cx=S.items.find(i=>i.t==='speaker');
+  for(const [k,txt] of [['alto','O som está alto demais'],['baixo','O som está baixo']])if(n(k)>=4)add({p:4,t:`${txt} (${n(k)} reclamações).`,...(cx?{l:'🔊 Mexer no volume da caixa',f:()=>{irPara('ver');pick={item:cx}}}:{})});
+  if(n('caro')>=5)add({p:4,t:`${n('caro')} pessoas acharam caro.`,l:'Ver preços',f:()=>irPara('estoque')});
+  if(sarueSobra(S))add({p:4,t:'Saruê demais está espantando o público. Depois da festa, venda um.'});
+  else if((S.pragas||[]).length>pragaMax(S)/2)add({p:4,t:`${S.pragas.length} pragas à solta. Depois da festa, coloque um saruê (Obra › Bichos).`});
+  if(n('sentar')>=4)add({p:5,t:`${n('sentar')} pessoas não acharam onde sentar. Na próxima, mais cadeiras.`});
+  if(n('lixo')>=4||n('sujo')>=4)add({p:5,t:'Reclamação de sujeira: na próxima, mais limpeza e lixeiras.'});
+  if(!l.length){const sat=E.satN?Math.round(E.satSum/E.satN):null;add({p:8,t:`A festa vai bem: ${E.total} pessoas entraram${sat!=null?' e quem já saiu deu satisfação '+sat:''}. Aproveite, ou pule para o relatório.`,l:'⏩ Pular para o fim',f:()=>act('skip')});add(dicaMissao())}
+  return l}
+function abreDicas(){pausaJanela();
+  dicasAtuais=(E?dicasFesta():dicasAntes()).sort((a,b)=>a.p-b.p).slice(0,3);
+  modal(`<h3>💡 Dicas de agora</h3>`+dicasAtuais.map((d,i)=>`<div class="dica"><p>${d.t}</p>${d.l?btn('dica:'+i,d.l,'go'):''}</div>`).join('')+(E?'<small>A festa fica pausada enquanto esta janela está aberta.</small>':'')+`<div class="tb">${btn('cmd','⌨️ Comandos')}${btn('cmdx','Voltar ao jogo')}</div>`);$('mbox').scrollTop=0}
 function act(a){
   const [k,v,w2]=a.split(':'),d=+v,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   if(k!=='snd')SND.wake();
   if(['tab','b','drag','land','open','maps','fl','pclose'].includes(k))obraPool=null;
+  if(k==='cmd'){abreComandos();return}
+  if(k==='cmdx'){fechaComandos();return ui()}
+  if(k==='dicas'){abreDicas();return}
+  if(k==='dica'){const x=dicasAtuais[d];fechaComandos();if(x?.f)x.f();return ui()}
+  if(k==='cmdp'){$('cmdi').value=v;$('mbox').scrollTop=0;return}
   if(k==='maps'){if(E)return;save();showMaps();return}
   if(k==='mt'){mapTab=v;showMaps();return}
   if(k==='map'){enter(v,false);return}
@@ -2238,7 +2359,7 @@ function act(a){
   ui();
 }
 document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z){const f=+z.dataset.z;f?W3.zoomBy(f):fit();return}const rr=e.target.closest('[data-r]');if(rr){W3.rotate(+rr.dataset.r);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
   const d={ArrowLeft:[1,0],a:[1,0],ArrowRight:[-1,0],d:[-1,0],ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1]}[e.key];if(d)W3.pan(d[0]*40,d[1]*40)});
 addEventListener('resize',fit);
 let last=0,acc=0,uiT=0,holding=false,previewUntil=0;
@@ -2318,6 +2439,8 @@ const HELP=[
  ['👆 Controles','Arraste para andar, dois dedos para aproximar, <b>⟲ ⟳</b> giram a casa, <b>⤢</b> centraliza. Toque em pessoas e objetos para ver detalhes.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>🖌 Pintar</b> arrasta pisos e paredes, <b>↶</b> desfaz. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
+ ['💡 Dicas','O botão <b>💡</b>, na lateral do mapa, olha o que está acontecendo (antes e durante a festa) e sugere o que fazer, com um botão que leva direto.'],
+ ['⌨️ Comandos','No botão <b>⌨️</b> (no alto) ou em <b>Caixa</b> dá para digitar comandos como <b>dinheiro 5000</b> ou <b>chuva</b>. O jogo salvo que usar comandos não conta para o ranking.'],
  ['🏞 Terreno e andares','Em <b>Obra › 🏞 Terreno</b> você compra lotes (preço fixo, sem limite, para os lados e fundos). O puxadinho, os caixotes, as latas e os fios de luz que vêm no mapa dá para <b>vender ou arrastar</b>: toque neles. Os botões <b>Térreo, 1º e 2º</b> escolhem o andar. Para subir: <b>pilar ou parede</b> embaixo, <b>laje</b> em cima (a até 2 casas do apoio; dá para pintar) e uma <b>escada ou rampa</b> para o povo chegar. Use o <b>guarda-corpo</b> na beira.'],
  ['🏊 Piscina','Toque na piscina para <b>encher, esvaziar, ampliar ou reduzir</b> (ou use <b>Obra</b>, que também constrói uma nova). Arraste a partir da borda ou toque casa a casa e confirme. Verde pode, vermelho não. Cada casa custa R$ 200 e devolve R$ 100 ao aterrar. Cheia, o povo nada. Vazia, vira pista rebaixada: dá para montar DJ, caixas de som e outras coisas dentro.'],
  ['✋ Mudar de lugar','<b>Segure o dedo</b> (ou o botão do mouse) em um objeto já colocado e arraste: verde pode, vermelho não. Não cobra nada. Em <b>Obra › ✋ Arrastar</b> dá para arrumar vários seguidos, sem esperar.'],
