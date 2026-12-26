@@ -187,7 +187,7 @@ io.on('connection',sock=>{
  on('leave',cmdLimit,(d,ack)=>{leave();ack({ok:true});});
  sock.on('disconnect',()=>{const c=ctx();if(c&&c[1].sock===sock)drop(...c);});
 });
-server.listen(PORT,()=>console.log('Arte & Caos em http://localhost:'+server.address().port));
+if(require.main===module)server.listen(PORT,()=>console.log('Arte & Caos em http://localhost:'+server.address().port));
 function close(){clearInterval(loop);clearInterval(sweep);io.close();server.close();}
 process.on('SIGTERM',()=>{close();process.exit(0);});
 module.exports={server,io,rooms,close,resolveStatic};
