@@ -132,7 +132,7 @@ html.mini li.upd:after{font-size:6px}
 <script>
 (async()=>{
 const API='https://api.github.com/repos/amaracutaiacultural/jogos/contents/';
-const HIDE=/(^index|antigo|anterior|-v\d+|-app|teste|demo)/i, SKIP=/^(assets|miragem-obras)$/;
+const HIDE=/(^index|antigo|anterior|-v\d+|-app|teste|demo)/i, SKIP=/^(assets|miragem-obras|mar)$/;
 const known=[...document.querySelectorAll('li[data-f]')].map(e=>e.dataset.f).filter(Boolean);
 const list=async p=>{const r=await fetch(API+p);if(!r.ok)throw 0;return r.json()};
 try{
