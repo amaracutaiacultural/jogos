@@ -16,8 +16,9 @@ function rotulo(){entrar.textContent=user?meu()+' · sair':'Entrar com Google';t
 forma.onsubmit=e=>{e.preventDefault();const v=campo.value.trim();if(!v)return;try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();forma.hidden=true;presenca();gravaNome()};
 addEventListener('storage',()=>{if(user)rotulo()});
 const rk=el('button',{type:'button',className:'cv'},'🏆 Ranking');rk.onclick=()=>ranking();
+const meuPerfil=el('button',{type:'button',className:'cv',hidden:true},'👤 Meu perfil');meuPerfil.onclick=()=>perfil(user.uid,meu());
 const baixar=el('button',{type:'button',className:'cv ap'},'📲 Apps');baixar.onclick=()=>{const a=document.getElementById('apps');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})};
-barra.append(entrar,troco,forma,online,chamar,rk,baixar,aviso);main.querySelector('header').after(barra);
+barra.append(entrar,troco,forma,online,meuPerfil,chamar,rk,baixar,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const escolhido=()=>{try{return localStorage.getItem('salao_apelido')}catch(e){return null}};
 const meu=()=>user?(escolhido()||(user.displayName||'Jogador').split(' ')[0]).slice(0,12):'';
@@ -64,7 +65,7 @@ function quadro(){if(!user)return;
  const vivos=gente.filter(g=>!g.em||Date.now()-g.em<180000).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid)||a.nome.localeCompare(b.nome));
  online.textContent='';online.append(el('strong',null,'🟢 Online agora: '+vivos.length));
  vivos.forEach(g=>{const eu=g.id===user.uid,l=el('div',{className:'pessoa'}),q=el('span',{className:'quem'}),aberta=/ \+$/.test(g.jogo||''),jg=(g.jogo||'').replace(/ \+$/,'');
-  q.append(el('b',null,g.nome+(eu?' (você)':'')),el('i',null,jg?(aberta?'numa sala de ':'jogando ')+jg:'no Salão'));l.append(bola(g.nome,g.id),q);
+  q.append(el('b',null,g.nome+(eu?' (você)':'')),el('i',null,jg?(aberta?'numa sala de ':'jogando ')+jg:'no Salão'));l.append(abre(bola(g.nome,g.id),g.id,g.nome),abre(q,g.id,g.nome));
   if(!eu&&g.aceita===false)l.append(el('em',null,'não recebe convites'));
   else if(!eu){
    if(aberta&&window.SALAO.SALAS.includes(jg)){const e=el('button',{type:'button',className:'entra'},esperando===g.id?'Aguardando…':'Entrar na sala');e.disabled=esperando===g.id;e.onclick=()=>pedir(g,jg);l.append(e)}
@@ -113,6 +114,63 @@ async function descarregar(){
 /* o apelido acompanha a conta, em qualquer aparelho */
 async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()})}catch(e){}}
 async function buscaNome(){try{const d=await db.collection('salao_pontos').doc('perfil_'+user.uid).get();if(d.exists){try{localStorage.setItem('salao_apelido',d.data().nome)}catch(e){}rotulo();presenca()}}catch(e){}}
+async function lerPontos(){
+ const dados=(await db.collection('salao_pontos').orderBy('em','desc').limit(1000).get()).docs.map(d=>d.data());
+ try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
+ const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});return{dados,apelidos}}
+/* perfil: foto, frase, posição no geral e o que a pessoa fez em cada jogo */
+const perfis=new Map();
+const fotoOk=f=>typeof f==='string'&&f.length<=40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+async function lerPerfis(){try{(await db.collection('salao_perfis').limit(200).get()).docs.forEach(d=>perfis.set(d.id,d.data()));quadro();verChat()}catch(e){}}
+/* corta a foto em quadrado e reduz: vai pequena para o banco */
+const encolhe=arq=>new Promise((ok,no)=>{const u=URL.createObjectURL(arq),im=new Image();
+ im.onload=()=>{const c=el('canvas',{width:160,height:160}),m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u});
+const soma=l=>l.reduce((a,d)=>({p:a.p+d.partidas,v:a.v+d.vitorias}),{p:0,v:0});
+const lugar=(lista,uid)=>{const t=new Map();lista.forEach(d=>{const a=t.get(d.uid)||{uid:d.uid,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
+ return[...t.values()].sort((a,b)=>(b.p+2*b.v)-(a.p+2*a.v)||b.v-a.v).findIndex(a=>a.uid===uid)+1};
+async function perfil(uid,nomeDe){
+ document.querySelectorAll('.rk').forEach(o=>o.remove());
+ const f=el('div',{className:'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),corpo=el('div',{className:'corpo'}),eu=user&&uid===user.uid;
+ x.setAttribute('aria-label','Fechar');x.onclick=()=>f.remove();f.onclick=e=>{if(e.target===f)f.remove()};
+ topo.append(el('strong',null,eu?'👤 Meu perfil':'👤 Perfil'),x);c.append(topo,corpo);f.append(c);document.body.append(f);
+ corpo.append(el('div',{className:'vazio'},'Carregando…'));
+ if(!pronto||!user)return;
+ await descarregar();
+ let dados,apelidos;try{({dados,apelidos}=await lerPontos())}catch(e){corpo.textContent='';corpo.append(el('div',{className:'vazio'},'Não deu para abrir o perfil.'));return}
+ let pode=true,rabo=null,rec=null;
+ try{const d=await db.collection('salao_perfis').doc(uid).get();if(d.exists)perfis.set(uid,d.data())}catch(e){pode=false}
+ try{const d=await db.collection('rabo_jogadores').doc(uid).get();if(d.exists)rabo=d.data()}catch(e){}
+ try{const d=await db.collection('salao_recordes').doc('maracutaia-tycoon_'+uid).get();if(d.exists)rec=d.data()}catch(e){}
+ const p=perfis.get(uid)||{},quem=eu?meu():apelidos[uid]||nomeDe;corpo.textContent='';
+ const cabeca=el('div',{className:'cabeca'}),foto=bola(quem,uid),txt=el('div');
+ txt.append(el('b',null,quem));if(p.bio)txt.append(el('i',null,p.bio));cabeca.append(foto,txt);corpo.append(cabeca);
+ if(eu&&pode){
+  const arq=el('input',{type:'file',accept:'image/*',hidden:true}),bio=el('input',{maxLength:80,value:p.bio||'',placeholder:'Sua frase (opcional)'}),m=el('p',{className:'msg'}),form=el('form',{className:'edita'});
+  let nova=fotoOk(p.foto)?p.foto:'';
+  const trocar=el('button',{type:'button'},'📷 Escolher foto'),tirar=el('button',{type:'button'},'Tirar foto do perfil'),salvar=el('button',{type:'submit',className:'forte'},'Salvar');
+  bio.setAttribute('aria-label','Sua frase');trocar.onclick=()=>arq.click();tirar.onclick=()=>{nova='';foto.style.background='#35d9ff';foto.textContent=(quem[0]||'?').toUpperCase();m.textContent='Toque em Salvar para confirmar.'};
+  arq.onchange=async()=>{if(!arq.files[0])return;try{nova=await encolhe(arq.files[0]);foto.textContent='';foto.style.background=`center/cover url("${nova}")`;m.textContent='Toque em Salvar para confirmar.'}catch(e){m.textContent='Não consegui abrir essa imagem.'}};
+  form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;const d={foto:nova,bio:bio.value.trim().slice(0,80)};
+   try{await db.collection('salao_perfis').doc(uid).set({...d,em:agora()});perfis.set(uid,d);quadro();verChat();perfil(uid,quem)}catch(x){salvar.disabled=false;m.textContent='Não salvou. Tente de novo.'}};
+  form.append(arq,trocar,tirar,bio,salvar,el('small',null,'Quem entra no Salão vê sua foto e sua frase.'),m);corpo.append(form)}
+ const meus=dados.filter(d=>d.uid===uid&&d.jogo!=='perfil'),t=soma(meus),pos=lugar(dados.filter(d=>d.jogo!=='perfil'),uid),numeros=el('div',{className:'numeros'});
+ [[pos?pos+'º':'–','no geral'],[t.p+2*t.v,'pontos'],[t.p,'partidas'],[t.v,'vitórias']].forEach(([n,r])=>{const d=el('div');d.append(el('b',null,n),el('small',null,r));numeros.append(d)});corpo.append(numeros);
+ corpo.append(el('h4',null,'Em cada jogo'));
+ const n2=v=>Number(v||0).toLocaleString('pt-BR');let algum=false;
+ [...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')).forEach(li=>{const n=nome(li),j=slug(n),linhas=[],aqui=meus.filter(d=>d.jogo===j),a=soma(aqui);
+  if(a.p)linhas.push(lugar(dados.filter(d=>d.jogo===j),uid)+'º lugar · '+plural(a.p,'partida','partidas')+' · '+plural(a.v,'vitória','vitórias'));
+  if(j==='rabo-solto'&&rabo&&(rabo.partidas||rabo.total))linhas.push([rabo.maior?'maior porrada: '+n2(rabo.maior):'',rabo.partidas?plural(rabo.partidas,'partida','partidas')+' · '+plural(rabo.vitorias||0,'vitória','vitórias'):'',rabo.total?n2(rabo.total)+' pontos juntados':''].filter(Boolean).join(' · '));
+  if(j==='maracutaia-tycoon'&&rec)linhas.push('lucro '+(rec.lucro/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' · público '+n2(rec.publico)+' · satisfação '+rec.sat+'% · '+plural(rec.noites,'noite','noites'));
+  if(!linhas.length)return;algum=true;const l=el('div',{className:'jogo'}),img=li.querySelector('img'),q=el('div');q.append(el('b',null,n),...linhas.map(v=>el('small',null,v)));
+  if(img)l.append(el('img',{src:img.src,alt:''}));l.append(q);corpo.append(l)});
+ if(!algum)corpo.append(el('div',{className:'vazio'},eu?'Jogue uma partida e seus recordes aparecem aqui.':'Ainda sem partidas registradas.'));
+}
+document.head.append(el('style',null,`
+.toca{cursor:pointer}.rk .cabeca{display:flex;gap:14px;align-items:center;margin:8px 0}.rk .cabeca .av1{width:84px;height:84px;margin:0;font-size:34px;flex:0 0 auto}.rk .cabeca>div:last-child{min-width:0;overflow-wrap:anywhere}.rk .cabeca b{display:block;font-size:22px}.rk .cabeca i{opacity:.8}
+.rk .edita{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.rk .edita button{min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid #8886;background:none;color:inherit;font:600 14px system-ui}.rk .edita .forte{background:#ffe14d;border-color:#ffe14d;color:#141021;width:100%;min-height:44px}.rk .edita input:not([type=file]){width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid #8886;background:transparent;color:inherit;font:16px system-ui}.rk .edita small{opacity:.65;font-size:12px}.rk .edita .msg{width:100%;margin:0}
+.rk .numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 0}.rk .numeros div{text-align:center;padding:8px 2px;border-radius:12px;background:#8881}.rk .numeros b{display:block;font-size:20px}.rk .numeros small{font-size:11px;opacity:.7}
+.rk .jogo{display:flex;gap:10px;align-items:center;margin-top:8px;padding:8px;border-radius:12px;background:#8881}.rk .jogo img{width:72px;aspect-ratio:5/3;object-fit:cover;border-radius:8px;flex:0 0 auto}.rk .jogo>div{min-width:0}.rk .jogo small{display:block;font-size:12px;opacity:.75}`));
 /* janela do ranking: pódio, lista e a sua posição */
 document.head.append(el('style',null,`
 .rk{position:fixed;inset:0;z-index:99998;background:#000b;display:flex;align-items:flex-end;justify-content:center;font:15px/1.35 system-ui,sans-serif}
@@ -151,10 +209,14 @@ document.head.append(el('style',null,`
 .rk .grade img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;margin-bottom:5px}.rk .grade span{display:block;padding:0 4px}.rk .grade small{display:block;font-size:10px;font-weight:400;color:var(--verde-txt,#4fd8cb)}.rk .grade button:disabled{opacity:.5}.rk .msg{text-align:center;margin:8px 0 0}
 .av{border-radius:16px!important;border:2px solid #35d9ff!important;background:#1c1933!important;color:#fff!important;font:700 15px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px #0008}.av button,.av a{border-radius:12px!important;font:700 15px system-ui!important}`));
 const CORES=['#ff8a3d','#3df5a6','#35d9ff','#c77dff','#ff5da2','#ffe14d'];
-function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];return e}
+function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];
+ const p=perfis.get(uid);if(p&&fotoOk(p.foto)){e.textContent='';e.style.background=`center/cover url("${p.foto}")`}
+ return e}
+function abre(e,uid,nome){e.classList.add('toca');e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label','Ver o perfil de '+nome);
+ e.onclick=()=>perfil(uid,nome);e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();perfil(uid,nome)}};return e}
 function linha(i,a,valor,detalhe){const souEu=user&&a.uid===user.uid,l=el('div',{className:'linha'+(souEu?' eu':'')}),q=el('div',{className:'q'});
  q.append(el('b',null,a.nome+(souEu?' (você)':'')));if(detalhe)q.append(el('small',null,detalhe));
- l.append(el('span',{className:'n'},i+1),bola(a.nome,a.uid),q,el('span',{className:'t'},valor));return l}
+ l.append(el('span',{className:'n'},i+1),bola(a.nome,a.uid),q,el('span',{className:'t'},valor));return abre(l,a.uid,a.nome)}
 const plural=(n,um,muitos)=>n+' '+(n===1?um:muitos);
 async function ranking(){
  const f=el('div',{className:'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),chips=el('div',{className:'chips'}),corpo=el('div',{className:'corpo'});
@@ -164,10 +226,8 @@ async function ranking(){
  const diz=t=>{corpo.textContent='';corpo.append(el('div',{className:'vazio'},t))};
  if(!pronto)return diz('Ainda carregando. Feche e toque de novo.');
  diz('Carregando…');await descarregar();
- let dados=[];
- try{dados=(await db.collection('salao_pontos').orderBy('em','desc').limit(1000).get()).docs.map(d=>d.data())}catch(e){return diz('Não deu para ler o ranking.')}
- try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
- const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});
+ let dados,apelidos;
+ try{({dados,apelidos}=await lerPontos())}catch(e){return diz('Não deu para ler o ranking.')}
  let escolha='';
  /* Maracutaia Tycoon usa recordes em vez de pontos */
  const recordes=async()=>{diz('Carregando…');let l;
@@ -183,7 +243,7 @@ async function ranking(){
   if(!o.length)return diz('Ninguém pontuou aqui ainda. Que tal ser a primeira pessoa?');
   corpo.textContent='';const podio=el('div',{className:'podio'}),det=a=>plural(a.p,'partida','partidas')+' · '+plural(a.v,'vitória','vitórias');
   [1,0,2].forEach(i=>{const a=o[i],d=el('div',{className:'lugar p'+(i+1)+(a&&user&&a.uid===user.uid?' eu':'')});
-   if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,plural(a.pts,'ponto','pontos')),el('small',null,plural(a.v,'vitória','vitórias')),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]))}podio.append(d)});
+   if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,plural(a.pts,'ponto','pontos')),el('small',null,plural(a.v,'vitória','vitórias')),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]));abre(d,a.uid,a.nome)}podio.append(d)});
   corpo.append(podio);o.slice(3).forEach((a,i)=>corpo.append(linha(i+3,a,plural(a.pts,'pt','pts'),det(a))));
   const meuLugar=user?todos.findIndex(a=>a.uid===user.uid):-1;if(meuLugar>=30)corpo.append(linha(meuLugar,todos[meuLugar],plural(todos[meuLugar].pts,'pt','pts'),det(todos[meuLugar])));
   corpo.append(el('div',{className:'dica'},'Cada partida vale 1 ponto. Vitória vale 3.'))};
@@ -206,7 +266,7 @@ function verChat(){if(ouveChat){ouveChat();ouveChat=null}chat.hidden=true;msgs.t
   const noFim=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;chat.hidden=false;msgs.textContent='';
   s.docs.map(d=>({id:d.id,...d.data()})).reverse().forEach(m=>{const eu=m.uid===user.uid,l=el('div',{className:'msg'+(eu?' eu':'')}),b=el('div');
    const q=m.em&&m.em.toDate?m.em.toDate():new Date();b.append(el('b',null,(eu?'Você':m.nome)+' · '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})),el('span',null,m.texto));
-   if(!eu)l.append(bola(m.nome,m.uid));l.append(b);
+   if(!eu)l.append(abre(bola(m.nome,m.uid),m.uid,m.nome));l.append(b);
    if(eu){const x=el('button',{type:'button',className:'apaga'},'✕');x.setAttribute('aria-label','Apagar minha mensagem');x.onclick=()=>db.collection('salao_chat').doc(m.id).delete().catch(()=>{});l.append(x)}
    msgs.append(l)});
   if(!s.docs.length)msgs.append(el('div',{className:'vazio'},'Ninguém falou nada ainda. Puxe o assunto!'));
@@ -254,7 +314,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
 (async()=>{try{
  await window.SALAO.firebase(); /* um carregamento só, em comum.js */
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
- auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();aviso.hidden=!!u;
+ auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();meuPerfil.hidden=!u;if(u)lerPerfis();aviso.hidden=!!u;
   rotulo();
   ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
