@@ -198,13 +198,16 @@ document.head.append(el('style',null,`
 .online .pessoa{justify-content:flex-start!important;gap:10px!important;margin-top:10px!important}.online .quem{flex:1;min-width:0}.online .quem b,.online .quem i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online .quem i{font-style:normal;font-size:13px;color:var(--suave,#aaa)}
 .online .av1,.chat .av1{width:36px;height:36px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 16px system-ui;color:#141021}.online em{font-size:12px;color:var(--suave,#aaa)}
 .conta .online .pessoa button{border-radius:20px!important;padding:0 14px;min-height:38px}.conta .online .pessoa button.entra{background:#3df5a6!important;color:#0d2318!important}
+.abas{display:flex;gap:8px;max-width:420px;margin:14px auto;padding:0 2px}.abas[hidden]{display:none}main .abas button{position:relative;flex:1;min-height:46px;margin:0;border-radius:23px;border:1.5px solid var(--borda,#4a456e);background:var(--cartao,#1c1933);color:var(--tinta,#fff);box-shadow:none;font:700 16px system-ui,sans-serif;cursor:pointer}main .abas button[aria-pressed=true]{background:#ffe14d;color:#141021;border-color:#ffe14d}
+.abas i{position:absolute;top:8px;right:18px;width:11px;height:11px;border-radius:50%;background:#ff5da2}.abas i[hidden]{display:none}
+main:not(.no-chat)>.chat{display:none}main.no-chat>:not(.abas):not(.chat){display:none!important}main.no-chat .chat .msgs{height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:240px}
 .chat{max-width:420px;margin:14px auto;padding:12px;text-align:left;background:var(--cartao,#1c1933);color:var(--tinta,#fff);border:1.5px solid var(--borda,#4a456e);border-radius:16px;box-shadow:0 6px 0 #ff5da255;font:15px/1.4 system-ui,sans-serif}
 .chat[hidden]{display:none}.chat strong{display:block}.chat .msgs{height:230px;overflow-y:auto;overscroll-behavior:contain;margin:8px 0;padding-right:2px}
 .chat .msg{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.chat .msg .av1{width:28px;height:28px;font-size:13px}.chat .msg>div{max-width:80%;min-width:0;padding:6px 10px;border-radius:14px 14px 14px 4px;background:#8882;overflow-wrap:anywhere}.chat .msg b{display:block;font-size:11px;opacity:.65}
 .chat .msg.eu{justify-content:flex-end;flex-direction:row-reverse;justify-content:flex-start}.chat .msg.eu>div{background:#00a99d33;border-radius:14px 14px 4px 14px}.chat .vazio{text-align:center;opacity:.65;padding:70px 10px}
-.conta .chat button.apaga{background:none;border:0!important;box-shadow:none;color:inherit;opacity:.45;min-height:32px;width:32px;padding:0;margin:0}
+main .chat button.apaga{background:none;border:0!important;box-shadow:none;color:inherit;opacity:.45;min-height:32px;width:32px;padding:0;margin:0}
 .chat form{display:flex;gap:8px}.chat input{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--borda,#4a456e);background:transparent;color:inherit;font:16px system-ui}
-.conta .chat form button{border-radius:22px!important;background:#ffe14d;color:#141021;border:0;box-shadow:none;padding:0 16px;margin:0;min-height:44px}
+main .chat form button{border-radius:22px!important;background:#ffe14d;color:#141021;border:0;box-shadow:none;padding:0 16px;margin:0;min-height:44px}
 .rk .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rk .grade button{padding:0 0 6px;border:1.5px solid #8886;border-radius:12px;overflow:hidden;background:#8881;color:inherit;font:600 12px/1.25 system-ui;cursor:pointer}
 .rk .grade img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;margin-bottom:5px}.rk .grade span{display:block;padding:0 4px}.rk .grade small{display:block;font-size:10px;font-weight:400;color:var(--verde-txt,#4fd8cb)}.rk .grade button:disabled{opacity:.5}.rk .msg{text-align:center;margin:8px 0 0}
 .av{border-radius:16px!important;border:2px solid #35d9ff!important;background:#1c1933!important;color:#fff!important;font:700 15px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px #0008}.av button,.av a{border-radius:12px!important;font:700 15px system-ui!important}`));
@@ -257,20 +260,29 @@ async function ranking(){
 /* chat geral do Salão: as 60 últimas mensagens; some se a regra do banco ainda não estiver ligada */
 const chat=el('section',{className:'chat',hidden:true}),msgs=el('div',{className:'msgs'}),escreve=el('form'),texto=el('input',{maxLength:200,placeholder:'Escreva para a turma…',autocomplete:'off',enterKeyHint:'send'}),erro=el('small',{hidden:true});
 texto.setAttribute('aria-label','Mensagem para o chat geral');msgs.setAttribute('aria-live','polite');
-escreve.append(texto,el('button',{type:'submit'},'Enviar'));chat.append(el('strong',null,'💬 Chat geral'),msgs,escreve,erro);online.after(chat);
+escreve.append(texto,el('button',{type:'submit'},'Enviar'));chat.append(el('strong',null,'💬 Chat geral'),msgs,escreve,erro);
+/* o chat fica numa aba própria, ao lado dos jogos; a aba só aparece quando o chat está ligado */
+const abas=el('nav',{className:'abas',hidden:true}),abaJogos=el('button',{type:'button'},'🎮 Jogos'),abaChat=el('button',{type:'button'},'💬 Chat'),novo=el('i',{hidden:true});
+abaChat.append(novo);abas.append(abaJogos,abaChat);main.querySelector('header').after(abas,chat);
+let visto=null,naTela='';
+function aba(c){main.classList.toggle('no-chat',c);abaJogos.setAttribute('aria-pressed',String(!c));abaChat.setAttribute('aria-pressed',String(c));if(c){visto=naTela;novo.hidden=true;msgs.scrollTop=msgs.scrollHeight}}
+abaJogos.onclick=()=>aba(false);abaChat.onclick=()=>{aba(true);scrollTo(0,0)};aba(false);
 let ouveChat=null,ultima=0;
 escreve.onsubmit=async e=>{e.preventDefault();const t=texto.value.trim().slice(0,200);if(!t||!user||Date.now()-ultima<1500)return;ultima=Date.now();erro.hidden=true;texto.value='';
  try{await db.collection('salao_chat').add({uid:user.uid,nome:meu(),texto:t,em:firebase.firestore.FieldValue.serverTimestamp()})}catch(x){texto.value=t;erro.textContent='Não enviou. Tente de novo.';erro.hidden=false}};
-function verChat(){if(ouveChat){ouveChat();ouveChat=null}chat.hidden=true;msgs.textContent='';if(!user)return;
+function verChat(){if(ouveChat){ouveChat();ouveChat=null}chat.hidden=abas.hidden=true;msgs.textContent='';if(!user){aba(false);return}
  ouveChat=db.collection('salao_chat').orderBy('em','desc').limit(60).onSnapshot(s=>{
-  const noFim=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;chat.hidden=false;msgs.textContent='';
+  const noFim=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;chat.hidden=abas.hidden=false;msgs.textContent='';
   s.docs.map(d=>({id:d.id,...d.data()})).reverse().forEach(m=>{const eu=m.uid===user.uid,l=el('div',{className:'msg'+(eu?' eu':'')}),b=el('div');
    const q=m.em&&m.em.toDate?m.em.toDate():new Date();b.append(el('b',null,(eu?'Você':m.nome)+' · '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})),el('span',null,m.texto));
    if(!eu)l.append(abre(bola(m.nome,m.uid),m.uid,m.nome));l.append(b);
    if(eu){const x=el('button',{type:'button',className:'apaga'},'✕');x.setAttribute('aria-label','Apagar minha mensagem');x.onclick=()=>db.collection('salao_chat').doc(m.id).delete().catch(()=>{});l.append(x)}
    msgs.append(l)});
   if(!s.docs.length)msgs.append(el('div',{className:'vazio'},'Ninguém falou nada ainda. Puxe o assunto!'));
-  if(noFim)msgs.scrollTop=msgs.scrollHeight},()=>{chat.hidden=true});
+  if(noFim)msgs.scrollTop=msgs.scrollHeight;
+  /* bolinha na aba quando chega mensagem de outra pessoa */
+  const m=s.docs[0],ult=m?m.id:'';naTela=ult;
+  if(visto===null||main.classList.contains('no-chat'))visto=ult;else if(ult!==visto&&m&&m.data().uid!==user.uid)novo.hidden=false},()=>{chat.hidden=abas.hidden=true;aba(false)});
 }
 addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});
