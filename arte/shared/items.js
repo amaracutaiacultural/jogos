@@ -164,9 +164,9 @@ hook();
 const create=AC.createGame;AC.createGame=o=>{hook();return create(o);};
 
 /* ---------- itens: pesos somam 100 (70 comuns, 20 especiais, 5 raros, 5 maldições) ---------- */
-I.tubo={nome:'+1 bomba',weight:20,pick:(G,a,p)=>p.max=Math.min(6,p.max+1)};
-I.pincel={nome:'+ alcance',weight:20,pick:(G,a,p)=>p.range=Math.min(8,p.range+1)};
-I.tenis={nome:'+ velocidade',weight:12,pick:(G,a,p)=>p.spd=Math.min(5.76,p.spd+.36)};
+I.tubo={nome:'+1 bomba',weight:32,pick:(G,a,p)=>p.max=Math.min(6,p.max+1)};
+I.pincel={nome:'+ alcance',weight:32,pick:(G,a,p)=>p.range=Math.min(8,p.range+1)};
+I.tenis={nome:'+ velocidade',weight:12,pick:(G,a,p)=>p.spd=Math.min(4.32,p.spd+.27)};
 I.espatula={nome:'chuta bombas',weight:5,pick:(G,a,p)=>p.kick=true};
 I.verniz={nome:'escudo',weight:5,pick:(G,a,p)=>p.shield=true};
 I.luva={nome:'luva: aperte bomba de novo e arremesse',weight:4,pick:(G,a,p)=>p.glove=true};

@@ -28,14 +28,14 @@ const map=G=>MAPS[G.map];
 /* ---------- criação ---------- */
 function createGame(o){
  const G={seed:(o.seed||1)%2147483646+1,map:MAPS[o.map]?o.map:Object.keys(MAPS)[0],level:o.level??1,ghosts:o.ghosts!==false,
-  grid:[],players:[],bombs:[],fires:[],items:[],feat:[],m:{},time:o.time||180,tick:0,intro:o.intro??1.6,over:false,winner:-1,si:0,fall:0,events:[],nid:1};
+  grid:[],players:[],bombs:[],fires:[],items:[],feat:[],m:{},time:o.time||180,v:2,tick:0,intro:o.intro??1.6,over:false,winner:-1,si:0,fall:0,events:[],nid:1};
  const M=map(G),list=o.players||[{artist:0},{artist:1,bot:true},{artist:2,bot:true},{artist:3,bot:true}];
  for(let y=0;y<ROWS;y++){G.grid.push([]);for(let x=0;x<COLS;x++){let c=null;
    if(!inside(x,y))c={s:1,w:'borda'};
    else if(x%2===0&&y%2===0)c={s:1,w:M.wall?M.wall(G,x,y):'pilar'};
    else if(!START.slice(0,Math.max(4,list.length)).some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<3)&&rnd(G)<(M.density??.6))c={s:2,k:M.soft?M.soft(G):0};
    G.grid[y].push(c);}}
- list.forEach((q,i)=>G.players.push({i,a:q.artist%PODER.length,skin:q.skin||'',k:KIND[q.artist%PODER.length],name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:2,spd:3.6,
+ list.forEach((q,i)=>G.players.push({i,a:q.artist%PODER.length,skin:q.skin||'',k:KIND[q.artist%PODER.length],name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:1,spd:2.7,
   kick:false,shield:false,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
  G.spiral=spiral();
  if(M.init)M.init(G,api);
@@ -167,7 +167,7 @@ function step(G,inputs){
    const it=G.items.find(q=>Math.abs(q.x-p.x)<.45&&Math.abs(q.y-p.y)<.45);
    if(it){G.items.splice(G.items.indexOf(it),1);const I=ITEMS[it.k];if(I){I.pick(G,api,p);if(!I.bad)gain(p,10);ev(G,'item',{p:p.i,k:it.k});}}
   }else if(p.ghost&&!G.over){
-   if(p.bot)botGhost(G,p,dt);else{if(inp.dir>=0){const[dx,dy]=DIRS[inp.dir],here=ringPos(p.s),fw=ringPos(p.s+.5),bw=ringPos(p.s-.5);const sf=(fw[0]-here[0])*dx+(fw[1]-here[1])*dy,sb=(bw[0]-here[0])*dx+(bw[1]-here[1])*dy;if(sf>.1)p.s+=5*dt;else if(sb>.1)p.s-=5*dt;[p.x,p.y]=ringPos(p.s);}if(inp.bomb)ghostThrow(G,p);}
+   if(p.bot)botGhost(G,p,dt);else{if(inp.dir>=0){const[dx,dy]=DIRS[inp.dir],here=ringPos(p.s),fw=ringPos(p.s+.5),bw=ringPos(p.s-.5);const sf=(fw[0]-here[0])*dx+(fw[1]-here[1])*dy,sb=(bw[0]-here[0])*dx+(bw[1]-here[1])*dy;if(sf>.1)p.s+=(G.v?3.75:5)*dt;else if(sb>.1)p.s-=(G.v?3.75:5)*dt;[p.x,p.y]=ringPos(p.s);}if(inp.bomb)ghostThrow(G,p);}
   }}
  for(const b of [...G.bombs]){
   if(b.fly){b.fly-=dt;const k=1-Math.max(0,b.fly)/.55;b.x=b.sx+(b.tx-b.sx)*k;b.y=b.sy+(b.ty-b.sy)*k;if(b.fly<=0){b.fly=0;b.x=b.tx;b.y=b.ty;if(G.grid[b.ty][b.tx])G.bombs.splice(G.bombs.indexOf(b),1);}continue;}

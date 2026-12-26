@@ -60,7 +60,7 @@ const LISTA={
    if(d.n<4&&x%2&&give(G,A,x,d.y,'coxinha'))d.n++;}},
 };
 /* só aparece pelo garçom (peso 0) */
-AC.ITEMS.coxinha={nome:'coxinha: sustância!',weight:0,cat:'mimo',pick:(G,a,p)=>{p.spd=Math.min(5.76,p.spd+.18);a.gain(p,30);}};
+AC.ITEMS.coxinha={nome:'coxinha: sustância!',weight:0,cat:'mimo',pick:(G,a,p)=>{p.spd=Math.min(4.32,p.spd+.135);a.gain(p,30);}};
 
 function hook(G,A,dt){
  if(G.surpresas===false||G.fall>=1e8)return; /* fall=1e9: mundo de predição do online */
