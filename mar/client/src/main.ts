@@ -366,8 +366,28 @@ function results() {
 }
 
 /* ---------- rede ---------- */
+/* convite direto do Salão: ?criar=NNNN abre a sala com esse número, ?entrar=NNNN vai direto para ela (espera o dono abrir) */
+const pedido = new URLSearchParams(location.search);
+let criar = (pedido.get('criar') || '').replace(/\D/g, '').slice(0, 4), entrar = (pedido.get('entrar') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const doSalao = new URLSearchParams(location.hash.slice(1)).get('jogador');
+if (doSalao) { profile.name = doSalao.slice(0, 14); store.set('profile', profile); }
+function convite() {
+  const eu = { ...profile, name: profile.name || 'Marujo' };
+  window.history.replaceState(null, '', location.pathname);
+  if (criar) { send('create', { ...eu, want: criar }, r => { if (!r.error) entered(r); }); criar = ''; return; }
+  const sala = entrar; let vezes = 0; entrar = '';
+  toast('Entrando na sala ' + sala + '…');
+  const tenta = () => socket.emit('join', { ...eu, code: sala, aid: aid() }, (r: any) => {
+    if (!r.error) return entered(r);
+    if (r.error === 'Sala não encontrada.' && screen === 'home' && ++vezes < 30) setTimeout(tenta, 2000);
+    else toast(r.error);
+  });
+  tenta();
+}
+
 let first = true;
 socket.on('connect', () => {
+  if (criar || entrar) { first = false; return convite(); }
   const s = store.get<{ code: string; token: string } | null>('session', null);
   const invite = new URLSearchParams(location.search).get('sala');
   if (s && (!invite || invite.toUpperCase() === s.code)) send('resume', s, r => {
