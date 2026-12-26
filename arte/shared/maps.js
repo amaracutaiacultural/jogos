@@ -352,7 +352,129 @@ base({id:'tumba',nome:'Tumba da Pirâmide',desc:'blocos reforçados, tesouros e 
   else{m.ph='idle';m.left=7;m.cells=[];}},
  danger(G,d){const m=G.m;if(m.ph==='idle')return;const t=m.ph==='warn'?m.left:0;for(const[x,y]of m.cells)d[y][x]=Math.min(d[y][x],t);}});
 
-/* os mapas grandes aparecem primeiro na lista */
-for(const id of Object.keys(AC.MAPS)){const M=AC.MAPS[id];if(!M.tam){delete AC.MAPS[id];AC.MAPS[id]=M;}}
+/* ================= mapas novos (v:4): cada um muda o jeito de jogar ================= */
+const meio=()=>[(COLS-1)/2,(ROWS-1)/2];
+
+/* ---------- 16. Museu à Noite: apagão; a lanterna do vigia atrasa quem for pego ---------- */
+const naLuz=(m,x,y)=>Math.hypot(x-m.gx,y-m.gy)<1.35;
+base({id:'noturno',nome:'Museu à Noite',desc:'as luzes apagam e o vigia passeia com a lanterna: fuja do facho',tam:true,v:4,density:.6,mix:[.09,.1,.05],
+ wall:(G,x,y)=>['vitrine','tela','busto2'][((x>>1)+(y>>1)*2)%3],
+ soft:G=>[0,0,1,2,2,3][A.irnd(G,6)],
+ init(G){const[mx,my]=meio();G.m={ph:'idle',left:9,n:0,gx:mx,gy:my,alvo:0};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.ph==='dark'){const vivos=G.players.filter(p=>p.alive);
+   if(vivos.length){let p=G.players[m.alvo];if(!p||!p.alive||naLuz(m,p.x,p.y)){p=algum(G,vivos);m.alvo=p.i;}
+    const dx=p.x-m.gx,dy=p.y-m.gy,n=Math.hypot(dx,dy),s=Math.min(n,1.7*dt);if(n>.01){m.gx+=dx/n*s;m.gy+=dy/n*s;}}
+   for(const p of vivos)if(naLuz(m,p.x,p.y))p.slow=Math.max(p.slow,.35);}
+  if(m.left>0)return;
+  if(m.ph==='idle'){m.ph='warn';m.left=2.4;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='dark';m.left=8;m.n++;const[mx,my]=meio();m.gx=mx;m.gy=my;fx(G,'go');}
+  else{m.ph='idle';m.left=10;}},
+ danger(G,d){const m=G.m;if(m.ph!=='dark')return;for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(naLuz(m,x,y)&&!G.grid[y][x])d[y][x]=Math.min(d[y][x],1.6);}});
+
+/* ---------- 17. Ateliê Flutuante: dois rios; as pontes giram e trocam de lugar ---------- */
+const rios=()=>[3,ROWS-4];
+const pontes=k=>{const[mx]=meio();return k?[1,mx,COLS-2]:[3,COLS-4];};
+const moldado=(G,x,y)=>G.grid[y][x]&&G.grid[y][x].w==='moldura';
+function afunda(G,x,y){if(moldado(G,x,y))return;
+ G.bombs=G.bombs.filter(b=>{if(b.fly||Math.round(b.x)!==x||Math.round(b.y)!==y)return true;const p=G.players[b.o];if(p.remote===b.id)p.remote=0;A.ev(G,'limpa',{x,y,bomba:true});return false;});
+ G.items=G.items.filter(i=>i.x!==x||i.y!==y);
+ for(const p of G.players){if(!p.alive)continue;const[px,py]=cellOf(p);if(px!==x||py!==y)continue;
+  const lados=p.y<y?[y-1,y+1]:[y+1,y-1];let ny=lados.find(v=>!G.grid[v][x]&&!A.bombAt(G,x,v));
+  if(ny===undefined){ny=lados.find(v=>!G.grid[v][x]||G.grid[v][x].s===2);if(ny===undefined)ny=lados[0];G.grid[ny][x]=null;}
+  p.x=p.tx=p.lx=x;p.y=p.ty=p.ly=ny;p.think=0;p.slow=Math.max(p.slow,1.5);A.ev(G,'portal',{x,y:ny,p:p.i});}
+ G.grid[y][x]={s:1,w:'agua'};}
+const abre=(G,x,y)=>{if(G.grid[y][x]&&G.grid[y][x].w==='agua')G.grid[y][x]=null;};
+base({id:'flutuante',nome:'Ateliê Flutuante',desc:'dois rios cortam o ateliê: as pontes giram e abrem em outro lugar',tam:true,v:4,density:.55,mix:[.08,.1,.07],
+ wall:(G,x,y)=>(x+y)%4===0?'cavalete2':'boia',
+ soft:G=>[0,0,1,2,3][A.irnd(G,5)],
+ init(G){G.m={ph:'run',left:10,k:0,fim:false};
+  for(const y of rios()){for(let x=1;x<COLS-1;x++)G.grid[y][x]=pontes(0).includes(x)?null:{s:1,w:'agua'};
+   for(const x of[...pontes(0),...pontes(1)])for(const v of[y-1,y+1])if(G.grid[v][x]&&G.grid[v][x].s===2&&(x+v)%3===0)G.grid[v][x]=null;}},
+ tick(G,a,dt){const m=G.m;
+  if(m.fim)return;
+  /* na reta final todas as pontes ficam abertas */
+  if(G.time<36){m.fim=true;m.ph='run';for(const y of rios())for(const x of[...pontes(0),...pontes(1)])abre(G,x,y);fx(G,'go');return;}
+  m.left-=dt;if(m.left>0)return;
+  if(m.ph==='run'){m.ph='warn';m.left=2.8;fx(G,'warn');}
+  else{for(const y of rios()){for(const x of pontes(1-m.k))abre(G,x,y);for(const x of pontes(m.k))afunda(G,x,y);}m.k=1-m.k;m.ph='run';m.left=10;fx(G,'go');}},
+ speed:(G,p,x,y)=>rios().includes(y)?.85:1,
+ danger(G,d){const m=G.m;if(m.ph!=='warn')return;for(const y of rios())for(const x of pontes(m.k))if(!G.grid[y][x])d[y][x]=Math.min(d[y][x],m.left);}});
+
+/* ---------- 18. Avenida do Carnaval: o trio elétrico passa, chuta bombas e joga brindes ---------- */
+const TRIO=2.4,CAUDA=2;
+const avenidas=()=>[3,ROWS-5];
+const naAv=m=>(x,y)=>y===m.y||y===m.y+1;
+const col=(m,x)=>m.dir>0?x:COLS-1-x;
+base({id:'carnaval',nome:'Avenida do Carnaval',desc:'o trio elétrico cruza a avenida: não fique na frente e siga atrás pelos brindes',tam:true,v:4,density:.6,mix:[.07,.12,.06],
+ wall:(G,x,y)=>['coreto','som','bumbo'][((x>>1)+(y>>1))%3],
+ soft:G=>[0,0,1,2,3][A.irnd(G,5)],
+ init(G){for(const y0 of avenidas())for(const y of[y0,y0+1])for(let x=2;x<COLS-2;x++)if(G.grid[y][x]&&G.grid[y][x].s===1)G.grid[y][x]=A.rnd(G)<.5?{s:2,k:A.irnd(G,4)}:null;
+  G.m={ph:'idle',left:9,y:3,dir:1,pos:0,n:0,solto:0};},
+ tick(G,a,dt){const m=G.m;
+  if(m.ph==='roll'){m.pos+=TRIO*dt;if(m.pos>COLS-1+CAUDA){m.ph='idle';m.left=8;return;}
+   for(let k=Math.max(1,Math.ceil(m.pos-CAUDA-.4));k<=Math.min(COLS-2,Math.round(m.pos));k++){const x=col(m,k);
+    for(const y of[m.y,m.y+1]){if(G.grid[y][x]&&G.grid[y][x].s===2){G.grid[y][x].hit=1;A.breakSoft(G,x,y,-1);}
+     for(const b of G.bombs){if(b.fly||(b.vx&&b.vx===m.dir)||Math.round(b.x)!==x||Math.round(b.y)!==y)continue;
+      if(A.free(G,x+m.dir,y)){b.vx=m.dir;b.vy=0;b.y=y;b.pass=[];}else b.t=Math.min(b.t,.08);}}}
+   for(const p of G.players)if(p.alive&&naAv(m)(0,Math.round(p.y))){const k=col(m,p.x);if(k<m.pos+.55&&k>m.pos-CAUDA-.4)A.kill(G,p,-1);}
+   /* confete: brindes caem atrás do trio */
+   const atras=Math.floor(m.pos-CAUDA-1);if(atras>m.solto){m.solto=atras;if(atras%3===2&&atras<COLS-1){const x=col(m,atras),y=m.y+A.irnd(G,2);
+     const bons=Object.keys(AC.ITEMS).filter(k=>AC.ITEMS[k].weight>0&&!AC.ITEMS[k].bad);
+     if(bons.length&&A.free(G,x,y)&&!G.items.some(i=>i.x===x&&i.y===y))G.items.push({x,y,k:algum(G,bons),age:0});}}
+   return;}
+  m.left-=dt;if(m.left>0)return;
+  if(m.ph==='idle'){if(G.time<34){m.left=99;return;}const vivos=G.players.filter(p=>p.alive),av=avenidas();let y=av[A.irnd(G,2)];
+   if(vivos.length&&A.rnd(G)<.6){const v=cellOf(algum(G,vivos))[1],q=av.find(w=>v===w||v===w+1);if(q)y=q;}
+   if(!fugaDe(G,(a,b)=>b===y||b===y+1,6)){m.left=1;return;}m.y=y;m.dir=A.rnd(G)<.5?1:-1;m.pos=0;m.solto=0;m.n++;m.ph='warn';m.left=3;fx(G,'warn');}
+  else{m.ph='roll';m.pos=0;fx(G,'go');}},
+ speed(G,p,x,y){const m=G.m;return m.ph==='roll'&&naAv(m)(x,y)&&col(m,x)<m.pos-CAUDA?1.35:1;},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const bombs=loose(G,d),roll=m.ph==='roll';
+  for(let k=1;k<COLS-1;k++){if(roll&&k<m.pos-CAUDA-.4)continue;const t=roll?Math.max(0,(k-m.pos)/TRIO):m.left+k/TRIO;if(t>3.4)continue;const x=col(m,k);
+   for(const y of[m.y,m.y+1]){d[y][x]=Math.min(d[y][x],t);for(const b of bombs)if(b.t>t&&Math.round(b.x)===x&&Math.round(b.y)===y)markBlast(G,d,x,y,b.r,t);}}}});
+
+/* ---------- 19. Circo Mambembe: camas elásticas lançam artistas e bombas por cima de tudo ---------- */
+const molas=()=>{const[mx,my]=meio(),o=[[3,3],[COLS-4,3],[COLS-4,ROWS-4],[3,ROWS-4],[mx,my]];if(COLS>15)o.push([mx,3],[mx,ROWS-4]);return o;};
+const molaEm=(G,x,y)=>G.feat.some(f=>f.t==='mola'&&f.x===x&&f.y===y)?at(molas(),x,y):-1;
+const pousoLivre=(G,x,y)=>A.inside(x,y)&&!G.grid[y][x]&&!A.bombAt(G,x,y)&&molaEm(G,x,y)<0;
+/* onde a cama i lança: 3 casas na seta (ou 4, ou 2); se não der, tenta as outras direções */
+function pouso(G,i,s=G.m.s){const[x,y]=molas()[i];for(let k=0;k<4;k++){const[dx,dy]=DIRS[(i+s+k)%4];for(const n of[3,4,2])if(pousoLivre(G,x+dx*n,y+dy*n))return[x+dx*n,y+dy*n];}return null;}
+base({id:'circo',nome:'Circo Mambembe',desc:'camas elásticas jogam você e as bombas por cima de tudo; as setas giram',tam:true,v:4,density:.68,mix:[.14,.1,.06],
+ wall:(G,x,y)=>(x+y)%4===0?'mastro':'tambor',
+ soft:G=>[0,0,1,2,3][A.irnd(G,5)],
+ init(G){G.m={ph:'run',left:10,full:10,s:0};clear(G,molas());for(const[x,y]of molas())G.grid[y][x]=null;G.feat=molas().map(([x,y],i)=>({t:'mola',x,y,i}));},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.left<=0){if(m.ph==='run'){m.ph='warn';m.left=2.2;fx(G,'warn');}else{m.ph='run';m.left=9;m.s=(m.s+1)%4;fx(G,'go');}}
+  for(const b of G.bombs){if(b.fly)continue;const[x,y]=cellOf(b),i=molaEm(G,x,y);if(i<0){delete b.pulo;continue;}
+   b.pulo=(b.pulo||0)+dt;if(b.pulo<.4)continue;const q=pouso(G,i);if(!q)continue;
+   delete b.pulo;b.sx=x;b.sy=y;b.x=x;b.y=y;[b.tx,b.ty]=q;b.fly=.55;b.vx=b.vy=0;b.pass=[];A.ev(G,'portal',{x,y});}},
+ enter(G,a,p,x,y){const i=molaEm(G,x,y);if(i<0)return;const q=pouso(G,i);if(!q)return;
+  p.x=p.tx=p.lx=q[0];p.y=p.ty=p.ly=q[1];p.think=0;p.inv=Math.max(p.inv,.3);A.ev(G,'portal',{x:q[0],y:q[1],p:p.i});},
+ danger(G,d){const q=molas().map((_,i)=>molaEm(G,..._)<0?null:pouso(G,i));
+  for(const b of loose(G,d)){const[x,y]=cellOf(b),i=molaEm(G,x,y);if(i>=0&&q[i])markBlast(G,d,...q[i],b.r,b.t+.55);}
+  molas().forEach(([x,y],i)=>{if(q[i])d[y][x]=Math.min(d[y][x],d[q[i][1]][q[i][0]]);});}});
+
+/* ---------- 20. Cordel do Sertão: o vento muda a corrida, arrasta bombas e prêmios ---------- */
+const VENTO=2.6,SOPRO=5;
+const venta=G=>G.m.ph==='on'?DIRS[G.m.d]:null;
+base({id:'cordel',nome:'Cordel do Sertão',desc:'a ventania arrasta bombas e prêmios; a favor você voa, contra mal anda',tam:true,v:4,density:.56,mix:[.08,.09,.08],
+ wall:(G,x,y)=>['mandacaru','casinha','mandacaru','cata'][((x>>1)+(y>>1))%4],
+ soft:G=>[0,0,1,2,3][A.irnd(G,5)],
+ init(G){G.m={ph:'idle',left:9,d:2,n:0,it:0};},
+ tick(G,a,dt){const m=G.m;m.left-=dt;
+  if(m.ph==='on'){carry(G,dt,VENTO,()=>venta(G));
+   m.it-=dt;if(m.it<=0){m.it=.5;const[dx,dy]=DIRS[m.d];for(const i of G.items){const x=i.x+dx,y=i.y+dy;if(A.free(G,x,y)&&!G.items.some(q=>q.x===x&&q.y===y)&&!G.fires.some(f=>f.x===x&&f.y===y)){i.x=x;i.y=y;}}}}
+  if(m.left>0)return;
+  if(m.ph==='idle'){m.ph='warn';m.left=2.4;m.d=(m.d+1+A.irnd(G,3))%4;fx(G,'warn');}
+  else if(m.ph==='warn'){m.ph='on';m.left=SOPRO;m.n++;m.it=.3;fx(G,'go');}
+  else{m.ph='idle';m.left=7;for(const b of G.bombs)if(b.mv){delete b.mv;b.x=Math.round(b.x);b.y=Math.round(b.y);}}},
+ speed(G,p){const f=venta(G);if(!f)return 1;const[dx,dy]=DIRS[p.dir],k=f[0]*dx+f[1]*dy;return k>0?1.35:k<0?.6:.9;},
+ danger(G,d){const m=G.m;if(m.ph==='idle')return;const de=m.ph==='warn'?m.left:0,ate=m.ph==='warn'?m.left+SOPRO:m.left,[dx,dy]=DIRS[m.d];
+  for(const b of loose(G,d)){let[x,y]=cellOf(b);const n=Math.floor(VENTO*Math.max(0,Math.min(b.t,ate)-de)+.6);
+   for(let k=0;k<n;k++){const a=x+dx,c=y+dy;if(!A.inside(a,c)||G.grid[c][a])break;x=a;y=c;markBlast(G,d,x,y,b.r,b.t);}}}});
+
+/* os mapas grandes aparecem primeiro na lista; os mais novos antes de todos */
+{const ord=Object.keys(AC.MAPS).sort((a,b)=>{const p=M=>M.v===4?0:M.tam?1:2;return p(AC.MAPS[a])-p(AC.MAPS[b]);});
+ for(const id of ord){const M=AC.MAPS[id];delete AC.MAPS[id];AC.MAPS[id]=M;}}
 if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);
