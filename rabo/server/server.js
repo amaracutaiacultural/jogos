@@ -58,7 +58,7 @@ function mudou(sala){
 function junta(sala){for(const e of sala.s.events.splice(0)){sala.ev.push(e);if(e.e==="carve")sala.buracos.push([e.x,e.y,e.r]);else if(e.e==="build")sala.buracos.push([e.x,e.y,e.w,e.h])}}
 function inicio(sala,j){
   sala.ult=null; /* quem chega recebe tudo: o próximo envio também vai inteiro */
-  if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[]}))});
+  if(j.sid)io.to(j.sid).emit("inicio",{cfg:sala.jogo,equipe:j.equipe??-1,buracos:sala.buracos,estado:estado(Object.assign({},sala,{ev:[]}))});
 }
 function comeca(sala){
   const humanos=sala.jogadores.slice(0,6),c=sala.cfg;
@@ -73,6 +73,19 @@ function comeca(sala){
   sala.ev.push({e:"msg",t:sala.s.cur.nome+", sua vez!"});
   lobby(sala);for(const j of sala.jogadores)inicio(sala,j);
 }
+/* entrar com a partida rolando (o dono aceitou): assume um robô ou o bando de quem saiu; sem vaga, assiste e joga a próxima */
+function assumeBando(sala,j){
+  const s=sala.s,vivo=t=>s.geckos.some(g=>g.t===t&&!g.dead),dono=t=>sala.jogadores.find(o=>o!==j&&o.equipe===t),ts=s.teams.map((_,t)=>t);
+  let t=ts.find(t=>s.teams[t].bot&&vivo(t));
+  if(t===undefined)t=ts.find(t=>!s.teams[t].bot&&vivo(t)&&dono(t)&&!dono(t).sid&&!dono(t).token);
+  if(t===undefined)return;
+  const velho=dono(t);if(velho)sala.jogadores.splice(sala.jogadores.indexOf(velho),1);
+  j.equipe=t;const q=s.teams[t];q.bot=0;q.nome="Time "+j.nome;q.veste=j.veste;sala.jogo.teams[t]={bot:0,nome:j.nome,veste:j.veste};
+  if(s.turn===t){sala.robo=null;sala.ausente=0;sala.entrada={x:0,y:0}}
+  for(const o of sala.jogadores)if(o!==j&&o.sid)io.to(o.sid).emit("troca",{t,nome:j.nome,veste:j.veste});
+  sala.ev.push({e:"msg",t:j.nome+" entrou na partida!"});
+}
+const presentes=sala=>sala.jogadores.filter(o=>o.sid||o.token).length;
 function passo(sala){
   const s=sala.s;
   if(s.state==="over")return;
@@ -110,15 +123,16 @@ const relogio=setInterval(()=>{
 const faxina=setInterval(()=>{const t=Date.now();for(const[c,sala]of salas){if(sala.jogadores.some(j=>j.sid))sala.vazia=0;else if(!sala.vazia)sala.vazia=t;else if(t-sala.vazia>10*60e3)salas.delete(c)}},30e3);
 
 io.on("connection",so=>{
-  let sala=null,eu=null,n=0,janela=Date.now();
+  let sala=null,eu=null,n=0,janela=Date.now(),pedindo=null;
   so.use((_,next)=>{const t=Date.now();if(t-janela>1000){janela=t;n=0}if(++n<=80)next()});
   const ack=f=>typeof f==="function"?f:()=>{};
   function sai(){
     if(!sala)return;const i=sala.jogadores.indexOf(eu);
-    if(i>=0){if(sala.s)eu.sid=null,eu.token=null;else sala.jogadores.splice(i,1)}
+    if(i>=0){if(sala.s&&eu.equipe!==undefined)eu.sid=null,eu.token=null;else sala.jogadores.splice(i,1)}
     if(!sala.jogadores.some(j=>j.token))salas.delete(sala.code);else lobby(sala);
     sala=eu=null;
   }
+  function desiste(){if(!pedindo)return;clearTimeout(pedindo.fim);pedindo.sala.pedidos.delete(so.id);pedindo=null}
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
   so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
     const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes",formato:"original"},s:null};ajusta(s_.cfg,d.cfg);
@@ -126,17 +140,32 @@ io.on("connection",so=>{
   so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
     let j=d.token&&s_.jogadores.find(o=>o.token===d.token);
-    if(!j){if(s_.s&&s_.s.state!=="over")return ack(f)({erro:"A partida já começou. Peça para entrar na próxima."});
-      if(s_.jogadores.length>=6)return ack(f)({erro:"A sala está cheia (6 pessoas)."});
+    if(!j){const rolando=s_.s&&s_.s.state!=="over";
+      if(rolando&&!d.aceite)return ack(f)({erro:"A partida já começou. Peça para entrar na próxima."});
+      if((rolando?presentes(s_):s_.jogadores.length)>=6)return ack(f)({erro:"A sala está cheia (6 pessoas)."});
+      if(rolando){const anf=chefe(s_);if(!anf)return ack(f)({erro:"Não tem ninguém na sala para aceitar agora."});
+        sai();desiste();s_.pedidos=s_.pedidos||new Map();if(s_.pedidos.size>=5)return ack(f)({erro:"Muita gente pedindo para entrar. Tente daqui a pouco."});
+        const nome=apelido(d.nome),veste=RS.validaVeste(d.veste);
+        pedindo={sala:s_,fim:setTimeout(()=>{desiste();so.emit("recusado",{erro:"O dono da sala não respondeu. Peça de novo."})},30000)};
+        s_.pedidos.set(so.id,{nome,responde(sim){
+          desiste();if(!salas.has(s_.code))return so.emit("recusado",{erro:"A sala fechou."});
+          if(!sim)return so.emit("recusado",{erro:"O dono da sala não aceitou agora."});
+          if(presentes(s_)>=6)return so.emit("recusado",{erro:"A sala encheu."});
+          sai();const j={nome,veste,token:crypto.randomUUID()};s_.jogadores.push(j);assume(s_,j);
+          if(s_.s&&s_.s.state!=="over")assumeBando(s_,j);
+          so.emit("aceito",{code:s_.code,token:j.token,assiste:j.equipe===undefined&&!!s_.s});lobby(s_);if(s_.s)inicio(s_,j)}});
+        io.to(anf.sid).emit("pedido",{id:so.id,nome});return ack(f)({pendente:true})}
+      
       sai();j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j)}
     else if(sala!==s_)sai();
-    assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&j.equipe!==undefined)inicio(s_,j)});
+    desiste();assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&(j.equipe!==undefined||s_.s.state!=="over"))inicio(s_,j)});
+  so.on("responder",d=>{if(!d||!sala||chefe(sala)!==eu||!sala.pedidos)return;const p=sala.pedidos.get(d.id);if(p)p.responde(!!d.sim)});
   so.on("ajustar",d=>{if(!sala||chefe(sala)!==eu)return;ajusta(sala.cfg,d);lobby(sala)});
   so.on("comecar",()=>{if(!sala||chefe(sala)!==eu||(sala.s&&sala.s.state!=="over"))return;
     sala.jogadores=sala.jogadores.filter(j=>j.sid);comeca(sala)});
   const minhaVez=()=>sala&&sala.s&&eu.equipe===sala.s.turn&&!sala.s.teams[sala.s.turn].bot&&sala.s.state!=="over";
   so.on("cmd",d=>{if(!d)return;const num=Number.isFinite;
-    if(sala&&sala.s&&sala.s.state==="fuga"){const t=eu.equipe;
+    if(sala&&sala.s&&sala.s.state==="fuga"){const t=eu.equipe;if(t===undefined)return;
       if(d.t==="move"&&num(d.x)&&num(d.y))(sala.fugas||(sala.fugas={}))[t]={x:Math.max(-1,Math.min(1,d.x)),y:Math.max(-1,Math.min(1,d.y)),ate:Date.now()+600};
       else if(d.t==="jump"){RS.jump(sala.s,t);junta(sala)}
       return}
@@ -158,8 +187,8 @@ io.on("connection",so=>{
     else if(typeof d.x==="string"){const x=d.x.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,60);if(x)m={x}}
     if(!m)return;falou=t;colegas(["chat",{t:eu&&eu.equipe,nome:eu&&eu.nome,m}])});
   so.on("voz",a=>{const t=Date.now();if(!Buffer.isBuffer(a)||!a.length||a.length>120000||t-gravou<4000)return;gravou=t;colegas(["voz",{t:eu&&eu.equipe,nome:eu&&eu.nome,a}])});
-  so.on("sair",sai);
-  so.on("disconnect",()=>{if(!sala||eu.sid!==so.id)return;eu.sid=null;lobby(sala)});
+  so.on("sair",()=>{desiste();sai()});
+  so.on("disconnect",()=>{desiste();if(!sala||eu.sid!==so.id)return;eu.sid=null;lobby(sala)});
 });
 if(require.main===module)web.listen(PORT,()=>console.log("Rabo Solto na porta "+PORT));
 module.exports={web,io,salas,parar(){clearInterval(relogio);clearInterval(faxina);io.close()}};
