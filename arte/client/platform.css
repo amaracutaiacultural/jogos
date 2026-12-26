@@ -64,3 +64,28 @@ body.zoomed,body.zoomed *{touch-action:auto!important}
  #acts{bottom:max(36px,env(safe-area-inset-bottom));right:14px}
 }
 #bomb.eq{background-repeat:no-repeat;background-position:50% 12px;background-size:44px;padding-top:44px;font-size:13px;line-height:1.1}
+
+/* botão do gato: redondo, na cor do gato, com a recarga girando por cima */
+#acts{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:8px}
+#power{flex:0 0 min(112px,96%);margin:0 20px}
+#gatobtn{position:relative;width:76px;height:76px;align-self:center;border-radius:50%;border:3px solid #fff6e0;background:var(--c);color:#fff;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font:11px "Permanent Marker",fantasy;text-shadow:0 1px 2px #000;touch-action:none}
+#gatobtn[hidden]{display:none}
+#gatobtn img{width:42px;height:42px;pointer-events:none}
+#gatobtn::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--f,0deg),#0000 0);pointer-events:none}
+#gatobtn b{position:relative;z-index:1;font-weight:400}
+#gatobtn:not(.pronto):not(.carga){filter:saturate(.45) brightness(.8)}
+#gatobtn.pronto{animation:pulse 1s infinite alternate;box-shadow:0 0 14px var(--c)}
+#gatobtn:active{transform:scale(.93)}
+#somjogo{margin:4px 0 0 4px;width:34px;height:30px;border-radius:6px;border:1px solid #efe6cc88;background:none;color:#efe6cc;font-size:16px}
+#sompainel{z-index:60}#sompainel .btn{width:min(280px,100%);color:#24130f}#sompainel .btn[aria-pressed=false]{opacity:.55}#sompainel .btn.go{color:#fff6e0}
+@media (prefers-reduced-motion:reduce){#gatobtn.pronto{animation:none}}
+/* celular deitado baixo: pincel e habilidade lado a lado, gato e tinta lado a lado, sem cobrir os botões de cima */
+@media (orientation:landscape) and (max-height:429px){
+ #acts{gap:4px;bottom:max(8px,var(--sb))}
+ #acts #brushbtn,#acts #power{flex:0 0 calc(50% - 4px);width:auto;height:40px;margin:0;padding:0 2px;gap:2px;font-size:9px;line-height:1.05;overflow:hidden}
+ #acts #brushbtn canvas{width:18px;height:18px}
+ #acts #gatobtn{width:min(68px,calc(var(--side)*.43));height:min(68px,calc(var(--side)*.43));font-size:9px}
+ #acts #gatobtn img{width:28px;height:28px}
+ #acts #bomb{width:min(84px,calc(var(--side)*.54));height:min(84px,calc(var(--side)*.54));font-size:16px}
+ #acts #bomb.eq{font-size:10px;padding-top:36px;background-size:30px;background-position:50% 8px}
+}

@@ -4,8 +4,8 @@
  * Outros módulos podem definir APP.mapMusic[idDoMapa]='jazz'|'classica'|'impressao'|'experimental'|'brasileira'|'prensa'. */
 (()=>{
 const KEY='ac_audio',MAXV=20;
-const cfg={mus:70,sfx:85,muted:false,silent:true};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){for(const k of['mus','sfx'])if(Number.isFinite(s[k]))cfg[k]=Math.max(0,Math.min(100,s[k]));for(const k of['muted','silent'])if(typeof s[k]==='boolean')cfg[k]=s[k];}}catch(_){}
+const cfg={mus:70,sfx:85,muted:false,silent:true,musOn:true,sfxOn:true};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){for(const k of['mus','sfx'])if(Number.isFinite(s[k]))cfg[k]=Math.max(0,Math.min(100,s[k]));for(const k of['muted','silent','musOn','sfxOn'])if(typeof s[k]==='boolean')cfg[k]=s[k];}}catch(_){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(_){}};
 const AC_=window.AudioContext||window.webkitAudioContext;
 const hz=m=>440*Math.pow(2,(m-69)/12);
@@ -150,6 +150,11 @@ function createEngine(c){
   curse:[4,.08,.8,(d,t)=>{for(const m of[63,57])o(d,t,hz(m),.7,.16,{type:'square',lp:1300,to:hz(m-7),vib:12,depth:.04});o(d,t,95,.6,.25,{to:50});}],
   power:[5,.1,1.2,(d,t,x)=>POWER[AC.KIND[x.a|0]|0](d,t)],
   kick:[2,.08,.3,(d,t)=>{o(d,t,180,.1,.55,{to:60});n(d,t+.03,.2,.25,{type:'bandpass',f:1500,to:600,q:3});}],
+  /* miado e o som do poder de cada gato */
+  cat:[4,.1,.7,(d,t,x)=>{o(d,t,560,.2,.22,{type:'sawtooth',lp:1900,to:920,vib:9});o(d,t+.17,920,.3,.2,{type:'sawtooth',lp:1600,to:430,vib:11});
+   if(x.k===1){n(d,t,.35,.25,{type:'bandpass',f:400,to:3200,q:4,atk:.1});}
+   else if(x.k===2){o(d,t+.02,200,.14,.6,{to:60});n(d,t,.12,.45,{type:'highpass',f:2600});}
+   else{n(d,t,.6,.3,{type:'bandpass',f:900,to:5000,q:3,atk:.05});o(d,t,300,.5,.12,{to:1200,type:'triangle'});}}],
   throw:[2,.1,.45,(d,t)=>{n(d,t,.4,.3,{type:'bandpass',f:300,to:2200,q:4,atk:.12});o(d,t,300,.35,.12,{to:700});}],
   warn:[6,.3,.55,(d,t)=>{for(const[dt,f]of[[0,1250],[.18,940]]){o(d,t+dt,f,.14,.3,{type:'triangle'});o(d,t+dt,f*2.4,.05,.12);}}],
   frame:[1,.12,.25,(d,t)=>{o(d,t,210,.1,.3,{to:90,type:'triangle'});n(d,t,.05,.25,{type:'bandpass',f:1300,q:3});}],
@@ -189,7 +194,7 @@ function createEngine(c){
    if(fast&&step%S.div===0){kit.wood(next,step?1900:2400,.06);}
    next+=d;if(++step>=S.len){step=0;bar++;}}}
  function duck(on,t=c.currentTime){gate.gain.cancelScheduledValues(t);gate.gain.setTargetAtTime(on?0:1,t,on?.12:.03);}
- function levels(mus,sf,muted){sfxBus.gain.value=vol(sf);musBus.gain.value=vol(mus)*.9;master.gain.value=muted?0:1;}
+ function levels(mus,sf,muted){sfxBus.gain.value=cfg.sfxOn?vol(sf):0;musBus.gain.value=cfg.musOn?vol(mus)*.9:0;master.gain.value=muted?0:1;}
  levels(cfg.mus,cfg.sfx,cfg.muted);
  return{ctx:c,sfx,play,schedule,duck,levels,boomKind,names:Object.keys(FX),voiceCount:t=>voices.filter(v=>v.end>(t??c.currentTime)).length};
 }
@@ -223,7 +228,7 @@ const live=()=>E&&!cfg.muted&&ctx.state==='running';
 function music(dt,G){if(!G||!live())return;
  if(G!==curG){curG=G;ducked=false;E.duck(false);E.play(songFor(G.map));}
  if(G.over){if(!ducked){ducked=true;E.duck(true);}return;}
- if(!cfg.mus)return;
+ if(!cfg.mus||!cfg.musOn)return;
  E.schedule(ctx.currentTime,ctx.currentTime+.25,G.time<=30);}
 
 /* ---------- eventos do jogo ---------- */
@@ -247,6 +252,7 @@ APP.on((e,G)=>{if(e.replay)return;
   case'power':s('power',{a:e.a});break;
   case'kick':s('kick');break;
   case'throw':s('throw');break;
+  case'cat':s('cat',{k:e.k,v:e.p===APP.me?1:.7});break;
   case'warn':E.sfx('warn');break;
   case'frame':s('frame');break;
   case'stroke':if(mine)s('stroke',{brush:e.brush});break;
@@ -270,6 +276,9 @@ function ui(){const pause=document.getElementById('pause');if(!pause||document.g
  pause.insertBefore(box,document.getElementById('mute'));muteText();}
 ui();
 
-APP.audio={unlock,music,toggle,
+/* ligar/desligar música e efeitos, separados */
+const CHAVE={mus:'musOn',sfx:'sfxOn'};
+APP.audio={unlock,music,toggle,opts:()=>({mus:cfg.musOn&&!cfg.muted,sfx:cfg.sfxOn&&!cfg.muted}),
+ set(k,on){if(on&&cfg.muted){cfg.muted=false;cfg.musOn=cfg.sfxOn=false;muteText();}cfg[CHAVE[k]]=!!on;apply();silentSwitch();unlock();if(on&&k==='sfx'&&live())E.sfx('item');},
  /* para testes e ajustes */ _engine:createEngine,_songFor:songFor,_songs:Object.keys(SONGS),_state:()=>({ctx:ctx&&ctx.state,voices:E?E.voiceCount():0,cfg:Object.assign({},cfg)}),_live:()=>E};
 })();

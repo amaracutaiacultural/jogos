@@ -2,7 +2,7 @@
 /* laço, menus, HUD, controles */
 (()=>{
 const AR=ARTISTS,cfg=APP.cfg,input=APP.input;
-function show(id){APP.screen=id;document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);document.body.classList.toggle('playing',!id);input.dir=-1;input.bomb=input.power=false;}
+function show(id){APP.screen=id;document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);document.body.classList.toggle('playing',!id);input.dir=-1;input.bomb=input.power=input.cat=false;}
 APP.show=show;
 /* partida local (contra bots) */
 function newMatch(){APP.online=false;APP.me=0;APP.goal=cfg.rodadas;APP.wins=[0,0,0,0,0,0,0,0];APP.round=0;newRound();}
@@ -29,7 +29,14 @@ function hud(){const G=APP.G,me=G.players[APP.me],t=Math.ceil(G.time);
  $('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').classList.toggle('low',t<=30);
  $('stats').textContent='bombas '+me.max+' · alcance '+me.range+' · veloc. '+(1+Math.round((me.spd-(G.v?2.7:3.6))/(G.v?.27:.36)))+(APP.online&&window.SALA_ATUAL&&SALA_ATUAL()?' · sala '+SALA_ATUAL():'');
  equipada(me);
- const b=$('power'),rem=!!AC.remoteBomb(G,me),miau=AC.catCan&&AC.catCan(G,me);b.style.setProperty('--f',(rem||miau?100:me.insp)+'%');b.classList.toggle('ready',me.alive&&!!(rem||miau||me.insp>=100));b.firstElementChild.textContent=miau?(miau.jump?'PULAR':'CHUTAR'):rem?'EXPLODIR':AC.PODER[me.a][0];}
+ botaoGato(G,me);const b=$('power'),rem=!!AC.remoteBomb(G,me);b.style.setProperty('--f',(rem?100:me.insp)+'%');b.classList.toggle('ready',me.alive&&!!(rem||me.insp>=100));b.firstElementChild.textContent=rem?'EXPLODIR':AC.PODER[me.a][0];}
+/* botão do gato: só aparece montado; mostra o poder, a recarga e se há alvo */
+const GATO=[null,['PULAR','#2f8fd0'],['PATADA','#f5821f'],['DISPARAR','#2fa84a']];let gatoChave='';
+function botaoGato(G,me){const bt=$('gatobtn'),k=me.alive&&me.cat>0?me.cat:0,cd=me.catCd>0?me.catCd:0,pode=k&&!cd&&!!AC.catCan(G,me),
+ chave=k+':'+Math.ceil(cd*10)+':'+pode;if(chave===gatoChave)return;gatoChave=chave;bt.hidden=!k;if(!k)return;
+ bt.style.setProperty('--c',GATO[k][1]);bt.style.setProperty('--f',(cd?cd/AC.CATCD[k]*360:0)+'deg');bt.classList.toggle('pronto',!!pode);bt.classList.toggle('carga',!!cd);
+ if(bt.dataset.k!==String(k)){bt.dataset.k=k;bt.querySelector('img').src=APP.icons['gato'+['','Azul','Laranja','Verde'][k]].toDataURL();}
+ bt.querySelector('b').textContent=cd?Math.ceil(cd)+' s':GATO[k][0];bt.setAttribute('aria-label','Poder do gato: '+GATO[k][0]);}
 /* o botão de bomba mostra qual está equipada e quantas cargas restam */
 const NOMEB={mina:'MINA',controle:'REMOTA',nanquim:'NANQUIM',grude:'COLA'};let eqAtual=null;
 function equipada(me){const t=me.alive?me.bombType||'':'',chave=t+':'+(me.bn|0);if(chave===eqAtual)return;eqAtual=chave;
@@ -38,7 +45,7 @@ function equipada(me){const t=me.alive?me.bombType||'':'',chave=t+':'+(me.bn|0);
 /* laço: passo fixo */
 let last=0,acc=0;
 function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;const G=APP.G;
- if(G&&!APP.online&&!APP.paused&&(APP.screen===null||G.over)){acc+=dt;while(acc>=AC.DT){const inp=[];inp[APP.me]=Object.assign({},input,{dir:APP.steer(G,APP.me)});AC.step(G,inp);input.bomb=input.power=false;acc-=AC.DT;}}
+ if(G&&!APP.online&&!APP.paused&&(APP.screen===null||G.over)){acc+=dt;while(acc>=AC.DT){const inp=[];inp[APP.me]=Object.assign({},input,{dir:APP.steer(G,APP.me)});AC.step(G,inp);input.bomb=input.power=input.cat=false;acc-=AC.DT;}}
  if(APP.online&&APP.net)APP.net.frame(dt);
  APP.flush();APP.draw(APP.G,t/1000,Math.min(dt,.05));if(APP.G){hud();if(APP.screen===null)APP.audio.music(dt,APP.G);}
  requestAnimationFrame(loop);}
@@ -62,7 +69,7 @@ function padDown(e){e.preventDefault();if(padId!==null&&e.pointerId!==padId&&e.c
 for(const el of[pad,zona].filter(Boolean)){el.addEventListener('pointerdown',padDown);el.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e);});
  for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId===padId)solta();});}
 addEventListener('blur',solta);
-for(const id of['pad','zona','bomb','power'])$(id)&&$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+for(const id of['pad','zona','bomb','power','gatobtn'])$(id)&&$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 /* ajuda nas quinas: se o lado pedido está fechado, usa o outro eixo do polegar, ou segue em frente até a abertura */
 APP.steer=(G,i)=>{const d=input.dir,p=G&&G.players[i];if(d<0||!p||!p.alive||(p.curse>0&&p.curseK==='crise')){ultimo=d;return d;}
  const rx=Math.round(p.x),ry=Math.round(p.y),entra=(x,y)=>AC.api.canEnter(G,p,x,y);
@@ -75,9 +82,10 @@ APP.steer=(G,i)=>{const d=input.dir,p=G&&G.players[i];if(d<0||!p||!p.alive||(p.c
  return d;};
 $('power').addEventListener('pointerdown',e=>{e.preventDefault();input.power=true;});
 $('bomb').addEventListener('pointerdown',e=>{e.preventDefault();input.bomb=true;});
+$('gatobtn').addEventListener('pointerdown',e=>{e.preventDefault();input.cat=true;});
 const KEYS={ArrowDown:0,s:0,ArrowLeft:1,a:1,ArrowRight:2,d:2,ArrowUp:3,w:3},held=[];
 const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName);
-addEventListener('keydown',e=>{if(typing(e)||APP.screen!==null)return;const k=e.key.length>1?e.key:e.key.toLowerCase();if(k in KEYS){e.preventDefault();const d=KEYS[k];if(!held.includes(d))held.push(d);input.dir=held[held.length-1];}if(k==='e'||k==='x')input.power=true;if(k===' '){e.preventDefault();input.bomb=true;}});
+addEventListener('keydown',e=>{if(typing(e)||APP.screen!==null)return;const k=e.key.length>1?e.key:e.key.toLowerCase();if(k in KEYS){e.preventDefault();const d=KEYS[k];if(!held.includes(d))held.push(d);input.dir=held[held.length-1];}if(k==='e'||k==='x')input.power=true;if(k==='q'||k==='Shift')input.cat=true;if(k===' '){e.preventDefault();input.bomb=true;}});
 addEventListener('keyup',e=>{const k=e.key.length>1?e.key:e.key.toLowerCase();if(k in KEYS){const i=held.indexOf(KEYS[k]);if(i>=0)held.splice(i,1);input.dir=held.length?held[held.length-1]:-1;}});
 addEventListener('contextmenu',e=>{if(e.target.id!=='obra'&&!typing(e))e.preventDefault();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&APP.G&&APP.screen===null&&!APP.online){APP.paused=true;show('pause');}});
@@ -109,6 +117,13 @@ const opts=()=>{$('rod').textContent=APP.txtRodadas(cfg.rodadas);$('tempo').text
 $('rod').onclick=()=>{cfg.rodadas=RODADAS[(RODADAS.indexOf(cfg.rodadas)+1)%3];guarda('ac-rodadas',cfg.rodadas);opts();};
 $('tempo').onclick=()=>{cfg.tempo=TEMPOS[(TEMPOS.indexOf(cfg.tempo)+1)%4];guarda('ac-tempo',cfg.tempo);opts();};
 opts();
+/* opções de som: música e efeitos separados, guardados no aparelho */
+const painel=$('sompainel'),txtSom=()=>{const c=APP.audio.opts();$('som-mus').textContent='Música: '+(c.mus?'ligada':'desligada');$('som-sfx').textContent='Efeitos: '+(c.sfx?'ligados':'desligados');
+ $('som-mus').setAttribute('aria-pressed',c.mus);$('som-sfx').setAttribute('aria-pressed',c.sfx);};
+let parou=false;const abreSom=()=>{txtSom();parou=!APP.online&&APP.G&&APP.screen===null&&!APP.paused;if(parou)APP.paused=true;painel.hidden=false;};
+$('somjogo').onclick=abreSom;$('sommenu').onclick=abreSom;
+for(const k of['mus','sfx'])$('som-'+k).onclick=()=>{APP.audio.set(k,!APP.audio.opts()[k]);txtSom();};
+$('som-ok').onclick=()=>{painel.hidden=true;if(parou)APP.paused=false;parou=false;};
 $('mute').onclick=e=>{e.target.textContent=APP.audio.toggle()?'Som: desligado':'Som: ligado';};
 show('menu');requestAnimationFrame(loop);
 })();

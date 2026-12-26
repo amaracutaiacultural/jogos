@@ -176,7 +176,7 @@ function world(){const L=M.latest,p=L.players[M.idx];if(!p)return null;
  /* os outros ficam na lista (mapas usam os índices), mas fora de ação */
  const players=L.players.map((q,i)=>i===M.idx?{...q,bot:false,cells:{},think:0}:{...q,alive:false,ghost:false,cells:{}});
  return{...L,players,bombs,grid:L.grid.map(r=>r.map(c=>c&&{...c})),fires:[],items:[],events:[],feat:clone(L.feat||[]),m:clone(L.m||{}),fall:1e9,over:false,winner:-1,spiral:L.spiral};}
-function simStep(W,dir){if(!W)return;const p=W.players[M.idx];if(!p.alive&&!p.ghost)return;const inp=[];inp[M.idx]={dir,bomb:false,power:false};
+function simStep(W,dir){if(!W)return;const p=W.players[M.idx];if(!p.alive&&!p.ghost)return;const inp=[];inp[M.idx]={dir,bomb:false,power:false,cat:false};
  /* over=true com o boneco vivo: o motor não roda eventos do mapa (quem decide é o servidor) */
  W.over=!!p.alive;try{AC.step(W,inp);}catch(err){console.warn('predição',err);}W.events.length=0;}
 function reconcile(ack){if(!M.W)return;const old=M.W.players[M.idx];const W=world();let from=M.k;
@@ -184,9 +184,9 @@ function reconcile(ack){if(!M.W)return;const old=M.W.players[M.idx];const W=worl
  for(let i=from;i<M.k;i++)simStep(W,M.hist[i]??-1);
  M.W=W;const p=W.players[M.idx];if(!ack)return;
  M.off.x+=old.x-p.x;M.off.y+=old.y-p.y;if(Math.hypot(M.off.x,M.off.y)>1.2||old.ghost!==p.ghost)M.off.x=M.off.y=0;}
-function input(){const inp=APP.input,now=performance.now(),dir=APP.screen===null?APP.steer(M.W||APP.G,M.idx):-1,br=inp.brush|0,ti=inp.tint|0,b=inp.bomb,pw=inp.power;inp.bomb=inp.power=false;
- const key=dir+':'+br+':'+ti,changed=!M.sent||M.sent.key!==key||b||pw;
- if(changed){M.seq++;M.sentAt[M.seq]=M.k;delete M.sentAt[M.seq-200];M.sent={key,msg:{r:M.round,s:M.seq,d:dir,br,ti}};sock.emit('in',{...M.sent.msg,b:b?1:0,p:pw?1:0});M.sentT=now;
+function input(){const inp=APP.input,now=performance.now(),dir=APP.screen===null?APP.steer(M.W||APP.G,M.idx):-1,br=inp.brush|0,ti=inp.tint|0,b=inp.bomb,pw=inp.power,gt=inp.cat;inp.bomb=inp.power=inp.cat=false;
+ const key=dir+':'+br+':'+ti,changed=!M.sent||M.sent.key!==key||b||pw||gt;
+ if(changed){M.seq++;M.sentAt[M.seq]=M.k;delete M.sentAt[M.seq-200];M.sent={key,msg:{r:M.round,s:M.seq,d:dir,br,ti}};sock.emit('in',{...M.sent.msg,b:b?1:0,p:pw?1:0,g:gt?1:0});M.sentT=now;
   if(b)predictBomb();}
  else if(now-M.sentT>500&&sock.connected){sock.emit('in',M.sent.msg);M.sentT=now;}
  return dir;}
