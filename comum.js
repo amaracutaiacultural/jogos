@@ -106,7 +106,7 @@ const q=new URLSearchParams(location.search);
 if(eu.dataset.trava&&q.get('ir')==='mar')firebaseDoSalao().then(fb=>fb.auth().onAuthStateChanged(u=>{if(!u)return;
  let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
  const sala=(q.get('sala')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,6);
- location.replace('https://rabo-solto.onrender.com/mar/'+(sala?'?sala='+sala:'')+'#jogador='+encodeURIComponent(n||(u.displayName||'Jogador').split(' ')[0]))})).catch(()=>{});
+ location.replace('mar/'+(sala?'?sala='+sala:''))})).catch(()=>{});
 /* convite: som, vibração e, para quem autorizar, aviso do celular (com o Salão ou um jogo aberto) */
 let som=null;const vistos=new Set();
 ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,()=>{try{som=som||new (window.AudioContext||window.webkitAudioContext)();if(som.state==='suspended')som.resume()}catch(e){}},true));
@@ -118,10 +118,8 @@ window.SALAO.aceita=()=>{try{return localStorage.getItem('salao_aceita')!=='nao'
 /* convite: "Jogo" ou "Jogo#1234" (sala já aberta); "novo:Jogo#1234" (a sala abre depois do aceite); "vou:" (aceitei);
    "sim:" (pode entrar); "pede:" (quero entrar); "nao:" (recusa); "fim:" (quem chamou cancelou) */
 /* jogos com sala. PROPRIOS leem ?criar= e ?entrar= sozinhos; SEMNUM sorteiam o próprio código (o número do convite não é o da sala) */
-const PROPRIOS=window.SALAO.PROPRIOS=['Arte & Caos','Bolha','Edgar Aventureiro','Rabo Solto'],SEMNUM=window.SALAO.SEMNUM=['Arte & Caos','Rabo Solto'];
-/* o Mar fica em outro endereço, sem este arquivo: quem avisa o convidado que pode entrar é o dono, ainda daqui */
-const MAR='Mar Compartilhado';
-window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão',MAR,...PROPRIOS];
+const PROPRIOS=window.SALAO.PROPRIOS=['Arte & Caos','Bolha','Edgar Aventureiro','Mar Compartilhado','Rabo Solto'],SEMNUM=window.SALAO.SEMNUM=['Arte & Caos','Rabo Solto'];
+window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão',...PROPRIOS];
 window.SALAO.ler=t=>{const m=/^(nao:|pede:|sim:|novo:|vou:|fim:)?(.*?)(?:#([A-Za-z0-9]{4,6}))?$/.exec(t||''),tipo=(m[1]||'').slice(0,-1);return{tipo,nao:tipo==='nao',jogo:m[2],sala:m[3]||''}};
 window.SALAO.frase=v=>{const c=window.SALAO.ler(v.jogo);return v.nome+({nao:' não pode jogar '+c.jogo+' agora',pede:' quer entrar na sua sala de '+c.jogo,sim:' liberou sua entrada em '+c.jogo}[c.tipo]||' te chamou para jogar '+c.jogo)+(c.sala&&c.tipo!=='nao'&&!(c.tipo==='novo'&&SEMNUM.includes(c.jogo))?' · sala '+c.sala:'')};
 /* quem eu chamei e estou esperando aceitar (vale 10 minutos, neste aparelho) */
@@ -148,8 +146,7 @@ window.SALAO.vou=async(de,x,manda,apaga)=>{const c=window.SALAO.chamei.ler();
  const libera=s=>manda(de,'sim:'+x.jogo+(s?'#'+s:'')).catch(()=>{}),aqui=x.jogo===jogo&&window.SALAO.salaAtual();
  if(aqui){await libera(aqui);tela(null);return true}
  const url=window.SALAO.destino({jogo:x.jogo,sala:''});
- if(x.jogo===MAR&&c.sala){await libera(c.sala);window.SALAO.ir(url+'?criar='+c.sala)}
- else if(window.SALAO.SALAS.includes(x.jogo)&&c.sala)window.SALAO.ir(url+'?criar='+c.sala+'&para='+encodeURIComponent(de));
+ if(window.SALAO.SALAS.includes(x.jogo)&&c.sala)window.SALAO.ir(url+'?criar='+c.sala+'&para='+encodeURIComponent(de));
  else{await libera('');window.SALAO.ir(url)}
  return true};
 /* aceitei um convite "novo": aviso quem chamou e já vou para o jogo; a tela de lá espera a sala abrir.
@@ -159,9 +156,6 @@ window.SALAO.aceito=async(v,x,manda,apaga,url)=>{tela('Aceito! Indo para '+x.jog
  if(PROPRIOS.includes(x.jogo))url=url.split('?')[0]; /* esses só recebem o código quando a sala existir */
  try{await Promise.all([apaga(),manda(v.de,'vou:'+x.jogo+(x.sala?'#'+x.sala:''))])}
  catch(e){window.SALAO.esquece();return tela('Não deu para aceitar. Peça para chamar de novo.',[['Ok',()=>tela(null)]])}
- if(x.jogo===MAR&&x.sala){const quem=v.nome,sair=()=>{window.SALAO.esquece();tela(null)};
-  tela('Entrando na sala de '+quem+'…',[['Cancelar',sair]]);
-  setTimeout(()=>{if(cortina&&window.SALAO.pedido(v.de))tela(quem+' ainda não abriu a sala.',[['Tentar entrar',()=>{window.SALAO.esquece();window.SALAO.ir(url)}],['Cancelar',sair]])},20000);return}
  window.SALAO.ir(url)};
 /* quem me chamou cancelou enquanto eu esperava a sala abrir */
 window.SALAO.cancelou=v=>{if(!window.SALAO.pedido(v.de))return;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])};
@@ -175,7 +169,7 @@ window.SALAO.salaAtual=()=>{try{if(typeof window.SALA_ATUAL==='function'){const 
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
  if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
   .then(r=>r.showNotification('Salão de Jogos',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
-const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'https://rabo-solto.onrender.com/mar/'};
+const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
 let espero=null,anfitriao=false;

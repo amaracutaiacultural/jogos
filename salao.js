@@ -321,7 +321,7 @@ async function ranking(alvo){
  try{({dados,apelidos,tempos}=await lerPontos())}catch(e){return diz('Não deu para ler o ranking.')}
  let escolha='',modo='pontos';
  /* ranking de tempo jogado: geral ou de um jogo */
- const nota=()=>el('div',{className:'dica'},'Contagem desde '+COMECO+'. Só vale o tempo com o jogo na tela e você mexendo. Mar Compartilhado ainda não entra.');
+ const nota=()=>el('div',{className:'dica'},'Contagem desde '+COMECO+'. Só vale o tempo com o jogo na tela e você mexendo.');
  const mostraTempo=()=>{const t=new Map();tempos.forEach(d=>{if(!d.min||escolha&&d.jogo!==escolha)return;const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,min:0,l:[]};a.min+=d.min;a.l.push(d);t.set(d.uid,a)});
   const todos=[...t.values()].sort((a,b)=>b.min-a.min),o=todos.slice(0,30);
   if(!o.length){diz('Ainda não há tempo contado aqui. A contagem começou agora: jogue e apareça.');return corpo.append(nota())}

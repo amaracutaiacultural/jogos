@@ -31,6 +31,7 @@ const EM_JOGO={'Palavra-Chave':emFase,'Breu':emFase,'Matiz':emFase,'Miragem':emF
  'Empilha':()=>!!S&&!S.over&&!id('ovMenu').classList.contains('on'),
  'Edgar Aventureiro':()=>id('ov').hidden,
  'Mutirão':()=>!id('sStudio').hidden,
+ 'Mar Compartilhado':()=>id('board').classList.contains('on'),
  'Arte & Caos':()=>document.body.classList.contains('playing')};
 /* tutorial "Como jogar" (tutorial.js): só aparece nos jogos da lista de lá */
 if(eu.dataset.jogo){const t=el('script',{src:new URL('tutorial.js',eu.src).href});t.dataset.jogo=eu.dataset.jogo;document.head.appendChild(t)}
@@ -47,6 +48,7 @@ const FIM={
  'Capivara':()=>(state==='over'||state==='win')&&{v:state==='win'},
  'Empilha':()=>{const e=document.getElementById('ovOver');return e&&e.classList.contains('on')&&{v:false}},
  'Edgar Aventureiro':()=>{const o=document.getElementById('ov'),h=o&&!o.hidden&&o.querySelector('h1');return !!h&&/concluída!|Edgar venceu|^Chegou!/.test(h.textContent)&&{v:h.textContent.startsWith('Edgar venceu')}},
+ 'Mar Compartilhado':()=>window.MAR_FIM,
  'Orixá.DLL':()=>!!document.querySelector('[data-fim="orixa"]')&&{v:true},
  'Rabo Solto':()=>{const e=document.getElementById('end');return e&&e.classList.contains('show')&&{v:document.getElementById('winner').textContent==='Vitória!'}}
 };
