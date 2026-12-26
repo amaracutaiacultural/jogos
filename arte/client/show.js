@@ -26,7 +26,7 @@ const gota=(cor,r,pontos)=>(g,m)=>{g.save();g.fillStyle=cor;g.beginPath();g.arc(
 /* ---------- placar da rodada (para os prêmios) ---------- */
 let N=[],conta={surpresas:[],mortes:0,tinta:0};
 const de=i=>N[i]||(N[i]={tinta:0,bombas:0,itens:0,abates:0,proprio:0,mortes:0,andou:0,chutes:0,poderes:0,fotos:0,coxinhas:0,baloes:0,fantasma:0,ux:null,uy:0});
-const zera=()=>{N=[];conta={surpresas:[],mortes:0,tinta:0};chao=[];soltos=[];flash=0;banner=null;cv.style.transform='';};
+const zera=()=>{N=[];conta={surpresas:[],mortes:0,tinta:0};chao=[];soltos=[];flash=0;banner=null;};
 
 APP.on((e,G)=>{
  if(!G||e.replay)return;
@@ -108,9 +108,6 @@ function atores(g,G,t){const S=G.sx;if(!S||!S.ph||!S.d||G.over)return;const d=S.
   case'recreio':for(let i=0;i<6;i++){const x=((t*60+i*(W/6))%W),topo=i%2;estatua(g,topo?x:W-x,topo?CUT+64:H-30,t,i);}break;
   case'baloes':for(const b of G.bombs)if(!b.fly)balao(g,centro(b.x),centro(b.y)-14,ARTISTS[G.players[b.o].a].cor,t);break;
   case'chuva':for(let i=0;i<46;i++){const x=(i*137.5+t*40)%W,yy=(i*71+t*520)%H;linha(g,[[x,yy],[x-3,yy+14]],TINTAS[i%8]+'aa',4);}break;
-  case'torto':{ /* um prego solto no alto */
-   bola(g,W/2+d.dir*200,CUT+22,9,9,'#8d8490');linha(g,[[W/2+d.dir*200-5,CUT+18],[W/2+d.dir*200+5,CUT+26]],INK,3);
-   for(let i=0;i<4;i++){const x=(d.dir>0?t*180:W-t*180%W+W)%W;linha(g,[[(x+i*230)%W,H-26],[((x+i*230)%W)-d.dir*40,H-26]],'#fff3d6aa',5);}break;}
  }}
 function camada(G,now,dt){
  for(const o of soltos)o.t+=dt;soltos=soltos.filter(o=>o.t<o.dur);
@@ -134,15 +131,11 @@ function camada(G,now,dt){
 let armado=false;
 function armar(){const PT=APP.paint;if(armado||!PT||!PT.draw)return;armado=true;const orig=PT.draw;
  PT.draw=function(g,G){const r=orig.apply(this,arguments);if(chao.length){g.save();g.globalAlpha=.75;for(const m of chao)m.f(g,m);g.restore();}return r;};}
-function torto(G){const S=G&&G.sx,on=S&&S.id==='torto'&&S.ph==='vai'&&!G.over&&APP.screen===null&&!quieto;
- if(!on){if(cv.style.transform)cv.style.transform='';return;}
- const E=AC.SURPRESAS.torto,a=S.d.dir*4*Math.min(1,(E.dur-S.left)*2.5,S.left*2.5)+Math.sin(agora*7)*.35;
- cv.style.transform=(innerHeight>innerWidth?'translateX(-50%)':'translate(-50%,-50%)')+` rotate(${a.toFixed(2)}deg)`;}
 const desenha=APP.draw,zerar=APP.resetFx;
 APP.draw=function(G,now,dt){armar();agora=now;relogioReal=dt||0;const r=desenha.apply(this,arguments);
  if(G){const passo=APP.paused?0:dt;camada(G,now,passo);
   if(!APP.paused&&!G.over)for(const p of G.players){const q=de(p.i);if(p.alive&&q.ux!==null){const d=Math.hypot(p.x-q.ux,p.y-q.uy);if(d<1)q.andou+=d;}q.ux=p.x;q.uy=p.y;}}
- torto(G);return r;};
+ return r;};
 APP.resetFx=function(){zera();limpaResultado();return zerar&&zerar.apply(this,arguments);};
 
 /* ---------- resultado: crítico, leilão e prêmios ---------- */
@@ -166,7 +159,6 @@ function fala(G,e){const w=e.winner>=0?nomeDe(G,e.winner):'',auto=N.reduce((s,q)
  if(conta.tinta<50)op.push('Minimalista. Ou acabou o orçamento. Provavelmente os dois.');
  if(s.includes('gato'))op.push('As pegadas felinas são, de longe, o trecho mais maduro da composição.');
  if(s.includes('rodo'))op.push('Dona Neide passou o rodo. É a única curadora que eu respeito.');
- if(s.includes('torto'))op.push('A obra é torta. O prego também. Coerência rara.');
  if(s.includes('coxinha'))op.push('Sobre o quadro, pouco a dizer. A coxinha, porém: três estrelas.');
  if(s.includes('baloes'))op.push('Os balões trouxeram leveza. Literalmente.');
  return pick(op);}
