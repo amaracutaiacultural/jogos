@@ -4,6 +4,7 @@
 "use strict";
 const http = require("http");
 const rabo = require("./rabo/server/server.js").web;
+process.env.JOGOS_JUNTOS = "1";
 const JOGOS = { "/arte": require("./arte/server/server.js").server };
 
 function destino(req) {
@@ -16,4 +17,6 @@ const porta = http.createServer((req, res) => {
   const d = destino(req); d.emit("request", req, res);
 });
 porta.on("upgrade", (req, socket, head) => { const d = destino(req); d.emit("upgrade", req, socket, head); });
+/* o Mar é TypeScript: carrega pelo tsx e só então abre a porta */
+JOGOS["/mar"] = require("./mar/node_modules/tsx/dist/cjs/api/index.cjs").require("./mar/server/index.ts", __filename).http;
 porta.listen(process.env.PORT || 3000, () => console.log("Jogos na porta " + porta.address().port));
