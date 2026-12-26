@@ -64,6 +64,7 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
 
 #maps{display:flex;gap:8px;overflow-x:auto;width:min(680px,100%);padding:4px 2px 8px;flex:none;touch-action:pan-x}
 .mapa{flex:0 0 150px;text-align:left;background:#f6efdc;color:#2b2230;border:1px solid #2b223055;border-radius:4px;padding:6px 8px;font:inherit}
+.mapa img{display:block;width:100%;height:auto;aspect-ratio:15/11;border-radius:3px;margin-bottom:4px;pointer-events:none}
 .mapa[aria-pressed=true]{border:2px solid #8c3326;background:#fff8e6}.mapa b{display:block;font:13px "Permanent Marker",fantasy}.mapa small{font-size:10px;line-height:1.2;display:block}
 #who.many .pl canvas{width:20px;height:18px}#who.many .pl{padding:0 3px}#who.many .pl b{font-size:10px}#who.many .pl i{font-size:8px}
 
@@ -76,6 +77,8 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
  #menu .card b,#menu .card strong{font-size:13px}
  #menu .mapa{padding-top:4px;padding-bottom:4px}
  #menu .mapa small,#menu .mapa span{display:none}
+ #menu .mapa{display:flex;align-items:center;gap:6px;text-align:left}#menu .mapa img{flex:0 0 40px;width:40px;height:30px;object-fit:cover;margin:0}
+ #menu .mapa b{font-size:12px;line-height:1.15}
  #menu .btn{padding:3px 12px;font-size:13px}
  #menu .btn.go{font-size:18px;padding:4px 30px}
  #menu>p{display:none}

@@ -91,13 +91,17 @@ addEventListener('contextmenu',e=>{if(e.target.id!=='obra'&&!typing(e))e.prevent
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&APP.G&&APP.screen===null&&!APP.online){APP.paused=true;show('pause');}});
 /* menu */
 AR.forEach((A,i)=>{const b=document.createElement('button');b.className='card';b.style.setProperty('--c',A.cor);const[c,g]=mk(96,108);g.drawImage(SPR[i][0][0],0,0);b.append(c);const n=document.createElement('b');n.textContent=A.nome;const q=document.createElement('em');q.textContent=AC.PODER[i][0]+': '+AC.PODER[i][1];b.append(n,q);b.setAttribute('aria-pressed',i===cfg.art);b.onclick=()=>{cfg.art=i;document.querySelectorAll('#cards .card').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));APP.audio.unlock();};$('cards').append(b);});
-function mapPicker(){const box=$('maps'),sx=box.scrollLeft;box.textContent='';for(const id in AC.MAPS){const M=AC.MAPS[id],b=document.createElement('button');b.className='mapa';b.setAttribute('aria-pressed',id===cfg.map);const n=document.createElement('b');n.textContent=M.nome;const d=document.createElement('small');d.textContent=M.desc;b.append(n,d);b.onclick=()=>{cfg.map=id;mapPicker();};box.append(b);}box.scrollLeft=sx;txtTam();}
+/* miniatura de cada mapa na escolha (arte/assets/mapas) */
+APP.mini=id=>{const i=document.createElement('img');i.src='assets/mapas/'+id+'.jpg';i.alt='';i.width=180;i.height=132;i.decoding='async';i.draggable=false;i.onerror=()=>i.remove();return i;};
+function mapPicker(){const box=$('maps'),sx=box.scrollLeft;box.textContent='';for(const id in AC.MAPS){const M=AC.MAPS[id],b=document.createElement('button');b.className='mapa';b.setAttribute('aria-pressed',id===cfg.map);const n=document.createElement('b');n.textContent=M.nome;const d=document.createElement('small');d.textContent=M.desc;b.append(APP.mini(id),n,d);b.onclick=()=>{cfg.map=id;mapPicker();};box.append(b);}box.scrollLeft=sx;txtTam();}
 /* o mapa escolhido aparece na fila quando o menu abre */
 const mostraMapa=()=>setTimeout(()=>{const box=$('maps'),b=box.querySelector('[aria-pressed=true]');if(b&&box.clientWidth)box.scrollLeft+=b.getBoundingClientRect().left-box.getBoundingClientRect().left-8;},60);
 /* tamanho do tabuleiro: só nos mapas que crescem */
 APP.txtTamanho=s=>'Mapa: '+{p:'pequeno',m:'médio',g:'grande'}[s];
 function txtTam(){const b=$('tam'),ok=!!(AC.MAPS[cfg.map]||{}).tam;if(!b)return;b.disabled=!ok;b.textContent=ok?APP.txtTamanho(cfg.size):'Mapa: tamanho fixo';}
-try{const s=localStorage.getItem('ac-tam');if(AC.SIZES[s])cfg.size=s;const m=localStorage.getItem('ac-mapa');if(AC.MAPS[m])cfg.map=m;}catch(_){}
+try{const s=localStorage.getItem('ac-tam');if(AC.SIZES[s])cfg.size=s;const m=localStorage.getItem('ac-mapa');if(AC.MAPS[m])cfg.map=m;
+ /* uma vez só: abre a escolha nos mapas novos */
+ if(!localStorage.getItem('ac-novos')){localStorage.setItem('ac-novos','1');cfg.map='noturno';localStorage.setItem('ac-mapa',cfg.map);}}catch(_){}
 $('tam').onclick=()=>{cfg.size={p:'m',m:'g',g:'p'}[cfg.size];try{localStorage.setItem('ac-tam',cfg.size);}catch(_){}txtTam();};
 mapPicker();$('maps').addEventListener('click',()=>{try{localStorage.setItem('ac-mapa',cfg.map);}catch(_){}});
 const NIV=['Bots: fáceis','Bots: normais','Bots: difíceis'];

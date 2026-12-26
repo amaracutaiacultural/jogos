@@ -70,7 +70,7 @@ const SONGS={
    if(s===2||s===10)for(const m of c.slice(1))k.lute(t,m,d*2,.035);
    const m=this.mel[(bar%4)*16+s];if(m)k.harpsi(t,m,d*2.2,.05);}}
 };
-const BYMAP={gogh:'jazz',leonardo:'classica',monet:'impressao',dali:'experimental',maracutaia:'brasileira',grafica:'prensa',louvre:'classica',masp:'brasileira',inhotim:'impressao',guggenheim:'experimental',uffizi:'classica'};
+const BYMAP={noturno:'classica',flutuante:'impressao',carnaval:'brasileira',circo:'jazz',cordel:'brasileira',gogh:'jazz',leonardo:'classica',monet:'impressao',dali:'experimental',maracutaia:'brasileira',grafica:'prensa',louvre:'classica',masp:'brasileira',inhotim:'impressao',guggenheim:'experimental',uffizi:'classica'};
 function songFor(id){const o=APP.mapMusic&&APP.mapMusic[id];if(typeof o==='string'&&SONGS[o])return o;if(BYMAP[id])return BYMAP[id];
  const n=Object.keys(SONGS);return n[hash(id)%n.length];}
 

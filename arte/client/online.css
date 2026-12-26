@@ -28,6 +28,7 @@
 .on-people span{min-width:0}.on-people b,.on-people small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on-people b{font-size:12px}.on-people small{font-size:10px;opacity:.75}
 .on-maps{display:flex;gap:6px;overflow-x:auto;width:100%;touch-action:pan-x;padding-bottom:4px}
+.on-maps .mapa{flex:0 0 140px}
 .on-maps .mapa:disabled{color:#2b2230}.on-maps .mapa:disabled[aria-pressed=false]{opacity:.45}
 .on-opts .btn{font-size:13px;padding:5px 10px}.on-opts .btn:disabled{border-color:#2b223044;color:#2b2230}
 .on-step{display:flex;align-items:center;gap:6px;font-size:13px}.on-step .btn{min-width:34px}.on-step .btn:disabled{opacity:.3}

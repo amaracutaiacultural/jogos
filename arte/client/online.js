@@ -15,7 +15,7 @@ const NIVEL=['fáceis','normais','difíceis'];
 const DT=1/60,DELAY=6;
 
 let sock=null,libP=null,room=null,me=null; /* me = {code,token} */
-const VERSAO=3; /* 3 = entende tabuleiros grandes e os mapas novos */
+const VERSAO=4; /* 3 = tabuleiros grandes; 4 = museu à noite, ateliê flutuante, carnaval, circo e cordel */
 let entryMode='create',artist=APP.cfg.art,busy=false,log=[];
 /* estado da partida */
 let M=null; /* {round,idx,q,playK,newest,latest,base,pred,hist,k,acc,seq,sentAt,off,sent,pend,rtt} */
@@ -115,7 +115,7 @@ function renderRoom(){
   const li=h('li',{class:(m.ready||m.id===room.host)&&m.on?'ok':''},c,h('span',null,h('b',null,m.nick+(m.id===room.you?' (você)':'')),h('small',null,A.nome+' · '+tag)));li.style.setProperty('--c',A.cor);people.append(li);}
  for(let i=0;i<room.bots;i++)people.append(h('li',{class:'ok bot'},h('span',null,h('b',null,'Bot '+(i+1)),h('small',null,'assistente do ateliê'))));
  const c=room.cfg,dis=host&&lobby?{}:{disabled:''};
- const maps=h('div',{class:'on-maps'});for(const id in AC.MAPS){const Mp=AC.MAPS[id];maps.append(h('button',{class:'mapa','data-map':id,'aria-pressed':id===c.map,...dis,onclick:()=>send('cfg',{map:id})},h('b',null,Mp.nome),h('small',null,Mp.desc)));}
+ const maps=h('div',{class:'on-maps'});for(const id in AC.MAPS){const Mp=AC.MAPS[id];maps.append(h('button',{class:'mapa','data-map':id,'aria-pressed':id===c.map,...dis,onclick:()=>send('cfg',{map:id})},APP.mini(id),h('b',null,Mp.nome),h('small',null,Mp.desc)));}
  const opts=h('div',{class:'row on-opts'},
   h('span',{class:'on-step'},h('button',{class:'btn',id:'on-bless','aria-label':'Menos bots',...dis,onclick:()=>send('cfg',{bots:Math.max(0,room.bots-1)})},'−'),h('b',{id:'on-bots'},'Bots: '+room.bots),
    h('button',{class:'btn',id:'on-bmore','aria-label':'Mais bots',...dis,onclick:()=>send('cfg',{bots:Math.min(room.max-room.members.length,room.bots+1)})},'+')),
