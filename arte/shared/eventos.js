@@ -31,11 +31,6 @@ const LISTA={
    const x=1+(A.rnd(G)*(COLS-2)|0),y=1+(A.rnd(G)*(ROWS-2)|0),c=A.rnd(G)*8|0;const e={x,y,c};
    for(const p of G.players)if(p.alive&&Math.round(p.x)===x&&Math.round(p.y)===y){A.gain(p,8);e.p=p.i;}
    A.ev(G,'pingo',e);}},
- torto:{nome:'O quadro entortou',aviso:'Segura! O prego está soltando',dur:6,
-  init:(G,A)=>({dir:A.rnd(G)<.5?1:-1,cd:.4}),
-  /* só os itens escorregam: bombas ficam onde os artistas (e bots) acham que estão */
-  tick(G,A,d,dt){d.cd-=dt;if(d.cd>0)return;d.cd=.45;
-   for(const i of [...G.items].sort((a,b)=>(b.x-a.x)*d.dir))if(open(G,A,i.x+d.dir,i.y))i.x+=d.dir;}},
  foto:{nome:'Visitante com câmera',aviso:'Fique parado para sair bem na foto',dur:4,
   init:(G,A)=>({lado:A.rnd(G)<.5?1:-1,pos:[],quieto:G.players.map(()=>0),fez:false}),
   tick(G,A,d,dt,left){G.players.forEach((p,i)=>{const q=d.pos[i];if(q&&p.alive&&Math.abs(p.x-q[0])+Math.abs(p.y-q[1])<.004)d.quieto[i]+=dt;else d.quieto[i]=0;d.pos[i]=[p.x,p.y];});
@@ -77,7 +72,17 @@ function hook(G,A,dt){
  E.tick(G,A,S.d,dt,S.left);
  if(S.left<=0){A.ev(G,'surpresa',{id:S.id,ph:'fim'});S.ph='';S.id='';S.d=null;S.prox=S.t+12+A.rnd(G)*9;}}
 
-(AC.HOOKS||(AC.HOOKS=[])).push(hook);
+/* logo no começo da rodada cai um tubo de gato a um ou dois passos de cada artista */
+function tubos(G,A,dt){
+ if(G.catDado||G.over||G.fall>=1e8)return;
+ if((G.catT=(G.catT||0)+dt)<2.5)return;G.catDado=1;
+ for(const p of G.players){if(!p.alive||p.cat>0)continue;
+  const visto=new Set(),fila=[[Math.round(p.x),Math.round(p.y),0]],bons=[];visto.add(fila[0][0]+','+fila[0][1]);
+  while(fila.length){const[x,y,n]=fila.shift();if(n&&open(G,A,x,y))bons.push([x,y,n]);if(n===2)continue;
+   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,k=a+','+b;if(!visto.has(k)&&A.inside(a,b)&&!G.grid[b][a]&&!A.bombAt(G,a,b)){visto.add(k);fila.push([a,b,n+1]);}}}
+  const c=bons.find(q=>q[2]===2)||bons[0];if(c)give(G,A,c[0],c[1],['gatoAzul','gatoLaranja','gatoVerde'][p.i%3]);}}
+
+(AC.HOOKS||(AC.HOOKS=[])).push(hook,tubos);
 AC.SURPRESAS=LISTA;
 if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);
