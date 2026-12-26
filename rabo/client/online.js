@@ -16,6 +16,10 @@ function conecta(){
   so.on("connect",()=>{aviso("");if(sala)so.emit("entrar",{code:sala.code,token:sala.token},r=>{if(r.erro){G.say(r.erro);volta(r.erro)}})});
   so.on("connect_error",()=>aviso("Acordando o servidor… pode levar até 1 minuto."));
   so.on("disconnect",()=>{aviso("Conexão caiu. Reconectando…");if(sala)G.say("Reconectando…")});
+  so.on("pedido",pedido_);
+  so.on("aceito",r=>{entrou(r);if(r.assiste)setTimeout(()=>G.say("Você assiste esta e joga a próxima."),900)});
+  so.on("recusado",r=>aviso(r.erro));
+  so.on("troca",m=>G.troca(m.t,m.nome,m.veste));
   so.on("sala",m=>{info=m;if(rede){rede.anfitriao=m.anfitriao;G.anfitriao(m.anfitriao)}pinta()});
   so.on("inicio",m=>(cheio=Object.assign({ev:[]},m.estado))&&G.inicia(m,rede={team:m.equipe,anfitriao:!!(info&&info.anfitriao),
     cmd:d=>so.emit("cmd",d),chat:m=>so.emit("chat",m),voz:a=>so.emit("voz",a),mira:a=>so.emit("mira",a),revanche:()=>so.emit("comecar"),sair}));
@@ -27,7 +31,19 @@ function conecta(){
 }
 function entrou(r){
  if(r.erro){aviso(r.erro);return}
+ if(r.pendente){aviso("A partida está rolando. Esperando o dono da sala aceitar…");return}
  sala={code:r.code,token:r.token};guarda("rabo_sala",JSON.stringify(sala));aviso("");
+}
+/* alguém quer entrar no meio da partida: o dono decide sem sair do jogo */
+function pedido_(m){
+ const c=document.createElement("div"),p=document.createElement("p");c.className="pedido";p.textContent=m.nome+" quer entrar na partida";
+ c.style.cssText="position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(320px,90vw);box-sizing:border-box;padding:12px;border-radius:16px;background:#1c1933f5;color:#fff;border:2px solid #ffd23f;text-align:center;font:700 15px system-ui,sans-serif";
+ p.style.margin="0 0 10px";c.appendChild(p);
+ const fim=setTimeout(()=>c.remove(),30000);
+ for(const[txt,sim,cor]of[["Aceitar",true,"#8ee85a"],["Recusar",false,"#ff8a9a"]]){const b=document.createElement("button");b.textContent=txt;
+  b.style.cssText="min-height:44px;width:46%;margin:0 2%;border:0;border-radius:12px;font:700 15px system-ui,sans-serif;color:#141021;background:"+cor;
+  b.onclick=()=>{clearTimeout(fim);c.remove();so&&so.emit("responder",{id:m.id,sim})};c.appendChild(b)}
+ document.body.appendChild(c);if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
 }
 function esquece(){sala=null;info=null;guarda("rabo_sala",null)}
 function sair(){if(so&&sala)so.emit("sair");esquece();pinta()}
@@ -53,7 +69,7 @@ function pinta(){
 }
 $("onlinebtn").onclick=()=>{ART.unlock();G.tela("online");pinta();aviso("");fetch(SERVIDOR+"/ok").catch(()=>{});biblioteca().catch(()=>{})};
 $("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n,veste:PERFIL.le().veste})};
-$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c,veste:PERFIL.le().veste})};
+$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c,veste:PERFIL.le().veste,aceite:true})};
 $("oncomecar").onclick=()=>so&&so.emit("comecar");
 $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala="+info.code,texto="Bora jogar Rabo Solto! Sala "+info.code;
  const copia=()=>navigator.clipboard.writeText(url).then(()=>aviso("Link copiado. Cole no grupo!"),()=>aviso(url));

@@ -83,10 +83,10 @@ function events(){
  }
 }
 function fim(){
- const w=s.winner,humanos=net?1:s.teams.filter(t=>!t.bot).length,perdi=net?w!==net.team:humanos===1&&w>=0&&s.teams[w].bot;
+ const w=s.winner,humanos=net?1:s.teams.filter(t=>!t.bot).length,perdi=net?net.team>=0&&w!==net.team:humanos===1&&w>=0&&s.teams[w].bot;
  premia(w);resumo();
  $("again").hidden=!!net&&!net.anfitriao;$("tosala").hidden=false;$("tosala").textContent=net&&!net.anfitriao?"Voltar à sala":"Trocar de mapa";
- $("winner").textContent=w<0?"Empate!":humanos===1&&perdi?"Derrota!":"Vitória!";
+ $("winner").textContent=w<0?"Empate!":net&&net.team<0?"Fim de jogo":humanos===1&&perdi?"Derrota!":"Vitória!";
  $("winner").style.color=w>=0&&perdi?"#ff8a9a":"#ffd23f";
  $("msg").style.opacity=0;$("endtxt").textContent=w<0?"Não sobrou nem um rabo.":s.teams[w].nome+" ficou com o quintal.";
  const box=$("podio");box.innerHTML="";
@@ -695,13 +695,14 @@ function loop(t){clock=t/1000;acc+=Math.min(.1,Math.max(0,(t-last)/1000));last=t
 ajustes();resize();requestAnimationFrame(loop);
 const pronto=ART.load(p=>{$("carrega").style.width=p*100+"%"}).then(()=>{const f=document.fonts?document.fonts.load("20px Lilita").catch(()=>{}):null;Promise.resolve(f).then(()=>{fundoMenu();document.body.classList.add("pronto")})});
 function inicia(m,rede){
- net=rede;meu_=rede.team;zera();quadro=null;pend=[];moveu={x:0,y:0,t:0};miraEnviada=null;
+ net=rede;meu_=rede.team<0?null:rede.team;zera();quadro=null;pend=[];moveu={x:0,y:0,t:0};miraEnviada=null;
  const c=m.cfg;cfg=c;s=RS.create(c);s.events.length=0;c.teams.forEach((t,i)=>{if(t.nome)s.teams[i].nome="Time "+t.nome});
  for(const[x,y,r,h]of m.buracos)h===undefined?RS.carve(s,x,y,r):RS.rect(s,x,y,r,h);s.events.length=0;
  aplica(m.estado);turno=-1;$("teams").dataset.k="";$("wbtn").dataset.k="";$("slots").dataset.k="";ART.paint(terr,s);FX.decorNovo(s);for(const[x,y,r,h]of m.buracos)h===undefined?(ART.crater(terr,{x,y,r}),FX.quebra(x,y,r)):ART.build(terr,{x,y,w:r,h});miniDirty=true;close();cheia();
  cam.z=clamp(Math.min(VH/350,VW/520),.8,1.5);cam.x=s.cur.x;cam.y=s.cur.y;cam.free=false;document.body.classList.add("jogando");
 }
 window.GAME={pronto,inicia,say,tela,miniaturas,
+ troca(t,nome,veste){if(!net||!s||!s.teams[t])return;const q=s.teams[t];q.bot=0;q.nome="Time "+nome;q.veste=veste;cfg.teams[t]={bot:0,nome,veste};for(const k in caras)delete caras[k];$("teams").dataset.k="";say(nome+" entrou na partida!")},
  estado(m){if(!net||!s)return;quadro=m;pend.push(...m.ev);if(document.hidden)tickOnline()},
  mira(a){if(net&&s&&s.turn!==net.team)aim=a},
  anfitriao(v){if(net){$("again").hidden=!v;$("tosala").textContent=v?"Trocar de mapa":"Voltar à sala"}},
