@@ -492,7 +492,20 @@ function demand(S){
   const hype=Math.min(.3,[...new Set(S.items.filter(i=>CAT[i.t].perf).map(i=>i.t))].reduce((a,t)=>a+CAT[t].hype,0));
   return Math.round((1+.08*lotsBonus(S))*sarueFator(S)*(1+hype)*(1+Math.min(.08,luzCount(S)*.01))*(typeof wishOk==='function'&&wishOk(S)?1.15:1)*58*DJS[S.dj].d*price*mkt*rep*beauty*variety*(1-S.forecast/400));
 }
-function openNight(S){
+// ---------- empréstimo: juros de 5% uma vez, pago com 30% do lucro de cada noite, limite de R$ 5.000
+const JUROS=.05, LIMITE_EMP=500000, FOLGA=30000, PARTE_LUCRO=.3;
+const dividaDe=S=>S.divida||0;
+const comJuros=v=>Math.round(v*(1+JUROS));
+function empresta(S,v){S.cash+=v;S.divida=dividaDe(S)+comJuros(v);S.ledger.push({d:S.day,k:'empréstimo',c:v})}
+// pelo Caixa: até R$ 1.000 por vez, dentro do limite (sem balcão ou banheiro, libera o que falta)
+function cabeEmprestar(S){const livre=Math.floor((LIMITE_EMP-dividaDe(S))/(1+JUROS)/100)*100,urg=(!count(S,'counter')?CAT.counter.c:0)+(!S.items.some(i=>CAT[i.t].wc)?CAT.toilet.c:0);
+  return Math.max(Math.min(100000,livre),urg-S.cash,0)}
+function paga(S,v){v=Math.min(v,dividaDe(S),Math.max(0,S.cash));if(v<=0)return 0;S.cash-=v;S.divida-=v;S.ledger.push({d:S.day,k:'pagamento do empréstimo',c:-v});return v}
+// o que o botão Abrir pede quando falta dinheiro; passando do limite, abre com playlist e equipe mínima
+function planoEmprestimo(S){if(S.free||S.cash>=nightCost(S))return null;const falta=nightCost(S)-S.cash;
+  for(const v of [falta+FOLGA,falta])if(dividaDe(S)+comJuros(v)<=LIMITE_EMP)return{v,eco:false};
+  const min={...S,dj:0,mkt:0,staff:{porta:1,bar:1,limpeza:0}};return{v:Math.max(0,nightCost(min)-S.cash),eco:true}}
+function impede(S){
   if(!count(S,'counter')) return 'Monte pelo menos um módulo de balcão (Obra › Mesas e bar)';
   if(!S.items.some(i=>CAT[i.t].wc)) return 'Instale um banheiro (Obra › Estrutura)';
   if(!bfs(S,9,16,(a,b)=>b<16)) return 'A entrada está bloqueada';
@@ -500,8 +513,17 @@ function openNight(S){
   if(!S.items.some(i=>CAT[i.t].wc&&alc(i))) return 'Nenhum banheiro com acesso: ligue o andar com escada ou rampa';
   if(!S.items.some(i=>i.t==='counter'&&alc(i))) return 'Nenhum balcão com acesso: ligue o andar com escada ou rampa';
   if(S.dj>0&&!count(S,'djbooth')) return 'Para ter DJ, monte a cabine (Obra › Luz e som) ou escolha a playlist';
+  if(!S.free&&S.cash<nightCost(S)) return 'Falta dinheiro para pagar a noite: pegue um empréstimo.';
+  return null;
+}
+// abre a casa; se só falta dinheiro, o empréstimo entra antes (economiza quando o limite estourou)
+function abreComEmprestimo(S){let p=null;
+  if((impede(S)||'').startsWith('Falta dinheiro')){p=planoEmprestimo(S);if(p.eco){S.dj=0;S.mkt=0;S.staff={porta:1,bar:1,limpeza:0}}if(p.v)empresta(S,p.v)}
+  return{r:openNight(S),p}}
+function openNight(S){
+  const motivo=impede(S); if(motivo) return motivo;
+  const R_=flood(S), alc=i=>R_.some(([x,y,z])=>z===Z(i)&&Math.abs(x-i.x)+Math.abs(y-i.y)===1);
   if(S.free) S.cash=Math.max(S.cash,nightCost(S));
-  if(S.cash<nightCost(S)) return 'Falta dinheiro para pagar a noite. Reduza DJ, equipe ou divulgação.';
   rs=(S.seed+S.day*7919)%2147483647||1;
   const E={wish:typeof wishOk==='function'&&wishOk(S),t:OPEN,vis:[],n:0,total:0,arrivals:[],gateQ:[],barQ:[],wcQ:[],thoughts:[],trash:[],orders:[],workers:[],msgs:[],
     rain:rnd()*100<S.forecast?{from:OPEN+ri(60,200),len:ri(60,150)}:null,raining:false,music:true,soak:0,dirt:0,
@@ -755,6 +777,7 @@ function closeNight(S,E){
   S.pragas=(S.pragas||[]).slice(S.staff.limpeza*3);
   const r={palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
   S.history.push({day:S.day,total:E.total,profit:r.profit,sat}); S.history=S.history.slice(-30);
+  if(dividaDe(S)&&r.profit>0){r.parcela=paga(S,Math.round(r.profit*PARTE_LUCRO));r.divida=dividaDe(S)}
   S.day++; S.forecast=(rs=(rs*16807)%2147483647)%9*10; 
   // missões do mapa
   S.done=S.done||[]; const m=MAPS.get(S.map.id);
@@ -778,7 +801,7 @@ const NEWS=[
 ];
 const beautyOf=S=>[...S.items,...S.att].reduce((a,i)=>a+(CAT[i.t].beauty||0),0);
 const artOf=S=>[...S.items,...S.att].filter(i=>CAT[i.t].art).length;
-const goalValue=(S,g,r)=>g.k==='people'?(r?r.total:Math.max(0,...S.history.map(h=>h.total))):g.k==='money'?S.cash:g.k==='sat'?(r?r.sat:Math.max(0,...S.history.map(h=>h.sat))):g.k==='beauty'?beautyOf(S):artOf(S);
+const goalValue=(S,g,r)=>g.k==='people'?(r?r.total:Math.max(0,...S.history.map(h=>h.total))):g.k==='money'?S.cash-(S.divida||0):g.k==='sat'?(r?r.sat:Math.max(0,...S.history.map(h=>h.sat))):g.k==='beauty'?beautyOf(S):artOf(S);
 const goalText=g=>g.k==='people'?`Receber ${g.v} pessoas numa noite`:g.k==='money'?`Juntar R$ ${(g.v/100).toLocaleString('pt-BR')} no caixa`:g.k==='sat'?`Terminar uma noite com satisfação ${g.v}`:g.k==='beauty'?`Chegar a ${g.v} pontos de beleza`:`Expor ${g.v} obras de arte`;
 
 </script><script>/* items.js */
@@ -2071,6 +2094,8 @@ if(!build){if(!moveMode){el.style.display='none';return}el.style.display='flex';
 // ---------- painéis
 const btn=(a,label,cls='',dis=false)=>`<button data-a="${a}" class="${cls}"${dis?' disabled':''}>${label}</button>`;
 const step_=(k,label,val,sub='')=>`<div class="row"><span>${label}${sub?`<br><small>${sub}</small>`:''}</span><span class="ctl">${btn(k+':-1','−')}<b>${val}</b>${btn(k+':1','+')}</span></div>`;
+function caixaEmprestimo(){const d=dividaDe(S),v=cabeEmprestar(S),pg=Math.min(d,Math.max(0,S.cash));
+  return`<h3>💳 Empréstimo</h3>`+(d?`<div class="row"><span>Falta pagar</span><b>${money(d)}</b></div>`:'')+(E?'<p><small>Com a casa fechada dá para pegar ou quitar.</small></p>':`<p>${v>0&&!S.free?btn('emp',`💳 Pegar ${money(v)} emprestado`,'go'):''} ${d?btn('quita',(pg>=d?'Quitar ':'Pagar ')+money(pg),'',!pg):''}</p>`)+`<p><small>Juros de 5%. Cada noite com lucro paga 30% dele. Limite de ${money(LIMITE_EMP)}. Dá para quitar antes.</small></p>`}
 function bichoRow(){const b=sarueStatus(S),q={};for(const g of S.pragas||[])q[g.k]=(q[g.k]||0)+1;
   return `<div class="row"><span>${b.icone} Saruês: tem <b style="color:${b.cor}">${b.n}</b> · ideal <b>${b.min} a ${b.max}</b> · pragas: <b>${b.p}</b><br><small>${b.txt}${b.p?' · '+Object.entries(q).map(([k,n])=>PRAGAS[k].toLowerCase()+': '+n).join(', '):''}</small></span></div>`}
 const avisoAcesso=()=>acesso.length?`⚠ ${acesso.map(z=>z+'º').join(' e ')} andar sem acesso: coloque escada ou rampa (Obra › Andares)`:'';
@@ -2084,7 +2109,7 @@ function panel(){
     return `<h3>Preparar a noite ${S.day}</h3>`+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n)+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],'toque para ouvir')+step_('ticket','Entrada',money(S.ticket))+
      step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+
      step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite</span><b>${money(cost)}</b></div>`+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
-     `<p>${btn('open','Abrir a casa','go',!S.free&&S.cash<cost)} ${btn('maps','🗺 Mapas')}</p>`+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
+     (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
      (S.map.blank?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
   }
@@ -2097,7 +2122,7 @@ function panel(){
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
       return `<div data-a="hl:${k}" style="padding:6px 0"><div class="row" style="border:0"><span>${good?'👍':'👎'} ${TH[k][0]}</span><b>${s.size}</b></div><div class="bar"><i style="width:${pc}%;background:${good?'#6fca7a':'#e8705a'}"></i></div></div>`}).join('')||'<p>Ninguém comentou ainda.</p>');}
-  if(tab==='caixa')return `<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
+  if(tab==='caixa')return caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
     `<h3>Lançamentos</h3>`+S.ledger.slice(-14).reverse().map(l=>`<div class="row"><small>noite ${l.d} · ${l.k}</small><b>${money(l.c)}</b></div>`).join('');
   if(tab==='ver'&&pick){
     if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>Piscina ${c?'cheia':'vazia'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
@@ -2124,13 +2149,13 @@ function ui(){
   put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('help','❓'));
   hud();
 }
-function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span><span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
+function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
   if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(sarueSobra(S))a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>pragaMax(S)/2)a='⚠ Muita praga: um saruê ajuda (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
 function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
-  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
+  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';}
 function act(a){
@@ -2200,7 +2225,9 @@ function act(a){
   else if(k==='freezer'){if(E)return;if(!S.free&&S.cash<CAT.freezer.c){SND.fx('no');flash('Falta '+money(CAT.freezer.c-S.cash)+' para o freezer')}
     else{moveMode=false;pick=null;hi=null;obraPool=null;tab=null;andar(0);build={t:'freezer',rot:0,style:0,at:lugarFreezer(S),volta:'estoque'};flash(build.at?'Toque em ✓ Colocar, ou toque em outro lugar':'Toque no mapa para pôr o freezer')}}
   else if(k==='sell'){snapshot();SND.fx('money');flash((pick.fixo?sellFixo(S,pick.fixo):pick.varal?sellVaral(S,pick.varal):pick.att?sellAtt(S,pick.att.id):pick.wall?sellWall(S,pick.wall.id):sell(S,pick.item.id))||'Vendido');pick=null;tab=null}
-  else if(k==='open'){const r=openNight(S);if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
+  else if(k==='emp'){if(E)return;const v=cabeEmprestar(S);if(v>0){empresta(S,v);SND.fx('money');flash('Empréstimo de '+money(v)+' no caixa')}}
+  else if(k==='quita'){if(E)return;if(paga(S,dividaDe(S))){SND.fx('money');flash(dividaDe(S)?'Falta '+money(dividaDe(S)):'Empréstimo quitado!')}}
+  else if(k==='open'){const{r,p}=abreComEmprestimo(S);if(p&&typeof r!=='string')flash((p.eco?'Noite econômica. ':'')+(p.v?'Empréstimo de '+money(p.v)+' no caixa':''));if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
   else if(k==='skip'){if(E){while(!step(S,E,.5));finish();return}}
   else if(k==='follow')follow=!follow;
   else if(k==='hl'){hi=new Set(E?E.thoughts.filter(t=>t.code===v).map(t=>t.id):[]);tab=null;flash('Em vermelho: '+TH[v][0])}
@@ -2290,6 +2317,7 @@ const HELP=[
  ['🎮 Como funciona','Monte a casa → abra a noite → venda entrada e bebida → leia o relatório → reinvista. A festa vai das 19h à 1h. O jogo salva entre as noites, um jogo para cada mapa.'],
  ['👆 Controles','Arraste para andar, dois dedos para aproximar, <b>⟲ ⟳</b> giram a casa, <b>⤢</b> centraliza. Toque em pessoas e objetos para ver detalhes.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>🖌 Pintar</b> arrasta pisos e paredes, <b>↶</b> desfaz. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
+ ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
  ['🏞 Terreno e andares','Em <b>Obra › 🏞 Terreno</b> você compra lotes (preço fixo, sem limite, para os lados e fundos). O puxadinho, os caixotes, as latas e os fios de luz que vêm no mapa dá para <b>vender ou arrastar</b>: toque neles. Os botões <b>Térreo, 1º e 2º</b> escolhem o andar. Para subir: <b>pilar ou parede</b> embaixo, <b>laje</b> em cima (a até 2 casas do apoio; dá para pintar) e uma <b>escada ou rampa</b> para o povo chegar. Use o <b>guarda-corpo</b> na beira.'],
  ['🏊 Piscina','Toque na piscina para <b>encher, esvaziar, ampliar ou reduzir</b> (ou use <b>Obra</b>, que também constrói uma nova). Arraste a partir da borda ou toque casa a casa e confirme. Verde pode, vermelho não. Cada casa custa R$ 200 e devolve R$ 100 ao aterrar. Cheia, o povo nada. Vazia, vira pista rebaixada: dá para montar DJ, caixas de som e outras coisas dentro.'],
  ['✋ Mudar de lugar','<b>Segure o dedo</b> (ou o botão do mouse) em um objeto já colocado e arraste: verde pode, vermelho não. Não cobra nada. Em <b>Obra › ✋ Arrastar</b> dá para arrumar vários seguidos, sem esperar.'],
