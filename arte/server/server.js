@@ -54,7 +54,7 @@ function pickHost(r){const h=r.members.get(r.host);if(h&&h.sock)return;const n=o
 const cleanSkin=s=>typeof s==='string'&&/^[\w-]{0,24}$/.test(s)?s:'';
 const cleanText=s=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,30):'';
 function addMember(r,sock,d){const m={id:r.nextId++,token:crypto.randomBytes(18).toString('base64url'),nick:cleanNick(d.nick),artist:int(d.artist,0,AC.PODER.length-1,0),skin:cleanSkin(d.skin),ready:false,sock:null,idx:-1,gone:0,
-  seq:0,since:0,inp:{dir:-1,bomb:false,power:false,brush:0,tint:0},inAt:0,sayAt:0};
+  seq:0,since:0,inp:{dir:-1,bomb:false,power:false,cat:false,brush:0,tint:0},inAt:0,sayAt:0};
  r.members.set(m.id,m);attach(r,m,sock);return m;}
 function attach(r,m,sock){if(m.sock&&m.sock!==sock){const old=m.sock;m.sock=null;old.data.room=null;old.data.member=null;old.emit('gone','Sua sessão foi aberta em outro lugar.');old.leave(r.code);old.leave('m:'+r.code);}
  m.sock=sock;m.gone=0;sock.data.room=r;sock.data.member=m;sock.join(r.code);touch(r);}
@@ -81,7 +81,7 @@ function newRound(r){r.round++;r.phase='playing';r.overAt=0;r.hist=[];r.evq=[];r
  const list=r.list.map((q,i)=>{const m=humans(r).find(x=>x.idx===i);return{...q,bot:!m||!m.sock};});
  r.G=AC.createGame({seed:crypto.randomInt(1,2e9),map:r.cfg.map,level:r.cfg.level,ghosts:r.cfg.ghosts,time:r.cfg.time,players:list});
  if(ROUND_TIME)r.G.time=ROUND_TIME;
- for(const m of r.members.values()){m.since=0;m.seq=0;m.inp={dir:-1,bomb:false,power:false,brush:0,tint:0};}
+ for(const m of r.members.values()){m.since=0;m.seq=0;m.inp={dir:-1,bomb:false,power:false,cat:false,brush:0,tint:0};}
  drain(r);r.base=null;delta(r); /* base = o que vai no estado completo; eventos da criação seguem no 1º snapshot */
  for(const m of online(r))if(m.idx>=0)sendFull(r,m);
  r.acc=0;r.sinceSnap=0;lobby(r);}
@@ -90,7 +90,7 @@ const r3=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const json=v=>JSON.stringify(v,r3);
 const SKIP=new Set(['grid','players','events','spiral','seed']);
 const PSKIP=new Set(['cells','think','tx','ty','lx','ly','i','a','name','cd']);
-const pval=(k,v)=>k==='inv'?Math.max(0,v):v;
+const pval=(k,v)=>k==='inv'?Math.max(0,v):k==='catCd'||k==='dash'?Math.ceil(v*10)/10:v;
 /* diferença em relação ao que já foi enviado (entrega confiável e ordenada, então basta mandar o que mudou) */
 function delta(r){const G=r.G,first=!r.base;if(first)r.base={top:{},grid:[],players:G.players.map(()=>({}))};const B=r.base,d={};
  for(const k in G)if(!SKIP.has(k)){const s=json(G[k]);if(s!==undefined&&B.top[k]!==s){B.top[k]=s;d[k]=JSON.parse(s);}}
@@ -119,7 +119,7 @@ function broadcast(r){const d=delta(r),ack={};for(const m of online(r))if(m.idx>
 function stepRoom(r){const G=r.G,now=Date.now(),inputs=[];
  for(const m of r.members.values())if(m.sock&&m.idx>=0){if(now-m.inAt>2000)m.inp.dir=-1;inputs[m.idx]=m.inp;}
  const was=G.over;AC.step(G,inputs);
- for(const m of r.members.values())if(m.idx>=0){m.since++;m.inp.bomb=m.inp.power=false;}
+ for(const m of r.members.values())if(m.idx>=0){m.since++;m.inp.bomb=m.inp.power=m.inp.cat=false;}
  drain(r);
  if(!was&&G.over){r.overAt=now;if(G.winner>=0)r.wins[G.winner]++;r.champ=r.wins.findIndex(n=>n>=(process.env.AC_WINS?WINS:r.cfg.goal));broadcast(r);lobby(r);return;}
  if(++r.sinceSnap>=SNAP)broadcast(r);}
@@ -182,7 +182,7 @@ io.on('connection',sock=>{
   const hs=online(r);if(hs.length+botCount(r)<2)return ack({erro:'Precisa de pelo menos 2 artistas: chame alguém ou ponha um bot.'});
   if(hs.some(q=>q!==m&&!q.ready))return ack({erro:'Ainda tem gente sem marcar "Pronto".'});touch(r);ack({ok:true});startCount(r);});
  on('in',inLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;if(m.idx<0||d.r!==r.round)return;m.inAt=Date.now();touch(r);
-  const seq=int(d.s,1,1e9,0);m.inp.dir=int(d.d,-1,3,-1);if(d.b===1)m.inp.bomb=true;if(d.p===1)m.inp.power=true;
+  const seq=int(d.s,1,1e9,0);m.inp.dir=int(d.d,-1,3,-1);if(d.b===1)m.inp.bomb=true;if(d.p===1)m.inp.power=true;if(d.g===1)m.inp.cat=true;
   m.inp.brush=int(d.br,0,31,0);m.inp.tint=int(d.ti,0,31,0);if(seq>m.seq){m.seq=seq;m.since=0;}});
  on('say',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c,free=cleanText(d.t),i=int(d.m,0,FALAS.length-1,-1),now=Date.now();if((i<0&&!free)||now-m.sayAt<1200)return;m.sayAt=now;touch(r);
   io.to(r.code).emit('say',{id:m.id,idx:m.idx,nick:m.nick,text:free||FALAS[i],free:!!free});});
