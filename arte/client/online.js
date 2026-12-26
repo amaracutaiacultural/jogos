@@ -3,8 +3,11 @@
 (()=>{
 'use strict';
 /* ÚNICO lugar com o endereço do servidor. Em localhost ou *.onrender.com usa a própria origem. */
-const SERVIDOR='https://arte-e-caos.onrender.com';
-const H=location.hostname,MESMA=/^https?:$/.test(location.protocol)&&(H==='localhost'||H==='127.0.0.1'||/\.onrender\.com$/.test(H));
+const SERVIDOR='https://rabo-solto.onrender.com';
+/* Servidor único dos jogos: o Arte & Caos atende em /arte/. O endereço antigo (arte-e-caos) e o localhost seguem na raiz. */
+const H=location.hostname,RAIZ=H==='localhost'||H==='127.0.0.1'||H==='arte-e-caos.onrender.com';
+const MESMA=/^https?:$/.test(location.protocol)&&(RAIZ||H==='rabo-solto.onrender.com');
+const CAMINHO=MESMA&&RAIZ?'/socket.io':'/arte/socket.io';
 const URL_SRV=MESMA?'':SERVIDOR;
 const BASE=(document.currentScript&&document.currentScript.src||'client/online.js').replace(/online\.js.*$/,'');
 const FALAS=['Bora!','Boa!','Que obra!','Ops...','Peraí','Vem que tem','Sem chance','Kkkkk','Mais uma?','Valeu!'];
@@ -24,14 +27,14 @@ const store={get(s,k){try{return window[s].getItem(k);}catch(_){return null;}},s
 const full=()=>{try{APP.full&&APP.full.enter();}catch(_){}};
 const unlock=()=>{try{APP.audio.unlock();}catch(_){}};
 const accountName=()=>{try{return APP.account&&APP.account.name()||'';}catch(_){return '';}};
-const linkOf=code=>(/^https?:$/.test(location.protocol)&&H!=='appassets.androidplatform.net'?location.origin+location.pathname:SERVIDOR+'/')+'?sala='+code;
+const linkOf=code=>(/^https?:$/.test(location.protocol)&&H!=='appassets.androidplatform.net'?location.origin+location.pathname:'https://amaracutaiacultural.github.io/jogos/arte/')+'?sala='+code;
 function setUrl(code){try{const u=new URL(location.href);code?u.searchParams.set('sala',code):u.searchParams.delete('sala');history.replaceState(history.state,'',u);}catch(_){}}
 function remember(v){const s=v?JSON.stringify(v):null;store.set('sessionStorage','ac-sala',s);store.set('localStorage','ac-sala',s);}
 const saved=s=>{try{return JSON.parse(store.get(s,'ac-sala'));}catch(_){return null;}};
 
 /* ---------- conexão ---------- */
 function lib(){if(window.io)return Promise.resolve();return libP||(libP=new Promise((ok,no)=>{const s=h('script',{src:BASE+'vendor/socket.io.min.js'});s.onload=ok;s.onerror=()=>{libP=null;s.remove();no(new Error('lib'));};document.head.append(s);}));}
-async function connect(){await lib();if(!sock){sock=window.io(URL_SRV||undefined,{transports:['websocket','polling'],reconnectionDelay:600,reconnectionDelayMax:3000,timeout:20000});wire(sock);}
+async function connect(){await lib();if(!sock){sock=window.io(URL_SRV||undefined,{path:CAMINHO,transports:['websocket','polling'],reconnectionDelay:600,reconnectionDelayMax:3000,timeout:20000});wire(sock);}
  if(sock.connected)return;if(!sock.active)sock.connect();
  await new Promise((ok,no)=>{const t=setTimeout(()=>{sock.off('connect',f);no(new Error('tempo'));},75000),f=()=>{clearTimeout(t);ok();};sock.once('connect',f);});}
 function ask(ev,data){return new Promise(ok=>sock.timeout(15000).emit(ev,data,(err,r)=>ok(err?{erro:'O servidor não respondeu.'}:r||{})));}
