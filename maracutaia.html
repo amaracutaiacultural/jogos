@@ -300,22 +300,32 @@ function canMoveAtt(S,a,wall,face,h,E){if(E)return 'Mexa nele com a casa fechada
 // ---------- bichos: pragas que aparecem na casa, saruês que comem, Catuaba
 const PRAGAS={pernilongo:'Pernilongos',escorpiao:'Escorpiões',bicho:'Bichinhos',fruta:'Frutas caídas'};
 const PRAGA_MAX=24;
-const pragaMax=S=>PRAGA_MAX+4*(S.lots||0);
+// quanto maior a casa, mais praga aparece e mais saruê ela comporta (andar de cima conta metade)
+const areaCasas=S=>{const t=terr(S);return (t.x1-t.x0)*(16-t.y0)+S.items.filter(i=>CAT[i.t].slab).length/2};
+const areaF=S=>Math.max(1,areaCasas(S)/300);
+const pragaMax=S=>Math.min(64,Math.round(PRAGA_MAX*areaF(S)));
+// S.publico é o pico de gente da noite (só sobe durante a festa, para não oscilar a cada entrada e saída)
+function sarueIdeal(S){const min=Math.max(1,Math.round(areaCasas(S)/300))+((S.publico||0)>=70?1:0);return{min,max:min+1}}
+const sarueSobra=S=>Math.max(0,count(S,'sarue')-sarueIdeal(S).max);
 const petsOf=S=>{let gato=0;return S.items.filter(i=>CAT[i.t].pet).sort((a,b)=>(b.t==='catuaba')-(a.t==='catuaba')).filter(i=>CAT[i.t].pet!=='cat'||!gato++)};
-function spawnPraga(S,n=1){S.pragas=S.pragas||[];const pes=S.items.filter(i=>['banana','tree','ipe','ipe2'].includes(i.t));
+function spawnPraga(S,n=1,tipo){S.pragas=S.pragas||[];const pes=S.items.filter(i=>['banana','tree','ipe','ipe2'].includes(i.t));
   const T_=terr(S);
-  while(n-->0&&S.pragas.length<pragaMax(S)){const r=rnd(),k=r<.33?'pernilongo':r<.48?'escorpiao':r<.74?'bicho':'fruta';
+  while(n-->0&&S.pragas.length<pragaMax(S)){const r=rnd(),k=tipo||(r<.33?'pernilongo':r<.48?'escorpiao':r<.74?'bicho':'fruta');
     for(let t=0;t<40;t++){let x=ri(T_.x0,T_.x1-1),y=ri(T_.y0,15);
       if(k==='fruta'&&pes.length&&t<8){const a=pes[ri(0,pes.length-1)];x=a.x+ri(-1,1);y=a.y+ri(-1,1)}
       if(x<T_.x0||y<T_.y0||x>=T_.x1||y>15||solid(S,x,y)||inPool(S,x,y)||S.pragas.some(g=>g.x===x&&g.y===y))continue;
       S.pragas.push({id:S.nextId++,k,x,y});break;}}}
-const sarueFator=S=>{const n=count(S,'sarue');return n>=4?Math.max(.6,1-(n-3)*.1):1};
-function sarueStatus(S){const n=count(S,'sarue'),p=(S.pragas||[]).length;
-  const txt=n===0?(p?'Sem saruê: as pragas vão se acumulando':'Sem saruê'):n<=2?'Equilíbrio bom: eles limpam o quintal':n===3?'Quase demais: com mais um, o público se assusta':'Saruê demais: está espantando visitante';
-  return{n,p,txt,cor:n>=4||p>12?'#ff8a70':n===3||p>6?'#ffd34d':'#8fe39a',icone:n>=4?'🚫':n===3?'⚠️':n?'✅':'🦝'};}
+const sarueFator=S=>Math.max(.6,1-sarueSobra(S)*.1);
+function sarueStatus(S){const n=count(S,'sarue'),p=(S.pragas||[]).length,{min,max}=sarueIdeal(S),m=pragaMax(S);
+  const est=n<min?'poucos':n>max?'demais':'bom';
+  const txt={poucos:n?'Poucos: ainda sobra praga':'Sem saruê: as pragas vão se acumulando',bom:'Bom: eles limpam o quintal',demais:'Demais: está espantando visitante'}[est];
+  return{n,p,min,max,est,txt,linha:'Saruês: tem '+n+' · ideal '+min+' a '+max,
+    cor:est==='demais'||p>m/2?'#ff8a70':est==='poucos'||p>m/4?'#ffd34d':'#8fe39a',icone:est==='demais'?'🚫':est==='poucos'?'⚠️':'✅'};}
 function bichos(S,E,dt){
   S.pragas=S.pragas||[];
-  if(E.t<CLOSE&&E.t>=E.pragaT){E.pragaT=E.t+11;spawnPraga(S)}
+  if(E.t<CLOSE&&E.t>=E.pragaT){E.pragaT=E.t+11/(1+(areaF(S)-1)*.6);spawnPraga(S);
+    // mais gente na casa, mais fruta e resto pelo chão
+    if(rnd()<Math.min(.6,E.vis.filter(v=>v.paid).length/160))spawnPraga(S,1,'fruta')}
   const longe=dist, T_=terr(S);
   const passeia=p=>{if(E.t>p.wait){p.wait=E.t+8+rnd()*25;const and=[0,...[1,2].filter(z=>S.items.some(i=>Z(i)===z&&CAT[i.t].slab))],z=and[Math.floor(rnd()*and.length)],l=z?S.items.filter(i=>Z(i)===z&&CAT[i.t].slab):null,a=l&&l[Math.floor(rnd()*l.length)];
     const t=tilesFrom(S,a?a.x:ri(T_.x0,T_.x1-1),a?a.y:ri(T_.y0,14),1,z)[0];if(!t[2]&&poolFull(S)&&inPool(S,t[0],t[1]))return;goTile(S,p,t[0],t[1],t[2]);}};
@@ -336,7 +346,7 @@ function bichos(S,E,dt){
           continue;}}
       continue;
     } else if(move(p,dt*.45))passeia(p);
-    if(rnd()<dt*.25){const v=E.vis.find(v=>v.paid&&v.st==='do'&&longe(v,p)<3&&!v.cool[p.kind]);if(v){v.cool[p.kind]=1;think(E,v,p.kind==='sarue'&&count(S,'sarue')>=4?'sarue_demais':p.kind);}}
+    if(rnd()<dt*.25){const v=E.vis.find(v=>v.paid&&v.st==='do'&&longe(v,p)<3&&!v.cool[p.kind]);if(v){v.cool[p.kind]=1;think(E,v,p.kind==='sarue'&&sarueSobra(S)?'sarue_demais':p.kind);}}
   }
 }
 const attPos=(S,a)=>{const w=S.walls.find(w=>w.id===a.wall),z=Z(w); return w.side==='N'?{x:w.x,y:a.face?w.y:w.y-1,z}:{x:a.face?w.x:w.x-1,y:w.y,z};};
@@ -402,7 +412,7 @@ function openNight(S){
   for(let i=0;i<S.staff.limpeza;i++) wk('limpeza',23,13,3+i);
   const booth=S.items.find(i=>i.t==='djbooth'); if(booth&&S.dj>0){const d=DIR[booth.rot||0];wk('dj',22,booth.x-d[0]*.6,booth.y-d[1]*.6,Z(booth));E.workers.at(-1).face=-(booth.rot||0)*Math.PI/2;}
   E.pets=petsOf(S).map((i,k)=>({id:'p'+k,kind:CAT[i.t].pet,x:i.x,y:i.y,z:Z(i),px:i.x,py:i.y,pz:Z(i),path:[],wait:E.t+rnd()*20,home:i}));
-  E.comidas=0;E.carinhos=0;E.pragaT=E.t+10;S.pragas=S.pragas||[];spawnPraga(S,Math.max(0,5-S.pragas.length)+ri(0,2));
+  E.comidas=0;E.carinhos=0;E.pragaT=E.t+10;S.pragas=S.pragas||[];spawnPraga(S,Math.max(0,Math.round(5*areaF(S))-S.pragas.length)+ri(0,2));
   const wc=S.items.find(i=>CAT[i.t].wc&&alc(i)); E.wcSlots=tilesFrom(S,wc.x,wc.y,20,Z(wc)).slice(1);
   return E;
 }
@@ -582,7 +592,7 @@ function step(S,E,dt){
         if(E.trash.some(t=>dist(t,v)<3)&&rnd()<.4) think(E,v,'lixo');
         if(E.vis.length>capOf(S)*.95&&rnd()<.3) think(E,v,'lotado');
         const pg=S.pragas?.find(g=>dist(g,v)<=2); if(pg&&rnd()<.5) think(E,v,'pr_'+pg.k);
-        const ns=count(S,'sarue'); if(ns>=4&&rnd()<Math.min(.6,(ns-3)*.15)){think(E,v,'sarue_demais'); if(rnd()<.2){leave(S,E,v,'Se assustou com tanto saruê');continue;}}
+        const ns=sarueSobra(S); if(ns&&rnd()<Math.min(.6,ns*.1*(.5+(S.publico||0)/80))){think(E,v,'sarue_demais'); if(rnd()<.2){leave(S,E,v,'Se assustou com tanto saruê');continue;}}
       }
       if(E.raining&&!covered(S,v.x,v.y,Z(v))&&v.doing!=='shelter'&&rnd()<dt*.2) v.end=E.t;
       if(E.t>=v.end&&there){v.doing=null;decide(S,E,v);}
@@ -590,6 +600,7 @@ function step(S,E,dt){
     if(E.t>=CLOSE) leave(S,E,v,'A casa fechou');
   }
   E.peak=Math.max(E.peak,E.vis.filter(v=>v.paid&&v.st!=='leave').length);
+  if(E.peak>(S.publico||0))S.publico=E.peak;
   bichos(S,E,dt);
   // limpeza
   for(const w of E.workers.filter(w=>w.role==='limpeza')){
@@ -622,9 +633,10 @@ function closeNight(S,E){
   if(has('alto')) tips.push('Som alto demais: abaixe o volume das caixas.'); if(has('baixo')) tips.push('Pista reclamou do som baixo: suba o volume.');
   if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push('Casa suja: contrate limpeza e ponha lixeiras.');
   if(has('cerveja')&&!S.beer) tips.push('O público quer cerveja: pesquise em Estoque.');
-  const ns=count(S,'sarue'), praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
-  if(ns>=4) tips.unshift('Saruê demais espanta visitante: deixe só 1 ou 2 (toque neles para vender).');
-  else if((praga||(S.pragas||[]).length>8)&&ns<2) tips.unshift(ns?'Ainda sobra praga: um segundo saruê ajuda.':'Pernilongo, escorpião e fruta caída incomodam: coloque um saruê (Obra › Bichos).');
+  S.publico=E.peak;
+  const sb=sarueStatus(S), ideal=sb.min+' a '+sb.max, praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
+  if(sb.est==='demais') tips.unshift(`Saruê demais espanta visitante: o ideal para a sua casa e público é ${ideal} (toque neles para vender).`);
+  else if((praga||(S.pragas||[]).length>pragaMax(S)/3)&&sb.est==='poucos') tips.unshift(sb.n?`Ainda sobra praga: o ideal para a sua casa e público é ${ideal} saruês.`:`Pernilongo, escorpião e fruta caída incomodam: coloque saruê (Obra › Bichos), o ideal é ${ideal}.`);
   // a equipe de limpeza recolhe um pouco do que sobrou
   S.pragas=(S.pragas||[]).slice(S.staff.limpeza*3);
   const r={comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
@@ -690,7 +702,7 @@ Object.assign(CAT,{
  rampa:{n:'Rampa',c:90000,cat:'Andares',link:2,beauty:3,d:'Liga este andar ao de cima (ocupa 2 casas; gire para escolher o sentido)'},
  w_guarda:{n:'Guarda-corpo',c:4000,cat:'Andares',wall:1,d:'Proteção baixa para a beira da laje'},
 });
-CAT.sarue.n='Saruê';CAT.sarue.d='Come pernilongo, escorpião, bichinho e fruta caída. 1 ou 2 ajudam muito; 4 ou mais espantam visitante.';
+CAT.sarue.n='Saruê';CAT.sarue.d='Come pernilongo, escorpião, bichinho e fruta caída. A quantidade ideal depende do tamanho da casa e do público; demais espanta visitante.';
 CAT.cathouse.n='Casinha do Catuaba';
 })();
 
@@ -1724,7 +1736,7 @@ function confirmBuild(){const g=ghostState();if(!g){flash('Toque no mapa primeir
   snapshot();SND.fx('put');
   if(build.move){const i=S.items.find(i=>i.id===build.move);moveItem(S,i.id,g.x,g.y,E,VF);i.rot=build.rot;pick={item:i};build=null;tab='ver';flash('Movido')}
   else{const err=g.kind==='wall'?buyWall(S,g.t,g.x,g.y,g.side,E,VF):g.kind==='att'?buyAtt(S,g.t,g.wall.id,g.face,g.h,build.style):buy(S,g.t,g.x,g.y,E,VF,build.rot);
-    if(err)flash(err);else{flash(g.t==='sarue'?'Saruês: '+count(S,'sarue')+' · '+sarueStatus(S).txt:CAT[g.t].n+' colocado');build.at=null}}
+    if(err)flash(err);else{flash(g.t==='sarue'?sarueStatus(S).linha+' · '+sarueStatus(S).est:CAT[g.t].n+' colocado');build.at=null}}
   changed();}
 function buildBar(){const el=$('bbar');if(!build){if(!moveMode){el.style.display='none';return}el.style.display='flex';el.innerHTML='<span>✋ Arraste um objeto para mudar de lugar</span>'+btn('undo','↶ Desfazer')+btn('drag','✓ Pronto','go');return}el.style.display='flex';
   if(build.t==='remove'){el.innerHTML='<span>Toque no que quer vender</span>'+btn('undo','↶ Desfazer')+btn('bx','✕ Fechar');return}
@@ -1734,7 +1746,7 @@ function buildBar(){const el=$('bbar');if(!build){if(!moveMode){el.style.display
 const btn=(a,label,cls='',dis=false)=>`<button data-a="${a}" class="${cls}"${dis?' disabled':''}>${label}</button>`;
 const step_=(k,label,val,sub='')=>`<div class="row"><span>${label}${sub?`<br><small>${sub}</small>`:''}</span><span class="ctl">${btn(k+':-1','−')}<b>${val}</b>${btn(k+':1','+')}</span></div>`;
 function bichoRow(){const b=sarueStatus(S),q={};for(const g of S.pragas||[])q[g.k]=(q[g.k]||0)+1;
-  return `<div class="row"><span>${b.icone} Saruês: <b style="color:${b.cor}">${b.n}</b> · pragas: <b style="color:${b.cor}">${b.p}</b><br><small>${b.txt}${b.p?' · '+Object.entries(q).map(([k,n])=>PRAGAS[k].toLowerCase()+': '+n).join(', '):''}</small></span></div>`}
+  return `<div class="row"><span>${b.icone} Saruês: tem <b style="color:${b.cor}">${b.n}</b> · ideal <b>${b.min} a ${b.max}</b> · pragas: <b>${b.p}</b><br><small>${b.txt}${b.p?' · '+Object.entries(q).map(([k,n])=>PRAGAS[k].toLowerCase()+': '+n).join(', '):''}</small></span></div>`}
 const avisoAcesso=()=>acesso.length?`⚠ ${acesso.map(z=>z+'º').join(' e ')} andar sem acesso: coloque escada ou rampa (Obra › Andares)`:'';
 function showLand(){const t=terr(S);modal(`<h3>Comprar terreno</h3><p>Seu terreno: <b>${t.x1-t.x0} × ${16-t.y0}</b> casas. Cada lote soma 6 casas para um lado, e o próximo fica mais caro. Terreno maior atrai mais gente.</p>`+
   Object.entries(LOTS).map(([d,n])=>{const no=canLot(S,d);return `<div class="row"><span>${n}<br><small>${no||'+6 casas'}</small></span>${btn('lot:'+d,S.free?'Grátis':money(lotPrice(S)),'go',!!no)}</div>`}).join('')+`<p>${btn('close','Voltar')}</p>`)}
@@ -1785,8 +1797,8 @@ function ui(){
   put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('help','❓'));
   hud();
 }
-function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span><span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')}</span>`:'');
-  if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(count(S,'sarue')>=4)a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>12)a='⚠ Muita praga: um saruê ajuda (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
+function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span><span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
+  if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(sarueSobra(S))a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>pragaMax(S)/2)a='⚠ Muita praga: um saruê ajuda (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
 function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
@@ -1936,7 +1948,7 @@ const HELP=[
  ['🏞 Terreno e andares','Em <b>Obra › 🏞 Terreno</b> você compra lotes. Os botões <b>Térreo, 1º e 2º</b> escolhem o andar. Para subir: <b>pilar ou parede</b> embaixo, <b>laje</b> em cima (a até 2 casas do apoio; dá para pintar) e uma <b>escada ou rampa</b> para o povo chegar. Use o <b>guarda-corpo</b> na beira.'],
  ['🏊 Piscina','Toque na piscina para <b>encher ou esvaziar</b>. Cheia, o povo nada. Vazia, vira pista rebaixada: dá para montar DJ, caixas de som e outras coisas dentro.'],
  ['✋ Mudar de lugar','<b>Segure o dedo</b> (ou o botão do mouse) em um objeto já colocado e arraste: verde pode, vermelho não. Não cobra nada. Em <b>Obra › ✋ Arrastar</b> dá para arrumar vários seguidos, sem esperar.'],
- ['🐱 Catuaba e saruês','Em <b>Obra › Bichos</b>. O <b>Catuaba</b> passeia na festa, o povo faz carinho e fica mais feliz. Pernilongos, escorpiões, bichinhos e frutas caídas incomodam; o <b>saruê</b> come tudo. <b>1 ou 2</b> ajudam, 3 é o limite, <b>4 ou mais espantam visitante</b>.'],
+ ['🐱 Catuaba e saruês','Em <b>Obra › Bichos</b>. O <b>Catuaba</b> passeia na festa, o povo faz carinho e fica mais feliz. Pernilongos, escorpiões, bichinhos e frutas caídas incomodam; o <b>saruê</b> come tudo. O jogo mostra quantos você tem e o <b>ideal</b>: casa maior (terreno e andares) e casa cheia pedem mais saruês. <b>Acima do ideal espantam visitante</b>.'],
  ['🖼 Na parede','Quadros, neon, telão, caixas e outros grudam nas paredes. Toque no enfeite para trocar de lado, subir, descer, deslizar ou mudar o estilo (quando houver).'],
  ['🎉 Noite','O DJ precisa da cabine; sem cabine, use a playlist. Cada atendente precisa de um módulo de balcão. Divulgação traz mais gente. Muita gente sem estrutura vira fila.'],
  ['🥤 Estoque e comidas','Água e refrigerante desde o começo. Depois da 1ª noite: estante de salgadinhos e pesquisa da cerveja (precisa de freezer). Geladeira aumenta o estoque. Barracas e jogos dão lucro sozinhos, sem estoque.'],
