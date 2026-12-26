@@ -18,8 +18,10 @@ addEventListener('storage',()=>{if(user)rotulo()});
 const baixar=el('button',{type:'button',className:'cv ap'},'📲 Apps');baixar.onclick=()=>{const a=document.getElementById('apps');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})};
 /* linha do perfil: foto, nome e posição; um toque abre a aba Perfil */
 const tira=el('button',{type:'button',className:'tira',hidden:true});tira.onclick=()=>ir('perfil');
+/* círculo do topo: abre o Perfil, em qualquer aba */
+const bolinha=main.querySelector('#meu-perfil');bolinha.onclick=()=>ir('perfil');
 let meusNumeros='';
-function verTira(){tira.hidden=!user;if(!user)return;const q=el('span',{className:'q'});q.append(el('b',null,meu()),el('small',null,meusNumeros||'Ver meu perfil e recordes'));tira.replaceChildren(bola(meu(),user.uid),q,el('span',{className:'seta'},'›'))}
+function verTira(){tira.hidden=bolinha.hidden=!user;if(!user)return;bolinha.replaceChildren(bola(meu(),user.uid));const q=el('span',{className:'q'});q.append(el('b',null,meu()),el('small',null,meusNumeros||'Ver meu perfil e recordes'));tira.replaceChildren(bola(meu(),user.uid),q,el('span',{className:'seta'},'›'))}
 async function lerTira(){try{const{dados}=await lerPontos(),geral=dados.filter(d=>d.jogo!=='perfil'),t=soma(geral.filter(d=>d.uid===user.uid)),p=lugar(geral,user.uid);meusNumeros=p?p+'º no geral · '+(t.p+2*t.v)+' pontos':'Jogue para entrar no ranking';verTira()}catch(e){}}
 barra.append(tira,entrar,troco,forma,online,chamar,baixar,aviso);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
@@ -207,8 +209,8 @@ document.head.append(el('style',null,`
 .abas span{font-size:22px;line-height:1.1}.abas small{font-size:11px;font-weight:700;opacity:.7}.abas button[aria-current]{background:linear-gradient(135deg,#ffe14d,#ff9ed0);color:#141021}.abas button[aria-current] small{opacity:1}
 .abas i{position:absolute;top:6px;left:calc(50% + 9px);width:11px;height:11px;border-radius:50%;background:#ff5da2}.abas i[hidden]{display:none}
 body.com-abas{padding-bottom:calc(92px + env(safe-area-inset-bottom))}body.com-abas .av{bottom:calc(90px + env(safe-area-inset-bottom))}
-main[data-aba=jogos]>.chat,main[data-aba=jogos]>.pg,main[data-aba=chat]>:not(.chat),main[data-aba=ranking]>:not(.pg-ranking),main[data-aba=perfil]>:not(.pg-perfil){display:none!important}
-main[data-aba=chat] .chat .msgs{height:calc(100vh - 240px);height:calc(100dvh - 240px);min-height:240px}
+main[data-aba=jogos]>.chat,main[data-aba=jogos]>.pg,main[data-aba=chat]>:not(.chat):not(.topo),main[data-aba=ranking]>:not(.pg-ranking):not(.topo),main[data-aba=perfil]>:not(.pg-perfil):not(.topo){display:none!important}
+main[data-aba=chat] .chat .msgs{height:calc(100vh - 300px);height:calc(100dvh - 300px);min-height:240px}
 .pg{max-width:460px;margin:8px auto 0;text-align:left}.rk.pagina{position:static;display:block;background:none}.rk.pagina .cx{max-width:none;max-height:none;border-bottom:2px solid var(--borda,#35d9ff);border-radius:18px}.rk.pagina .corpo{overflow:visible;padding-bottom:18px}
 .acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .conta .tira{display:flex;align-items:center;gap:12px;width:100%;max-width:420px;margin:0 auto 12px;padding:10px 14px;text-align:left;border:1.5px solid var(--borda,#4a456e)!important;border-radius:18px!important;background:var(--cartao,#1c1933);color:var(--tinta,#fff);box-shadow:0 6px 0 #ffe14d55;font-family:system-ui,sans-serif;cursor:pointer}.conta .tira[hidden]{display:none}
@@ -271,15 +273,16 @@ async function ranking(alvo){
 const chat=el('section',{className:'chat',hidden:true}),msgs=el('div',{className:'msgs'}),escreve=el('form'),texto=el('input',{maxLength:200,placeholder:'Escreva para a turma…',autocomplete:'off',enterKeyHint:'send'}),erro=el('small',{hidden:true});
 texto.setAttribute('aria-label','Mensagem para o chat geral');msgs.setAttribute('aria-live','polite');
 escreve.append(texto,el('button',{type:'submit'},'Enviar'));chat.append(el('strong',null,'💬 Chat geral'),msgs,escreve,erro);
-/* menu de baixo: Jogos, Chat, Ranking e Perfil */
+/* menu de baixo: Jogos, Chat e Ranking (o Perfil abre pelo círculo do topo) */
 const abas=el('nav',{className:'abas',hidden:true}),botoes={},novo=el('i',{hidden:true});
 abas.setAttribute('aria-label','Menu do Salão');
-[['jogos','🎮','Jogos'],['chat','💬','Chat'],['ranking','🏆','Ranking'],['perfil','👤','Perfil']].forEach(([k,i,t])=>{const b=el('button',{type:'button'});b.append(el('span',null,i),el('small',null,t));b.onclick=()=>ir(k);botoes[k]=b;abas.append(b)});
+[['jogos','🎮','Jogos'],['chat','💬','Chat'],['ranking','🏆','Ranking']].forEach(([k,i,t])=>{const b=el('button',{type:'button'});b.append(el('span',null,i),el('small',null,t));b.onclick=()=>ir(k);botoes[k]=b;abas.append(b)});
 botoes.chat.append(novo);botoes.chat.hidden=true;document.body.append(abas);
 const pgRanking=el('section',{className:'pg pg-ranking'}),pgPerfil=el('section',{className:'pg pg-perfil'}),miolo=el('div'),acoes=el('div',{className:'conta acoes'});
 pgPerfil.append(miolo,acoes);main.querySelector('header').after(chat,pgRanking,pgPerfil);
 let visto=null,naTela='',atual='jogos';
 function ir(k){if(k!=='jogos'&&!user)k='jogos';atual=k;main.dataset.aba=k;Object.entries(botoes).forEach(([n,b])=>n===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ k==='perfil'?bolinha.setAttribute('aria-current','page'):bolinha.removeAttribute('aria-current');
  document.querySelectorAll('.rk:not(.pagina),.nf').forEach(o=>o.remove());scrollTo(0,0);
  if(k==='chat'){visto=naTela;novo.hidden=true;msgs.scrollTop=msgs.scrollHeight}
  if(k==='ranking')ranking(pgRanking);if(k==='perfil')perfil(user.uid,meu(),miolo)}

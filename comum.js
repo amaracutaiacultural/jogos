@@ -92,9 +92,10 @@ window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.
   history.replaceState(null,'',location.pathname);b.click()},300)})();
 /* botão para autorizar, só no Salão */
 if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=document.createElement('button');b.type='button';b.textContent='🔔 Ativar avisos de convite';
- b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;font:bold 14px system-ui;padding:10px 14px;border:0;border-radius:10px;background:#3ee0ff;color:#12072a';
+ b.style.cssText='margin-right:auto;min-height:44px;font:bold 14px system-ui;padding:10px 14px;border:0;border-radius:10px;background:#3ee0ff;color:#12072a';
  b.onclick=()=>Notification.requestPermission().then(()=>{b.remove();toca()});
- addEventListener('DOMContentLoaded',()=>document.body.appendChild(b));if(document.body)document.body.appendChild(b)}
+ /* fica na barra do topo, sem cobrir os jogos nem o chat */
+ const poe=()=>(document.querySelector('.topo')||document.body).prepend(b);addEventListener('DOMContentLoaded',poe);if(document.body)poe()}
 /* dentro de um jogo: quem entrou pelo Salão aparece lá como "jogando <jogo>" */
 let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
 if(!jogo||!logado||location.origin!==new URL(base).origin)return;
