@@ -28,9 +28,9 @@ function cartoes(){
  main.querySelectorAll('li').forEach(li=>{
   if(!li.querySelector('.info'))return;
   let s=li.querySelector('.soc');
-  if(!s){s=el('div',{className:'soc'});const a=el('button',{type:'button',className:'nt'}),b=el('button',{type:'button'},'💡 Ideia');a.onclick=()=>painel(nome(li));b.onclick=()=>window.salaoIdeia(nome(li));s.append(a,b);li.append(s)}
-  const v=notas.filter(n=>n.jogo===slug(nome(li))),t=v.length?'★ '+(v.reduce((x,n)=>x+n.nota,0)/v.length).toFixed(1).replace('.',',')+' ('+v.length+')':'☆ Avaliar';
-  const a=s.querySelector('.nt');if(a.textContent!==t)a.textContent=t;
+  if(!s){s=el('div',{className:'soc'});const a=el('button',{type:'button',className:'nt'}),b=el('button',{type:'button'},'Ideia');a.onclick=()=>painel(nome(li));b.onclick=()=>window.salaoIdeia(nome(li));s.append(a,b);li.append(s)}
+  const v=notas.filter(n=>n.jogo===slug(nome(li))),t=v.length?(v.reduce((x,n)=>x+n.nota,0)/v.length).toFixed(1).replace('.',',')+' ('+v.length+')':'Avaliar';
+  const a=s.querySelector('.nt');a.classList.toggle('tem',v.length>0);if(a.textContent!==t)a.textContent=t;
  });
 }
 function painel(jogo){
@@ -67,11 +67,12 @@ function quadro(){if(!user)return;
  const v=vivos();
  [online,onlineChat].forEach(alvo=>{const fila=el('div',{className:'fila'});
   v.forEach(g=>{const eu=g.id===user.uid,b=el('button',{type:'button',className:'gente'+(/ \+$/.test(g.jogo||'')&&!eu?' sala':'')}),a=el('span',{className:'ft'});
-   a.append(bola(g.nome,g.id),el('i'));b.append(a,el('small',null,eu?'Você':g.nome));b.setAttribute('aria-label',(eu?'Você':g.nome)+', online');b.onclick=()=>acoesDe(g);fila.append(b)});
-  const mais=el('button',{type:'button',className:'gente mais'});mais.append(el('span',{className:'ft'},'+'),el('small',null,'Chamar'));mais.onclick=()=>convidar();fila.append(mais);
-  const num=el('button',{type:'button',className:'gente mais num-sala'});num.append(el('span',{className:'ft'},'#'),el('small',null,'Sala'));num.onclick=entrarNumero;fila.append(num);
+   a.append(bola(g.nome,g.id),el('i'));b.append(a,el('small',null,eu?'Você':g.nome));b.setAttribute('aria-label',(eu?'Você':g.nome)+', online');b.title=eu?'Você':g.nome;b.onclick=()=>acoesDe(g);fila.append(b)});
+  const mais=el('button',{type:'button',className:'gente mais'});mais.append(el('span',{className:'ft'},'+'),el('small',null,'Chamar'));mais.onclick=()=>convidar();
+  const num=el('button',{type:'button',className:'gente mais num-sala'});num.append(el('span',{className:'ft'},'#'),el('small',null,'Sala'));num.onclick=entrarNumero;const solto=alvo===online;if(!solto)fila.append(mais,num);
   const antes=alvo.querySelector('.fila'),rolou=antes?antes.scrollLeft:0;
-  alvo.replaceChildren(el('strong',null,'🟢 '+v.length+' online'),fila);fila.scrollLeft=rolou});
+  const acao=el('div',{className:'faz'});if(solto)acao.append(mais,num);
+  alvo.replaceChildren(el('strong',null,v.length+' online'),fila,...(solto?[acao]:[]));fila.scrollLeft=rolou});
 }
 /* toque numa pessoa: o que dá para fazer com ela */
 function acoesDe(g){
@@ -88,7 +89,7 @@ function acoesDe(g){
  op('👤 Ver perfil',()=>perfil(g.id,g.nome));
 }
 function verGente(){if(ouveGente){ouveGente();ouveGente=null}gente=[];if(!user){online.textContent=onlineChat.textContent='';return}
- online.textContent=onlineChat.textContent='🟢 Procurando quem está online…';
+ online.textContent=onlineChat.textContent='Procurando quem está online…';
  ouveGente=db.collection('salao_online').orderBy('em','desc').limit(50).onSnapshot(s=>{
   gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:x.jogo,aceita:x.aceita!==false,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
   ()=>{online.textContent='Não deu para ver quem está online. Recarregue a página.'})}
@@ -173,7 +174,7 @@ async function perfil(uid,nomeDe,alvo){
  document.querySelectorAll('.rk:not(.pagina)').forEach(o=>o.remove());
  const f=el('div',{className:alvo?'rk pagina':'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),corpo=el('div',{className:'corpo'}),eu=user&&uid===user.uid;
  x.setAttribute('aria-label','Fechar');x.onclick=()=>f.remove();f.onclick=e=>{if(e.target===f)f.remove()};
- topo.append(el('strong',null,eu?'👤 Meu perfil':'👤 Perfil'));if(!alvo)topo.append(x);c.append(topo,corpo);f.append(c);alvo?alvo.replaceChildren(f):document.body.append(f);
+ topo.append(el('strong',null,eu?'Meu perfil':'Perfil'));if(!alvo)topo.append(x);c.append(topo,corpo);f.append(c);alvo?alvo.replaceChildren(f):document.body.append(f);
  corpo.append(el('div',{className:'vazio'},'Carregando…'));
  if(!pronto||!user)return;
  await descarregar();
@@ -189,7 +190,7 @@ async function perfil(uid,nomeDe,alvo){
   const arq=el('input',{type:'file',accept:'image/*',hidden:true}),bio=el('input',{maxLength:80,value:p.bio||'',placeholder:'Sua frase (opcional)'}),m=el('p',{className:'msg'}),form=el('form',{className:'edita'});
   let nova=fotoOk(p.foto)?p.foto:'';
   const trocar=el('button',{type:'button'},'📷 Escolher foto'),tirar=el('button',{type:'button'},'Tirar foto do perfil'),salvar=el('button',{type:'submit',className:'forte'},'Salvar');
-  bio.setAttribute('aria-label','Sua frase');trocar.onclick=()=>arq.click();tirar.onclick=()=>{nova='';foto.style.background='#35d9ff';foto.textContent=(quem[0]||'?').toUpperCase();m.textContent='Toque em Salvar para confirmar.'};
+  bio.setAttribute('aria-label','Sua frase');trocar.onclick=()=>arq.click();tirar.onclick=()=>{nova='';foto.style.background='#c4a7e8';foto.textContent=(quem[0]||'?').toUpperCase();m.textContent='Toque em Salvar para confirmar.'};
   arq.onchange=async()=>{if(!arq.files[0])return;try{nova=await encolhe(arq.files[0]);foto.textContent='';foto.style.background=`center/cover url("${nova}")`;m.textContent='Toque em Salvar para confirmar.'}catch(e){m.textContent='Não consegui abrir essa imagem.'}};
   form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;const d={foto:nova,bio:bio.value.trim().slice(0,80)};
    try{await db.collection('salao_perfis').doc(uid).set({...d,em:agora()});perfis.set(uid,d);quadro();verChat();verTira();perfil(uid,quem)}catch(x){salvar.disabled=false;m.textContent='Não salvou. Tente de novo.'}};
@@ -285,7 +286,7 @@ document.head.append(el('style',null,`
 .espera .num{display:block;font-size:26px;letter-spacing:3px;margin-top:6px}.espera small{display:block;font-weight:400;opacity:.8;margin-top:6px}
 .entra-num select,.entra-num input{min-height:48px;border-radius:12px;border:1.5px solid #8886;background:var(--cartao,#1c1933);color:inherit;font:16px system-ui;padding:0 12px}
 .rk .numero{width:100%;min-height:44px;margin-bottom:8px;border-radius:12px;border:1.5px solid #8886;background:none;color:inherit;font:700 15px system-ui;cursor:pointer}`));
-const CORES=['#ff8a3d','#3df5a6','#35d9ff','#c77dff','#ff5da2','#ffe14d'];
+const CORES=['#f2cb58','#c4a7e8','#efe0bd','#e8a46a','#dca0d2','#a6d6a2'];
 function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];
  const p=perfis.get(uid);if(p&&fotoOk(p.foto)){e.textContent='';e.style.background=`center/cover url("${p.foto}")`}
  return e}
@@ -297,7 +298,7 @@ function linha(i,a,valor,detalhe){const souEu=user&&a.uid===user.uid,l=el('div',
 const plural=(n,um,muitos)=>n+' '+(n===1?um:muitos);
 async function ranking(alvo){
  const f=el('div',{className:'rk pagina'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),chips=el('div',{className:'chips'}),corpo=el('div',{className:'corpo'});
- topo.append(el('strong',null,'🏆 Ranking'));c.append(topo,chips,corpo);f.append(c);alvo.replaceChildren(f);
+ topo.append(el('strong',null,'Ranking'));c.append(topo,chips,corpo);f.append(c);alvo.replaceChildren(f);
  const diz=t=>{corpo.textContent='';corpo.append(el('div',{className:'vazio'},t))};
  if(!pronto)return diz('Ainda carregando. Feche e toque de novo.');
  diz('Carregando…');await descarregar();
@@ -334,7 +335,7 @@ const chat=el('section',{className:'chat',hidden:true}),msgs=el('div',{className
 texto.setAttribute('aria-label','Mensagem para o chat geral');msgs.setAttribute('aria-live','polite');
 escreve.append(texto,el('button',{type:'submit'},'Enviar'));const pedidos=el('div',{className:'pedidos'}),sugere=el('div',{className:'sugere',hidden:true}),chama=el('button',{type:'button',className:'chama'},'👥');
 chama.setAttribute('aria-label','Convidar para jogar');chama.onclick=()=>convidar();escreve.prepend(chama);
-chat.append(el('strong',null,'💬 Chat geral'),onlineChat,pedidos,msgs,sugere,escreve,erro);
+chat.append(el('strong',null,'Chat geral'),onlineChat,pedidos,msgs,sugere,escreve,erro);
 /* menções: @Nome no próprio texto, sem nada novo no banco */
 let falaram=[];
 const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -352,7 +353,7 @@ texto.addEventListener('input',sugerir);
 /* menu de baixo: Jogos, Chat e Ranking (o Perfil abre pelo círculo do topo) */
 const abas=el('nav',{className:'abas',hidden:true}),botoes={},novo=el('i',{hidden:true});
 abas.setAttribute('aria-label','Menu do Salão');
-[['jogos','🎮','Jogos'],['chat','💬','Chat'],['ranking','🏆','Ranking']].forEach(([k,i,t])=>{const b=el('button',{type:'button'});b.append(el('span',null,i),el('small',null,t));b.onclick=()=>ir(k);botoes[k]=b;abas.append(b)});
+[['jogos','<path d="M6 12h5m-2.5-2.5v5M16 10h.01M19 13h.01"/><path d="M6 6h12a4 4 0 0 1 3.9 3.2l1.1 6a3 3 0 0 1-5 2.7L15.5 15h-7L6 17.9a3 3 0 0 1-5-2.7l1.1-6A4 4 0 0 1 6 6z"/>','Jogos'],['chat','<path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3.5-.7L4 20l1.2-4A8 8 0 1 1 20 11.5z"/>','Chat'],['ranking','<path d="M6 3h12v6a6 6 0 0 1-12 0V3zM6 5H3v3c0 3 2 4 4 4M18 5h3v3c0 3-2 4-4 4M12 15v5M8 21h8"/>','Ranking']].forEach(([k,i,t])=>{const b=el('button',{type:'button'});const s=el('span');s.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+i+'</svg>';b.append(s,el('small',null,t));b.onclick=()=>ir(k);botoes[k]=b;abas.append(b)});
 botoes.chat.append(novo);botoes.chat.hidden=true;document.body.append(abas);
 const pgRanking=el('section',{className:'pg pg-ranking'}),pgPerfil=el('section',{className:'pg pg-perfil'}),miolo=el('div'),acoes=el('div',{className:'conta acoes'});
 pgPerfil.append(miolo,acoes);main.querySelector('header').after(chat,pgRanking,pgPerfil);
