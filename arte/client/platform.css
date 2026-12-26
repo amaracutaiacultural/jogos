@@ -45,3 +45,21 @@ button,canvas,.screen,.row,.card{touch-action:manipulation}
 body.zoomed,body.zoomed *{touch-action:auto!important}
 #tirazoom{position:fixed;z-index:90;padding:10px 18px;border:2px solid #fff6e0;border-radius:8px;background:#8c3326;color:#fff6e0;font-size:15px}
 #tirazoom[hidden]{display:none}
+
+/* controles de toque: direcional grande que segue o polegar; bomba e habilidade bem separadas */
+#zona{position:fixed;left:0;bottom:0;width:40vw;height:66vh;height:66dvh;touch-action:none}
+#pad{--pd:148px;width:var(--pd);height:var(--pd)}
+#pad.on{background:#efe6cc2b;border-color:#efe6cc}
+#pad i{font-size:15px;line-height:1;pointer-events:none}
+#pad i.u{left:50%;top:6px;translate:-50%}#pad i.d{left:50%;bottom:6px;translate:-50%}#pad i.l{left:8px;top:50%;translate:0 -50%}#pad i.r{right:8px;top:50%;translate:0 -50%}
+#knob{left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none}
+#acts{gap:18px}
+#bomb{width:92px;height:92px;font-size:19px}
+#power{width:min(112px,96%);height:48px}
+@media (orientation:landscape){#pad{left:calc(var(--sl) + 6px);bottom:max(12px,var(--sb))}}
+@media (orientation:portrait){
+ #zona{width:58vw;height:auto;top:calc(136px + 100vw * 680 / 904)}
+ #pad{--pd:172px;left:16px;bottom:max(30px,env(safe-area-inset-bottom))}
+ #bomb{width:104px;height:104px;font-size:21px}
+ #acts{bottom:max(36px,env(safe-area-inset-bottom));right:14px}
+}

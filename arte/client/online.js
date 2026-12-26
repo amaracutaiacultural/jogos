@@ -183,7 +183,7 @@ function reconcile(ack){if(!M.W)return;const old=M.W.players[M.idx];const W=worl
  for(let i=from;i<M.k;i++)simStep(W,M.hist[i]??-1);
  M.W=W;const p=W.players[M.idx];if(!ack)return;
  M.off.x+=old.x-p.x;M.off.y+=old.y-p.y;if(Math.hypot(M.off.x,M.off.y)>1.2||old.ghost!==p.ghost)M.off.x=M.off.y=0;}
-function input(){const inp=APP.input,now=performance.now(),dir=APP.screen===null?inp.dir:-1,br=inp.brush|0,ti=inp.tint|0,b=inp.bomb,pw=inp.power;inp.bomb=inp.power=false;
+function input(){const inp=APP.input,now=performance.now(),dir=APP.screen===null?APP.steer(M.W||APP.G,M.idx):-1,br=inp.brush|0,ti=inp.tint|0,b=inp.bomb,pw=inp.power;inp.bomb=inp.power=false;
  const key=dir+':'+br+':'+ti,changed=!M.sent||M.sent.key!==key||b||pw;
  if(changed){M.seq++;M.sentAt[M.seq]=M.k;delete M.sentAt[M.seq-200];M.sent={key,msg:{r:M.round,s:M.seq,d:dir,br,ti}};sock.emit('in',{...M.sent.msg,b:b?1:0,p:pw?1:0});M.sentT=now;
   if(b)predictBomb();}

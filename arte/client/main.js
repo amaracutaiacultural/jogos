@@ -32,18 +32,41 @@ function hud(){const G=APP.G,me=G.players[APP.me],t=Math.ceil(G.time);
 /* laço: passo fixo */
 let last=0,acc=0;
 function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;const G=APP.G;
- if(G&&!APP.online&&!APP.paused&&(APP.screen===null||G.over)){acc+=dt;while(acc>=AC.DT){const inp=[];inp[APP.me]=input;AC.step(G,inp);input.bomb=input.power=false;acc-=AC.DT;}}
+ if(G&&!APP.online&&!APP.paused&&(APP.screen===null||G.over)){acc+=dt;while(acc>=AC.DT){const inp=[];inp[APP.me]=Object.assign({},input,{dir:APP.steer(G,APP.me)});AC.step(G,inp);input.bomb=input.power=false;acc-=AC.DT;}}
  if(APP.online&&APP.net)APP.net.frame(dt);
  APP.flush();APP.draw(APP.G,t/1000,Math.min(dt,.05));if(APP.G){hud();if(APP.screen===null)APP.audio.music(dt,APP.G);}
  requestAnimationFrame(loop);}
 /* controles */
-const pad=$('pad'),knob=$('knob');let padId=null;
-function padMove(e){const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=Math.hypot(x,y),k=Math.min(1,r.width*.32/(m||1));knob.style.transform=`translate(${x*k}px,${y*k}px)`;if(m<r.width*.09){input.dir=-1;return;}
- const cur=input.dir,h=Math.abs(x),v=Math.abs(y),bias=cur===1||cur===2?1.25:cur>=0?.8:1;input.dir=h*bias>v?(x<0?1:2):(y<0?3:0);}
-pad.addEventListener('pointerdown',e=>{e.preventDefault();padId=e.pointerId;try{pad.setPointerCapture(padId);}catch(_){}padMove(e);});
-pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e);});
-const padEnd=e=>{if(e.pointerId===padId){padId=null;input.dir=-1;knob.style.transform='';}};
-pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',padEnd);
+const pad=$('pad'),knob=$('knob'),zona=$('zona');let padId=null,cx=0,cy=0,casaX=0,casaY=0,alt=-1,ultimo=-1;
+/* direcional que nasce onde o polegar encosta e vem atrás dele: não precisa levantar o dedo nem olhar para baixo */
+const solta=()=>{padId=null;input.dir=-1;alt=-1;knob.style.transform='';pad.style.translate='';pad.classList.remove('on');};
+function padMove(e){const d=pad.offsetWidth,raio=d*.3;let x=e.clientX-cx,y=e.clientY-cy,m=Math.hypot(x,y);
+ if(m>raio){const sobra=(m-raio)/m;cx+=x*sobra;cy+=y*sobra;x-=x*sobra;y-=y*sobra;m=raio;}
+ pad.style.translate=`${cx-casaX}px ${cy-casaY}px`;knob.style.transform=`translate(${x}px,${y}px)`;
+ if(m<11){input.dir=-1;alt=-1;return;}
+ const cur=input.dir,h=Math.abs(x),v=Math.abs(y),bias=cur===1||cur===2?1.2:cur>=0?.83:1,hz=h*bias>v,dh=x<0?1:2,dv=y<0?3:0;
+ input.dir=hz?dh:dv;alt=(hz?v>h*.3&&v>11:h>v*.3&&h>11)?(hz?dv:dh):-1;}
+function padDown(e){e.preventDefault();if(padId!==null&&e.pointerId!==padId&&e.currentTarget.hasPointerCapture&&e.currentTarget.hasPointerCapture(padId))return;
+ solta();padId=e.pointerId;try{e.currentTarget.setPointerCapture(padId);}catch(_){}
+ const r=pad.getBoundingClientRect();casaX=r.left+r.width/2;casaY=r.top+r.height/2;const meio=r.width/2+2;
+ cx=Math.max(meio,Math.min(innerWidth-meio,e.clientX));cy=Math.max(meio,Math.min(innerHeight-meio,e.clientY));
+ /* tocou no próprio direcional: o centro fica onde está, para o toque numa seta já andar */
+ if(e.currentTarget===pad){cx=casaX;cy=casaY;}
+ pad.classList.add('on');padMove(e);}
+for(const el of[pad,zona]){el.addEventListener('pointerdown',padDown);el.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e);});
+ for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId===padId)solta();});}
+addEventListener('blur',solta);
+for(const id of['pad','zona','bomb','power'])$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+/* ajuda nas quinas: se o lado pedido está fechado, usa o outro eixo do polegar, ou segue em frente até a abertura */
+APP.steer=(G,i)=>{const d=input.dir,p=G&&G.players[i];if(d<0||!p||!p.alive||(p.curse>0&&p.curseK==='crise')){ultimo=d;return d;}
+ const rx=Math.round(p.x),ry=Math.round(p.y),entra=(x,y)=>AC.api.canEnter(G,p,x,y);
+ const aberto=k=>{const[dx,dy]=AC.DIRS[k];if(entra(rx+dx,ry+dy))return true;const off=dx?p.y-ry:p.x-rx,s=Math.sign(off),ox=dx?0:s,oy=dx?s:0;
+  return Math.abs(off)>.12&&entra(rx+ox,ry+oy)&&entra(rx+dx+ox,ry+dy+oy);};
+ if(aberto(d))return ultimo=d;
+ if(alt>=0&&aberto(alt))return ultimo=alt;
+ if(ultimo>=0&&(ultimo<1||ultimo===3)!==(d<1||d===3)&&aberto(ultimo)){const[ax,ay]=AC.DIRS[ultimo],[dx,dy]=AC.DIRS[d];
+  if(entra(rx+ax,ry+ay)&&entra(rx+ax+dx,ry+ay+dy))return ultimo;}
+ return d;};
 $('power').addEventListener('pointerdown',e=>{e.preventDefault();input.power=true;});
 $('bomb').addEventListener('pointerdown',e=>{e.preventDefault();input.bomb=true;});
 const KEYS={ArrowDown:0,s:0,ArrowLeft:1,a:1,ArrowRight:2,d:2,ArrowUp:3,w:3},held=[];
