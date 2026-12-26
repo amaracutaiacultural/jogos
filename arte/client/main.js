@@ -7,7 +7,7 @@ APP.show=show;
 /* partida local (contra bots) */
 function newMatch(){APP.online=false;APP.me=0;APP.goal=cfg.rodadas;APP.wins=[0,0,0,0,0,0,0,0];APP.round=0;newRound();}
 function newRound(){APP.round++;APP.champ=-1;APP.resetFx();APP.paint.reset();
- if(APP.round===1){const o=AR.map((_,i)=>i).filter(i=>i!==cfg.art);for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]];}APP.rivals=o.slice(0,3);}
+ if(APP.round===1){const o=AR.map((_,i)=>i).filter(i=>i!==cfg.art);for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]];}APP.rivals=o.slice(0,cfg.bots);}
  const order=[cfg.art,...APP.rivals];
  APP.G=AC.createGame({seed:(Math.random()*1e9|0)+1,map:cfg.map,time:cfg.tempo,level:cfg.nivel,ghosts:cfg.fant,players:order.map((a,i)=>({artist:a,skin:!i&&APP.loja?APP.loja.skinOf(a):'',bot:i>0,name:i?'':(APP.account&&APP.account.name())||''}))});
  APP.paused=false;hudKey='';show(null);}
@@ -27,7 +27,7 @@ function hud(){const G=APP.G,me=G.players[APP.me],t=Math.ceil(G.time);
  const key=G.players.map(p=>p.alive+':'+APP.wins[p.i]+p.a+p.name).join()+APP.round;
  if(key!==hudKey){hudKey=key;const box=$('who');box.textContent='';for(const p of G.players){const d=document.createElement('div');d.className='pl'+(p.alive?'':' out');d.style.setProperty('--c',AR[p.a].cor);const[c,g]=mk(68,62);g.drawImage((APP.sprites?APP.sprites(p):SPR[p.a])[0][p.alive?0:5],14,0,68,62,0,0,68,62);const s=document.createElement('span');const n=document.createElement('b');n.textContent=p.i===APP.me?'Você':(p.name||AR[p.a].nome);const w=document.createElement('i');const v=APP.wins[p.i]||0;w.textContent='●'.repeat(v)+'○'.repeat(Math.max(0,APP.goal-v));s.append(n,w);d.append(c,s);box.append(d);}box.classList.toggle('many',G.players.length>4);}
  $('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').classList.toggle('low',t<=30);
- $('stats').textContent='bombas '+me.max+' · alcance '+me.range+' · veloc. '+(1+Math.round((me.spd-3.6)/.36));
+ $('stats').textContent='bombas '+me.max+' · alcance '+me.range+' · veloc. '+(1+Math.round((me.spd-(G.v?2.7:3.6))/(G.v?.27:.36)))+(APP.online&&window.SALA_ATUAL&&SALA_ATUAL()?' · sala '+SALA_ATUAL():'');
  const b=$('power'),rem=!!AC.remoteBomb(G,me);b.style.setProperty('--f',(rem?100:me.insp)+'%');b.classList.toggle('ready',me.alive&&(rem||me.insp>=100));b.firstElementChild.textContent=rem?'EXPLODIR':AC.PODER[me.a][0];}
 /* laço: passo fixo */
 let last=0,acc=0;
@@ -57,6 +57,9 @@ AR.forEach((A,i)=>{const b=document.createElement('button');b.className='card';b
 function mapPicker(){const box=$('maps');box.textContent='';for(const id in AC.MAPS){const M=AC.MAPS[id],b=document.createElement('button');b.className='mapa';b.setAttribute('aria-pressed',id===cfg.map);const n=document.createElement('b');n.textContent=M.nome;const d=document.createElement('small');d.textContent=M.desc;b.append(n,d);b.onclick=()=>{cfg.map=id;mapPicker();};box.append(b);}}
 mapPicker();
 const NIV=['Bots: fáceis','Bots: normais','Bots: difíceis'];
+cfg.bots=3;try{const n=+localStorage.getItem('ac-bots');if(n>=1&&n<=7)cfg.bots=n;}catch(_){}
+const qtd=()=>{$('botq').textContent='Nº de bots: '+cfg.bots;};qtd();
+$('botq').onclick=()=>{cfg.bots=cfg.bots%7+1;try{localStorage.setItem('ac-bots',cfg.bots);}catch(_){}qtd();};
 $('niv').onclick=e=>{cfg.nivel=(cfg.nivel+1)%3;e.target.textContent=NIV[cfg.nivel];};
 $('fant').onclick=e=>{cfg.fant=!cfg.fant;e.target.textContent='Fantasmas: '+(cfg.fant?'sim':'não');};
 const full=()=>{if(APP.full)APP.full.enter();};

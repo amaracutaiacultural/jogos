@@ -227,8 +227,15 @@ document.body.append(entry,lobbyEl,bar,big,tray);APP.$('info').append(sayBtn);
 APP.on(e=>{if(e.t==='result')tray.hidden=true;});
 APP.$('mainrow').append(h('button',{class:'btn',id:'on-create',onclick:()=>{unlock();artist=APP.cfg.art;openEntry('create');}},'Criar sala'),
  h('button',{class:'btn',id:'on-join',onclick:()=>{unlock();artist=APP.cfg.art;openEntry('join');}},'Entrar com código'));
+/* número da sala para o Salão ('' fora de sala) */
+window.SALA_ATUAL=()=>me?me.code:'';
+/* convite do Salão: ?criar= abre a sala e ?entrar=CODIGO entra nela, sem passar pela tela de apelido */
+const pedido=new URLSearchParams(location.search),criar=pedido.get('criar'),entrar=(pedido.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+if(criar||entrar){const apelido=accountName()||store.get('localStorage','salao_apelido')||store.get('localStorage','salao_nome')||'Artista';
+ try{history.replaceState(history.state,'',location.pathname);}catch(_){}
+ artist=APP.cfg.art;openEntry(criar?'create':'join',entrar);entry.querySelector('#on-nick').value=apelido.slice(0,14);entry.querySelector('#on-go').click();}
 /* link ?sala=CODIGO ou recarga da página no meio da partida */
-(()=>{const code=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+else (()=>{const code=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
  const ses=saved('sessionStorage'),loc=saved('localStorage');
  if(ses&&ses.token&&(!code||ses.code===code)){APP.show('on-room');renderRoom();resume(ses,true).then(()=>{if(!me&&APP.screen==='on-room'){if(code)openEntry('join',code);else APP.show('menu');}});}
  else if(code){artist=APP.cfg.art;openEntry('join',code);if(loc&&loc.code===code)entry.querySelector('h2').textContent='Voltar ao ateliê';}})();

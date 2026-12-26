@@ -78,7 +78,7 @@ const achar=(i,id)=>ARTISTS[i]&&id?catalogo(i).find(s=>s.id===id):null;
 
 /* ---------- sprites ---------- */
 /* peças de roupa que art.js pinta com cor fixa, além de roupa e calca */
-const FIXAS={leonardo:{capa1:['#5e2320']},frida:{capa1:['#2f6b4f']},oiticica:{capa1:['#e2582a'],capa2:['#f0a818']}};
+const FIXAS={leonardo:{capa1:['#8f1f18']},frida:{capa1:['#17662a']},oiticica:{capa1:['#4a52d4'],capa2:['#20248a']}};
 const desc=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'fillStyle');
 function quadro(A,sk,d,f){const[c,g]=mk(96,108),troca={};
  const tinta=v=>typeof v==='function'?g.createPattern(v(),'repeat'):v;
