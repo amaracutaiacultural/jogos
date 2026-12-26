@@ -502,18 +502,18 @@ function rcMenu(){let nm='';try{nm=localStorage.getItem('edgarNome')||''}catch(e
   document.getElementById('rcName').value=nm;
   const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Entrar na sala com o código';b.addEventListener('click',()=>{initA();rcDo(0)});card.appendChild(b);
   const b2=document.createElement('button');b2.type='button';b2.className='alt';b2.textContent='Voltar';b2.addEventListener('click',()=>title());card.appendChild(b2)}
-function rcDo(host){const E=document.getElementById('rcE'),nm=(document.getElementById('rcName').value||'').trim().slice(0,12)||'Saruê '+RC.id.slice(0,2),cd=(document.getElementById('rcCode').value||'').trim().toUpperCase();
+function rcDo(host,fixo){const E=document.getElementById('rcE'),nm=(document.getElementById('rcName').value||'').trim().slice(0,12)||'Saruê '+RC.id.slice(0,2),cd=(document.getElementById('rcCode').value||'').trim().toUpperCase();
   RC.name=nm;try{localStorage.setItem('edgarNome',nm)}catch(e){}
-  if(!host&&!/^[A-Z]{4}$/.test(cd)){E.textContent='Digite o código de 4 letras da sala.';ov.hidden=false;return}
+  if(!host&&!/^[A-Z0-9]{4}$/.test(cd)){E.textContent='Digite o código de 4 letras ou números da sala.';ov.hidden=false;return}
   E.textContent='Conectando…';ov.hidden=false;
   const L='ABCDEFGHJKLMNPQRSTUVWXYZ',rl=()=>L[Math.random()*L.length|0],mk=i=>(i?'NPQRSTUVWXYZ':'ABCDEFGHJKLM')[Math.random()*12|0]+rl()+rl()+rl();
-  const pr=host?rcJoin(mk(0),1,0).catch(()=>MQU[1]?rcJoin(mk(1),1,1):Promise.reject()):rcJoin(cd,0,cd.charCodeAt(0)<78||!MQU[1]?0:1);
+  const pr=host&&fixo?rcJoin(fixo,1,fixo.charCodeAt(0)<78||!MQU[1]?0:1):host?rcJoin(mk(0),1,0).catch(()=>MQU[1]?rcJoin(mk(1),1,1):Promise.reject()):rcJoin(cd,0,cd.charCodeAt(0)<78||!MQU[1]?0:1);
   pr.catch(()=>{RC.on=0;RC.st='off';const e=document.getElementById('rcE');if(e)e.textContent='Não consegui conectar. Confira a internet e tente de novo.'})}
 function rcHud(){
   if(!RC.on||RC.st==='lobby'||RC.st==='off')return;
   if(RC.st==='count'){const r=RC.cd-Date.now();if(r<=0){RC.st='race';RC.t0=Date.now();mode='play';snd(990,.3,'triangle',.07)}else{R(0,0,W,H,'#12091466');txt(String(Math.ceil(r/1000)),W/2,H*.42,70,'center','#ffc46b',1);txt('Preparar…',W/2,H*.42+48,16,'center','#fff',1)}}
   const all=rcAll(),el=RC.fin||(RC.st==='race'?Date.now()-RC.t0:0),me=all.findIndex(q=>q.id===RC.id);
-  RR(8,58,96,14+Math.min(5,all.length)*11,6,'#120914b8');txt(rcTime(el)+'  '+(me+1)+'º de '+all.length,13,66,9,'left','#ffc46b',1);
+  RR(8,58,96,25+Math.min(5,all.length)*11,6,'#120914b8');txt('sala '+RC.code,13,77+Math.min(5,all.length)*11,8.5,'left','#7fd0ff',1);txt(rcTime(el)+'  '+(me+1)+'º de '+all.length,13,66,9,'left','#ffc46b',1);
   for(let i=0;i<Math.min(5,all.length);i++){const q=all[i];txt((i+1)+'º '+String(q.n||'Saruê').slice(0,8)+(q.fin?' ✓':' F'+((q.li|0)+1)+' '+Math.round((q.pr-Math.floor(q.pr))*100)+'%'),13,77+i*11,8.5,'left',q.id===RC.id?'#ffc46b':'#fff6ea',1)}
 }
 function rcGhosts(){if(RC.st!=='race'&&RC.st!=='done'&&RC.st!=='count')return;for(const k in RC.pl){const q=RC.pl[k];if(q.li!==li||q.fin)continue;q.gx=q.gx==null?q.x:q.gx+(q.x-q.gx)*.12;q.gy=q.gy==null?q.y:q.gy+(q.y-q.gy)*.12;if(q.gx<cam-40||q.gx>cam+W+40)continue;
@@ -2395,6 +2395,11 @@ function start(d){
   build();
   P=newP(90);P.y=GY-18;P.on=1;P.inv=0;
   cam=0;title();requestAnimationFrame(loop);
+  window.SALA_ATUAL=()=>RC.on?RC.code:'';
+  /* convite do Salão: ?criar= abre a corrida com esse número, ?entrar= vai direto para ela */
+  {const q=new URLSearchParams(location.search),criar=q.get('criar'),cod=(criar||q.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+   if(cod.length===4){window.history.replaceState(null,'',location.pathname);rcMenu();let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
+    if(n)document.getElementById('rcName').value=n.slice(0,12);if(criar)rcDo(1,cod);else{document.getElementById('rcCode').value=cod;rcDo(0)}}}
 }
 window.claude?.hot?.snapshot?.(()=>({li,score:cpScore,kids:cpKids,xh}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

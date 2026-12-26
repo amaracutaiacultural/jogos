@@ -348,7 +348,7 @@ function drawOnline(){
  const live=others().filter(q=>synced(q)&&q.a).length+(P[0]&&P[0].alive?1:0);
  const total=others().filter(synced).reduce((n,q)=>n+q.s,score);
  text(go.m==='equipe'?total:score,W/2,34,38);
- text(go.m==='equipe'?'Equipe · '+live+' no ar':'Duelo · '+live+' no ar',W/2,66,14);
+ text((go.m==='equipe'?'Equipe · ':'Duelo · ')+live+' no ar · sala '+room,W/2,66,14);
  if(state==='count'){text(Math.max(1,Math.ceil((countEnd-performance.now())/1000)),W/2,H*.42,90);text('Prepare-se para soprar!',W/2,H*.66,20)}
  if(state==='play'&&P[0]&&!P[0].alive)text(go.m==='equipe'?'PLOC! Aguarde o resgate…':'PLOC! Assistindo…',W/2,H*.82,20,'#ffe066');
  if(state==='play')button(W-66,10,54,34,'Sair','',leave);
@@ -394,7 +394,12 @@ function frame(now){
  draw(dt);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(sala)openOnline();
+window.SALA_ATUAL=()=>room;
+/* convite do Salão: ?criar= abre a sala com esse número, ?entrar= vai direto para ela */
+{const q=new URLSearchParams(location.search),criar=q.get('criar'),cod=(criar||q.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+ if(cod.length>=4){let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
+  window.history.replaceState(null,'',location.pathname);openOnline();if(n)el('nm').value=n.slice(0,12);connect(cod,!!criar)}
+ else if(sala)openOnline()}
 </script>
 <script src="ideias.js" data-jogo="Bolha" defer></script>
 </body>

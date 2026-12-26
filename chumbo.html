@@ -334,7 +334,6 @@ async function createRoom(isSolo){
  host=true;HS=newHS();resetArena();const p=addPlayer(me.name,false,myKey);myId=p.id;joined=true;
  if(solo){HS.set.bots=3;syncBots()}
  rosterChanged();pushState();
- if(solo)startMatch();
 }
 function setupHost(p){
  p.on('connection',c=>{
@@ -973,7 +972,7 @@ function drawHUD(g,now,me){
  g.fillStyle='rgba(0,0,0,.55)';rr(g,l,t,bw,22,8);g.fill();g.fillStyle=hp>50?'#5ee27a':hp>25?'#ffd23f':'#ff5a4e';if(hp>0){rr(g,l+3,t+3,(bw-6)*hp/100,16,6);g.fill()}
  if(o&&o.sh>0){g.fillStyle='#5ab8ff';rr(g,l+3,t+17,(bw-6)*clamp(o.sh/SHIELD,0,1),4,2);g.fill()}
  hudText(g,String(Math.ceil(hp))+(o&&o.sh>0?'  +'+o.sh+' escudo':''),l+10,t+11,14,'#fff','left',900);
- if(o){const rows=ST.p.slice().sort((a,b)=>b[8]-a[8]||a[9]-b[9]);const pos=rows.findIndex(r=>r[0]===myId)+1;hudText(g,o.kills+' / '+ST.g+' abates · '+pos+'º',l,t+38,14,'#f3eee4','left',800)}
+ if(o){const rows=ST.p.slice().sort((a,b)=>b[8]-a[8]||a[9]-b[9]);const pos=rows.findIndex(r=>r[0]===myId)+1;hudText(g,o.kills+' / '+ST.g+' abates · '+pos+'º'+(ROSTER&&!ROSTER.solo?' · sala '+ROSTER.code:''),l,t+38,14,'#f3eee4','left',800)}
  if(o){let ey=t+60;for(const [f,kk] of [['fury','f'],['spd','v'],['gh','g']])if(o[f]){hudText(g,KINFO[kk][0],l,ey,13,KINFO[kk][1],'left',900);ey+=18}}
  // tempo
  if(ST.ph==='play'||ST.ph==='end'){const s=Math.max(0,ST.tl),mm=Math.floor(s/60),ss=String(s%60).padStart(2,'0');hudText(g,mm+':'+ss,VW/2,t+12,20,s<=30?'#ff8a80':'#fff','center',900)}
