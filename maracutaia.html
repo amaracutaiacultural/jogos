@@ -74,7 +74,7 @@ const CAT={
  speaker:{n:'Caixa de som',c:35000,solid:1,d:'Leva o som mais longe'},
  counter:{n:'Módulo de balcão',c:60000,solid:1,d:'Mais um ponto de atendimento (precisa de atendente)'},
  fridge:{n:'Geladeira',c:90000,solid:1,d:'Atendimento mais rápido e mais estoque'},
- freezer:{n:'Freezer de cerveja',c:120000,solid:1,need:'beer',d:'Necessário para vender cerveja'},
+ freezer:{n:'Freezer de cerveja',c:120000,solid:1,d:'Necessário para vender cerveja'},
  snack:{n:'Estante de salgadinhos',c:30000,solid:1,need:'night1',d:'Libera a venda de salgadinho'},
  toilet:{n:'Banheiro',c:70000,solid:1,d:'Menos fila'},
  bin:{n:'Lixeira',c:5000,solid:1,d:'Menos lixo no chão por perto'},
@@ -295,7 +295,6 @@ function canPlace(S,t,x,y,E,z=0,rot=0){
   const c=CAT[t], T_=terr(S);
   if(c.luz) return 'As luzes se aplicam tocando no lugar';
   if(c.uma&&S.items.some(i=>i.t===t)) return 'Só uma Marina por festa (arraste para mudar de lugar)';
-  if(c.need==='beer'&&!S.beer) return 'Pesquise a cerveja primeiro';
   if(t==='catuaba'&&S.items.some(i=>i.t==='catuaba')) return 'Só existe um Catuaba (arraste para mudar de lugar)';
   if(c.need==='night1'&&S.day<2) return 'Libera depois da primeira noite';
   if(E&&!c.cover) return 'Durante a festa, só dá para montar toldo';
@@ -471,7 +470,7 @@ function sell(S,id){
 const storage=S=>72+96*count(S,'fridge');
 function restock(S,p,E){
   const P=PROD[p],total=P.cost*P.pack;
-  if(p==='beer'&&!(S.beer&&count(S,'freezer'))) return 'Precisa da pesquisa e do freezer';
+  if(p==='beer'&&!count(S,'freezer')) return 'Precisa do freezer';
   if(p==='snack'&&!count(S,'snack')) return 'Precisa da estante de salgadinhos';
   const tot=Object.values(S.stock).reduce((a,b)=>a+b,0)+(E?E.orders.reduce((a,o)=>a+PROD[o.p].pack,0):0);
   if(tot+P.pack>storage(S)) return 'Sem espaço: compre outra geladeira';
@@ -480,7 +479,10 @@ function restock(S,p,E){
   if(E){E.costs.mercadoria+=total;E.orders.push({p,at:E.t+45});E.log('Fornecedor entrega '+P.n+' em 45 min');} else S.stock[p]+=P.pack;
   return null;
 }
-function research(S){ if(S.beer) return 'Já pesquisado'; if(S.day<2) return 'Faça uma noite antes'; if(S.cash<60000) return 'Dinheiro insuficiente'; S.cash-=60000; S.beer=true; S.ledger.push({d:S.day,k:'pesquisa',c:-60000}); return null; }
+// onde sugerir o freezer: a casa livre mais perto de um balcão
+function lugarFreezer(S){const T_=terr(S),b=S.items.filter(i=>i.t==='counter'&&!Z(i)),v=[];
+  for(let y=T_.y0;y<16;y++)for(let x=T_.x0;x<T_.x1;x++)v.push([x,y,b.length?Math.min(...b.map(i=>Math.abs(x-i.x)+Math.abs(y-i.y))):Math.abs(x-9)+Math.abs(y-9)]);
+  v.sort((a,b)=>a[2]-b[2]);const p=v.find(([x,y])=>!canPlace({...S,cash:1e12},'freezer',x,y,null));return p?{x:p[0],y:p[1]}:null}
 
 const nightCost=S=>DJS[S.dj].c+S.staff.porta*WAGE.porta+S.staff.bar*WAGE.bar+S.staff.limpeza*WAGE.limpeza+S.mkt+4000;
 function demand(S){
@@ -625,8 +627,8 @@ function arrive(S,E,v){
 }
 function serveBar(S,E,v){
   let want=rnd()<v.likesBeer?'beer':(rnd()<.45?'water':'soda');
-  if(want==='beer'&&!(S.beer&&count(S,'freezer'))){ if(rnd()<.45)think(E,v,'cerveja'); want='soda'; }
-  const order=[want,...['soda','water','beer'].filter(p=>p!==want&&(p!=='beer'||(S.beer&&count(S,'freezer'))))];
+  if(want==='beer'&&!count(S,'freezer')){ if(rnd()<.45)think(E,v,'cerveja'); want='soda'; }
+  const order=[want,...['soda','water','beer'].filter(p=>p!==want&&(p!=='beer'||count(S,'freezer')))];
   let got=null;
   for(const p of order){
     if(S.stock[p]<=0){E.soldout[p]=(E.soldout[p]||0)+1;think(E,v,'acabou');continue;}
@@ -744,7 +746,7 @@ function closeNight(S,E){
   if(E.give.chuva||has('chuva')) tips.push('A chuva espantou gente: um toldo sobre a cabine do DJ e outro no quintal ajudam.');
   if(has('alto')) tips.push('Som alto demais: abaixe o volume das caixas.'); if(has('baixo')) tips.push('Pista reclamou do som baixo: suba o volume.');
   if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push('Casa suja: contrate limpeza e ponha lixeiras.');
-  if(has('cerveja')&&!S.beer) tips.push('O público quer cerveja: pesquise em Estoque.');
+  if(has('cerveja')&&!count(S,'freezer')) tips.push('O público quer cerveja: toque em Comprar freezer, em Estoque.');
   S.publico=E.peak;
   const sb=sarueStatus(S), ideal=sb.min+' a '+sb.max, praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
   if(sb.est==='demais') tips.unshift(`Saruê demais espanta visitante: o ideal para a sua casa e público é ${ideal} (toque neles para vender).`);
@@ -2054,7 +2056,7 @@ function confirmBuild(){const g=ghostState();if(!g){flash('Toque no mapa primeir
   snapshot();SND.fx('put');
   if(build.move){const i=S.items.find(i=>i.id===build.move);moveItem(S,i.id,g.x,g.y,E,VF);i.rot=build.rot;pick={item:i};build=null;tab='ver';flash('Movido')}
   else{const err=g.kind==='wall'?buyWall(S,g.t,g.x,g.y,g.side,E,VF):g.kind==='att'?buyAtt(S,g.t,g.wall.id,g.face,g.h,build.style):buy(S,g.t,g.x,g.y,E,VF,build.rot);
-    if(err)flash(err);else{flash(g.t==='sarue'?sarueStatus(S).linha+' · '+sarueStatus(S).est:CAT[g.t].n+' colocado');build.at=null}}
+    if(err)flash(err);else if(build.volta){tab=build.volta;build=null;flash('Freezer colocado! Agora compre a cerveja')}else{flash(g.t==='sarue'?sarueStatus(S).linha+' · '+sarueStatus(S).est:CAT[g.t].n+' colocado');build.at=null}}
   changed();}
 function buildBar(){const el=$('bbar');
   if(obraPool){el.style.display='flex';const add=obraPool.mode==='add',p=obraPool.sel.length?planoPool():null;
@@ -2086,12 +2088,11 @@ function panel(){
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
      (S.map.blank?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
   }
-  if(tab==='obra'){const card=([k,c])=>{const lock=(c.need==='beer'&&!S.beer)||(c.need==='night1'&&S.day<2)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${S.free?'livre':money(c.c)}</small></button>`};
+  if(tab==='obra'){const card=([k,c])=>{const lock=(c.need==='night1'&&S.day<2)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${S.free?'livre':money(c.c)}</small></button>`};
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return `<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>c.cat===cat).map(card).join('')}</div>`;}
-  if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?S.beer&&count(S,'freezer'):p==='snack'?count(S,'snack'):true;
-      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?'pesquise e compre o freezer':'compre a estante'}</small></span>${btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+
-      `<h3>Pesquisa</h3><div class="row"><span>Cerveja<br><small>depois compre o freezer</small></span>${btn('research',S.beer?'Feita':'R$ 600','',S.beer)}</div>`;
+  if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
+      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('');
   if(tab==='povo'){ if(!E)return `<h3>O que o público pensa</h3><small>Abra a casa para ouvir as pessoas.</small>`+(report?report.top.map(t=>`<div class="row"><span>${TH[t.k][0]}</span><b>${t.n}</b></div>`).join(''):'');
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
@@ -2196,7 +2197,8 @@ function act(a){
   else if(k==='bok')confirmBuild();
   else if(k==='bx'){build=null}
   else if(k==='buy')flash(restock(S,v,E)||'Compra feita');
-  else if(k==='research')flash(research(S)||'Cerveja liberada! Agora compre o freezer');
+  else if(k==='freezer'){if(E)return;if(!S.free&&S.cash<CAT.freezer.c){SND.fx('no');flash('Falta '+money(CAT.freezer.c-S.cash)+' para o freezer')}
+    else{moveMode=false;pick=null;hi=null;obraPool=null;tab=null;andar(0);build={t:'freezer',rot:0,style:0,at:lugarFreezer(S),volta:'estoque'};flash(build.at?'Toque em ✓ Colocar, ou toque em outro lugar':'Toque no mapa para pôr o freezer')}}
   else if(k==='sell'){snapshot();SND.fx('money');flash((pick.fixo?sellFixo(S,pick.fixo):pick.varal?sellVaral(S,pick.varal):pick.att?sellAtt(S,pick.att.id):pick.wall?sellWall(S,pick.wall.id):sell(S,pick.item.id))||'Vendido');pick=null;tab=null}
   else if(k==='open'){const r=openNight(S);if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
   else if(k==='skip'){if(E){while(!step(S,E,.5));finish();return}}
@@ -2205,7 +2207,7 @@ function act(a){
   else if(k==='close')$('modal').style.display='none';
   if(k==='ladd'||k==='loff'||k==='lcor'||k==='vcor')dirtyW=true;
   if(k==='undo'||k==='bok'||k==='sell'||k==='lot')acesso=semAcesso(S);
-  if(!['tab','sp','cat','drag','fl','brush','copy','hl','follow','close','b','bx','bok','brot','bstyle','bface','bh','move','bcor','vmove','pool','pclear','pclose','pok','pmove'].includes(k)){save();dirtyW=true}
+  if(!['tab','sp','cat','drag','fl','brush','copy','hl','follow','close','b','bx','bok','brot','bstyle','bface','bh','move','bcor','vmove','pool','pclear','pclose','pok','pmove','freezer'].includes(k)){save();dirtyW=true}
   ui();
 }
 document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z){const f=+z.dataset.z;f?W3.zoomBy(f):fit();return}const rr=e.target.closest('[data-r]');if(rr){W3.rotate(+rr.dataset.r);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
@@ -2296,7 +2298,7 @@ const HELP=[
  ['🐱 Catuaba e saruês','Em <b>Obra › Bichos</b>. O <b>Catuaba</b> passeia na festa, o povo faz carinho e fica mais feliz. Pernilongos, escorpiões, bichinhos e frutas caídas incomodam; o <b>saruê</b> come tudo. O jogo mostra quantos você tem e o <b>ideal</b>: casa maior (terreno e andares) e casa cheia pedem mais saruês. <b>Acima do ideal espantam visitante</b>.'],
  ['🖼 Na parede','Quadros, neon, telão, caixas e outros grudam nas paredes. Toque no enfeite para trocar de lado, subir, descer, deslizar ou mudar o estilo (quando houver).'],
  ['🎉 Noite','O DJ precisa da cabine; sem cabine, use a playlist. Cada atendente precisa de um módulo de balcão. Divulgação traz mais gente. Muita gente sem estrutura vira fila.'],
- ['🥤 Estoque e comidas','Água e refrigerante desde o começo. Depois da 1ª noite: estante de salgadinhos e pesquisa da cerveja (precisa de freezer). Geladeira aumenta o estoque. Barracas e jogos dão lucro sozinhos, sem estoque.'],
+ ['🥤 Estoque e comidas','Água e refrigerante desde o começo. Depois da 1ª noite: estante de salgadinhos. Para vender cerveja, toque em <b>Comprar freezer</b> em Estoque, coloque e compre as latas. Geladeira aumenta o estoque. Barracas e jogos dão lucro sozinhos, sem estoque.'],
  ['🌧 Chuva e som','Chuva na cabine do DJ desliga o som: monte um <b>toldo</b> em cima (pode durante a festa). Se reclamarem do som alto ou baixo, toque na caixa e mude o volume.'],
  ['🎵 Ritmo da casa','Em <b>Noite › Ritmo</b> você escolhe o que toca: samba, forró, maracatu, bossa, reggae, house, lo-fi e mais. Em <b>Auto</b> muda conforme o DJ. Toque nos objetos para ouvir o som de cada um.'],
  ['💡 Pedido da festa','Cada festa nova tem um pedido (por exemplo, sanfona ou rede no Forró). Se a casa atender, vem 15% mais gente.'],
