@@ -52,15 +52,23 @@ const aceita=()=>window.SALAO.aceita();
 function chaveConvite(){const l=el('label',{className:'aceita'}),c=el('input',{type:'checkbox',checked:aceita()});
  c.onchange=()=>{try{localStorage.setItem('salao_aceita',c.checked?'sim':'nao')}catch(e){}ouvir();presenca();quadro()};
  l.append(c,el('span',null,'Receber convites'));return l}
+const manda=(para,texto)=>db.collection('salao_convites').doc(para+'_'+user.uid).set({de:user.uid,para,nome:meu(),jogo:texto.slice(0,40),em:firebase.firestore.FieldValue.serverTimestamp()});
+/* pedir para entrar na sala de alguém: quando a pessoa aceitar, o jogo abre sozinho já dentro da sala */
+let esperando='';
+async function pedir(g,jg){esperando=g.id;window.SALAO.pedi(g.id);quadro();
+ try{await manda(g.id,'pede:'+jg)}catch(e){esperando='';quadro();return cartao('Não deu para pedir agora. Tente de novo.')}
+ setTimeout(()=>{if(esperando===g.id){esperando='';quadro()}},60000)}
 /* quadro "Online agora": atualiza na hora; some quem passou 3 minutos sem dar sinal */
 let gente=[],ouveGente=null;
 function quadro(){if(!user)return;
  const vivos=gente.filter(g=>!g.em||Date.now()-g.em<180000).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid)||a.nome.localeCompare(b.nome));
  online.textContent='';online.append(el('strong',null,'🟢 Online agora: '+vivos.length));
- vivos.forEach(g=>{const eu=g.id===user.uid,l=el('div',{className:'pessoa'});
-  l.append(el('span',null,g.nome+(eu?' (você)':'')+(g.jogo?' · jogando '+g.jogo:' · no Salão')));
+ vivos.forEach(g=>{const eu=g.id===user.uid,l=el('div',{className:'pessoa'}),q=el('span',{className:'quem'}),aberta=/ \+$/.test(g.jogo||''),jg=(g.jogo||'').replace(/ \+$/,'');
+  q.append(el('b',null,g.nome+(eu?' (você)':'')),el('i',null,jg?(aberta?'numa sala de ':'jogando ')+jg:'no Salão'));l.append(bola(g.nome,g.id),q);
   if(!eu&&g.aceita===false)l.append(el('em',null,'não recebe convites'));
-  else if(!eu){const b=el('button',{type:'button'},'Convidar');b.onclick=()=>convidar({uid:g.id,nome:g.nome});l.append(b)}
+  else if(!eu){
+   if(aberta&&window.SALAO.SALAS.includes(jg)){const e=el('button',{type:'button',className:'entra'},esperando===g.id?'Aguardando…':'Entrar na sala');e.disabled=esperando===g.id;e.onclick=()=>pedir(g,jg);l.append(e)}
+   else{const b=el('button',{type:'button'},'Convidar');b.onclick=()=>convidar({uid:g.id,nome:g.nome});l.append(b)}}
   online.append(l)});
  online.append(chaveConvite());
  if(vivos.length<2)online.append(el('small',null,'Ninguém mais por aqui agora. Chame alguém no botão Convidar.'));
@@ -74,18 +82,19 @@ setInterval(quadro,30000);
 /* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */
 const jogos=()=>new Map([...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')&&li.querySelector('a.btn:not(.dl)')).map(li=>[nome(li),li.querySelector('a.btn:not(.dl)').href]));
 function convidar(quem){
- const f=el('div',{className:'nf'}),c=el('div'),sel=el('select'),m=el('p'),lista=jogos();f.append(c);document.body.append(f);
- [...lista.keys()].sort((a,b)=>a.localeCompare(b)).forEach(n=>sel.append(el('option',null,n)));
- c.append(el('strong',null,quem?'Convidar '+quem.nome:'Convidar um amigo'),sel);
- if(quem){const b=el('button',{type:'button'}),rot=()=>b.textContent=window.SALAO.SALAS.includes(sel.value)?'Convidar e abrir a sala':'Convidar';rot();sel.onchange=rot;b.onclick=async()=>{b.disabled=true;
-  const jogo=sel.value,sala=window.SALAO.SALAS.includes(jogo)?String(Math.floor(1000+Math.random()*9000)):'';
-  try{await db.collection('salao_convites').doc(quem.uid+'_'+user.uid).set({de:user.uid,para:quem.uid,nome:meu(),jogo:(jogo+(sala?'#'+sala:'')).slice(0,40),em:firebase.firestore.FieldValue.serverTimestamp()});
-   if(sala){m.textContent='Convite enviado. Abrindo a sala…';location.href=lista.get(jogo).split('?')[0]+'?criar='+sala}
-   else{m.textContent='Convite enviado. Crie a sala no jogo e mande o código para '+quem.nome+'.';b.textContent='▶ Abrir '+jogo;b.disabled=false;b.onclick=()=>location.href=lista.get(jogo)}}
-  catch(e){m.textContent='Não deu para avisar por aqui. Mande pelo WhatsApp.';b.disabled=false}};c.append(b)}
- const wa=el('button',{type:'button',className:'wa'},'Mandar link pelo WhatsApp');
- wa.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent('Bora jogar '+sel.value+'? '+lista.get(sel.value)),'_blank','noopener');
- const x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();c.append(wa,m,x);
+ const f=el('div',{className:'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),corpo=el('div',{className:'corpo'}),grade=el('div',{className:'grade'}),m=el('p',{className:'msg'}),lista=jogos();
+ x.setAttribute('aria-label','Fechar');x.onclick=()=>f.remove();f.onclick=e=>{if(e.target===f)f.remove()};
+ topo.append(el('strong',null,quem?'Jogar com '+quem.nome:'Chamar um amigo'),x);c.append(topo,corpo);f.append(c);document.body.append(f);
+ corpo.append(el('div',{className:'dica'},quem?'Toque num jogo: o convite vai na hora. Quando '+quem.nome+' aceitar, entra direto.':'Toque num jogo para mandar o link pelo WhatsApp.'),m,grade);
+ const capa=new Map([...main.querySelectorAll('li')].filter(li=>li.querySelector('.info')&&li.querySelector('img')).map(li=>[nome(li),li.querySelector('img').src]));
+ const comSala=n=>window.SALAO.SALAS.includes(n);
+ [...lista.keys()].sort((a,b)=>comSala(b)-comSala(a)||a.localeCompare(b)).forEach(jogo=>{const b=el('button',{type:'button'});
+  if(capa.has(jogo))b.append(el('img',{src:capa.get(jogo),alt:'',loading:'lazy'}));b.append(el('span',null,jogo));if(quem&&comSala(jogo))b.append(el('small',null,'entra direto na sala'));
+  b.onclick=async()=>{if(!quem)return window.open('https://wa.me/?text='+encodeURIComponent('Bora jogar '+jogo+'? '+lista.get(jogo)),'_blank','noopener');
+   const sala=comSala(jogo)?String(Math.floor(1000+Math.random()*9000)):'';grade.querySelectorAll('button').forEach(o=>o.disabled=true);
+   try{await manda(quem.uid,jogo+(sala?'#'+sala:''));m.textContent='Convite enviado! Abrindo '+jogo+'…';location.href=lista.get(jogo).split('?')[0]+(sala?'?criar='+sala:'')}
+   catch(e){m.textContent='Não deu para enviar. Tente de novo.';grade.querySelectorAll('button').forEach(o=>o.disabled=false)}};
+  grade.append(b)});
 }
 /* ranking: 1 ponto por partida terminada, 3 por vitória */
 const agora=()=>firebase.firestore.FieldValue.serverTimestamp();
@@ -124,6 +133,23 @@ document.head.append(el('style',null,`
 .rk .linha .q{flex:1;min-width:0}.rk .linha .q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .linha .q small{opacity:.7;font-size:12px}
 .rk .linha .t{font-weight:800;font-size:16px;white-space:nowrap}.rk .eu{outline:2px solid #00a99d;background:#00a99d26}
 .rk h4{margin:16px 0 4px;font-size:15px}.rk .dica{margin-top:14px;text-align:center;opacity:.65;font-size:12px}.rk .vazio{text-align:center;padding:26px 8px;opacity:.8}`));
+document.head.append(el('style',null,`
+.conta button,.online button,.chat button,.rk button,.av button{touch-action:manipulation}
+.conta>button{margin:4px 3px;border-radius:12px!important;min-height:44px}
+.conta .online{border-radius:16px!important;border-width:1.5px!important;box-shadow:0 6px 0 #00a99d55!important}
+.online .pessoa{justify-content:flex-start!important;gap:10px!important;margin-top:10px!important}.online .quem{flex:1;min-width:0}.online .quem b,.online .quem i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online .quem i{font-style:normal;font-size:13px;color:var(--suave,#aaa)}
+.online .av1,.chat .av1{width:36px;height:36px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 16px system-ui;color:#141021}.online em{font-size:12px;color:var(--suave,#aaa)}
+.conta .online .pessoa button{border-radius:20px!important;padding:0 14px;min-height:38px}.conta .online .pessoa button.entra{background:#3df5a6!important;color:#0d2318!important}
+.chat{max-width:420px;margin:14px auto;padding:12px;text-align:left;background:var(--cartao,#1c1933);color:var(--tinta,#fff);border:1.5px solid var(--borda,#4a456e);border-radius:16px;box-shadow:0 6px 0 #ff5da255;font:15px/1.4 system-ui,sans-serif}
+.chat[hidden]{display:none}.chat strong{display:block}.chat .msgs{height:230px;overflow-y:auto;overscroll-behavior:contain;margin:8px 0;padding-right:2px}
+.chat .msg{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.chat .msg .av1{width:28px;height:28px;font-size:13px}.chat .msg>div{max-width:80%;min-width:0;padding:6px 10px;border-radius:14px 14px 14px 4px;background:#8882;overflow-wrap:anywhere}.chat .msg b{display:block;font-size:11px;opacity:.65}
+.chat .msg.eu{justify-content:flex-end;flex-direction:row-reverse;justify-content:flex-start}.chat .msg.eu>div{background:#00a99d33;border-radius:14px 14px 4px 14px}.chat .vazio{text-align:center;opacity:.65;padding:70px 10px}
+.conta .chat button.apaga{background:none;border:0!important;box-shadow:none;color:inherit;opacity:.45;min-height:32px;width:32px;padding:0;margin:0}
+.chat form{display:flex;gap:8px}.chat input{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--borda,#4a456e);background:transparent;color:inherit;font:16px system-ui}
+.conta .chat form button{border-radius:22px!important;background:#ffe14d;color:#141021;border:0;box-shadow:none;padding:0 16px;margin:0;min-height:44px}
+.rk .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rk .grade button{padding:0 0 6px;border:1.5px solid #8886;border-radius:12px;overflow:hidden;background:#8881;color:inherit;font:600 12px/1.25 system-ui;cursor:pointer}
+.rk .grade img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;margin-bottom:5px}.rk .grade span{display:block;padding:0 4px}.rk .grade small{display:block;font-size:10px;font-weight:400;color:var(--verde-txt,#4fd8cb)}.rk .grade button:disabled{opacity:.5}.rk .msg{text-align:center;margin:8px 0 0}
+.av{border-radius:16px!important;border:2px solid #35d9ff!important;background:#1c1933!important;color:#fff!important;font:700 15px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px #0008}.av button,.av a{border-radius:12px!important;font:700 15px system-ui!important}`));
 const CORES=['#ff8a3d','#3df5a6','#35d9ff','#c77dff','#ff5da2','#ffe14d'];
 function bola(nome,uid){const e=el('div',{className:'av1'},([...(nome||'?').trim()][0]||'?').toUpperCase());let n=0;for(const c of String(uid))n=(n*31+c.charCodeAt(0))%997;e.style.background=CORES[n%CORES.length];return e}
 function linha(i,a,valor,detalhe){const souEu=user&&a.uid===user.uid,l=el('div',{className:'linha'+(souEu?' eu':'')}),q=el('div',{className:'q'});
@@ -168,6 +194,24 @@ async function ranking(){
   b.onclick=()=>{escolha=v;chips.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));corpo.scrollTop=0;v==='maracutaia-tycoon'?recordes():mostra()};chips.append(b)});
  mostra();
 }
+/* chat geral do Salão: as 60 últimas mensagens; some se a regra do banco ainda não estiver ligada */
+const chat=el('section',{className:'chat',hidden:true}),msgs=el('div',{className:'msgs'}),escreve=el('form'),texto=el('input',{maxLength:200,placeholder:'Escreva para a turma…',autocomplete:'off',enterKeyHint:'send'}),erro=el('small',{hidden:true});
+texto.setAttribute('aria-label','Mensagem para o chat geral');msgs.setAttribute('aria-live','polite');
+escreve.append(texto,el('button',{type:'submit'},'Enviar'));chat.append(el('strong',null,'💬 Chat geral'),msgs,escreve,erro);online.after(chat);
+let ouveChat=null,ultima=0;
+escreve.onsubmit=async e=>{e.preventDefault();const t=texto.value.trim().slice(0,200);if(!t||!user||Date.now()-ultima<1500)return;ultima=Date.now();erro.hidden=true;texto.value='';
+ try{await db.collection('salao_chat').add({uid:user.uid,nome:meu(),texto:t,em:firebase.firestore.FieldValue.serverTimestamp()})}catch(x){texto.value=t;erro.textContent='Não enviou. Tente de novo.';erro.hidden=false}};
+function verChat(){if(ouveChat){ouveChat();ouveChat=null}chat.hidden=true;msgs.textContent='';if(!user)return;
+ ouveChat=db.collection('salao_chat').orderBy('em','desc').limit(60).onSnapshot(s=>{
+  const noFim=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;chat.hidden=false;msgs.textContent='';
+  s.docs.map(d=>({id:d.id,...d.data()})).reverse().forEach(m=>{const eu=m.uid===user.uid,l=el('div',{className:'msg'+(eu?' eu':'')}),b=el('div');
+   const q=m.em&&m.em.toDate?m.em.toDate():new Date();b.append(el('b',null,(eu?'Você':m.nome)+' · '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})),el('span',null,m.texto));
+   if(!eu)l.append(bola(m.nome,m.uid));l.append(b);
+   if(eu){const x=el('button',{type:'button',className:'apaga'},'✕');x.setAttribute('aria-label','Apagar minha mensagem');x.onclick=()=>db.collection('salao_chat').doc(m.id).delete().catch(()=>{});l.append(x)}
+   msgs.append(l)});
+  if(!s.docs.length)msgs.append(el('div',{className:'vazio'},'Ninguém falou nada ainda. Puxe o assunto!'));
+  if(noFim)msgs.scrollTop=msgs.scrollHeight},()=>{chat.hidden=true});
+}
 addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});
 let parar=null,avisos=[];
@@ -182,11 +226,14 @@ function ouvir(){
   avisos.forEach(a=>a.remove());avisos=[];const lista=jogos();
   s.docs.forEach(d=>{const v=d.data(),quando=v.em&&v.em.toDate?v.em.toDate().getTime():Date.now();
    const x=window.SALAO.ler(v.jogo),url=lista.get(x.jogo);
-   if(!url||Date.now()-quando>900000||!x.nao&&!aceita())return;
+   if(!url||Date.now()-quando>900000||!x.tipo&&!aceita())return;
+   if(x.tipo==='sim'){if(window.SALAO.pedido(v.de)){window.SALAO.esquece();esperando='';db.collection('salao_convites').doc(d.id).delete().catch(()=>{}).then(()=>location.href=url.split('?')[0]+'?entrar='+x.sala)}return}
+   if(x.tipo==='pede')return;/* só vale para quem está dentro da sala */
+   if(x.nao&&esperando===v.de){esperando='';quadro()}
    window.SALAO.convite&&window.SALAO.convite(d.id,v);
    const fim=()=>db.collection('salao_convites').doc(d.id).delete().catch(()=>{});
    if(x.nao){avisos.push(cartao(window.SALAO.frase(v),null,null,[],false,fim));return}
-   const sim=el('button',{type:'button',className:'sim'},'✔ Aceitar'),nao=el('button',{type:'button'},'✖ Recusar');
+   const sim=el('button',{type:'button',className:'sim'},'▶ Aceitar e entrar'),nao=el('button',{type:'button'},'✖ Recusar');
    sim.onclick=()=>{sim.disabled=nao.disabled=true;fim().then(()=>location.href=url.split('?')[0]+(x.sala?'?entrar='+x.sala:''))};
    nao.onclick=async()=>{sim.disabled=nao.disabled=true;
     try{await db.collection('salao_convites').doc(v.de+'_'+user.uid).set({de:user.uid,para:v.de,nome:meu(),jogo:('nao:'+x.jogo).slice(0,40),em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}
@@ -207,7 +254,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
 (async()=>{try{
  await window.SALAO.firebase(); /* um carregamento só, em comum.js */
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
- auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();aviso.hidden=!!u;
+ auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();aviso.hidden=!!u;
   rotulo();
   ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
