@@ -62,7 +62,7 @@ function artistPicker(current,pick){const box=h('div',{class:'on-artists'});ARTI
   const b=h('button',{class:'on-art',type:'button','aria-pressed':i===current,'data-art':i,onclick:()=>pick(i)},c,h('b',null,A.nome));b.style.setProperty('--c',A.cor);box.append(b);});return box;}
 function openEntry(mode,code){entryMode=mode;busy=false;const nick=h('input',{id:'on-nick',maxlength:14,autocomplete:'off',enterkeyhint:'done',placeholder:'seu apelido'});
  nick.value=accountName()||store.get('localStorage','ac-nick')||'';
- const codeIn=h('input',{id:'on-code',maxlength:6,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'ABC123',enterkeyhint:'go'});codeIn.value=code||'';
+ const codeIn=h('input',{id:'on-code',maxlength:6,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'4 números',enterkeyhint:'go'});codeIn.value=code||'';
  codeIn.oninput=()=>codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
  const err=h('p',{id:'on-err',class:'on-err'});
  const go=h('button',{class:'btn go',id:'on-go',type:'submit'},mode==='create'?'Criar sala':'Entrar');
@@ -73,7 +73,7 @@ function openEntry(mode,code){entryMode=mode;busy=false;const nick=h('input',{id
  entry.textContent='';entry.append(h('div',{class:'on-sheet'},h('h2',null,mode==='create'?'Abrir um ateliê':'Entrar num ateliê'),h('p',null,'Sem cadastro. Até 8 artistas por sala.'),form));
  APP.show('on-entry');}
 async function enter(nick,code,err,btn){if(busy)return;unlock();full();
- if(entryMode==='join'&&code.length!==6){err.textContent='O código tem 6 letras ou números.';return;}
+ if(entryMode==='join'&&code.length!==4&&code.length!==6){err.textContent='O código tem 4 números.';return;}
  busy=true;btn.disabled=true;err.textContent='Conectando…';const slow=setTimeout(()=>err.textContent='Acordando o servidor… pode levar até um minuto.',4000);
  try{await connect();clearTimeout(slow);
   nick=nick.trim();store.set('localStorage','ac-nick',nick);
@@ -233,7 +233,7 @@ window.SALA_ATUAL=()=>me?me.code:'';
 /* direto na sala, sem tela de apelido nem de código; só volta para o formulário se der erro */
 async function direto(cria,code,nick){artist=APP.cfg.art;room=null;APP.show('on-room');renderRoom();busy=true;let erro='';
  const lento=setTimeout(()=>status('Acordando o servidor… pode levar até um minuto.'),4000);
- try{await connect();const r=await ask(cria?'create':'join',{nick,artist,code});if(r.erro)erro=r.erro;else{store.set('localStorage','ac-nick',nick);joined(r);}}
+ try{await connect();const r=await ask(cria?'create':'join',{nick,artist,code,want:cria?criar:undefined});if(r.erro)erro=r.erro;else{store.set('localStorage','ac-nick',nick);joined(r);}}
  catch(_){erro='Não consegui falar com o servidor. Verifique a internet e tente de novo.';}
  finally{clearTimeout(lento);busy=false;status('');}
  if(erro){openEntry(cria?'create':'join',code);entry.querySelector('#on-nick').value=nick;entry.querySelector('#on-err').textContent=erro;}}
