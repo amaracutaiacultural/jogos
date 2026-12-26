@@ -49,6 +49,8 @@ function ini(){document.head.append(css);
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abre()};document.body.append(b);
  addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')b.remove()},true);
  let visto=false,logado=false;try{visto=!!localStorage.getItem(chave);logado=!!localStorage.getItem('salao_nome')}catch(e){}
- if(!visto&&logado)abre()}
+ /* chegou por convite (há menos de 1 min): vai direto para a sala; o tutorial fica no ❓ e aparece na próxima visita */
+ let chamado=false;try{chamado=Date.now()-sessionStorage.getItem('salao_convidado')<60000}catch(e){}
+ if(!visto&&logado&&!chamado)abre()}
 document.readyState==='loading'?addEventListener('DOMContentLoaded',ini):ini();
 })();
