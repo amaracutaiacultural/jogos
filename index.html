@@ -243,23 +243,14 @@ mostra('fav');
 })();
 </script>
 <style>
-#novidades{margin:14px 0 4px}#novidades h2{margin:0 0 10px}
-.nov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;margin:0 auto}
-.nov a{position:relative;display:block;background:var(--cartao);color:var(--tinta);border:3px solid var(--sol);border-radius:8px;overflow:hidden;text-decoration:none;text-align:center;animation:novo 1.2s ease-in-out infinite}
-.nov .capa{display:block;aspect-ratio:5/3;background:#1d1b2e}.nov .capa img,.nov .capa svg{display:block;width:100%;height:100%;object-fit:cover}
-.nov b{display:block;padding:5px 0;letter-spacing:-.2px;font:700 9px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
-li.novo{border-color:var(--sol)!important;animation:novo 1.2s ease-in-out infinite}
 li.novo .info b:before{content:'NOVO';display:table;margin:0 auto 3px;padding:2px 5px;border-radius:3px;background:var(--rosa);color:#fff;font:800 10px/1.2 system-ui,sans-serif}
-@keyframes novo{0%,100%{box-shadow:0 0 0 0 var(--sol)}50%{box-shadow:0 0 16px 4px var(--sol)}}
-@media(prefers-reduced-motion:reduce){.nov a,li.novo{animation:none;box-shadow:0 0 10px 2px var(--sol)}}
 </style>
 <script>
-/* Novidades: os 4 jogos que entraram por último ganham destaque. Jogo novo entra sozinho (a data vem do GitHub). */
+/* Selo NOVO: nos 4 jogos que entraram por último. Jogo novo entra sozinho (a data vem do GitHub). */
 (()=>{
 const QUANTOS=4;
 const CRIADO={'Maracutaia Tycoon':'2026-12-26T00:35Z','Arte & Caos':'2026-12-25T20:07Z','Bolha':'2026-12-25T19:41Z','Rabo Solto':'2026-12-24T02:00Z','Mar Compartilhado':'2026-12-23T12:00Z','Breu':'2026-12-22T01:14Z','Mutirão':'2026-12-21T03:48Z','Edgar Aventureiro':'2026-12-21T02:45Z','Chumbo Grosso':'2026-12-21T01:12Z','Matiz':'2026-12-21T01:12Z','Palavra-Chave':'2026-12-21T00:38Z','Miragem':'2026-12-21T00:08Z','Empilha':'2026-12-20T23:36Z'};
-const main=document.querySelector('main'),sec=document.createElement('section');sec.id='novidades';
-main.querySelector('.tabs').before(sec);
+const main=document.querySelector('main');
 const nome=li=>li.querySelector('.info b').textContent.trim();
 async function criado(li){const n=nome(li);if(CRIADO[n])return Date.parse(CRIADO[n]);
  const f=li.querySelector('a.art').getAttribute('href').replace(/\/$/,''),c='salao-criado-'+f;
@@ -270,11 +261,7 @@ let vez=0;
 async function monta(){const eu=++vez,lis=[...document.querySelectorAll('li:has(.info)')],datas=await Promise.all(lis.map(criado));if(eu!=vez)return;
  const novos=lis.map((li,i)=>[li,datas[i]]).sort((a,b)=>b[1]-a[1]).slice(0,QUANTOS).map(x=>x[0]);
  lis.forEach(li=>li.classList.toggle('novo',novos.includes(li)));
- const h=document.createElement('h2'),s=document.createElement('span'),g=document.createElement('div');s.textContent='Novidades';h.append(s);g.className='nov';
- novos.forEach(li=>{const orig=li.querySelector('a.art'),a=document.createElement('a'),capa=document.createElement('span'),b=document.createElement('b');
-  a.href=orig.getAttribute('href');capa.className='capa';capa.append(...[...orig.children].map(x=>x.cloneNode(true)));b.textContent=nome(li);a.append(capa,b);
-  a.onclick=e=>{e.preventDefault();orig.click()};g.append(a)});
- sec.replaceChildren(h,g)}
+}
 new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))monta()}).observe(main,{childList:true});
 monta();
 })();
