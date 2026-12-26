@@ -53,7 +53,7 @@ function lobby(r){for(const m of online(r))m.sock.emit('room',{code:r.code,you:m
 function pickHost(r){const h=r.members.get(r.host);if(h&&h.sock)return;const n=online(r)[0];if(n)r.host=n.id;else if(!h){const a=humans(r)[0];if(a)r.host=a.id;}}
 const cleanSkin=s=>typeof s==='string'&&/^[\w-]{0,24}$/.test(s)?s:'';
 const cleanText=s=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,30):'';
-function addMember(r,sock,d){const m={id:r.nextId++,token:crypto.randomBytes(18).toString('base64url'),nick:cleanNick(d.nick),artist:int(d.artist,0,AC.PODER.length-1,0),skin:cleanSkin(d.skin),ready:false,sock:null,idx:-1,gone:0,
+function addMember(r,sock,d){const m={id:r.nextId++,v:int(d.v,0,99,0),token:crypto.randomBytes(18).toString('base64url'),nick:cleanNick(d.nick),artist:int(d.artist,0,AC.PODER.length-1,0),skin:cleanSkin(d.skin),ready:false,sock:null,idx:-1,gone:0,
   seq:0,since:0,inp:{dir:-1,bomb:false,power:false,cat:false,brush:0,tint:0},inAt:0,sayAt:0};
  r.members.set(m.id,m);attach(r,m,sock);return m;}
 function attach(r,m,sock){if(m.sock&&m.sock!==sock){const old=m.sock;m.sock=null;old.data.room=null;old.data.member=null;old.emit('gone','Sua sessão foi aberta em outro lugar.');old.leave(r.code);old.leave('m:'+r.code);}
@@ -73,13 +73,15 @@ function startCount(r){r.phase='count';let n=Math.ceil(COUNT/1000);lobby(r);
  const tick=()=>{if(rooms.get(r.code)!==r||r.phase!=='count')return;if(n<=0)return startMatch(r);io.to(r.code).emit('count',n);n--;r.timer=setTimeout(tick,Math.min(1000,COUNT));};tick();}
 function startMatch(r){const hs=online(r);if(!hs.length||hs.length+botCount(r)<2){r.phase='lobby';return lobby(r);}
  for(const m of r.members.values())m.idx=-1;
+ /* app antigo não sabe desenhar os mapas grandes: a partida vai para um clássico */
+ if((AC.MAPS[r.cfg.map]||{}).tam&&hs.some(m=>m.v<3)){r.cfg.map='gogh';io.to(r.code).emit('toast','Alguém está numa versão antiga: jogando no Ateliê de Van Gogh.');}
  const list=hs.map((m,i)=>{m.idx=i;return{artist:m.artist,skin:m.skin,name:m.nick};});
  const used=AC.PODER.map(()=>0);for(const q of list)used[q.artist]++;
  for(let b=Math.min(botCount(r),MAX-list.length);b>0;b--){const min=Math.min(...used),free=used.map((n,i)=>n===min?i:-1).filter(i=>i>=0),a=free[Math.random()*free.length|0];used[a]++;list.push({artist:a,bot:true,name:''});}
  r.list=list;r.wins=Array(MAX).fill(0);r.champ=-1;r.round=0;for(const m of hs)m.sock.join('m:'+r.code);newRound(r);}
 function newRound(r){r.round++;r.phase='playing';r.overAt=0;r.hist=[];r.evq=[];r.strokeAt={};
  const list=r.list.map((q,i)=>{const m=humans(r).find(x=>x.idx===i);return{...q,bot:!m||!m.sock};});
- r.G=AC.createGame({seed:crypto.randomInt(1,2e9),map:r.cfg.map,level:r.cfg.level,ghosts:r.cfg.ghosts,time:r.cfg.time,players:list});
+ r.G=AC.createGame({seed:crypto.randomInt(1,2e9),map:r.cfg.map,size:r.cfg.size,level:r.cfg.level,ghosts:r.cfg.ghosts,time:r.cfg.time,players:list});
  if(ROUND_TIME)r.G.time=ROUND_TIME;
  for(const m of r.members.values()){m.since=0;m.seq=0;m.inp={dir:-1,bomb:false,power:false,cat:false,brush:0,tint:0};}
  drain(r);r.base=null;delta(r); /* base = o que vai no estado completo; eventos da criação seguem no 1º snapshot */
@@ -94,7 +96,7 @@ const pval=(k,v)=>k==='inv'?Math.max(0,v):k==='catCd'||k==='dash'?Math.ceil(v*10
 /* diferença em relação ao que já foi enviado (entrega confiável e ordenada, então basta mandar o que mudou) */
 function delta(r){const G=r.G,first=!r.base;if(first)r.base={top:{},grid:[],players:G.players.map(()=>({}))};const B=r.base,d={};
  for(const k in G)if(!SKIP.has(k)){const s=json(G[k]);if(s!==undefined&&B.top[k]!==s){B.top[k]=s;d[k]=JSON.parse(s);}}
- const gd=[];for(let y=0;y<AC.ROWS;y++)for(let x=0;x<AC.COLS;x++){const i=x+y*AC.COLS,s=json(G.grid[y][x]);if(B.grid[i]!==s){B.grid[i]=s;gd.push([i,JSON.parse(s)]);}}
+ const gd=[],C=G.cols;for(let y=0;y<G.rows;y++)for(let x=0;x<C;x++){const i=x+y*C,s=json(G.grid[y][x]);if(B.grid[i]!==s){B.grid[i]=s;gd.push([i,JSON.parse(s)]);}}
  if(gd.length&&!first)d.grid=gd;
  const pd={};G.players.forEach((p,i)=>{const b=B.players[i];let o=null;for(const k in p)if(!PSKIP.has(k)){const s=json(pval(k,p[k]));if(s!==undefined&&b[k]!==s){b[k]=s;(o||(o={}))[k]=JSON.parse(s);}}if(o)pd[i]=o;});
  d.players=pd;return d;}
@@ -154,7 +156,8 @@ io.on('connection',sock=>{
  const ctx=()=>{const r=sock.data.room,m=sock.data.member;return r&&m&&rooms.get(r.code)===r?[r,m]:null;};
  const leave=()=>{const c=ctx();if(c)remove(...c);};
  on('create',cmdLimit,(d,ack)=>{if(!ipOk(ipOf(sock)))return ack({erro:'Muitas tentativas. Espere um minuto.'});if(rooms.size>=MAX_ROOMS)return ack({erro:'Servidor cheio. Tente daqui a pouco.'});
-  leave();const code=newCode(d.want);const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:Object.keys(AC.MAPS)[0],bots:3,level:1,ghosts:true,goal:3,time:180},G:null,wins:null,active:Date.now()};
+  leave();const code=newCode(d.want);const r={code,members:new Map(),nextId:1,host:1,phase:'lobby',cfg:{map:AC.MAPS.feira?'feira':Object.keys(AC.MAPS)[0],size:'m',bots:3,level:1,ghosts:true,goal:3,time:180},G:null,wins:null,active:Date.now()};
+  if(!(d.v>=3)){r.cfg.map='gogh';r.cfg.size='p';}
   rooms.set(code,r);const m=addMember(r,sock,d);ack({code,token:m.token});lobby(r);});
  on('join',cmdLimit,(d,ack)=>{const code=typeof d.code==='string'?d.code.toUpperCase().slice(0,6):'';const r=rooms.get(code);
   let m=r&&typeof d.token==='string'?humans(r).find(q=>q.token===d.token):null;
@@ -176,6 +179,7 @@ io.on('connection',sock=>{
   if(typeof d.ready==='boolean'&&r.phase==='lobby')m.ready=d.ready;lobby(r);});
  on('cfg',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;if(r.host!==m.id||r.phase!=='lobby')return;touch(r);const g=r.cfg;
   if(typeof d.map==='string'&&Object.prototype.hasOwnProperty.call(AC.MAPS,d.map))g.map=d.map;
+  if(typeof d.size==='string'&&Object.prototype.hasOwnProperty.call(AC.SIZES,d.size))g.size=d.size;
   g.bots=int(d.bots,0,MAX-1,g.bots);g.level=int(d.level,0,2,g.level);if(typeof d.ghosts==='boolean')g.ghosts=d.ghosts;if([1,3,5].includes(d.goal))g.goal=d.goal;if([60,120,180,300].includes(d.time))g.time=d.time;lobby(r);});
  on('start',cmdLimit,(d,ack)=>{const c=ctx();if(!c)return ack({erro:'Fora de sala.'});const[r,m]=c;
   if(r.host!==m.id)return ack({erro:'Só o anfitrião começa.'});if(r.phase!=='lobby')return ack({erro:'A partida já começou.'});
