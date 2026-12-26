@@ -251,7 +251,7 @@ function endDrops(g,m){const R=rng(m.s+Math.round(m.d0)+5),n=m.p.length,x=m.p[n-
 
 /* ---------- registro da partida ---------- */
 const[layer,lg]=mk(W,H);
-const GS=8,GW=W/GS|0,GH=H/GS|0,cover=new Uint8Array(GW*GH),wet=new Array(GW*GH); /* quem pintou e com que cor, por último */
+const GS=8;let GW=W/GS|0,GH=H/GS|0,cover=new Uint8Array(GW*GH),wet=new Array(GW*GH); /* quem pintou e com que cor, por último */
 let log=[],queue=[],qi=0,trails=[],bots=[],nseed=1,art=null,meta=null,lastG=null;
 /* cor que o pincel encontra embaixo (já misturada com a dele), ou null */
 function pick(x,y,c){const i=clampInt(x/GS,GW),j=clampInt(y/GS,GH),u=wet[j*GW+i];return u&&u!==c?pigment(c,u):null;}
@@ -289,12 +289,15 @@ function botPaint(G){for(const p of G.players){if(!p.bot)continue;const b=bots[p
 function work(ms){const t=performance.now();while(qi<queue.length){render(lg,queue[qi++],1);if(performance.now()-t>ms)break;}if(qi>=queue.length){queue=[];qi=0;}}
 
 /* ---------- o quadro ---------- */
-const CROP={x:T-16,y:T-16,w:W-2*T+32,h:H-2*T+32},AW=2560,AH=Math.round(AW*CROP.h/CROP.w);
+/* o quadro tem sempre o mesmo formato; o tabuleiro (de qualquer tamanho) entra centralizado nele */
+const recorte=()=>({x:T-16,y:T-16,w:W-2*T+32,h:H-2*T+32});
+let CROP=recorte();const AW=2560,AH=Math.round(AW*CROP.h/CROP.w);
+AC.onSize.push(()=>{layer.width=W;layer.height=H;GW=W/GS|0;GH=H/GS|0;cover=new Uint8Array(GW*GH);wet=new Array(GW*GH);CROP=recorte();});
 function paper(g,w,h,R){g.fillStyle='#eee4ca';g.fillRect(0,0,w,h);
  for(let i=0;i<26;i++){const x=R()*w,y=R()*h,r=w*(.06+R()*.16),gr=g.createRadialGradient(x,y,0,x,y,r),c=R()<.5?'rgba(190,150,90,':'rgba(255,252,236,';gr.addColorStop(0,c+'.16)');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
  g.lineCap='round';for(let i=0;i<2600;i++){const x=R()*w,y=R()*h,a=R()*TAU,l=6+R()*22;curve(g,x,y,x+Math.cos(a)*l*.5+R()*6-3,y+Math.sin(a)*l*.5+R()*6-3,x+Math.cos(a)*l,y+Math.sin(a)*l,.8+R(),R()<.6?'rgba(130,100,60,.13)':'rgba(255,255,255,.5)');}}
-function paintArt(){const[c,g]=mk(AW,AH),s=AW/CROP.w;paper(g,AW,AH,rng(5));
- g.setTransform(s,0,0,s,-CROP.x*s,-CROP.y*s);
+function paintArt(){const[c,g]=mk(AW,AH),s=Math.min(AW/CROP.w,AH/CROP.h);paper(g,AW,AH,rng(5));
+ g.setTransform(s,0,0,s,(AW-CROP.w*s)/2-CROP.x*s,(AH-CROP.h*s)/2-CROP.y*s);
  /* de tempos em tempos um véu claro: as camadas antigas recuam e o quadro ganha profundidade */
  const veu=Math.max(60,Math.ceil(log.length/4));log.forEach((m,i)=>{if(i&&i%veu===0){g.fillStyle='rgba(238,228,202,.13)';g.fillRect(CROP.x,CROP.y,CROP.w,CROP.h);}render(g,m,s);});
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=.75;g.fillStyle=g.createPattern(GRAIN,'repeat');g.fillRect(0,0,AW,AH);g.globalAlpha=1;

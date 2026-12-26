@@ -99,7 +99,7 @@ APP.on((e,G)=>{if(!G||e.replay)return;
   case'collage':fumaca(x,y,10,120,CONFETE);break;
   case'erase':fumaca(x,y,12,100,[PAPEIS[5],PAPEIS[0]]);break;
   case'over':{const w=e.winner>=0?G.players[e.winner]:null;
-   for(let i=qtd(70);i>0;i--)confete(rand(30,W-30),rand(-160,40),rand(-40,40),rand(40,200),null,rand(2,3.4));
+   for(let i=qtd(70);i>0;i--)confete(APP.cam.x+rand(30,VIEWW-30),APP.cam.y+rand(-160,40),rand(-40,40),rand(40,200),null,rand(2,3.4));
    if(w){const c=ARTISTS[w.a].cor,wx=centro(w.x),wy=centro(w.y);onda(c,wx,wy,30,210,.6);estrelas(wx,wy-30,12);
     for(let i=qtd(44);i>0;i--)confete(wx,wy-30,rand(-220,220),rand(-420,-90));}break;}
  }});
@@ -159,8 +159,8 @@ function camadaAlta(g,G,now){g.save();
 /* entrada de rodada: canhões de confete dos dois lados */
 function entrada(G,dt){if(G.intro>0){if(introG!==G){introG=G;introT=0;}
    const antesT=introT;introT+=dt;
-   for(const marco of[.05,.45])if(antesT<marco&&introT>=marco){for(const lado of[0,1]){const x=lado?W-40:40,dir=lado?-1:1;
-       for(let i=qtd(28);i>0;i--)confete(x,H*.82,dir*rand(120,640),rand(-620,-180));}
+   for(const marco of[.05,.45])if(antesT<marco&&introT>=marco){for(const lado of[0,1]){const x=APP.cam.x+(lado?VIEWW-40:40),dir=lado?-1:1;
+       for(let i=qtd(28);i>0;i--)confete(x,APP.cam.y+VIEWH*.82,dir*rand(120,640),rand(-620,-180));}
      if(marco<.1)for(const p of G.players){const c=ARTISTS[p.a].cor,x=centro(p.x),y=centro(p.y);carimbo(pick(S(c).estouro),x,y+18,110,.6,.9);gotas(x,y+12,c,6,110);}}}}
 
 /* ---------- vitória na tela de resultado (o #cv fica escondido: canvas próprio) ---------- */
@@ -190,7 +190,7 @@ APP.draw=function(G,now,dt){
  mat=null;
  const r=drawBase.apply(this,arguments);
  if(G){ctx.save();
-  if(!mat){const cx=(W-cv.width)/2;ctx.setTransform(1,0,0,1,-cx,-(cx-4));base(ctx);camadaChao(ctx,G,now);}
+  if(!mat){const cx=(VIEWW-cv.width)/2;ctx.setTransform(1,0,0,1,-cx-Math.round(APP.cam.x),-(cx-4)-Math.round(APP.cam.y));base(ctx);camadaChao(ctx,G,now);}
   camadaAlta(ctx,G,now);ctx.restore();}
  /* coice curto no canvas (além do tremor do desenho); nada com "reduzir movimento" */
  if(abalo>0){abalo=Math.max(0,abalo-dt*22);fase+=dt*70;cv.style.translate=abalo&&!still.matches&&!APP.paused?`${(Math.sin(fase)*abalo*.6).toFixed(1)}px ${(Math.cos(fase*1.3)*abalo).toFixed(1)}px`:'';}

@@ -15,6 +15,7 @@ const NIVEL=['fáceis','normais','difíceis'];
 const DT=1/60,DELAY=6;
 
 let sock=null,libP=null,room=null,me=null; /* me = {code,token} */
+const VERSAO=3; /* 3 = entende tabuleiros grandes e os mapas novos */
 let entryMode='create',artist=APP.cfg.art,busy=false,log=[];
 /* estado da partida */
 let M=null; /* {round,idx,q,playK,newest,latest,base,pred,hist,k,acc,seq,sentAt,off,sent,pend,rtt} */
@@ -37,7 +38,7 @@ function lib(){if(window.io)return Promise.resolve();return libP||(libP=new Prom
 async function connect(){await lib();if(!sock){sock=window.io(URL_SRV||undefined,{path:CAMINHO,transports:['websocket','polling'],reconnectionDelay:600,reconnectionDelayMax:3000,timeout:20000});wire(sock);}
  if(sock.connected)return;if(!sock.active)sock.connect();
  await new Promise((ok,no)=>{const t=setTimeout(()=>{sock.off('connect',f);no(new Error('tempo'));},75000),f=()=>{clearTimeout(t);ok();};sock.once('connect',f);});}
-function ask(ev,data){return new Promise(ok=>sock.timeout(15000).emit(ev,data,(err,r)=>ok(err?{erro:'O servidor não respondeu.'}:r||{})));}
+function ask(ev,data){if(ev==='create'||ev==='join')data=Object.assign({v:VERSAO},data);return new Promise(ok=>sock.timeout(15000).emit(ev,data,(err,r)=>ok(err?{erro:'O servidor não respondeu.'}:r||{})));}
 function wire(s){
  s.on('connect',()=>{status('');if(me&&room){ask('join',{code:me.code,token:me.token,strong:true}).then(r=>{if(r.erro){if(r.nao)lost('A sala não existe mais (o servidor pode ter reiniciado).');else status(r.erro);}});}});
  s.on('disconnect',why=>{if(!me)return;status('Conexão caiu. Reconectando…');if(why==='io server disconnect')s.connect();});
@@ -118,6 +119,7 @@ function renderRoom(){
  const opts=h('div',{class:'row on-opts'},
   h('span',{class:'on-step'},h('button',{class:'btn',id:'on-bless','aria-label':'Menos bots',...dis,onclick:()=>send('cfg',{bots:Math.max(0,room.bots-1)})},'−'),h('b',{id:'on-bots'},'Bots: '+room.bots),
    h('button',{class:'btn',id:'on-bmore','aria-label':'Mais bots',...dis,onclick:()=>send('cfg',{bots:Math.min(room.max-room.members.length,room.bots+1)})},'+')),
+  AC.MAPS[c.map]&&AC.MAPS[c.map].tam?h('button',{class:'btn',id:'on-size',...dis,onclick:()=>send('cfg',{size:{p:'m',m:'g',g:'p'}[c.size||'m']})},APP.txtTamanho(c.size||'m')):'',
   h('button',{class:'btn',...dis,onclick:()=>send('cfg',{level:(c.level+1)%3})},'Nível: '+NIVEL[c.level]),
   h('button',{class:'btn',...dis,onclick:()=>send('cfg',{ghosts:!c.ghosts})},'Fantasmas: '+(c.ghosts?'sim':'não')),
   h('button',{class:'btn',id:'on-goal',...dis,onclick:()=>send('cfg',{goal:{1:3,3:5,5:1}[c.goal]})},APP.txtRodadas(c.goal)),
@@ -143,7 +145,7 @@ function backToRoom(){M=null;document.body.classList.remove('on-match');tray.hid
 
 /* ---------- partida ---------- */
 function onFull(m){
- const G=m.G;G.events=[];
+ const G=m.G;G.events=[];AC.use(G);
  M={round:m.r,idx:m.me,q:[],playK:m.k,appliedK:m.k,newest:m.k,latest:clone(G),base:null,W:null,hist:{},k:0,acc:0,seq:0,sentAt:{},off:{x:0,y:0},sent:null,sentT:0,pend:null};
  APP.startRemote({me:m.me,G,round:m.r,wins:m.wins});APP.champ=m.champ;document.body.classList.add('on-match');
  /* refaz a pintura de quem entrou no meio (os ouvintes de som podem ignorar e.replay) */
@@ -153,7 +155,7 @@ function onFull(m){
 }
 function decode(e,G){return Array.isArray(e)?{t:'stroke',p:e[1],a:G.players[e[1]].a,x0:e[2],y0:e[3],x1:e[4],y1:e[5],brush:e[6],tint:e[7]}:{...e};}
 function apply(G,d){for(const k in d)if(k!=='players'&&k!=='grid')G[k]=d[k];
- if(d.grid)for(const[i,c]of d.grid)G.grid[i/AC.COLS|0][i%AC.COLS]=c;
+ if(d.grid){const C=G.cols||15;for(const[i,c]of d.grid)G.grid[i/C|0][i%C]=c;}
  for(const i in d.players)Object.assign(G.players[i],d.players[i]);}
 function onSnap(s){if(!M||s.r!==M.round||!APP.online)return;
  M.newest=s.k;apply(M.latest,clone(s.d));M.q.push(s);

@@ -9,7 +9,7 @@ function newMatch(){APP.online=false;APP.me=0;APP.goal=cfg.rodadas;APP.wins=[0,0
 function newRound(){APP.round++;APP.champ=-1;APP.resetFx();APP.paint.reset();
  if(APP.round===1){const o=AR.map((_,i)=>i).filter(i=>i!==cfg.art);for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]];}APP.rivals=o.slice(0,cfg.bots);}
  const order=[cfg.art,...APP.rivals];
- APP.G=AC.createGame({seed:(Math.random()*1e9|0)+1,map:cfg.map,time:cfg.tempo,level:cfg.nivel,ghosts:cfg.fant,players:order.map((a,i)=>({artist:a,skin:!i&&APP.loja?APP.loja.skinOf(a):'',bot:i>0,name:i?'':(APP.account&&APP.account.name())||''}))});
+ APP.G=AC.createGame({seed:(Math.random()*1e9|0)+1,map:cfg.map,size:cfg.size,time:cfg.tempo,level:cfg.nivel,ghosts:cfg.fant,players:order.map((a,i)=>({artist:a,skin:!i&&APP.loja?APP.loja.skinOf(a):'',bot:i>0,name:i?'':(APP.account&&APP.account.name())||''}))});
  APP.paused=false;hudKey='';show(null);}
 APP.newMatch=newMatch;
 /* partida remota: online.js chama startRemote e depois atualiza APP.G a cada mensagem */
@@ -91,8 +91,15 @@ addEventListener('contextmenu',e=>{if(e.target.id!=='obra'&&!typing(e))e.prevent
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&APP.G&&APP.screen===null&&!APP.online){APP.paused=true;show('pause');}});
 /* menu */
 AR.forEach((A,i)=>{const b=document.createElement('button');b.className='card';b.style.setProperty('--c',A.cor);const[c,g]=mk(96,108);g.drawImage(SPR[i][0][0],0,0);b.append(c);const n=document.createElement('b');n.textContent=A.nome;const q=document.createElement('em');q.textContent=AC.PODER[i][0]+': '+AC.PODER[i][1];b.append(n,q);b.setAttribute('aria-pressed',i===cfg.art);b.onclick=()=>{cfg.art=i;document.querySelectorAll('#cards .card').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));APP.audio.unlock();};$('cards').append(b);});
-function mapPicker(){const box=$('maps');box.textContent='';for(const id in AC.MAPS){const M=AC.MAPS[id],b=document.createElement('button');b.className='mapa';b.setAttribute('aria-pressed',id===cfg.map);const n=document.createElement('b');n.textContent=M.nome;const d=document.createElement('small');d.textContent=M.desc;b.append(n,d);b.onclick=()=>{cfg.map=id;mapPicker();};box.append(b);}}
-mapPicker();
+function mapPicker(){const box=$('maps'),sx=box.scrollLeft;box.textContent='';for(const id in AC.MAPS){const M=AC.MAPS[id],b=document.createElement('button');b.className='mapa';b.setAttribute('aria-pressed',id===cfg.map);const n=document.createElement('b');n.textContent=M.nome;const d=document.createElement('small');d.textContent=M.desc;b.append(n,d);b.onclick=()=>{cfg.map=id;mapPicker();};box.append(b);}box.scrollLeft=sx;txtTam();}
+/* o mapa escolhido aparece na fila quando o menu abre */
+const mostraMapa=()=>setTimeout(()=>{const box=$('maps'),b=box.querySelector('[aria-pressed=true]');if(b&&box.clientWidth)box.scrollLeft+=b.getBoundingClientRect().left-box.getBoundingClientRect().left-8;},60);
+/* tamanho do tabuleiro: só nos mapas que crescem */
+APP.txtTamanho=s=>'Mapa: '+{p:'pequeno',m:'médio',g:'grande'}[s];
+function txtTam(){const b=$('tam'),ok=!!(AC.MAPS[cfg.map]||{}).tam;if(!b)return;b.disabled=!ok;b.textContent=ok?APP.txtTamanho(cfg.size):'Mapa: tamanho fixo';}
+try{const s=localStorage.getItem('ac-tam');if(AC.SIZES[s])cfg.size=s;const m=localStorage.getItem('ac-mapa');if(AC.MAPS[m])cfg.map=m;}catch(_){}
+$('tam').onclick=()=>{cfg.size={p:'m',m:'g',g:'p'}[cfg.size];try{localStorage.setItem('ac-tam',cfg.size);}catch(_){}txtTam();};
+mapPicker();$('maps').addEventListener('click',()=>{try{localStorage.setItem('ac-mapa',cfg.map);}catch(_){}});
 const NIV=['Bots: fáceis','Bots: normais','Bots: difíceis'];
 cfg.bots=3;try{const n=+localStorage.getItem('ac-bots');if(n>=1&&n<=7)cfg.bots=n;}catch(_){}
 const qtd=()=>{$('botq').textContent='Nº de bots: '+cfg.bots;};qtd();
@@ -125,5 +132,5 @@ $('somjogo').onclick=abreSom;$('sommenu').onclick=abreSom;
 for(const k of['mus','sfx'])$('som-'+k).onclick=()=>{APP.audio.set(k,!APP.audio.opts()[k]);txtSom();};
 $('som-ok').onclick=()=>{painel.hidden=true;if(parou)APP.paused=false;parou=false;};
 $('mute').onclick=e=>{e.target.textContent=APP.audio.toggle()?'Som: desligado':'Som: ligado';};
-show('menu');requestAnimationFrame(loop);
+show('menu');mostraMapa();requestAnimationFrame(loop);
 })();

@@ -1,5 +1,8 @@
 
-const T=64,COLS=15,ROWS=11,W=COLS*T,H=ROWS*T,INK='#2b2230';
+/* VIEWW×VIEWH é a janela que aparece na tela (15×11 casas); W×H é o tabuleiro todo, que pode ser maior */
+const T=64,VIEWW=15*T,VIEWH=11*T,INK='#2b2230';
+let COLS=15,ROWS=11,W=VIEWW,H=VIEWH;
+AC.onSize.push((c,r)=>{COLS=c;ROWS=r;W=c*T;H=r*T;});
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];}
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const R=(a,b)=>a+Math.random()*(b-a);
@@ -238,6 +241,17 @@ function makeSoft(k){ // destrutíveis
  return c;
 }
 const WALLS={borda:makeWall('borda'),vaso:makeWall('vaso'),tinta:makeWall('tinta'),busto:makeWall('busto')},SOFT=[0,1,2,3].map(makeSoft);
+/* blocos especiais, iguais em todos os mapas para reconhecer de longe: 4 reforçado (e rachado), 5 surpresa, 6 lata */
+function makeSpecial(k){const[c,g]=mk(T,T+20);g.translate(0,20);ell(g,34,60,28,8,'rgba(20,5,0,.35)',0);
+ if(k===4||k===7){rr(g,4,-12,56,72,6,'#8d93a6');rr(g,4,-12,56,18,6,'#aab0c2');for(const y of[14,42]){rr(g,2,y,60,9,2,'#4d5264',2);for(const x of[9,32,55])ell(g,x,y+4.5,2.6,2.6,'#e8ecf5',0);}
+  if(k===7){for(const q of[[30,-12,36,8,26,22,38,38,28,60],[36,8,52,18,58,30],[26,22,12,30,6,40]]){for(let i=0;i<q.length-2;i+=2){stroke(g,q[i],q[i+1],q[i+2],q[i+3],INK,5);stroke(g,q[i],q[i+1],q[i+2],q[i+3],'#ffd9a0',1.6);}}}}
+ else if(k===5){rr(g,7,6,50,54,5,'#7b3fb0');rr(g,3,-8,58,18,5,'#9a58d0');rr(g,27,-8,10,68,2,'#ffd21f',2);for(const s of[-1,1])ell(g,32+s*11,-13,11,7,'#ffd21f',2.5,s*.5);ell(g,32,-11,5,5,'#f4a814',2);
+  ell(g,32,34,14,14,'#fff6e0',2.5);g.font='bold 24px "Permanent Marker",fantasy';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#7b3fb0';g.fillText('?',32,35);}
+ else{rr(g,9,-4,46,64,10,'#d93a26');ell(g,32,-4,23,9,'#b8bcc6',3);ell(g,32,-4,16,5,'#f4b81c',1.5);for(const y of[8,48]){stroke(g,11,y,53,y,'#7c1d12',4);}
+  rr(g,12,16,40,26,4,'#ffe14a',2.5);path(g,[32,19, 46,32, 40,40, 32,39, 24,40, 18,32, 30,29, 28,24, 32,19],'#f5601f',2);ell(g,32,35,5,5,'#ffe14a',0);
+  path(g,[44,-6, 56,-2, 54,16, 49,20, 47,4, 44,-6],'#f4b81c',2);}
+ return c;}
+const ESPECIAL={4:makeSpecial(4),7:makeSpecial(7),5:makeSpecial(5),6:makeSpecial(6)};
 
 /* ---------- itens ---------- */
 const ITEMS={tubo:'+1 bomba',pincel:'+ alcance',tenis:'+ velocidade',espatula:'chuta bombas',verniz:'escudo',crise:'controles invertidos!'};
