@@ -70,7 +70,9 @@ window.SALAO.aceita=()=>{try{return localStorage.getItem('salao_aceita')!=='nao'
    "sim:" (pode entrar); "pede:" (quero entrar); "nao:" (recusa); "fim:" (quem chamou cancelou) */
 /* jogos com sala. PROPRIOS leem ?criar= e ?entrar= sozinhos; SEMNUM sorteiam o próprio código (o número do convite não é o da sala) */
 const PROPRIOS=window.SALAO.PROPRIOS=['Arte & Caos','Bolha','Edgar Aventureiro','Rabo Solto'],SEMNUM=window.SALAO.SEMNUM=['Arte & Caos','Rabo Solto'];
-window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão',...PROPRIOS];
+/* o Mar fica em outro endereço, sem este arquivo: quem avisa o convidado que pode entrar é o dono, ainda daqui */
+const MAR='Mar Compartilhado';
+window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão',MAR,...PROPRIOS];
 window.SALAO.ler=t=>{const m=/^(nao:|pede:|sim:|novo:|vou:|fim:)?(.*?)(?:#([A-Za-z0-9]{4,6}))?$/.exec(t||''),tipo=(m[1]||'').slice(0,-1);return{tipo,nao:tipo==='nao',jogo:m[2],sala:m[3]||''}};
 window.SALAO.frase=v=>{const c=window.SALAO.ler(v.jogo);return v.nome+({nao:' não pode jogar '+c.jogo+' agora',pede:' quer entrar na sua sala de '+c.jogo,sim:' liberou sua entrada em '+c.jogo}[c.tipo]||' te chamou para jogar '+c.jogo)+(c.sala&&c.tipo!=='nao'&&!(c.tipo==='novo'&&SEMNUM.includes(c.jogo))?' · sala '+c.sala:'')};
 /* quem eu chamei e estou esperando aceitar (vale 10 minutos, neste aparelho) */
@@ -86,7 +88,10 @@ const tela=window.SALAO.tela=(texto,botoes=[])=>{if(cortina){cortina.remove();co
  cortina.appendChild(c);(document.body||document.documentElement).appendChild(cortina)};
 addEventListener('pageshow',e=>{if(e.persisted)tela(null)}); /* voltou pelo botão do aparelho */
 /* abrir o jogo por convite: esquece a sala antiga, senão o jogo volta sozinho para ela */
-window.SALAO.ir=url=>{try{['br-host','br-sala','pc-host','pc-sala'].forEach(k=>sessionStorage.removeItem(k));sessionStorage.setItem('salao_convidado',Date.now())}catch(e){}location.href=url};
+window.SALAO.ir=url=>{try{['br-host','br-sala','pc-host','pc-sala'].forEach(k=>sessionStorage.removeItem(k));sessionStorage.setItem('salao_convidado',Date.now())}catch(e){}
+ /* o Mar não vê o login do Salão: o apelido vai no endereço */
+ if(/onrender\.com/.test(url)&&!url.includes('#')){let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}url+='#jogador='+encodeURIComponent(n||'Jogador')}
+ location.href=url};
 /* a pessoa aceitou: se já estou na sala, libero; se não, abro a sala e libero quando ela existir */
 window.SALAO.vou=async(de,x,manda,apaga)=>{const c=window.SALAO.chamei.ler();
  const meu=c&&c.uid===de&&c.jogo===x.jogo;if(meu)window.SALAO.chamei.guarda(null);const some=apaga();if(!meu){await some;return false}
@@ -94,7 +99,8 @@ window.SALAO.vou=async(de,x,manda,apaga)=>{const c=window.SALAO.chamei.ler();
  const libera=s=>manda(de,'sim:'+x.jogo+(s?'#'+s:'')).catch(()=>{}),aqui=x.jogo===jogo&&window.SALAO.salaAtual();
  if(aqui){await libera(aqui);tela(null);return true}
  const url=window.SALAO.destino({jogo:x.jogo,sala:''});
- if(window.SALAO.SALAS.includes(x.jogo)&&c.sala)window.SALAO.ir(url+'?criar='+c.sala+'&para='+encodeURIComponent(de));
+ if(x.jogo===MAR&&c.sala){await libera(c.sala);window.SALAO.ir(url+'?criar='+c.sala)}
+ else if(window.SALAO.SALAS.includes(x.jogo)&&c.sala)window.SALAO.ir(url+'?criar='+c.sala+'&para='+encodeURIComponent(de));
  else{await libera('');window.SALAO.ir(url)}
  return true};
 /* aceitei um convite "novo": aviso quem chamou e já vou para o jogo; a tela de lá espera a sala abrir.
@@ -104,7 +110,12 @@ window.SALAO.aceito=async(v,x,manda,apaga,url)=>{tela('Aceito! Indo para '+x.jog
  if(PROPRIOS.includes(x.jogo))url=url.split('?')[0]; /* esses só recebem o código quando a sala existir */
  try{await Promise.all([apaga(),manda(v.de,'vou:'+x.jogo+(x.sala?'#'+x.sala:''))])}
  catch(e){window.SALAO.esquece();return tela('Não deu para aceitar. Peça para chamar de novo.',[['Ok',()=>tela(null)]])}
+ if(x.jogo===MAR&&x.sala){const quem=v.nome,sair=()=>{window.SALAO.esquece();tela(null)};
+  tela('Entrando na sala de '+quem+'…',[['Cancelar',sair]]);
+  setTimeout(()=>{if(cortina&&window.SALAO.pedido(v.de))tela(quem+' ainda não abriu a sala.',[['Tentar entrar',()=>{window.SALAO.esquece();window.SALAO.ir(url)}],['Cancelar',sair]])},20000);return}
  window.SALAO.ir(url)};
+/* quem me chamou cancelou enquanto eu esperava a sala abrir */
+window.SALAO.cancelou=v=>{if(!window.SALAO.pedido(v.de))return;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])};
 /* pedido de entrada: guarda quem eu pedi, para só entrar sozinho na sala que eu mesmo pedi */
 window.SALAO.pedi=uid=>{try{localStorage.setItem('salao_pedi',JSON.stringify({uid,em:Date.now()}))}catch(e){}};
 window.SALAO.pedido=uid=>{try{const p=JSON.parse(localStorage.getItem('salao_pedi'));return!!p&&p.uid===uid&&Date.now()-p.em<180000}catch(e){return false}};
@@ -165,7 +176,7 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
    if(x.tipo==='sim'){if(espero&&espero.de===v.de&&x.jogo===jogo){const sala=x.sala||espero.sala;espero=null;window.SALAO.esquece();apaga();tela('Entrando na sala '+sala+'…');entra(sala);return}
     if(window.SALAO.pedido(v.de)){window.SALAO.esquece();if(!x.sala&&x.jogo===jogo)return void apaga();tela('Entrando em '+x.jogo+'…');apaga().then(()=>window.SALAO.ir(window.SALAO.destino(x)))}return}
    if(x.tipo==='vou'){if(Date.now()-quando<180000)window.SALAO.vou(v.de,x,manda,apaga);return}
-   if(x.tipo==='fim'){if(espero&&espero.de===v.de){espero=null;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])}document.querySelectorAll('.salao-convite').forEach(t=>{if(t.dataset.de===v.de)t.remove()});apaga();return}
+   if(x.tipo==='fim'){if(espero&&espero.de===v.de){espero=null;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])}else window.SALAO.cancelou(v);document.querySelectorAll('.salao-convite').forEach(t=>{if(t.dataset.de===v.de)t.remove()});apaga();return}
    if(x.tipo==='pede'&&(x.jogo!==jogo||!window.SALAO.salaAtual()))return;
    const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
    window.SALAO.convite(d.id,v);const t=caixa('salao-convite',CARTAO);t.textContent=window.SALAO.frase(v);const linha=document.createElement('div');t.appendChild(linha);
