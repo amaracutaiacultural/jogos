@@ -36,7 +36,7 @@ function createGame(o){
    else if(!START.slice(0,Math.max(4,list.length)).some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<3)&&rnd(G)<(M.density??.6))c={s:2,k:M.soft?M.soft(G):0};
    G.grid[y].push(c);}}
  list.forEach((q,i)=>G.players.push({i,a:q.artist%PODER.length,skin:q.skin||'',k:KIND[q.artist%PODER.length],name:q.name||'',bot:!!q.bot,x:START[i][0],y:START[i][1],dir:0,anim:0,alive:true,ghost:false,max:1,range:1,spd:2.7,
-  kick:false,shield:false,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
+  kick:false,shield:false,bn:0,cat:0,stuck:0,shieldT:0,inv:2,curse:0,curseK:'',slow:0,ghostwalk:0,cd:1.5,p:0,think:0,tx:START[i][0],ty:START[i][1],insp:0,cells:{},remote:0,s:0,bombType:'',brush:0,tint:0,lx:START[i][0],ly:START[i][1]}));
  G.spiral=spiral();
  if(M.init)M.init(G,api);
  return G;}
@@ -47,7 +47,7 @@ function addBomb(G,o){const b=Object.assign({id:G.nid++,x:0,y:0,o:0,t:2.5,r:2,pa
  b.pass=G.players.filter(q=>q.alive&&Math.abs(q.x-b.x)<.8&&Math.abs(q.y-b.y)<.8).map(q=>q.i);G.bombs.push(b);return b;}
 const own=(G,i)=>G.bombs.filter(b=>b.o===i).length;
 function placeBomb(G,p){const x=Math.round(p.x),y=Math.round(p.y);if(!p.alive||(p.curse>0&&p.curseK==='bloqueio')||bombAt(G,x,y)||G.grid[y][x]||own(G,p.i)>=p.max)return false;
- const b=addBomb(G,{x,y,o:p.i,r:p.range,type:p.bombType});p.bombType='';if(BOMBS[b.type]&&BOMBS[b.type].place)BOMBS[b.type].place(G,api,b,p);ev(G,'bomb',{x,y,p:p.i,type:b.type});return true;}
+ const b=addBomb(G,{x,y,o:p.i,r:p.range,type:p.bombType});if(!(p.bn>1))p.bombType='';if(p.bn>0)p.bn--;if(BOMBS[b.type]&&BOMBS[b.type].place)BOMBS[b.type].place(G,api,b,p);ev(G,'bomb',{x,y,p:p.i,type:b.type});return true;}
 const ringPos=s=>{s=(s%RING+RING)%RING;const a=COLS-1,b=ROWS-1;if(s<=a)return[s,0];s-=a;if(s<=b)return[a,s];s-=b;if(s<=a)return[a-s,b];s-=a;return[0,b-s];};
 function ringOf(x,y){const a=COLS-1,b=ROWS-1,d=[[y,x],[a-x,a+y],[b-y,a+b+(a-x)],[x,2*a+b+(b-y)]];d.sort((m,n)=>m[0]-n[0]);return d[0][1];}
 function inward(p){if(p.y<=0)return[0,1];if(p.y>=ROWS-1)return[0,-1];if(p.x<=0)return[1,0];return[-1,0];}
@@ -56,6 +56,7 @@ function ghostThrow(G,p){if(p.cd>0||!G.ghosts)return;const[ix,iy]=inward(p);let 
  G.bombs.push({id:G.nid++,x:p.x,y:p.y,sx:p.x,sy:p.y,tx,ty,fly:.55,o:p.i,t:2,r:2,pass:[],vx:0,vy:0,type:'',ghost:true});p.cd=5;ev(G,'throw',{p:p.i});}
 
 function kill(G,p,by){if(!p.alive||p.inv>0)return;
+ if(p.cat>0){p.cat=0;p.inv=1.5;ev(G,'shield',{p:p.i});return;}
  if(p.shield){p.shield=false;p.shieldT=0;p.inv=1.5;ev(G,'shield',{p:p.i});return;}
  p.alive=false;p.remote=0;p.brush=0;const q=by>=0?G.players[by]:null;if(q&&q!==p)gain(q,25);
  const vx=Math.round(p.x),vy=Math.round(p.y);ev(G,'death',{p:p.i,x:p.x,y:p.y,by});
@@ -84,7 +85,13 @@ function explode(G,b){const i=G.bombs.indexOf(b);if(i<0)return;G.bombs.splice(i,
 /* ---------- poderes ---------- */
 function shove(p,q){const dx=q.x-p.x,dy=q.y-p.y;return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];}
 const remoteBomb=(G,p)=>p.remote&&G.bombs.find(b=>b.id===p.remote);
+/* gato azul (1) pula a casa da frente; gato laranja (2) chuta a bomba da frente; o verde (3) só corre mais */
+function catCan(G,p){if(!p.alive||!(p.cat>0))return null;const[dx,dy]=DIRS[p.dir],x=Math.round(p.x),y=Math.round(p.y),ax=x+dx,ay=y+dy;
+ if(p.cat===1&&(cell(G,ax,ay)||bombAt(G,ax,ay))&&free(G,ax+dx,ay+dy))return{jump:[ax+dx,ay+dy]};
+ if(p.cat===2){const b=bombAt(G,ax,ay);if(b&&!b.vx&&!b.vy&&free(G,ax+dx,ay+dy))return{kick:b,d:[dx,dy]};}
+ return null;}
 function usePower(G,p){if(!p.alive||(p.curse>0&&p.curseK==='critica'))return;
+ const c=catCan(G,p);if(c){if(c.jump){[p.x,p.y]=c.jump;p.tx=p.lx=p.x;p.ty=p.ly=p.y;p.think=0;}else{[c.kick.vx,c.kick.vy]=c.d;}ev(G,'throw',{p:p.i});return;}
  const rb=remoteBomb(G,p);if(rb){rb.t=.05;p.remote=0;return;}
  if(p.insp<100)return;const x=Math.round(p.x),y=Math.round(p.y);
  if(p.k===0||p.k===3){const reach=p.k===0?3:2.6;
@@ -103,7 +110,7 @@ function move(G,p,d,dist){const[dx,dy]=DIRS[d];p.dir=d;p.anim+=dist*2.6;
  let tx=p.x+dx*dist,ty=p.y+dy*dist;
  if(!canEnter(G,p,nx,ny)){if((tx-rx)*dx>0)tx=rx;if((ty-ry)*dy>0)ty=ry;}
  p.x=tx;p.y=ty;}
-const speed=(G,p)=>{const M=map(G);return p.spd*(p.slow>0?.6:1)*(p.curse>0&&p.curseK==='tinta'?.65:1)*(M.speed?M.speed(G,p,Math.round(p.x),Math.round(p.y)):1);};
+const speed=(G,p)=>{const M=map(G);return p.spd*(p.cat===3?1.2:1)*(p.stuck>0?.12:1)*(p.slow>0?.6:1)*(p.curse>0&&p.curseK==='tinta'?.65:1)*(M.speed?M.speed(G,p,Math.round(p.x),Math.round(p.y)):1);};
 
 /* ---------- bots ---------- */
 function dangerMap(G,extra){const d=Array.from({length:ROWS},()=>Array(COLS).fill(99));
@@ -137,6 +144,7 @@ function botMove(G,p,dt){p.think-=dt;const at=Math.abs(p.x-p.tx)<.02&&Math.abs(p
  if(p.x===bx&&p.y===by){p.tx=Math.round(p.x);p.ty=Math.round(p.y);}}
 function botPower(G,p){const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<r,d=dangerMap(G),x=Math.round(p.x),y=Math.round(p.y),b=remoteBomb(G,p);
  if(b){const hit=q=>(Math.round(q.x)===b.x&&Math.abs(q.y-b.y)<=b.r)||(Math.round(q.y)===b.y&&Math.abs(q.x-b.x)<=b.r);if(!hit(p)&&G.players.some(q=>q!==p&&q.alive&&hit(q)))usePower(G,p);return;}
+ if(p.cat>0){const c=catCan(G,p);if(c&&((c.jump&&d[y][x]<99&&d[c.jump[1]][c.jump[0]]===99)||(c.kick&&c.kick.t>.3))){usePower(G,p);return;}}
  if(p.insp<100)return;const foe=G.players.some(q=>q!==p&&q.alive&&near(q,2.4)),bomb=G.bombs.some(q=>near(q,2.4));
  if((p.k===0&&bomb&&d[y][x]<99)||(p.k===2&&d[y][x]<.8)||(p.k===3&&(foe||d[y][x]<99))||(p.k===1&&foe&&d[y][x]===99)){usePower(G,p);if(p.k===1){p.think=0;p.tx=x;p.ty=y;}}}
 function botGhost(G,p,dt){const t=G.players.find(q=>q.alive);if(!t)return;const goal=ringOf(t.x,t.y);const diff=((goal-p.s)%RING+RING*1.5)%RING-RING/2;
@@ -152,7 +160,7 @@ function step(G,inputs){
  if(!G.over){const before=Math.ceil(G.time);G.time=Math.max(0,G.time-dt);if(G.time<=33&&G.time>30&&Math.ceil(G.time)!==before)ev(G,'warn');}
  if(M.tick&&!G.over)M.tick(G,api,dt);
  for(const h of AC.HOOKS||[])h(G,api,dt);
- for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);
+ for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);p.stuck=Math.max(0,(p.stuck||0)-dt);
   if(p.ghostwalk>0){p.ghostwalk-=dt;if(p.ghostwalk<=0&&G.grid[Math.round(p.y)][Math.round(p.x)]){p.x=p.lx;p.y=p.ly;p.tx=p.x;p.ty=p.y;}}
   if(p.shieldT>0){p.shieldT-=dt;if(p.shieldT<=0)p.shield=false;}
   if(p.alive){
@@ -176,11 +184,11 @@ function step(G,inputs){
   b.t-=dt;if(b.t<=0)explode(G,b);}
  for(const f of G.fires){f.t-=dt;if(f.t>.12)for(const p of G.players)if(p.alive&&Math.abs(p.x-f.x)<.62&&Math.abs(p.y-f.y)<.62)kill(G,p,f.o);}
  G.fires=G.fires.filter(f=>f.t>0);
- if(G.time<30&&!G.over){G.fall-=dt;if(G.fall<=0&&G.si<G.spiral.length){G.fall=29/G.spiral.length;const[x,y]=G.spiral[G.si++];G.grid[y][x]={s:1,w:'moldura'};G.items=G.items.filter(i=>i.x!==x||i.y!==y);G.feat=G.feat.filter(f=>f.x!==x||f.y!==y);G.bombs=G.bombs.filter(b=>b.fly||Math.round(b.x)!==x||Math.round(b.y)!==y);for(const p of G.players)if(p.alive&&Math.round(p.x)===x&&Math.round(p.y)===y){p.inv=0;p.shield=false;kill(G,p,-1);}ev(G,'frame',{x,y});}}
+ if(G.time<30&&!G.over){G.fall-=dt;if(G.fall<=0&&G.si<G.spiral.length){G.fall=29/G.spiral.length;const[x,y]=G.spiral[G.si++];G.grid[y][x]={s:1,w:'moldura'};G.items=G.items.filter(i=>i.x!==x||i.y!==y);G.feat=G.feat.filter(f=>f.x!==x||f.y!==y);G.bombs=G.bombs.filter(b=>b.fly||Math.round(b.x)!==x||Math.round(b.y)!==y);for(const p of G.players)if(p.alive&&Math.round(p.x)===x&&Math.round(p.y)===y){p.inv=0;p.shield=false;p.cat=0;kill(G,p,-1);}ev(G,'frame',{x,y});}}
  const alive=G.players.filter(p=>p.alive);
  if(!G.over&&(alive.length<=1||G.time<=0)){G.over=true;G.winner=alive.length===1?alive[0].i:-1;ev(G,'over',{winner:G.winner});}
 }
 const api={rnd,irnd,ev,cell,inside,bombAt,free,canEnter,gain,kill,addBomb,fireCell,breakSoft,line,explode,placeBomb,ringPos,inward,DIRS,COLS,ROWS};
-const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,remoteBomb,ringPos,inward};
+const AC={COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,catCan,remoteBomb,ringPos,inward};
 root.AC=AC;if(typeof module!=='undefined')module.exports=AC;
 })(typeof globalThis!=='undefined'?globalThis:this);

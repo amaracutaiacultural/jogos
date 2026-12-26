@@ -7,7 +7,7 @@ const AC=root.AC||require('./core.js');const I=AC.ITEMS,B=AC.BOMBS,A=AC.api;
 const {COLS,ROWS,DIRS}=AC;
 const DIAG=[[1,1],[-1,1],[-1,-1],[1,-1]];
 const Z=G=>(G.sp||(G.sp={z:[]})).z;
-const SPECIAL=['aquarela','nanquim','spray','oleo','cubista','colagem','gravura','arco','controle','mina','trincha'];
+const SPECIAL=['aquarela','nanquim','spray','oleo','cubista','colagem','gravura','arco','controle','mina','trincha','grude'];
 
 /* ---------- área de cada bomba: a mesma conta serve para explodir, avisar os bots e desenhar ---------- */
 function area(G,b,real){
@@ -24,7 +24,7 @@ function area(G,b,real){
  else if(t==='spray'){const r=Math.min(2,b.r);cross(r);diag(r);}
  else if(t==='cubista')diag(Math.max(3,b.r+1));
  else if(t==='colagem')cross(Math.min(2,b.r));
- else if(t==='aquarela'||t==='mina')cross(1);
+ else if(t==='aquarela'||t==='mina'||t==='grude')cross(1);
  else if(t==='trincha'){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if((!dx&&!dy)||!A.inside(X,Y))continue;const c=G.grid[Y][X];if(c&&c.s===1)continue;out.push({x:X,y:Y,d:-1,end:false,soft:!!c});}}
  else if(t==='arco')cross(COLS);
  else cross(b.r);
@@ -47,7 +47,7 @@ function escapes(G,p,b){const x=b.x,y=b.y,i=G.bombs.indexOf(b);
  G.bombs.splice(i,1);const guess=search(G,p,[x,y],AC.dangerMap(G,{x,y,t:2.5,r:p.range}),0);G.bombs.splice(i,0,b);
  if(!guess||!guess.n)return false;const d=AC.dangerMap(G),r=search(G,p,guess.first,d,1,x+y*COLS);
  return !!r&&r.n/(p.spd*(p.slow>0?.6:1))<b.t-.6;}
-function guard(G,api,b,p){if(p.bot&&!escapes(G,p,b)){p.bombType=b.type;b.type='';}}
+function guard(G,api,b,p){if(p.bot&&!escapes(G,p,b)){p.bombType=b.type;p.bn=(p.bn||0)+1;b.type='';}}
 
 /* ---------- colagem: barreiras que nunca isolam ninguém ---------- */
 const open=(G,x,y)=>A.inside(x,y)&&!G.grid[y][x]&&!A.bombAt(G,x,y);
@@ -77,6 +77,8 @@ B.aquarela=plain((G,b)=>{const x=Math.round(b.x),y=Math.round(b.y),q=[[x,y,0]],s
 B.oleo=plain((G,b,cells)=>{const z=Z(G);for(const c of cells)z.push({t:'oleo',x:c.x,y:c.y,o:b.o,life:2.4,age:0});});
 B.gravura=plain((G,b,cells)=>Z(G).push({t:'gravura',x:Math.round(b.x),y:Math.round(b.y),o:b.o,life:1.4,max:1.4,cells:cells.map(c=>[c.x,c.y,c.d,c.end?1:0])}));
 B.colagem=plain((G,b)=>Z(G).push({t:'cola',x:Math.round(b.x),y:Math.round(b.y),o:b.o,life:.7}));
+/* poça de cola: não mata; fica no chão e prende quem pisar */
+B.grude={place:guard,explode:(G,api,b)=>{const z=Z(G);for(const c of area(G,{x:b.x,y:b.y,r:1,type:'mina'},true))if(!c.soft)z.push({t:'grude',x:c.x,y:c.y,o:b.o,life:5,got:[]});}};
 B.controle={place:(G,api,b,p)=>{b.remote=true;b.t=5;p.remote=b.id;}};
 
 /* trincha: quadrado 3×3. O alcance guardado vira 1 para o core não marcar uma cruz maior que a explosão. */
@@ -113,7 +115,7 @@ function thin(p){p.weak=0;p.range=Math.min(8,p.range+(p.lostWeak||0));p.lostWeak
 function leak(G,p){const x=Math.round(p.x),y=Math.round(p.y);
  if(p.bot){if(Math.abs(p.x-p.tx)>.05||Math.abs(p.y-p.ty)>.05||A.bombAt(G,x,y)||G.grid[y][x])return;
   const t={id:-2,x,y,o:p.i,r:p.range,t:2.5,pass:[p.i],vx:0,vy:0,type:''};G.bombs.push(t);const ok=escapes(G,p,t);G.bombs.pop();if(!ok)return;}
- const keep=p.bombType;p.bombType='';if(A.placeBomb(G,p)){p.drip=.9;if(p.bot)p.think=0;}p.bombType=keep;}
+ const keep=p.bombType,n=p.bn;p.bombType='';p.bn=0;if(A.placeBomb(G,p)){p.drip=.9;if(p.bot)p.think=0;}p.bombType=keep;p.bn=n;}
 
 /* ---------- o que dura no tempo ---------- */
 function tick(G,api,dt){
@@ -135,6 +137,7 @@ function tick(G,api,dt){
    if((z.armed&&on)||G.fires.some(f=>f.x===z.x&&f.y===z.y)){A.ev(G,'boom',{x:z.x,y:z.y,p:z.o,type:'mina'});
     for(const q of area(G,{x:z.x,y:z.y,r:1,type:'mina'},true)){if(q.soft)A.breakSoft(G,q.x,q.y,z.o);A.fireCell(G,q.x,q.y,z.o,q.d,q.end,{type:'mina'});}continue;}
    z.life-=dt;if(z.life>0)born.push(z);continue;}
+  if(z.t==='grude'){if(c)continue;for(const p of G.players)if(p.alive&&!z.got.includes(p.i)&&Math.abs(p.x-z.x)<.45&&Math.abs(p.y-z.y)<.45){z.got.push(p.i);p.stuck=1.6;}}
   if(z.t==='oleo'){z.age+=dt;if(c&&c.s===1)continue;
    if(z.age>.3){for(const p of G.players)if(p.alive&&Math.abs(p.x-z.x)<.5&&Math.abs(p.y-z.y)<.5)A.kill(G,p,z.o);
     const b=A.bombAt(G,z.x,z.y);if(b)b.t=Math.min(b.t,.07);}}
@@ -166,6 +169,9 @@ const create=AC.createGame;AC.createGame=o=>{hook();return create(o);};
 /* ---------- itens: pesos somam 100 (70 comuns, 20 especiais, 5 raros, 5 maldições) ---------- */
 I.tubo={nome:'+1 bomba',weight:32,pick:(G,a,p)=>p.max=Math.min(6,p.max+1)};
 I.pincel={nome:'+ alcance',weight:32,pick:(G,a,p)=>p.range=Math.min(8,p.range+1)};
+/* tubo de gato: um gato de tinta para montar; vale uma vida */
+const gato=(k,n,nome)=>I['gato'+n]={nome,weight:2.5,cat:'especial',pick:(G,a,p)=>p.cat=k};
+gato(1,'Azul','gato azul: o botão de poder pula obstáculo');gato(2,'Laranja','gato laranja: chuta bombas');gato(3,'Verde','gato verde: corre mais');
 I.tenis={nome:'+ velocidade',weight:12,pick:(G,a,p)=>p.spd=Math.min(4.32,p.spd+.27)};
 I.espatula={nome:'chuta bombas',weight:5,pick:(G,a,p)=>p.kick=true};
 I.verniz={nome:'escudo',weight:5,pick:(G,a,p)=>p.shield=true};
@@ -179,19 +185,22 @@ special('solvente','solvente!',1.5,(G,a,p)=>{
  const x=Math.round(p.x),y=Math.round(p.y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(A.inside(x+dx,y+dy))A.breakSoft(G,x+dx,y+dy,p.i);});
 special('rolo','rolo atravessador!',1.8,(G,a,p)=>p.ghostwalk=4);
 special('carimbo','carimbo: aprovado!',1.2,(G,a,p)=>A.gain(p,60));
-special('controle','controle remoto',1.4,(G,a,p)=>p.bombType='controle');
-const bombItem=(t,nome,w,cat='especial')=>I['b_'+t]={nome,weight:w,cat,bomb:t,pick:(G,a,p)=>p.bombType=t};
-bombItem('aquarela','bomba aquarela',1.25);
-bombItem('nanquim','bomba nanquim',1.25);
-bombItem('spray','bomba spray',1.25);
-bombItem('oleo','bomba a óleo',1.25);
-bombItem('cubista','bomba cubista',1.2);
-bombItem('colagem','bomba colagem',1.2);
-bombItem('gravura','bomba gravura',1.2);
+/* quatro bombas principais saem com frequência e vêm com 3 cargas; as outras são raridades */
+const equipa=(t,n=3)=>(G,a,p)=>{p.bombType=t;p.bn=n;};
+special('controle','controle remoto: exploda quando quiser',6,equipa('controle'));
+const bombItem=(t,nome,w,cat='especial',n=1)=>I['b_'+t]={nome,weight:w,cat,bomb:t,pick:equipa(t,n)};
+bombItem('aquarela','bomba aquarela',.4);
+bombItem('nanquim','nanquim: atravessa os blocos',6,'especial',3);
+bombItem('grude','poça de cola: prende quem pisar',6,'especial',3);
+bombItem('spray','bomba spray',.4);
+bombItem('oleo','bomba a óleo',.4);
+bombItem('cubista','bomba cubista',.4);
+bombItem('colagem','bomba colagem',.4);
+bombItem('gravura','bomba gravura',.4);
 bombItem('arco','bomba arco-íris!',1.2,'raro');
-bombItem('mina','bisnaga no chão: pisou, estourou',1.2);
-bombItem('trincha','bomba trincha: borrão 3×3',1.2);
-bombItem('fileira','estêncil: bombas em fileira à frente',1.2);
+bombItem('mina','mina de tinta: some no chão, pisou, estourou',6,'especial',3);
+bombItem('trincha','bomba trincha: borrão 3×3',.4);
+bombItem('fileira','estêncil: bombas em fileira à frente',.4);
 special('balde','balde cheio: alcance máximo!',1.1,(G,a,p)=>{p.weak=0;p.lostWeak=0;p.range=8;});
 special('fixador','fixador: rivais grudam no chão!',.8,(G,a,p)=>{for(const q of G.players)if(q!==p&&q.alive)q.slow=Math.max(q.slow,3.5);});
 I.demao={nome:'duas demãos: 2 escudos',weight:1.2,cat:'raro',pick:(G,a,p)=>{p.coats=p.shield?2:1;p.shield=true;p.shieldT=0;}};
