@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mar Compartilhado">
+<link rel="apple-touch-icon" href="https://rabo-solto.onrender.com/mar/icons/icon-180.png">
+<meta property="og:title" content="Mar Compartilhado">
+<meta property="og:description" content="Um só oceano. Até 8 capitães.">
+<meta property="og:image" content="https://amaracutaiacultural.github.io/jogos/capa-mar.webp">
+<title>Mar Compartilhado</title>
+<style>html,body{background:#06131f}#aviso{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:24px;color:#fff;font:700 16px/1.5 system-ui,sans-serif;z-index:5}</style>
+<script>
+/* o servidor do jogo entrega o programa, as imagens e os sons; a página, o login e os convites são do Salão */
+window.MAR_SERVIDOR='https://rabo-solto.onrender.com/mar/';
+/* cheguei para abrir a sala de um convite: guarda quem avisar antes de o jogo limpar o endereço */
+(function(){var q=new URLSearchParams(location.search),p=q.get('para');if(q.get('criar')&&p)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para:p,em:Date.now()}))}catch(e){}})();
+function semServidor(){document.getElementById('aviso').style.display='grid'}
+</script>
+<link rel="stylesheet" href="https://rabo-solto.onrender.com/mar/build/mar.css" crossorigin onerror="semServidor()">
+<script src="../ideias.js" data-jogo="Mar Compartilhado" defer></script>
+<script type="module" src="https://rabo-solto.onrender.com/mar/build/mar.js" crossorigin onerror="semServidor()"></script>
+</head>
+<body>
+<canvas id="ocean"></canvas>
+<div id="board"></div>
+<div id="ui"></div>
+<div id="overlay"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="aviso">O Mar está sem resposta agora.<br>Confira a internet e <a href="" style="color:#ffd34d">tente de novo</a>.<br><a href="../" style="color:#ffd34d">Voltar ao Salão</a></div>
+</body>
+</html>
