@@ -27,9 +27,11 @@ const T={
   'Escolha a arma na barra. Para atirar, toque na lagartixa (ou no botão ATIRAR), puxe para trás e solte: quanto mais puxa, mais força.',
   'Algumas armas pedem um toque no lugar do mapa; outras, um toque em USAR.',
   'Olhe o vento no alto da tela. O cenário se destrói. Arraste para olhar em volta e use dois dedos para aproximar.'],
- 'Arte & Caos':['Arena de bombas de tinta. Ande pelas setas e toque em TINTA para soltar uma bomba. Saia de perto!',
+ 'Arte & Caos':['Arena de bombas de tinta. Arraste o polegar para andar (sem levantar) e toque em TINTA para soltar uma bomba. Saia de perto!',
   'O botão redondo enche aos poucos. Cheio, solta o poder especial.',
   'Vence quem ganhar mais rodadas (o padrão é 3). Morreu? Ande pela borda e jogue bombas para dentro.',
+  'Bombas especiais (3 cargas, aparecem no botão): mina some no chão e explode ao pisar; remota explode quando você mandar; nanquim atravessa blocos; cola prende quem pisar.',
+  'Tubo com cara de gato: monte! Ele vale uma vida. Azul pula obstáculo, laranja chuta bomba (botão de poder), verde corre mais.',
   'Deite o celular para a arena ficar maior.']
 };
 const passos=T[jogo];if(!passos)return;
