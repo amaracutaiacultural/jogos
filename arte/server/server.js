@@ -1,5 +1,7 @@
 /* Arte & Caos — servidor online autoritativo. Roda shared/core.js a 60 Hz; clientes mandam só comandos. */
 'use strict';
+/* o serviço antigo só repassa tudo ao servidor único, para quem usa o app antigo jogar com todo mundo */
+if(require.main===module&&process.env.RENDER_SERVICE_NAME==='arte-e-caos'){require('./encaminha.js');return;}
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {Server}=require('socket.io');
 const ROOT=path.resolve(__dirname,'..');
