@@ -74,4 +74,34 @@ if(window.visualViewport){visualViewport.addEventListener('resize',viu);visualVi
 /* ao fechar o teclado o iPhone costuma continuar ampliado */
 document.addEventListener('focusout',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(semZoom,100);});
 if('serviceWorker'in navigator&&!APK&&!window.AndroidSalao&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+
+/* ---------- tudo dentro da área que se vê ----------
+ * Alguns navegadores e o app no Android deitado calculam 100dvh maior que a tela, e a arena passava
+ * por cima e por baixo. Aqui o tamanho vem da janela visível (innerHeight / visualViewport). */
+{const raiz=document.documentElement,cv=document.getElementById('cv'),pad=document.getElementById('pad'),who=document.getElementById('who'),acts=document.getElementById('acts');
+ const sonda=el('div');sonda.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)';document.body.append(sonda);
+ /* nome inteiro nos botões: a letra diminui até caber */
+ function cabe(){for(const t of acts.querySelectorAll('#brushbtn span,#power span,#gatobtn b')){const b=t.closest('button');t.style.fontSize='';if(!b.offsetWidth)continue;
+   let f=parseFloat(getComputedStyle(t).fontSize);while(f>7&&(t.scrollWidth>t.clientWidth||b.scrollWidth>b.clientWidth||t.scrollHeight>b.clientHeight)){f-=.5;t.style.fontSize=f+'px';}}}
+ function lista(){who.classList.remove('duas');const k=pad.offsetHeight;if(innerWidth>innerHeight&&k&&who.offsetHeight>pad.getBoundingClientRect().top-12)who.classList.add('duas');}
+ function ajusta(){const v=window.visualViewport,z=zoomed();
+  const W=Math.floor(z||!v?innerWidth:Math.min(innerWidth,v.width)),H=Math.floor(z||!v?innerHeight:Math.min(innerHeight,v.height));
+  if(!W||!H)return;raiz.style.setProperty('--alt',H+'px');
+  if(W<H){for(const p of['width','height','top'])cv.style[p]='';raiz.style.removeProperty('--side');pad.style.removeProperty('--pd');APP.txtZ=Math.max(1,Math.min(1.8,13/(19*W/904)));}
+  else{const s=getComputedStyle(sonda),n=k=>parseFloat(s[k])||0,st=n('paddingTop'),sb=n('paddingBottom'),safe=Math.max(n('paddingLeft'),n('paddingRight'));
+   const alto=H-st-sb,cw=Math.floor(Math.max(180,Math.min(W-236-2*safe,alto*904/680))),lado=Math.max(118,(W-2*safe-cw)/2);
+   cv.style.width=cw+'px';cv.style.height=Math.floor(cw*680/904)+'px';cv.style.top=(st+alto/2)+'px';
+   raiz.style.setProperty('--side',lado+'px');pad.style.setProperty('--pd',Math.round(Math.max(108,Math.min(148,lado-6,H*.42)))+'px');
+   APP.txtZ=Math.max(1,Math.min(1.8,13/(19*cw/904)));}
+  cabe();lista();}
+ let fila=0;const depois=()=>{cancelAnimationFrame(fila);fila=requestAnimationFrame(ajusta);};
+ addEventListener('resize',depois);addEventListener('orientationchange',()=>{depois();setTimeout(ajusta,350);setTimeout(ajusta,900);});
+ if(window.visualViewport)visualViewport.addEventListener('resize',depois);
+ for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{depois();setTimeout(ajusta,400);});
+ new MutationObserver(()=>{depois();setTimeout(ajusta,300);}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ /* nomes dos botões e lista de jogadores mudam durante a partida */
+ new MutationObserver(cabe).observe(acts,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(lista).observe(who,{childList:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(depois);
+ APP.ajustaTela=ajusta;ajusta();setTimeout(ajusta,500);}
 })();

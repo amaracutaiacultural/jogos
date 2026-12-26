@@ -117,11 +117,12 @@ function camada(G,now,dt){
   if(o.k==='gota'){const y=o.y-(1-k)*220;bola(ctx,o.x,y,7,11,o.c,2);}
   else if(o.k==='balao'){ctx.globalAlpha=Math.min(1,(1-k)*2);balao(ctx,o.x+Math.sin(k*9)*14,o.y-k*k*260,o.c,now);ctx.globalAlpha=1;}
   else{ctx.globalAlpha=1-k;for(let i=0;i<3;i++){const x=o.x-18+i*18,y=o.y-8+((i*13)%17)-k*16;linha(ctx,[[x-6,y],[x+6,y]],'#eaf8ff',3);linha(ctx,[[x,y-6],[x,y+6]],'#eaf8ff',3);}ctx.globalAlpha=1;}}
- if(banner&&G.intro<=0&&!G.over){banner.t-=dt;const k=Math.min(1,(banner.max-banner.t)*5,banner.t*5),h=banner.sub?66:44;
-  ctx.font=`26px ${FONT}`;let w=ctx.measureText(banner.titulo).width;ctx.font=`18px ${FONT}`;w=Math.min(W-90,Math.max(w,ctx.measureText(banner.sub).width)+56);
+ if(banner&&G.intro<=0&&!G.over){banner.t-=dt;const k=Math.min(1,(banner.max-banner.t)*5,banner.t*5);
+  let z=APP.txtZ||1,f1,f2,w;for(;;){f1=Math.round(26*z);f2=Math.round(18*z);ctx.font=`${f1}px ${FONT}`;w=ctx.measureText(banner.titulo).width;ctx.font=`${f2}px ${FONT}`;w=Math.max(w,ctx.measureText(banner.sub).width)+56;if(w<=W-90||z<=.7)break;z-=.05;}
+  w=Math.min(W-90,w);const h=banner.sub?f1+f2+22:f1+18;
   /* faixa em cima ou embaixo, longe do meu artista */
   const me=G.players[APP.me],emCima=me&&me.y>5,y=emCima?CUT+44:H-h-14;
-  ctx.globalAlpha=Math.max(0,k)*.94;papelzinho(ctx,W/2-w/2,y,w,h,'#f4bc24');APP.text(ctx,banner.titulo,W/2,y+23,26,INK);if(banner.sub)APP.text(ctx,banner.sub,W/2,y+49,18,'#6d2318');ctx.globalAlpha=1;
+  ctx.globalAlpha=Math.max(0,k)*.94;papelzinho(ctx,W/2-w/2,y,w,h,'#f4bc24');APP.text(ctx,banner.titulo,W/2,y+9+f1/2+1,f1,INK);if(banner.sub)APP.text(ctx,banner.sub,W/2,y+f1+13+f2/2,f2,'#6d2318');ctx.globalAlpha=1;
   if(banner.t<=0)banner=null;}
  if(flash>0){ /* apaga mesmo se pausar no clarão */
   ctx.globalAlpha=flash*(quieto?.25:.8);ctx.fillStyle='#fffdf4';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;flash-=relogioReal*2.6;}

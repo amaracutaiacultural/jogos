@@ -129,13 +129,14 @@ function draw(g,now,dt){
   ctx.fillStyle=mine?'#17141c':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,px,py+1);ctx.restore();}
  /* aviso dos gatos: uma vez por rodada, quando aparece o primeiro tubo */
  if(!dicou&&G.items.some(i=>/^gato/.test(i.k))){dicou=true;dica=6;dicaTxt='Pegue o tubo para montar num gato!';}
- if(dica>0){dica-=dt;if(me&&me.alive&&!G.over&&G.intro<=0){js=9;const y=me.y>5?CUT+44:H-92;ctx.font='22px '+FONT;const tw=ctx.measureText(dicaTxt).width+44;torn(ctx,W/2-tw/2,y,tw,42,'#ffe14a');text(ctx,dicaTxt,W/2,y+22,22,INK);}}
+ if(dica>0){dica-=dt;if(me&&me.alive&&!G.over&&G.intro<=0){js=9;const y=me.y>5?CUT+44:H-92;const f=Math.round(22*Math.min(1.4,APP.txtZ||1));ctx.font=f+'px '+FONT;const tw=ctx.measureText(dicaTxt).width+44;torn(ctx,W/2-tw/2,y,tw,f+20,'#ffe14a');text(ctx,dicaTxt,W/2,y+(f+20)/2+1,f,INK);}}
  for(const w of waves){const k=1-w.t/.6;ctx.save();ctx.translate((w.x+.5)*T,(w.y+.5)*T);ctx.globalAlpha=w.t/.6;ctx.lineCap='round';
   for(let i=0;i<14;i++){const a=i*.449+(w.a===0?k*4:0),r=30+k*160+(i%3)*9;ctx.strokeStyle=(w.a===0?['#e9c65a','#3d5a98','#8fb0d8']:['#2b6f9e','#f4ecd8','#5f9fc4'])[i%3];ctx.lineWidth=7;ctx.beginPath();if(w.a===0)ctx.arc(0,0,r,a,a+.7);else ctx.arc(Math.cos(a)*r,Math.sin(a)*r,13,a+1.6,a+5);ctx.stroke();}ctx.restore();}
 for(const q of parts){ctx.globalAlpha=Math.min(1,q.t*3);ctx.fillStyle=q.c;if(q.shard){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot+q.t*9);if(q.k===2){ctx.beginPath();ctx.moveTo(-q.r,0);ctx.lineTo(q.r,-q.r*.7);ctx.lineTo(q.r*.3,q.r);ctx.fill();}else ctx.fillRect(-q.r,-q.r*.35,q.r*2,q.r*(q.k?1.1:.7));ctx.restore();}else{ctx.beginPath();ctx.ellipse(q.x,q.y,q.r,q.r*.65,Math.atan2(q.vy,q.vx),0,7);ctx.fill();}}ctx.globalAlpha=1;
- G.players.forEach((q,i)=>{const s=says[i];if(!s||s.t<=0||!(q.alive||q.ghost))return;ctx.font=`17px ${FONT}`;const wd=ctx.measureText(s.txt).width+22,m=q.alive?null:borda(q),x=Math.max(CUT+wd/2+6,Math.min(W-CUT-wd/2-6,m?m.x:(q.x+.5)*T)),y=m?(m.y<130?m.y+74:m.y-48):Math.max(CUT+16,q.y*T-52);js=i*77+5;torn(ctx,x-wd/2,y-15,wd,30,'#fff3d6');text(ctx,s.txt,x,y+1,17,INK);});
+ G.players.forEach((q,i)=>{const s=says[i];if(!s||s.t<=0||!(q.alive||q.ghost))return;const bf=Math.round(17*Math.min(1.35,APP.txtZ||1));ctx.font=`${bf}px ${FONT}`;const wd=ctx.measureText(s.txt).width+22,m=q.alive?null:borda(q),x=Math.max(CUT+wd/2+6,Math.min(W-CUT-wd/2-6,m?m.x:(q.x+.5)*T)),y=m?(m.y<130?m.y+74:m.y-48):Math.max(CUT+16,q.y*T-52);js=i*77+5;torn(ctx,x-wd/2,y-bf/2-7,wd,bf+14,'#fff3d6');text(ctx,s.txt,x,y+1,bf,INK);});
  ctx.restore();ctx.save();ctx.translate(-CUT,-(CUT-4));
- if(toast){js=55;ctx.font='19px '+FONT;const tw=Math.max(340,ctx.measureText(toast.txt).width+50);torn(ctx,W/2-tw/2,CUT+2,tw,34,'#efe6cc');text(ctx,toast.txt,W/2,CUT+20,19,INK);}
+ /* em tela pequena a letra cresce (APP.txtZ); texto comprido diminui até caber na arena */
+ if(toast){js=55;let f=Math.round(19*(APP.txtZ||1));ctx.font=f+'px '+FONT;while(f>14&&ctx.measureText(toast.txt).width>W-130){f--;ctx.font=f+'px '+FONT;}const tw=Math.min(W-70,Math.max(340,ctx.measureText(toast.txt).width+50));torn(ctx,W/2-tw/2,CUT+2,tw,f+15,'#efe6cc');text(ctx,toast.txt,W/2,CUT+3+(f+15)/2,f,INK);}
  if(G.intro>0){js=5;torn(ctx,W/2-200,H/2-50,400,110,'#f3e6c4');text(ctx,APP.round?'RODADA '+APP.round:'ARTE & CAOS',W/2,H/2-14,42,'#8c3326');text(ctx,ARTISTS[me.a].nome+', faça arte!',W/2,H/2+32,24,INK);}
  ctx.restore();ctx.fillStyle=grain;ctx.globalAlpha=.6;ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1;
 }
