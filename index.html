@@ -50,16 +50,12 @@ footer b{display:block;font:400 11px PS,monospace;color:#ffe14d;margin-bottom:12
 @keyframes p{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){footer b{animation:none}}
 </style></head><body><main>
-<div class="topo"><button type="button" id="vista"></button><button type="button" id="luz"></button></div><script>/* noturno por padrão; a escolha fica guardada no aparelho */
+<div class="topo"><button type="button" id="luz"></button></div><script>/* noturno por padrão; a escolha fica guardada no aparelho */
 (()=>{const h=document.documentElement,b=document.getElementById('luz'),m=document.querySelector('meta[name="theme-color"]');
 const poe=c=>{h.classList.toggle('claro',c);b.textContent=c?'🌙 Noturno':'☀️ Claro';if(m)m.content=c?'#f6f2e9':'#121022'};
 let c=false;try{c=localStorage.getItem('salao_tema')==='claro'}catch(e){}poe(c);
 b.onclick=()=>{c=!c;poe(c);try{localStorage.setItem('salao_tema',c?'claro':'noite')}catch(e){}}})()</script>
-<script>/* quadradinhos menores; a escolha fica guardada no aparelho */
-(()=>{const h=document.documentElement,b=document.getElementById('vista');
-const poe=m=>{h.classList.toggle('mini',m);b.textContent=m?'☰ Cartões grandes':'▦ Quadradinhos'};
-let m=true;try{m=localStorage.getItem('salao_vista')!=='grande'}catch(e){}poe(m);
-b.onclick=()=>{m=!m;poe(m);try{localStorage.setItem('salao_vista',m?'mini':'grande')}catch(e){}}})()</script>
+<script>document.documentElement.classList.add('mini')</script>
 <header><p class="k">A MARACUTAIA APRESENTA</p><h1>SALÃO<br>DE JOGOS</h1><div class="sun" aria-hidden="true"></div><p class="sub"><span id="n">12</span> jogos para a turma. Escolha o seu!</p></header>
 <section id="apps"><a class="principal" href="Salao-de-Jogos.apk" download>⬇ Baixar o app do Salão (Android)</a>
 <small>Todos os jogos num app. Sem internet, funciona o modo sozinho (abra uma vez com internet antes).</small>
@@ -113,20 +109,20 @@ a:focus-visible,button:focus-visible{outline:3px solid #7b4dff}
 .online .aceita{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:40px;cursor:pointer}.online .aceita input{width:22px;height:22px;accent-color:#00a99d}
 .conta .online .pessoa button{font:700 13px system-ui,sans-serif;min-height:36px;background:#ffe14d;color:#141021;box-shadow:none;margin:0}
 .topo{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
-#luz,#vista{min-height:40px;padding:0 12px;background:var(--cartao);color:var(--tinta);border:2px solid var(--borda);border-radius:4px;font:600 14px system-ui,sans-serif}
+#luz{min-height:40px;padding:0 12px;background:var(--cartao);color:var(--tinta);border:2px solid var(--borda);border-radius:4px;font:600 14px system-ui,sans-serif}
 /* vista em quadradinhos: capa e nome; o quadradinho inteiro abre o jogo */
 html.mini ul{grid-template-columns:repeat(auto-fill,minmax(min(calc(33.33% - 7px),150px),1fr));gap:10px}
 html.mini li{box-shadow:3px 3px 0 var(--borda)}html.mini li:nth-child(3n+1){box-shadow:3px 3px 0 var(--verde)}html.mini li:nth-child(3n+2){box-shadow:3px 3px 0 var(--rosa)}html.mini li:nth-child(3n){box-shadow:3px 3px 0 #f2a900}
-html.mini li .btns,html.mini li .soc .nt,html.mini li .info i,html.mini li .apk{display:none}
+html.mini li .btns,html.mini li .info i,html.mini li .apk{display:none}
 html.mini li .fav{position:relative;top:0;right:0;width:100%;height:34px;font-size:22px;background:none;border:0;border-top:1px solid var(--borda);color:var(--sol)}
 html.claro.mini li .fav{color:#b07800}
 html.mini li{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
 html.mini li .art,html.mini li .info{flex:0 0 100%}
 html.mini li .info{flex-grow:1;min-height:42px}
 html.mini li .fav{flex:1;width:auto}
-html.mini li .soc{flex:1;display:flex;padding:0;border-top:1px solid var(--borda);border-left:1px solid var(--borda)}
-html.mini li .soc button:not(.nt){position:relative;z-index:2;flex:1;min-height:33px;border:0;border-radius:0;background:none;font-size:0}
-html.mini li .soc button:not(.nt):before{content:'💡';font-size:18px}
+html.mini li .soc{flex:2;display:flex;padding:0;border-top:1px solid var(--borda);border-left:1px solid var(--borda)}
+html.mini li .soc button{position:relative;z-index:2;flex:1;min-width:0;min-height:33px;padding:0;border:0;border-radius:0;background:none;font-size:0}
+html.mini li .soc button:before{content:'💡';font-size:17px}html.mini li .soc button.nt:before{content:'📝'}
 html.mini .art:after{content:'';position:absolute;inset:0;z-index:1}
 html.mini .info{padding:6px 4px;text-align:center}html.mini .info b{font:700 12px/1.25 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
 html.mini .hits{font:11px system-ui,sans-serif}
