@@ -34,6 +34,7 @@ const FIM={
  'Bolha':()=>state==='over'&&{v:!!result&&result.m==='duelo'&&result.rows[0].id===myId},
  'Empilha':()=>{const e=document.getElementById('ovOver');return e&&e.classList.contains('on')&&{v:false}},
  'Edgar Aventureiro':()=>{const o=document.getElementById('ov'),h=o&&!o.hidden&&o.querySelector('h1');return !!h&&/concluída!|Edgar venceu|^Chegou!/.test(h.textContent)&&{v:h.textContent.startsWith('Edgar venceu')}},
+ 'Orixá.DLL':()=>!!document.querySelector('[data-fim="orixa"]')&&{v:true},
  'Rabo Solto':()=>{const e=document.getElementById('end');return e&&e.classList.contains('show')&&{v:document.getElementById('winner').textContent==='Vitória!'}}
 };
 function maior(){const eu=V.players.find(p=>p.key===V.me);return !!eu&&{v:eu.score>0&&eu.score===Math.max(...V.players.map(p=>p.score))}}

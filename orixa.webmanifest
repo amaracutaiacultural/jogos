@@ -1,0 +1,1 @@
+{"name": "Orixá.DLL", "short_name": "Orixá", "start_url": "orixa.html", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0b0716", "theme_color": "#0b0716", "icons": [{"src": "orixa-icone.png", "sizes": "512x512", "type": "image/png"}]}
