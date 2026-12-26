@@ -69,7 +69,14 @@ function salva(){try{return JSON.parse(le("rabo_sala"))}catch(e){return null}}
 function botaoVolta(){const v=salva();$("onretorna").hidden=!v||!!sala;if(v)$("onretorna").textContent="Voltar à sala "+v.code}
 $("onretorna").onclick=()=>{const v=salva();if(!v)return;aviso("Conectando…");
  conecta().then(so_=>so_.emit("entrar",{code:v.code,token:v.token},r=>{if(r.erro){esquece();botaoVolta();aviso("A sala "+v.code+" já fechou. Crie outra ou digite um código.")}else{entrou(r);pinta()}})).catch(()=>aviso("Sem conexão. Tente de novo."))};
+window.SALA_ATUAL=()=>sala?sala.code:'';
+/* convite do Salão: ?criar= abre a sala e ?entrar=LETRAS entra nela (o número do ?criar= não vale aqui: o servidor sorteia 4 letras) */
+const pedido=new URLSearchParams(location.search),criar=pedido.get("criar"),entrar=(pedido.get("entrar")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);
 G.pronto.then(()=>{
+ if(criar||entrar){
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  if(!$("apelido").value)$("apelido").value=(le("salao_apelido")||le("salao_nome")||"Jogador").slice(0,$("apelido").maxLength>0?$("apelido").maxLength:12);
+  $("onlinebtn").onclick();if(!criar)$("codigo").value=entrar;$(criar?"oncriar":"onentrar").onclick();return}
  if(!convite)return;
  try{history.replaceState(null,"",location.pathname)}catch(e){}
  $("onlinebtn").onclick();$("codigo").value=convite;aviso($("apelido").value?"Toque em Entrar para ir à sala "+convite+".":"Escreva seu apelido e toque em Entrar.")
