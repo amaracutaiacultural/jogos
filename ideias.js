@@ -30,7 +30,8 @@ const EM_JOGO={'Palavra-Chave':emFase,'Breu':emFase,'Matiz':emFase,'Miragem':emF
  'Capivara':()=>state==='play',
  'Empilha':()=>!!S&&!S.over&&!id('ovMenu').classList.contains('on'),
  'Edgar Aventureiro':()=>id('ov').hidden,
- 'Mutirão':()=>!id('sStudio').hidden};
+ 'Mutirão':()=>!id('sStudio').hidden,
+ 'Arte & Caos':()=>document.body.classList.contains('playing')};
 /* tutorial "Como jogar" (tutorial.js): só aparece nos jogos da lista de lá */
 if(eu.dataset.jogo){const t=el('script',{src:new URL('tutorial.js',eu.src).href});t.dataset.jogo=eu.dataset.jogo;document.head.appendChild(t)}
 if(!window.SALAO&&eu.dataset.jogo){const s=el('script',{src:new URL('comum.js',eu.src).href});s.dataset.jogo=eu.dataset.jogo;document.head.appendChild(s)}
