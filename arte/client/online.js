@@ -107,9 +107,10 @@ function renderRoom(){
  if(!room){lobbyEl.append(h('div',{class:'on-sheet'},h('p',null,'Entrando na sala…')));return;}
  const self=room.members.find(m=>m.id===room.you)||{},host=room.host===room.you,lobby=room.phase==='lobby';
  const send=(ev,d)=>sock.emit(ev,d||{});
+ if(lobby&&!host&&self.id&&!self.ready)send('set',{ready:true}); /* o convidado não precisa apertar nada */
  const people=h('ul',{class:'on-people'});
  for(const m of room.members){const A=ARTISTS[m.artist];const[c,g]=mk(68,62);g.drawImage(SPR[m.artist][0][0],14,0,68,62,0,0,68,62);
-  const tag=!m.on?'reconectando…':m.id===room.host?'anfitrião':m.playing&&!lobby?'jogando':m.ready?'pronto':'escolhendo';
+  const tag=!m.on?'reconectando…':m.id===room.host?'dono da sala':m.playing&&!lobby?'jogando':m.ready?'na sala':'chegando';
   const li=h('li',{class:(m.ready||m.id===room.host)&&m.on?'ok':''},c,h('span',null,h('b',null,m.nick+(m.id===room.you?' (você)':'')),h('small',null,A.nome+' · '+tag)));li.style.setProperty('--c',A.cor);people.append(li);}
  for(let i=0;i<room.bots;i++)people.append(h('li',{class:'ok bot'},h('span',null,h('b',null,'Bot '+(i+1)),h('small',null,'assistente do ateliê'))));
  const c=room.cfg,dis=host&&lobby?{}:{disabled:''};
@@ -125,7 +126,7 @@ function renderRoom(){
  if(!lobby)main=h('p',{class:'on-wait'},room.phase==='count'?'Preparando as tintas…':'Partida em andamento. Você entra na próxima.');
  else if(host){const waiting=room.members.some(m=>m.id!==room.you&&m.on&&!m.ready);
   main=h('button',{class:'btn go',id:'on-start',onclick:()=>{unlock();full();ask('start',{}).then(r=>r.erro&&status(r.erro,3000));}},waiting?'Começar (esperando)':'Começar');}
- else main=h('button',{class:'btn go',id:'on-ready','aria-pressed':!!self.ready,onclick:()=>{unlock();full();send('set',{ready:!self.ready});}},self.ready?'Pronto! (desfazer)':'Estou pronto');
+ else main=h('p',{class:'on-wait',id:'on-espera'},'Esperando o dono começar…');
  const talk=h('div',{class:'on-talk'},...FALAS.map((t,i)=>h('button',{type:'button',onclick:()=>send('say',{m:i})},t)));
  const chat=h('div',{class:'on-log','aria-live':'polite'},...log.map(l=>h('div',null,h('b',null,l.nick+': '),l.text)));
  lobbyEl.append(h('div',{class:'on-sheet on-wide'},
@@ -134,7 +135,7 @@ function renderRoom(){
   h('input',{class:'on-link',readonly:'',hidden:'','aria-label':'Link da sala'}),
   h('div',{class:'on-cols'},
    h('section',null,h('h3',null,'Artistas '+(room.members.length+room.bots)+'/'+room.max),people,chat,talk),
-   h('section',null,h('h3',null,'Seu artista'),artistPicker(self.artist,i=>lobby&&send('set',{artist:i})),h('h3',null,host?'Cenário':'Cenário (o anfitrião escolhe)'),maps,opts)),
+   h('section',null,h('h3',null,'Seu artista'),artistPicker(self.artist,i=>lobby&&send('set',{artist:i})),h('h3',null,host?'Cenário e regras (você escolhe)':'Cenário e regras (o dono escolhe)'),maps,opts)),
   h('div',{class:'on-foot'},main)));
  maps.scrollLeft=sx;lobbyEl.scrollTop=top;
 }
@@ -229,11 +230,19 @@ APP.$('mainrow').append(h('button',{class:'btn',id:'on-create',onclick:()=>{unlo
  h('button',{class:'btn',id:'on-join',onclick:()=>{unlock();artist=APP.cfg.art;openEntry('join');}},'Entrar com código'));
 /* número da sala para o Salão ('' fora de sala) */
 window.SALA_ATUAL=()=>me?me.code:'';
+/* direto na sala, sem tela de apelido nem de código; só volta para o formulário se der erro */
+async function direto(cria,code,nick){artist=APP.cfg.art;room=null;APP.show('on-room');renderRoom();busy=true;let erro='';
+ const lento=setTimeout(()=>status('Acordando o servidor… pode levar até um minuto.'),4000);
+ try{await connect();const r=await ask(cria?'create':'join',{nick,artist,code});if(r.erro)erro=r.erro;else{store.set('localStorage','ac-nick',nick);joined(r);}}
+ catch(_){erro='Não consegui falar com o servidor. Verifique a internet e tente de novo.';}
+ finally{clearTimeout(lento);busy=false;status('');}
+ if(erro){openEntry(cria?'create':'join',code);entry.querySelector('#on-nick').value=nick;entry.querySelector('#on-err').textContent=erro;}}
 /* convite do Salão: ?criar= abre a sala e ?entrar=CODIGO entra nela, sem passar pela tela de apelido */
 const pedido=new URLSearchParams(location.search),criar=pedido.get('criar'),entrar=(pedido.get('entrar')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 if(criar||entrar){const apelido=accountName()||store.get('localStorage','salao_apelido')||store.get('localStorage','salao_nome')||'Artista';
  try{history.replaceState(history.state,'',location.pathname);}catch(_){}
- artist=APP.cfg.art;openEntry(criar?'create':'join',entrar);entry.querySelector('#on-nick').value=apelido.slice(0,14);entry.querySelector('#on-go').click();}
+ const para=pedido.get('para');if(criar&&para)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para,em:Date.now()}))}catch(e){}
+ direto(!!criar,entrar,apelido.slice(0,14));}
 /* link ?sala=CODIGO ou recarga da página no meio da partida */
 else (()=>{const code=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
  const ses=saved('sessionStorage'),loc=saved('localStorage');

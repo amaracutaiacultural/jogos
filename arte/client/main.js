@@ -53,10 +53,10 @@ function padDown(e){e.preventDefault();if(padId!==null&&e.pointerId!==padId&&e.c
  /* tocou no próprio direcional: o centro fica onde está, para o toque numa seta já andar */
  if(e.currentTarget===pad){cx=casaX;cy=casaY;}
  pad.classList.add('on');padMove(e);}
-for(const el of[pad,zona]){el.addEventListener('pointerdown',padDown);el.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e);});
+for(const el of[pad,zona].filter(Boolean)){el.addEventListener('pointerdown',padDown);el.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e);});
  for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId===padId)solta();});}
 addEventListener('blur',solta);
-for(const id of['pad','zona','bomb','power'])$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+for(const id of['pad','zona','bomb','power'])$(id)&&$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 /* ajuda nas quinas: se o lado pedido está fechado, usa o outro eixo do polegar, ou segue em frente até a abertura */
 APP.steer=(G,i)=>{const d=input.dir,p=G&&G.players[i];if(d<0||!p||!p.alive||(p.curse>0&&p.curseK==='crise')){ultimo=d;return d;}
  const rx=Math.round(p.x),ry=Math.round(p.y),entra=(x,y)=>AC.api.canEnter(G,p,x,y);
