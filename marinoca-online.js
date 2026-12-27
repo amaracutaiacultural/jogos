@@ -443,7 +443,7 @@ if (criar || entrar) {
   /* sem login, o comum.js cobre a tela e recarrega depois de entrar: o endereço fica como está */
   if (le('localStorage', 'salao_nome') || !document.querySelector('salao-entrada')) {
     if (criar && para) grava('sessionStorage', 'salao_avisar', JSON.stringify({ para, em: Date.now() }));
-    if (le('localStorage', 'salao_nome') || LOCAL) { try { history.replaceState(history.state, '', location.pathname) } catch (e) {} direto(!!criar, entrar, criar || undefined) }
+    if (le('localStorage', 'salao_nome') || le('localStorage', 'salao_visita') || LOCAL) { try { history.replaceState(history.state, '', location.pathname) } catch (e) {} direto(!!criar, entrar, criar || undefined) }
   }
 } else {
   const ses = tenta(() => JSON.parse(le('sessionStorage', 'mf-sala')));

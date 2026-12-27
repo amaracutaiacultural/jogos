@@ -4,10 +4,20 @@ const CFG=window.SALAO.cfg; /* em comum.js */
 const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
 const main=document.querySelector('main'),nome=li=>li.querySelector('.info b').textContent.trim();
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.conta p button{min-height:36px;margin:3px;background:none;border:2px solid #3df5a6;color:#3df5a6;font:18px VT,monospace}.conta .cv{margin-top:8px;background:#35d9ff}.nf select{width:100%;min-height:44px;font:16px system-ui;margin:10px 0}.nf>div>.wa{display:block;width:100%;margin-top:8px}.av{position:fixed;left:10px;right:10px;bottom:10px;z-index:99997;max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #ffe14d;padding:12px;text-align:center}.av a,.av button{vertical-align:top;box-sizing:border-box;height:44px;display:inline-block;min-height:44px;line-height:44px;padding:0 16px;margin:8px 4px 0;font:18px VT,monospace;border:0;text-decoration:none;background:#3df5a6;color:#12062b}.cm p{border-top:1px dashed #555;padding:6px 0}'));
-const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar com Google'),online=el('div',{className:'faixa'}),onlineChat=el('div',{className:'faixa'}),aviso=el('small',null,'Entrando, seu apelido (ou primeiro nome) aparece para os outros jogadores.');
-function rotulo(){entrar.textContent=user?'Sair':'Entrar com Google';
- try{user?localStorage.setItem('salao_nome',meu()):(localStorage.removeItem('salao_nome'),localStorage.removeItem('salao_apelido'))}catch(e){}}
+document.head.append(el('style',null,'.soc{display:flex;gap:6px;padding:0 8px 8px}.soc button{flex:1;min-height:40px;background:none;border:2px solid var(--c);color:var(--c);font:18px VT,monospace}.conta{text-align:center;margin:12px 0}.conta .troca{margin-top:10px}.conta .troca small{color:#c5b8d7;font-size:13px}.conta .troca button{display:block;margin:8px auto 0;border-radius:7px;border:1px solid #ffe18d;background:#f2cb58;color:#33233d;font:700 14px system-ui,sans-serif}.conta button{min-height:44px;padding:0 14px;font:9px PS,monospace;background:#ffe14d;border:0;color:#12062b}.conta p{margin-top:8px;color:#3df5a6}.conta small{display:block;margin-top:6px;color:#ff9ed0;font-size:16px}.nf{position:fixed;inset:0;z-index:99998;background:#000c;overflow:auto;padding:20px 14px}.nf>div{max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #35d9ff;padding:16px}.nf .e button{font-size:34px;background:none;border:0;color:#ffe14d;padding:0 5px;min-height:44px}.nf textarea{width:100%;height:80px;font:16px system-ui;margin:8px 0;padding:8px}.nf>div>button{min-height:44px;padding:0 16px;margin-right:8px;font:18px VT,monospace}.conta p button{min-height:36px;margin:3px;background:none;border:2px solid #3df5a6;color:#3df5a6;font:18px VT,monospace}.conta .cv{margin-top:8px;background:#35d9ff}.nf select{width:100%;min-height:44px;font:16px system-ui;margin:10px 0}.nf>div>.wa{display:block;width:100%;margin-top:8px}.av{position:fixed;left:10px;right:10px;bottom:10px;z-index:99997;max-width:420px;margin:0 auto;background:#1b0b3a;border:3px solid #ffe14d;padding:12px;text-align:center}.av a,.av button{vertical-align:top;box-sizing:border-box;height:44px;display:inline-block;min-height:44px;line-height:44px;padding:0 16px;margin:8px 4px 0;font:18px VT,monospace;border:0;text-decoration:none;background:#3df5a6;color:#12062b}.cm p{border-top:1px dashed #555;padding:6px 0}'));
+const barra=el('div',{className:'conta'}),entrar=el('button',{type:'button'},'Entrar ou criar conta'),online=el('div',{className:'faixa'}),onlineChat=el('div',{className:'faixa'}),aviso=el('small',null,'Com conta, seu apelido aparece para os outros jogadores.');
+const avisoVisita=()=>{const n=window.SALAO.visita();aviso.textContent=n?'Jogando como convidado ('+n+'): sem ranking, chat nem convites.':'Com conta, seu apelido aparece para os outros jogadores.';entrar.hidden=window.SALAO.embutido};
+/* quem ainda entra só com Google: convite para criar a senha */
+const troca=el('div',{className:'troca',hidden:true}),trocaBt=el('button',{type:'button'},'Criar senha');
+troca.append(el('small',null,'Troque o Google por apelido e senha. Seus pontos continuam.'),trocaBt);trocaBt.onclick=()=>window.SALAO.abrirConta({vista:'senha'});
+const meuCodigo=el('button',{type:'button',className:'cv'},'Código de recuperação'),meuLogin=el('small');meuCodigo.onclick=()=>window.SALAO.abrirConta({vista:'codigo'});
+async function opcoesDaConta(u){troca.hidden=true;meuCodigo.remove();meuLogin.remove();if(!u)return;
+ if(window.SALAO.temSenha(u)){meuLogin.textContent='Para entrar, seu apelido é: '+String(u.email||'').split('@')[0];acoes.append(meuLogin);if(await window.SALAO.recuperaLigada()&&user===u)acoes.append(meuCodigo);return}
+ if(!await window.SALAO.senhaLigada()||user!==u)return;troca.hidden=false;
+ let quer='';try{quer=localStorage.getItem('salao_quer_senha')||''}catch(e){}if(quer)window.SALAO.abrirConta({vista:'senha'})}
+function rotulo(){entrar.textContent=user?'Sair':'Entrar ou criar conta';if(!user)avisoVisita();else entrar.hidden=false;
+ if(window.SALAO.fluxo)return;
+ try{user?localStorage.setItem('salao_nome',meu()):(localStorage.removeItem('salao_nome'),window.SALAO.visita()||localStorage.removeItem('salao_apelido'))}catch(e){}}
 /* apelido: o mesmo em todos os jogos; é editado no alto do Perfil */
 function mudaNome(v){try{localStorage.setItem('salao_apelido',v)}catch(x){}rotulo();presenca();gravaNome();verTira();quadro();verChat();if(atual==='perfil')ir('perfil')}
 function editaNome(){const l=el('div',{className:'nome'}),b=el('button',{type:'button'},'✏️ Editar nome');
@@ -19,10 +29,10 @@ const baixar=el('button',{type:'button',className:'cv ap'},'📲 Apps');baixar.o
 /* círculo do topo: abre o Perfil, em qualquer aba */
 const bolinha=main.querySelector('#meu-perfil');bolinha.onclick=()=>ir('perfil');
 function verTira(){bolinha.hidden=!user;if(user)bolinha.replaceChildren(bola(meu(),user.uid))}
-barra.append(entrar,online,aviso);main.querySelector('header').after(barra);
+barra.append(entrar,online,aviso,troca);main.querySelector('header').after(barra);
 let db,auth,user=null,notas=[],pronto=false,relogio;
 const escolhido=()=>{try{return localStorage.getItem('salao_apelido')}catch(e){return null}};
-const meu=()=>user?(escolhido()||(user.displayName||'Jogador').split(' ')[0]).slice(0,12):'';
+const meu=()=>user?(escolhido()||window.SALAO.nomeDaConta(user)).slice(0,12):'';
 const script=src=>new Promise((ok,no)=>document.head.append(el('script',{src,onload:ok,onerror:no})));
 function cartoes(){
  main.querySelectorAll('li').forEach(li=>{
@@ -40,7 +50,7 @@ function painel(jogo){
  const estrelas=el('p',{className:'e'}),txt=el('textarea',{maxLength:280,placeholder:'Comentário (opcional)',value:antes?antes.texto:''}),m=el('p');
  const pinta=()=>[...estrelas.children].forEach((b,i)=>b.textContent=i<nota?'★':'☆');
  for(let i=1;i<=5;i++){const b=el('button',{type:'button'},'☆');b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{nota=i;pinta()};estrelas.append(b)}pinta();
- const ok=el('button',{type:'button'},user?'Salvar nota':'Entrar com Google'),x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();
+ const ok=el('button',{type:'button'},user?'Salvar nota':'Entrar ou criar conta'),x=el('button',{type:'button'},'Fechar');x.onclick=()=>f.remove();
  ok.onclick=async()=>{if(!user){f.remove();return login()}if(!nota){m.textContent='Escolha de 1 a 5 estrelas.';return}
   try{await db.collection('salao_notas').doc(j+'_'+user.uid).set({jogo:j,uid:user.uid,nome:meu(),nota,texto:txt.value.trim().slice(0,280),em:firebase.firestore.FieldValue.serverTimestamp()});await lerNotas();f.remove()}catch(e){m.textContent='Não salvou. Tente de novo.'}};
  const lista=el('div',{className:'cm'});notas.filter(n=>n.jogo===j&&n.texto).slice(0,20).forEach(n=>lista.append(el('p',null,n.nome+' · '+'★'.repeat(n.nota)+' — '+n.texto)));
@@ -475,12 +485,7 @@ function ouvir(){
    const a=cartao(window.SALAO.frase(v),null,null,[sim,nao],true);avisos.push(a)});
  },()=>{});
 }
-function login(){
- if(window.AndroidSalao)return window.AndroidSalao.login();
- if(!pronto){online.textContent='Carregando… toque de novo.';return}
- if(/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent)){online.textContent='Abra no Chrome ou Safari para entrar.';return}
- auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))online.textContent='Não deu para entrar. Permita a janela do Google e tente de novo.'});
-}
+function login(){window.SALAO.abrirConta()}
 entrar.onclick=()=>{if(!user)return login();db.collection('salao_online').doc(user.uid).delete().catch(()=>{}).then(()=>auth.signOut())};
 /* jogos em outro endereço não enxergam o login: o nome vai no link */
 main.addEventListener('click',e=>{const a=e.target.closest('a[href*="rabo-solto.onrender.com"],a[href*="mar-compartilhado.onrender.com"]');if(a&&pronto)a.href=a.href.split('#')[0]+'#jogador='+encodeURIComponent(meu())},true);
@@ -490,6 +495,7 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
  auth.onAuthStateChanged(u=>{user=u;guardado=null;clearInterval(relogio);verGente();verChat();abas.hidden=!u;document.body.classList.toggle('com-abas',!!u);if(u){acoes.replaceChildren(chaveConvite(),entrar,baixar)}else{barra.prepend(entrar);ir('jogos');}if(u)lerPerfis();aviso.hidden=!!u;
   rotulo();verTira();
-  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,120000)}});
-}catch(e){entrar.hidden=true;aviso.hidden=true}})();
+  opcoesDaConta(u);ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,120000)}});
+}catch(e){entrar.hidden=true;aviso.hidden=!window.SALAO.visita()}})();
+avisoVisita();
 })();

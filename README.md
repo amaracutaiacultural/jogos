@@ -13,8 +13,13 @@ Site: https://amaracutaiacultural.github.io/jogos/
 | Selo "ATUALIZANDO" | `atualizando.json` |
 | Regras de segurança (cópia; valem as do console do Firebase) | `arte/firestore.rules` |
 
-## Login único
-Um só login Google (projeto Firebase `arte-e-caos`). **Só joga quem entrou** (trava em `comum.js`).
+## Login único (projeto Firebase `arte-e-caos`; tudo em `comum.js`)
+- **Convidado:** só um apelido. Sem ranking, chat, convites, notas ou ideias.
+- **Conta:** apelido + senha (e-mail/senha do Firebase com `<apelido>@piscagames.example.com`, que não recebe e-mail). Precisa de **E-mail/senha** ligado em Authentication → Sign-in method.
+- **Quem jogava com Google:** entra uma última vez e cria senha na mesma conta (pontos e skins continuam).
+- **Recuperação:** código mostrado uma vez; só funciona depois de publicar no console a regra `salao_recupera` de `arte/firestore.rules`.
+- **Dentro do Pisca Pisca:** `?de=pisca#jogador=Nome`, emoldurado por `https://pisca-pisca.onrender.com`, entra direto como convidado. A moldura precisa de `allow="fullscreen; microphone; clipboard-write; web-share; accelerometer; gyroscope"`.
+- **Não mude o e-mail inventado:** ele é o login de todo mundo.
 
 ## Jogo novo
 1. Coloque o `.html` na raiz e o cartão em `index.html`.
@@ -34,7 +39,7 @@ Quem editar a partir de uma cópia antiga desfaz as mudanças. Baixe a versão a
 
 ## App Android do Salão (Salao-de-Jogos.apk)
 - Com internet o app mostra o site (atualizações aparecem sozinhas); sem internet usa a cópia que vai dentro dele.
-- Sempre pede login com Google (no primeiro acesso precisa de internet). O login abre no navegador: `app-entrar.html`.
+- Entra como convidado ou com apelido e senha, dentro do app. O Google (só para quem já jogava) abre no navegador: `app-entrar.html`.
 - Código em `salao-apk-fonte.zip`. A chave de assinatura NÃO fica aqui: sem ela uma versão nova não atualiza o app instalado.
 - Os APKs antigos (Arte, Rabo Solto, Edgar, Empilha) não têm mais botão no site.
 

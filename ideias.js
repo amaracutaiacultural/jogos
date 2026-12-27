@@ -64,11 +64,12 @@ function placar(jogo){const olhar=FIM[jogo];if(!olhar)return;let antes=null;setI
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){return null}};
 /* jogo em outro endereço (ex.: Render): o Salão manda o primeiro nome depois do # */
 const h=/^#jogador=([^&]*)$/.exec(location.hash);
-if(h){try{ls('salao_nome',decodeURIComponent(h[1]).slice(0,24))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+/* aberto dentro do Pisca Pisca (?de=pisca): quem lê o nome é o comum.js, que confere a origem */
+if(h&&!(window.self!==window.top&&/[?&]de=pisca(&|$)/.test(location.search))){try{ls('salao_nome',decodeURIComponent(h[1]).slice(0,24))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
 const CAMPOS='#nm,#name,#rcName,#iName,#apelido,#ranknome,#endnome,#on-nick',postos=new WeakSet();
 /* um apelido só em todos os jogos: trocou em um, vale nos outros */
-function preencher(){const nome=ls('salao_nome');if(!nome)return;document.querySelectorAll(CAMPOS).forEach(c=>{
- if(!postos.has(c)){postos.add(c);c.addEventListener('change',e=>{const v=c.value.trim().slice(0,12);if(e.isTrusted&&v&&ls('salao_nome')){ls('salao_apelido',v);ls('salao_nome',v)}})}
+function preencher(){const nome=ls('salao_nome')||ls('salao_visita');if(!nome)return;document.querySelectorAll(CAMPOS).forEach(c=>{
+ if(!postos.has(c)){postos.add(c);c.addEventListener('change',e=>{const v=c.value.trim().slice(0,12);if(e.isTrusted&&v&&ls('salao_nome')){ls('salao_apelido',v);ls('salao_nome',v)}else if(e.isTrusted&&v&&ls('salao_visita')){ls('salao_apelido',v);ls('salao_visita',v)}})}
  else if(c.dataset.salao===nome)return;
  c.dataset.salao=nome;c.value=nome.slice(0,c.maxLength>0?c.maxLength:12);c.dispatchEvent(new Event('input',{bubbles:true}))})}
 const vigiar=()=>{preencher();new MutationObserver(preencher).observe(document.body,{childList:true,subtree:true});addEventListener('storage',preencher)};

@@ -2041,7 +2041,7 @@ function abrir(qual){aba=qual||aba;const rec=le();
  if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Jogos com dinheiro livre ou comandos não contam.</small></p>'+pe);return}
  modal(topo+'<p id="recT">Carregando…</p>'+pe);
  prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join(''):'<p><small>Ninguém ainda.</small></p>')}).join('')})
- .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Pisca Games, com o login Google.':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
+ .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Pisca Games, com uma conta (convidado não entra).':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
 addEventListener('online',()=>enviar().catch(()=>{}));
 setTimeout(()=>enviar().catch(()=>{}),6000);
 return{noite,abrir};
@@ -2730,7 +2730,7 @@ async function vbanco(){if(!window.SALAO||!vls('salao_nome'))throw'login';
   if(!auth.currentUser)throw'login';
   return{col:fb.firestore().collection(VIS_COL),uid:auth.currentUser.uid,agora:fb.firestore.FieldValue.serverTimestamp}}
 const vprazo=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no('rede'),12000))]);
-const vmsg=e=>e==='login'?'Visitar maracutaias funciona no Pisca Games, com o login Google.':'Sem conexão com as visitas agora. Tente de novo daqui a pouco.';
+const vmsg=e=>e==='login'?'Visitar maracutaias funciona no Pisca Games, com uma conta (convidado não entra).':'Sem conexão com as visitas agora. Tente de novo daqui a pouco.';
 function retrato(S){const c={m:S.map.id,t:terr(S),lo:S.lots||0,
   i:S.items.map(i=>[i.t,i.x,i.y,i.z||0,i.rot||0,i.vol??-1,i.luz?[i.luz.k,i.luz.c]:0]),
   w:S.walls.map(w=>[w.x,w.y,w.side,w.mat,w.z||0]),

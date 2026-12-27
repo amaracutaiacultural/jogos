@@ -84,28 +84,237 @@ button:focus-visible,a:focus-visible{outline:3px solid #35d9ff;outline-offset:3p
  cx.append(marca,mosaico,lado);tela.append(cx);raiz.append(css,tela);
  ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>host.addEventListener(n,v=>v.stopPropagation()));
  return{host,botao,lado,diz:t=>msg.textContent=t||'',frase:t=>frase.textContent=t}};
-/* só joga quem entrou com o Google (os apps APK levam os arquivos dentro e ficam de fora) */
+/* ---------- contas: convidado, apelido + senha e a passagem de quem jogava com Google ----------
+   O Firebase continua sendo o banco. A conta de apelido é e-mail/senha com um e-mail inventado, que ninguém recebe. */
+const DOMINIO='@piscagames.example.com',SONDA='sonda',SENHA_MIN=8;
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}return''};
+const nomeLimpo=t=>Array.from(String(t||'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim()).slice(0,12).join('').trim();
+/* "João Silva" e "joaosilva" são a mesma conta */
+const chaveDe=a=>String(a||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const chaveOk=k=>/^[a-z0-9]{3,12}$/.test(k)&&k!==SONDA;
+const temSenha=u=>!!u&&(u.providerData||[]).some(p=>p&&p.providerId==='password');
+const nomeDaConta=u=>nomeLimpo(temSenha(u)?u.displayName:(u.displayName||'').split(' ')[0])||'Jogador';
+const visita=()=>ls('salao_visita');
+const marcaVisita=()=>document.documentElement.classList.toggle('sem-conta',!!visita());
+function viraVisita(n){ls('salao_visita',n);ls('salao_apelido',n);marcaVisita()}
+function esqueceVisita(){if(!visita())return;ls('salao_visita','');ls('salao_apelido','');marcaVisita()}
+(()=>{const c=document.createElement('style');c.textContent='html.sem-conta :is(.ij-b,main .soc){display:none!important}';document.head.appendChild(c);marcaVisita()})();
+/* endereço com que a página abriu (os jogos apagam ?entrar= e ?sala= logo de cara) */
+const CHEGADA=(()=>{try{return performance.getEntriesByType('navigation')[0].name||location.href}catch(e){return location.href}})();
+/* aberto dentro do Pisca Pisca: só vale com a origem da página de fora confirmada pelo navegador */
+const DE_FORA='https://pisca-pisca.onrender.com';
+const embutido=(()=>{try{
+ if(window.self===window.top)return false;
+ let marca='';try{marca=sessionStorage.getItem('salao_embutido')||''}catch(e){}
+ const veio=[CHEGADA,location.href].some(u=>new URL(u,location.href).searchParams.get('de')==='pisca');
+ const a=location.ancestorOrigins;let ok;
+ if(a&&a.length)ok=a[0]===DE_FORA&&(veio||!!marca);
+ else{const r=document.referrer?new URL(document.referrer).origin:'';ok=(r===DE_FORA&&veio)||(r===location.origin&&!!marca)}
+ if(ok)try{sessionStorage.setItem('salao_embutido','1')}catch(e){}
+ return ok}catch(e){return false}})();
+if(embutido){let n='';for(const u of[location.href,CHEGADA]){const m=/[#&]jogador=([^&]*)/.exec(u);if(m){try{n=nomeLimpo(decodeURIComponent(m[1]))}catch(e){}break}}
+ if(!ls('salao_nome'))viraVisita(n||visita()||'Jogador')}
+
+const espera=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'tempo'}),ms))]);
+let comSenha=null,comCodigo=null;
+/* o cadastro está ligado no console? Pergunta com uma entrada que nunca existe (não cria nada) */
+const senhaLigada=()=>comSenha||(comSenha=(async()=>{try{if(sessionStorage.getItem('salao_senha')==='sim')return true}catch(e){}
+ const fb=await firebaseDoSalao();
+ try{await espera(fb.auth().signInWithEmailAndPassword(SONDA+DOMINIO,aleatorio(18)),8000)}catch(e){if(e&&e.code==='auth/operation-not-allowed')return false;if(e&&(e.code==='tempo'||e.code==='auth/network-request-failed')){comSenha=null;return true}}
+ try{sessionStorage.setItem('salao_senha','sim')}catch(e){}return true})().catch(()=>{comSenha=null;return true}));
+/* a regra de salao_recupera já foi publicada? */
+const recuperaLigada=()=>comCodigo||(comCodigo=firebaseDoSalao().then(fb=>espera(fb.firestore().collection('salao_recupera').doc('0'.repeat(64)).get({source:'server'}),8000)).then(()=>true,()=>{comCodigo=null;return false}));
+/* código de recuperação: 20 letras e números sem os que se confundem = 100 bits */
+const LETRAS='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function aleatorio(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>LETRAS[b&31]).join('')}
+const soCodigo=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),deB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+const idDe=async k=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)));
+const chaveDoCodigo=async(codigo,sal)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:300000},await crypto.subtle.importKey('raw',new TextEncoder().encode(codigo),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+/* guarda a senha trancada com um código novo. Devolve o código, ou '' se o banco não aceitou (aí nada é mostrado) */
+async function novoCodigo(senha){try{
+ const fb=await firebaseDoSalao(),u=fb.auth().currentUser,email=String(u&&u.email||'');if(!email.endsWith(DOMINIO))return'';
+ await u.getIdToken(true); /* a regra confere o e-mail que vai no token */
+ const codigo=aleatorio(20),sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const cifra=await crypto.subtle.encrypt({name:'AES-GCM',iv},await chaveDoCodigo(codigo,sal),new TextEncoder().encode(senha));
+ await espera(fb.firestore().collection('salao_recupera').doc(await idDe(email.slice(0,-DOMINIO.length))).set({uid:u.uid,v:1,sal:b64(sal),iv:b64(iv),cifra:b64(cifra),em:fb.firestore.FieldValue.serverTimestamp()}),10000);
+ return codigo.match(/.{4}/g).join('-')}catch(e){return''}}
+/* apelido + código -> senha guardada */
+async function abreCodigo(k,codigo){
+ const fb=await firebaseDoSalao(),d=await espera(fb.firestore().collection('salao_recupera').doc(await idDe(k)).get({source:'server'}),10000);
+ if(!d.exists)throw{code:'codigo'};const x=d.data();
+ try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deB64(x.iv)},await chaveDoCodigo(soCodigo(codigo),deB64(x.sal)),deB64(x.cifra)))}catch(e){throw{code:'codigo'}}}
+const ERROS={'auth/operation-not-allowed':'A conta com apelido e senha ainda não está ligada. Jogue como convidado ou entre com Google.',
+ 'auth/email-already-in-use':'Esse apelido já tem dono. Escolha outro.','auth/weak-password':'Senha fraca. Use pelo menos '+SENHA_MIN+' letras ou números.',
+ 'auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem internet agora.',
+ 'auth/requires-recent-login':'Por segurança, saia da conta, entre de novo e repita.','auth/popup-blocked':'O navegador bloqueou a janela do Google.',
+ 'auth/credential-already-in-use':'Esse apelido já está ligado a outra conta. Escolha outro.','codigo':'Apelido ou código não conferem.','tempo':'A conexão demorou demais. Tente de novo.'};
+for(const c of['auth/wrong-password','auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials','auth/invalid-email'])ERROS[c]='Apelido ou senha não conferem.';
+const erroDe=e=>ERROS[e&&e.code]||'Não deu certo agora. Tente de novo.';
+
+/* a tela: a de entrada (acima) com as vistas de conta. "fixa" = porta do jogo, sem botão de fechar */
+let conta=null;
+function fechaConta(){if(!conta)return;conta.host.remove();conta=null;window.SALAO.fluxo=false}
+/* terminou de entrar: guarda o nome e reabre a página no endereço de chegada (para o link de sala valer) */
+function pronta(){
+ try{const u=new URL(CHEGADA);if(u.origin===location.origin&&u.pathname===location.pathname)history.replaceState(history.state,'',CHEGADA)}catch(e){}
+ location.reload()}
+function entrou(u,nome){esqueceVisita();ls('salao_quer_senha','');const n=nome||ls('salao_apelido')||nomeDaConta(u);ls('salao_nome',n);ls('salao_apelido',n);pronta()}
+function abrirConta({jogo='',voltar='',fixa=false,vista='inicio'}={}){
+ if(embutido)return null;
+ if(conta){if(vista!=='senha'&&vista!=='codigo'){conta.vai(vista);return conta}fechaConta()}
+ const app=!!window.AndroidSalao,interno=!app&&/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
+ const porta=window.SALAO.entrada({jogo,voltar}),raiz=porta.host.shadowRoot,lado=porta.lado,google=porta.botao,tela=raiz.querySelector('.tela');
+ const e=(t,c,txt)=>{const x=document.createElement(t);if(c)x.className=c;if(txt!=null)x.textContent=txt;return x};
+ raiz.querySelector('style').textContent+=`
+.tela{text-transform:none;letter-spacing:normal;touch-action:pan-y}
+.v{width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.v form{width:100%;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:700;font-size:13px;color:#d9cdea}
+input{width:100%;min-height:48px;padding:0 14px;border-radius:8px;border:1px solid #735d93;background:#23162f;color:#fff1db;font:400 16px SalaoTexto,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+input[readonly]{opacity:.7}
+input:focus-visible{outline:3px solid #35d9ff;outline-offset:2px}
+.v .amarelo,.sec{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700}
+.v .amarelo:disabled{opacity:.5}
+.sec{border:1px solid #735d93;background:#38264d;color:#fff1db}
+.lk{min-height:44px;padding:0 6px;border:0;background:none;color:#f6d575;text-decoration:underline}
+.v .g{max-width:none}
+.cod{width:100%;padding:14px 6px;border-radius:8px;border:2px dashed #f2cb58;background:#23162f;color:#f2cb58;font:700 clamp(15px,4.6vw,19px)/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
+.cx:not(.inicio) :is(.mosaico,ul){display:none}
+@media (orientation:landscape) and (max-height:560px){.cx:not(.inicio){max-width:420px}.cx:not(.inicio) .lado{flex:1 0 100%}}`;
+ google.remove();lado.querySelector('.nota').remove();const volta=lado.querySelector('a.volta');
+ const cx=raiz.querySelector('.cx'),titulo=lado.querySelector('h1'),frase=lado.querySelector('p'),v=e('div','v'),msg=lado.querySelector('.msg');
+ lado.insertBefore(v,msg);if(volta&&!fixa)volta.remove();
+ ['keydown','keyup','keypress','input','touchmove','wheel'].forEach(n=>porta.host.addEventListener(n,x=>x.stopPropagation()));
+ let auth=null,ligada=true,codigos=null,atual='',logado=null,meu=0;
+ const diz=porta.diz;
+ const botao=(t,cls,f)=>{const b=e('button',cls,t);b.type='button';b.onclick=f;v.appendChild(b);return b};
+ const campo=(f,rotulo,p)=>{const l=e('label','',rotulo),i=e('input');Object.entries(p).forEach(([k,x])=>i.setAttribute(k,x));l.appendChild(i);f.appendChild(l);return i};
+ const apelido=(f,valor,auto='username')=>{const i=campo(f,'Apelido',{name:'username',autocomplete:auto,autocapitalize:'none',autocorrect:'off',spellcheck:'false',maxlength:'12',required:''});i.value=valor||'';return i};
+ const senha=(f,rotulo,auto)=>campo(f,rotulo,{type:'password',name:'password',autocomplete:auto,maxlength:'64',required:'',...(auto==='new-password'?{minlength:String(SENHA_MIN)}:{})});
+ const form=(texto,f)=>{const x=e('form'),b=e('button','amarelo',texto);b.type='submit';x.noValidate=true;v.appendChild(x);
+  x.onsubmit=async ev=>{ev.preventDefault();if(b.disabled)return;diz('');if(!auth&&atual!=='convidado')return diz('Sem internet agora. Só o modo convidado funciona.');
+   b.disabled=true;try{await f()}catch(er){window.SALAO.fluxo=!!logado;diz(erroDe(er))}b.disabled=false};
+  return{f:x,pronto:()=>x.appendChild(b)}};
+ const chaveValida=a=>{const k=chaveDe(a);if(!chaveOk(k)){diz('O apelido precisa de 3 a 12 letras ou números.');return''}return k};
+ const senhaValida=s=>{if(s.length<SENHA_MIN){diz('A senha precisa de pelo menos '+SENHA_MIN+' letras ou números.');return false}return true};
+ const nomeAtual=()=>logado?String(logado.email||'').replace(DOMINIO,''):'';
+ /* depois de criar ou trocar a senha: mostra o código uma única vez (se o banco aceitar) */
+ const fim=(u,nome)=>entrou(u,nome);
+ async function codigoEsegue(s,u,nome){
+  vai('aguarde');const c=await novoCodigo(s);
+  vista_('Seu código de recuperação',c?'Anote ou tire um print. Ele aparece só agora e é o único jeito de recuperar a senha.':'Conta pronta. A recuperação de senha ainda não está disponível, então guarde bem a sua senha.');
+  if(c){v.appendChild(e('div','cod',c));
+   if(navigator.clipboard)botao('Copiar código','sec',ev=>navigator.clipboard.writeText(c).then(()=>ev.target.textContent='Copiado ✓',()=>{}));
+   botao('Já guardei, continuar','amarelo',()=>fim(u,nome))}
+  else botao('Continuar','amarelo',()=>fim(u,nome))}
+ function vista_(h,p){v.textContent='';diz('');titulo.textContent=h;frase.textContent=p||'';frase.hidden=!p;tela.scrollTop=0}
+ /* preenche só esse pedaço quando a resposta chega: redesenhar a tela apagaria o que foi digitado */
+ function poeRecuperacao(){const r=v.querySelector('.rec');if(!r||codigos===null)return;r.textContent='';
+  if(codigos){const b=e('button','lk','Esqueci a senha');b.type='button';b.onclick=()=>vai('esqueci');r.appendChild(b)}else r.appendChild(e('p','nota','Recuperação de senha ainda não disponível.'))}
+ function voltaInicio(){if(logado)return fim(logado);botao('← Voltar','lk',()=>vai('inicio'))}
+ async function comGoogle(){
+  if(app){ls('salao_quer_senha','1');return window.AndroidSalao.login()}
+  if(!auth)return;diz('');window.SALAO.fluxo=true;const antes=ls('salao_apelido');if(visita())ls('salao_apelido','');
+  try{const r=await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());logado=r.user;
+   if(!ligada&&!temSenha(logado))return fim(logado);
+   vai('senha')}
+  catch(er){window.SALAO.fluxo=false;ls('salao_apelido',antes);if(!/popup-closed|cancelled-popup/.test(er.code))diz(er.code==='auth/popup-blocked'?erroDe(er):'Não deu para entrar. Permita a janela do Google e tente de novo.')}}
+ google.onclick=comGoogle;
+ const VISTAS={
+  inicio(){
+   titulo.textContent='';titulo.append('Bora jogar com ',e('b','','a turma?'));frase.hidden=false;frase.textContent=jogo?'Entre para jogar '+jogo+'. É de graça.':'Mais de uma dúzia de jogos. É de graça.';
+   v.textContent='';diz('');
+   if(ligada){botao('Entrar','amarelo',()=>vai('entrar'));botao('Criar conta','sec',()=>vai('criar'))}
+   else v.appendChild(e('p','msg','A conta com apelido e senha ainda não está ligada.'));
+   if(!visita())botao('Jogar como convidado','sec',()=>vai('convidado'));
+   botao(ligada?'Já jogava com Google?':'Entrar com Google','lk',()=>vai('google'))},
+  convidado(){
+   vista_('Jogar como convidado','Só um apelido. Convidado não entra no ranking, no chat nem nos convites; salas por número funcionam.');
+   const x=form('Jogar',async()=>{const n=nomeLimpo(a.value);if(!n)return diz('Escreva um apelido.');ls('salao_nome','');viraVisita(n);pronta()});
+   const a=apelido(x.f,'','nickname');x.pronto();voltaInicio()},
+  entrar(){
+   vista_('Entrar','Use o apelido e a senha da sua conta.');
+   const x=form('Entrar',async()=>{const k=chaveValida(a.value);if(!k)return;window.SALAO.fluxo=true;if(visita())ls('salao_apelido','');
+    const r=await auth.signInWithEmailAndPassword(k+DOMINIO,s.value);fim(r.user,nomeDaConta(r.user))});
+   const a=apelido(x.f),s=senha(x.f,'Senha','current-password');x.pronto();
+   v.appendChild(e('div','rec'));poeRecuperacao();
+   voltaInicio()},
+  criar(){
+   vista_('Criar conta','Para ranking, chat, convites e skins. Já jogava com Google? Volte e use essa opção para não perder seus pontos.');
+   const x=form('Criar conta',async()=>{const k=chaveValida(a.value),n=nomeLimpo(a.value);if(!k||!senhaValida(s.value))return;
+    window.SALAO.fluxo=true;const antes=ls('salao_apelido');ls('salao_apelido',n);
+    let r;try{r=await auth.createUserWithEmailAndPassword(k+DOMINIO,s.value)}catch(er){ls('salao_apelido',antes);if(er.code==='auth/operation-not-allowed'){ligada=false;window.SALAO.fluxo=false;vai('inicio')}throw er}
+    logado=r.user;try{await r.user.updateProfile({displayName:n})}catch(er){}
+    await codigoEsegue(s.value,r.user,n)});
+   const a=apelido(x.f),s=senha(x.f,'Senha (mínimo '+SENHA_MIN+')','new-password');x.pronto();
+   v.appendChild(e('p','nota','Os outros jogadores veem seu apelido. Não pedimos e-mail.'));voltaInicio()},
+  google(){
+   vista_(ligada?'Já jogava com Google?':'Entrar com Google',ligada?'Entre com o Google uma última vez e crie uma senha. Seus pontos e skins continuam na mesma conta.':'Seus pontos e skins continuam na sua conta.');
+   if(interno){v.appendChild(e('p','msg','Para usar o Google, abra este link no Chrome ou no Safari.'));if(navigator.clipboard)botao('Copiar o link','sec',ev=>navigator.clipboard.writeText(location.href).then(()=>ev.target.textContent='Link copiado ✓',()=>{}))}
+   else{google.disabled=!auth&&!app;v.appendChild(google)}
+   voltaInicio()},
+  senha(){
+   const tem=temSenha(logado),minha=tem?nomeAtual():'';
+   vista_(tem?'Trocar a senha':'Crie sua senha',tem?'Sua conta já tem apelido e senha. Se esqueceu a senha, escolha uma nova.':'Daqui para a frente você entra com este apelido e senha.');
+   const x=form('Salvar',async()=>{const k=tem?minha:chaveValida(a.value),n=nomeLimpo(tem?ls('salao_apelido')||logado.displayName:a.value);if(!k||!senhaValida(s.value))return;
+    window.SALAO.fluxo=true;
+    if(tem)await logado.updatePassword(s.value);
+    else{try{await logado.linkWithCredential(firebase.auth.EmailAuthProvider.credential(k+DOMINIO,s.value))}
+      catch(er){if(er.code==='auth/operation-not-allowed'){v.textContent='';frase.textContent='Ainda não deu para criar a senha. Nada se perde: continue com o Google e tente outro dia.';botao('Continuar','amarelo',()=>fim(logado))}
+       if(er.code==='auth/provider-already-linked')return fim(logado);throw er}
+     try{await logado.updateProfile({displayName:n})}catch(er){}
+     ls('salao_apelido',n)}
+    logado=auth.currentUser||logado;await codigoEsegue(s.value,logado,n)});
+   const a=apelido(x.f,minha||nomeLimpo(ls('salao_apelido')||(logado.displayName||'').split(' ')[0])),s=senha(x.f,tem?'Senha nova':'Senha (mínimo '+SENHA_MIN+')','new-password');
+   if(tem)a.readOnly=true;x.pronto();botao('Agora não','lk',()=>fim(logado))},
+  esqueci(){
+   vista_('Recuperar a senha','Digite o apelido e o código que você guardou.');
+   const x=form('Recuperar',async()=>{const k=chaveValida(a.value);if(!k)return;const s=await abreCodigo(k,c.value);
+    window.SALAO.fluxo=true;if(visita())ls('salao_apelido','');
+    try{logado=(await auth.signInWithEmailAndPassword(k+DOMINIO,s)).user}catch(er){if(/password|credential|not-found/.test(er.code))return void(window.SALAO.fluxo=false,diz('Este código não vale mais.'));throw er}
+    vai('senha')});
+   const a=apelido(x.f),c=campo(x.f,'Código de recuperação',{autocomplete:'off',autocapitalize:'characters',autocorrect:'off',spellcheck:'false',maxlength:'30',required:''});x.pronto();voltaInicio()},
+  codigo(){ /* quem já tem conta e quer um código (novo) */
+   vista_('Código de recuperação','Confirme sua senha. O código antigo, se existir, deixa de valer.');
+   const x=form('Gerar código',async()=>{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,s.value));
+    const c=await novoCodigo(s.value);if(!c)return diz('A recuperação ainda não está disponível.');
+    vista_('Seu código de recuperação','Anote ou tire um print. Ele aparece só agora.');v.appendChild(e('div','cod',c));botao('Já guardei','amarelo',fechaConta)});
+   const a=apelido(x.f,nomeAtual()),s=senha(x.f,'Senha','current-password');a.readOnly=true;x.pronto()},
+  aguarde(){vista_('Só um instante…','')}};
+ function vai(nome){atual=nome;cx.className='cx'+(nome==='inicio'?' inicio':'');VISTAS[nome]();
+  if(!fixa&&nome!=='aguarde'&&!logado)botao('✕ Fechar','lk',fechaConta)}
+ conta={host:porta.host,fixa,vai};
+ document.documentElement.appendChild(porta.host);
+ const precisa=vista==='senha'||vista==='codigo';vai(precisa?'aguarde':vista);
+ firebaseDoSalao().then(async fb=>{auth=fb.auth();google.disabled=false;
+  const u=await new Promise(ok=>{let p;p=auth.onAuthStateChanged(x=>{setTimeout(()=>p&&p(),0);ok(x)})});
+  if(precisa){if(!u)return vai('inicio');logado=vista==='senha'?u:null;window.SALAO.fluxo=true;return vai(vista)}
+  const [s,c]=await Promise.all([senhaLigada(),recuperaLigada()]);codigos=c;
+  const mudou=s!==ligada;ligada=s;if(atual==='inicio'&&mudou)vai(atual);poeRecuperacao()})
+  .catch(()=>diz('Sem internet: por enquanto, só como convidado.'));
+ return conta}
+/* só joga quem entrou: como convidado ou com conta (os apps APK de um jogo só levam os arquivos dentro e ficam de fora) */
 function trava(){
- if(!titulo||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
- let porta=null,auth=null;
- const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
- const interno=!window.AndroidSalao&&/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent);
- function fecha(){if(porta)return;porta=window.SALAO.entrada({jogo,voltar:jogo?base:'',interno});porta.botao.disabled=!auth;
-  porta.botao.onclick=()=>{if(window.AndroidSalao)return window.AndroidSalao.login();if(!auth)return;porta.diz('');auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(porta&&!/popup-closed|cancelled-popup/.test(e.code))porta.diz('Não deu para entrar. Permita a janela do Google e tente de novo.')})};
-  document.documentElement.appendChild(porta.host)}
- function abre(){if(porta){porta.host.remove();porta=null}}
- ['keydown','keyup','keypress'].forEach(n=>window.addEventListener(n,e=>{if(porta&&e.key!=='Tab'&&e.key!=='Enter')e.stopImmediatePropagation()},true));
- if(!le('salao_nome'))fecha();
- firebaseDoSalao().then(fb=>{auth=fb.auth();if(porta)porta.botao.disabled=false;auth.onAuthStateChanged(u=>{
-   if(!u){try{localStorage.removeItem('salao_nome')}catch(e){}return fecha()}
-   if(!le('salao_nome')){try{localStorage.setItem('salao_nome',(le('salao_apelido')||(u.displayName||'Jogador').split(' ')[0]).slice(0,24))}catch(e){}if(le('salao_nome'))return location.reload()} /* sem armazenamento, não recarrega em laço */
+ if(!titulo||embutido||location.origin!==new URL(base).origin||/RaboApp|ArteCaosApp/.test(navigator.userAgent))return;
+ const fecha=()=>{if(!(conta&&conta.fixa))abrirConta({jogo,voltar:jogo?base:'',fixa:true})}, /* aberta, não volta ao começo: a pessoa pode estar digitando */
+  abre=()=>{if(conta&&conta.fixa)fechaConta()};
+ ['keydown','keyup','keypress'].forEach(n=>window.addEventListener(n,e=>{if(conta&&e.key!=='Tab'&&e.key!=='Enter')e.stopImmediatePropagation()},true));
+ if(!ls('salao_nome')&&!visita())fecha();
+ firebaseDoSalao().then(fb=>{fb.auth().onAuthStateChanged(u=>{
+   if(window.SALAO.fluxo)return; /* a tela de conta está no meio de um passo: ela termina sozinha */
+   if(!u){ls('salao_nome','');return visita()?undefined:fecha()}
+   esqueceVisita();
+   if(!ls('salao_nome')){ls('salao_nome',(ls('salao_apelido')||nomeDaConta(u)).slice(0,24));if(ls('salao_nome'))return location.reload()} /* sem armazenamento, não recarrega em laço */
    abre()})})
-  .catch(()=>{if(porta)porta.diz('Sem internet. Conecte e recarregue para entrar.')});
+  .catch(()=>{});
 }
+Object.assign(window.SALAO,{embutido,visita,temSenha,nomeDaConta,senhaLigada,recuperaLigada,abrirConta,fechaConta,fluxo:false});
 trava();
 /* veio do Mar Compartilhado sem passar pelo Salão: depois do login, volta para lá (endereço fixo) */
 const q=new URLSearchParams(location.search);
-if(eu.dataset.trava&&q.get('ir')==='mar')firebaseDoSalao().then(fb=>fb.auth().onAuthStateChanged(u=>{if(!u)return;
+if(eu.dataset.trava&&q.get('ir')==='mar')firebaseDoSalao().then(fb=>fb.auth().onAuthStateChanged(u=>{if(window.SALAO.fluxo||!u&&!visita())return;
  let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
  const sala=(q.get('sala')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,6);
  location.replace('mar/'+(sala?'?sala='+sala:''))})).catch(()=>{});
@@ -237,7 +446,8 @@ window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
 let espero=null,anfitriao=false;
 function naSala(sala,criar){let n=0;
- const t=setInterval(()=>{const g=i=>document.getElementById(i),nm=g('name')||g('iName'),cod=g('code')||g('iCode'),b=g(criar?'bCreate':'bJoin');
+ const t=setInterval(()=>{if(document.querySelector('salao-entrada'))return; /* espera a pessoa entrar */
+  const g=i=>document.getElementById(i),nm=g('name')||g('iName'),cod=g('code')||g('iCode'),b=g(criar?'bCreate':'bJoin');
   if(++n>150)clearInterval(t);if(!b||!nm||!b.onclick)return;clearInterval(t);
   const poe=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
   if(!nm.value.trim()){let v='';try{v=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}poe(nm,(v||'Jogador').slice(0,nm.maxLength>0?nm.maxLength:12))}
@@ -257,7 +467,7 @@ const entra=sala=>PROPRIOS.includes(jogo)?location.replace(window.SALAO.destino(
  tela('Entrando na sala de '+quem+'…',[['Cancelar',sair]]);
  setTimeout(()=>{if(espero)tela('Avisei '+quem+'. Assim que aceitar, a sala abre e você entra sozinho.',[...(SEMNUM.includes(jogo)?[]:[['Tentar entrar',()=>{espero=null;tela(null);entra(e.sala)}]]),['Cancelar',sair]])},20000)})();
 /* botão para autorizar, só no Salão */
-if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=document.createElement('button');b.type='button';b.textContent='🔔 Ativar avisos de convite';
+if(eu.dataset.trava&&!embutido&&!visita()&&temAviso()&&Notification.permission==='default'){const b=document.createElement('button');b.type='button';b.textContent='🔔 Ativar avisos de convite';
  b.style.cssText='margin-right:auto;min-height:44px;font:bold 14px system-ui;padding:10px 14px;border:0;border-radius:10px;background:#3ee0ff;color:#12072a';
  b.onclick=()=>Notification.requestPermission().then(()=>{b.remove();toca()});
  /* fica na barra do topo, sem cobrir os jogos nem o chat */
