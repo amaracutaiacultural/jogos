@@ -319,7 +319,7 @@ async function ranking(alvo){
  diz('Carregando…');await descarregar();
  let dados,apelidos,tempos;
  try{({dados,apelidos,tempos}=await lerPontos())}catch(e){return diz('Não deu para ler o ranking.')}
- let escolha='',modo='pontos';
+ let escolha='',modo='tempo';
  /* ranking de tempo jogado: geral ou de um jogo */
  const nota=()=>el('div',{className:'dica'},'Contagem desde '+COMECO+'. Só vale o tempo com o jogo na tela e você mexendo.');
  const mostraTempo=()=>{const t=new Map();tempos.forEach(d=>{if(!d.min||escolha&&d.jogo!==escolha)return;const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,min:0,l:[]};a.min+=d.min;a.l.push(d);t.set(d.uid,a)});
@@ -356,10 +356,10 @@ async function ranking(alvo){
  [['','Geral'],...nomes.map(n=>[slug(n),n])].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v==='');
   b.onclick=()=>{escolha=v;chips.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));desenha()};chips.append(b)});
  const desenha=()=>{corpo.scrollTop=0;modo==='tempo'?mostraTempo():escolha==='maracutaia-tycoon'?recordes():mostra()};
- const modos=el('div',{className:'chips modos'});[['pontos','Pontos'],['tempo','Horas jogadas']].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v===modo);
+ const modos=el('div',{className:'chips modos'});[['tempo','Horas jogadas'],['pontos','Pontos']].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v===modo);
   b.onclick=()=>{modo=v;modos.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));desenha()};modos.append(b)});
  chips.before(modos);
- mostra();
+ desenha();
 }
 /* chat geral do Salão: as 60 últimas mensagens; some se a regra do banco ainda não estiver ligada */
 const chat=el('section',{className:'chat',hidden:true}),msgs=el('div',{className:'msgs'}),escreve=el('form'),texto=el('input',{maxLength:200,placeholder:'Escreva para a turma…',autocomplete:'off',enterKeyHint:'send'}),erro=el('small',{hidden:true});
