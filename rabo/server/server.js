@@ -48,7 +48,7 @@ function estado(sala){
   const s=sala.s,ev=sala.ev;sala.ev=[];
   return{st:s.state,tm:r1(s.timer),rt:r1(s.retreat),tu:s.turn,tus:s.turns,tn:s.teams.map(t=>t.next||0),vt:s.wind,ag:s.water,sm:s.storm,ra:s.raio,fu:r1(s.fuga||0),fi:s.fugaIds,wp:s.weapon,es:s.state==="over"?s.stats:undefined,lg:s.state==="over"?s.log:undefined,zn:s.zona,du:s.dupla,fd:s.fedor,ob:s.objs.map(o=>({id:o.id,k:o.k,x:r1(o.x),y:r1(o.y),fogo:o.fogo>0?1:0})),cur:s.cur.id,win:s.winner,
     am:s.teams.map(t=>t.ammo),
-    g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0,g.escudo,g.gel]),
+    g:s.geckos.map(g=>[r1(g.x),r1(g.y),r1(g.vx),r1(g.vy),g.hp,g.face,g.on?1:0,+g.n.x.toFixed(3),+g.n.y.toFixed(3),+g.head.toFixed(2),g.sense,Math.round(g.stamina),r1(g.walk),g.semRabo,g.dead?1:0,g.escudo,g.gel,g.lingua?[r1(g.lingua.x),r1(g.lingua.y),r1(g.lingua.l)]:0]),
     p:s.shots.map(p=>({w:p.w,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),kind:p.kind,fuse:r1(p.fuse),age:+p.age.toFixed(2),dono:p.dono,filho:p.filho||undefined,preso:p.preso||undefined,chao:p.chao||undefined,dir:p.dir,forte:p.forte||undefined,virou:p.virou||undefined})),
     ev};
 }
@@ -77,12 +77,16 @@ function comeca(sala){
   const teams=humanos.map(j=>({bot:0,nome:j.nome,veste:j.veste}));for(let i=0;i<robos;i++)teams.push({bot:c.nivel,nome:""});
   humanos.forEach((j,i)=>j.equipe=i);
   const formato=c.formato==="sorteio"?RS.FORMATOS[crypto.randomInt(RS.FORMATOS.length)].id:c.formato;
-  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,formato,per:c.per,clima:c.clima,teams};
+  /* língua-gancho só quando todos os aparelhos da partida a conhecem (versão antiga não saberia desenhar) */
+  const gancho=humanos.every(j=>j.g)?1:0;
+  sala.jogo={seed:crypto.randomInt(2**32),map:mapa,formato,per:c.per,clima:c.clima,teams,gancho};
   sala.s=RS.create(sala.jogo);sala.ev=[];sala.buracos=[];sala.quadro=0;sala.s.events.length=0;
   sala.entrada={x:0,y:0};sala.turno=-1;sala.fimEm=0;
   sala.ev.push({e:"msg",t:sala.s.cur.nome+", sua vez!"});
   lobby(sala);for(const j of sala.jogadores)inicio(sala,j);
+  if(!gancho)sala.ev.push({e:"msg",t:"Sem Língua-Gancho: alguém está com o jogo antigo"});
 }
+const VELHO="Esta partida usa a versão nova do jogo. Recarregue a página para entrar.";
 /* entrar com a partida rolando (o dono aceitou): assume um robô ou o bando de quem saiu; sem vaga, assiste e joga a próxima */
 function assumeBando(sala,j){
   const s=sala.s,vivo=t=>s.geckos.some(g=>g.t===t&&!g.dead),dono=t=>sala.jogadores.find(o=>o!==j&&o.equipe===t),ts=s.teams.map((_,t)=>t);
@@ -170,11 +174,13 @@ io.on("connection",so=>{
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
   on("criar",(d,f)=>{d=d||{};if(!ipOk(so))return ack(f)({erro:CHEIO});sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
     const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes",formato:"original"},s:null};ajusta(s_.cfg,d.cfg);
-    const j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
+    const j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID(),g:d.g===1};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
   on("entrar",(d,f)=>{d=d||{};const s_=salas.get((typeof d.code==="string"?d.code:"").toUpperCase());
     if(!(s_&&d.token&&s_.jogadores.some(o=>o.token===d.token))&&!ipOk(so))return ack(f)({erro:CHEIO});
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
     let j=d.token&&s_.jogadores.find(o=>o.token===d.token);
+    if(s_.s&&s_.s.state!=="over"&&s_.s.gancho&&d.g!==1)return ack(f)({erro:VELHO});
+    if(j)j.g=d.g===1;
     if(!j){const rolando=s_.s&&s_.s.state!=="over";
       if(rolando&&!d.aceite)return ack(f)({erro:"A partida já começou. Peça para entrar na próxima."});
       if((rolando?presentes(s_):s_.jogadores.length)>=6)return ack(f)({erro:"A sala está cheia (6 pessoas)."});
@@ -186,12 +192,13 @@ io.on("connection",so=>{
           desiste();if(!salas.has(s_.code))return so.emit("recusado",{erro:"A sala fechou."});
           if(!sim)return so.emit("recusado",{erro:"O dono da sala não aceitou agora."});
           if(presentes(s_)>=6)return so.emit("recusado",{erro:"A sala encheu."});
-          sai();const j={nome,veste,token:crypto.randomUUID()};s_.jogadores.push(j);assume(s_,j);
+          if(s_.s&&s_.s.state!=="over"&&s_.s.gancho&&d.g!==1)return so.emit("recusado",{erro:VELHO});
+          sai();const j={nome,veste,token:crypto.randomUUID(),g:d.g===1};s_.jogadores.push(j);assume(s_,j);
           if(s_.s&&s_.s.state!=="over")assumeBando(s_,j);
           so.emit("aceito",{code:s_.code,token:j.token,assiste:j.equipe===undefined&&!!s_.s});lobby(s_);if(s_.s)inicio(s_,j)}});
         io.to(anf.sid).emit("pedido",{id:so.id,nome});return ack(f)({pendente:true})}
       
-      sai();j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j)}
+      sai();j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID(),g:d.g===1};s_.jogadores.push(j)}
     else if(sala!==s_)sai();
     desiste();assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&(j.equipe!==undefined||s_.s.state!=="over"))inicio(s_,j)});
   on("responder",d=>{if(!d||!sala||chefe(sala)!==eu||!sala.pedidos)return;const p=sala.pedidos.get(d.id);if(p)p.responde(!!d.sim)});
