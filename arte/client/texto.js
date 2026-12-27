@@ -17,3 +17,9 @@ box.onsubmit=e=>{e.preventDefault();enviar(inp.value);};x.onclick=fechar;btn.onc
 box.append(el('div',{}),chips);box.firstChild.append(inp,ok,x);document.body.append(box);document.getElementById('info').append(btn);
 new MutationObserver(()=>{if(APP.screen!==null&&!box.hidden){parou=false;box.hidden=true;}}).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
+
+/* em pé, o poder do artista escolhido aparece numa linha só, abaixo dos cartões (dentro do cartão ele esticava a fileira) */
+(()=>{const cards=document.getElementById('cards');if(!cards)return;
+const p=document.createElement('p');p.id='poder';cards.after(p);
+const mostra=()=>{const c=cards.querySelector('.card[aria-pressed=true]'),e=c&&c.querySelector('em'),n=c&&c.querySelector('b');p.textContent=e?(n?n.textContent+' · ':'')+e.textContent:''};
+new MutationObserver(mostra).observe(cards,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']});mostra();})();

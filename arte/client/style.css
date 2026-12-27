@@ -112,3 +112,33 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
 /* câmera "perto": só em pé (as medidas vêm do render.js) */
 @media (orientation:portrait){body.perto #cv{width:100vw;height:auto;top:var(--ptop);aspect-ratio:var(--par)}body.perto #turn{visibility:hidden}body.perto #zona{top:calc(var(--ptop) + var(--palt))}}
 @media (orientation:landscape){.btn.cam{display:none}}
+
+/* celular em pé: tudo cabe sem cortar; nada flutua por cima dos mapas */
+@media (orientation:portrait) and (max-width:799px){
+#menu.screen{gap:7px;padding-top:max(8px,env(safe-area-inset-top))}
+#menu.screen>:first-child{margin-top:auto}
+#menu h1{font-size:34px;line-height:38px}#menu h1 span{display:inline;margin-left:.25em}
+#menu #cards{gap:6px}
+#menu .card{padding:2px 1px 4px;gap:0}
+#menu .card canvas{max-width:clamp(52px,8.8vh,80px)}
+#menu .card b{font-size:12px}
+#menu .card em,#menu .card[aria-pressed=true] em{display:none}
+#poder{flex:none;min-height:28px;margin:0;font-size:12px;line-height:14px;max-width:560px}
+#menu #maps{flex:none;padding:2px 2px 4px}
+#menu .mapa{flex:0 0 150px;display:flex;align-items:center;gap:6px;padding:4px 24px 4px 6px}
+#menu .mapa img{flex:0 0 48px;width:48px;height:36px;object-fit:cover;margin:0}
+#menu .mapa small{display:none}#menu .mapa b{font-size:12px;line-height:1.15}
+#menu .row{gap:6px}
+#menu .btn{font-size:13px;padding:7px 11px}
+#menu #mainrow{position:static;padding:0}
+#menu .btn.go{font-size:22px;padding:8px 56px}
+#menu>p:not(#poder){display:none}
+}
+@media not all and (orientation:portrait){#poder{display:none}}
+@media (orientation:portrait) and (min-width:800px){#poder{display:none}}
+/* em pé: os botões flutuantes de ideias e tutorial sobem para o canto, sem cobrir os artistas */
+@media (orientation:portrait) and (max-width:799px){
+body:has(#menu:not([hidden])) .ij-b{top:6px}
+body:has(#menu:not([hidden])) .tut-b{top:6px;left:auto;right:0;border-radius:10px 0 0 10px}
+#menu.screen>#extras{margin-bottom:auto}
+}
