@@ -1,0 +1,1 @@
+{"name":"Maracutaia Tycoon","short_name":"Maracutaia","lang":"pt-BR","start_url":"maracutaia.html","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"any","background_color":"#171d31","theme_color":"#171d31","icons":[{"src":"maracutaia-icone.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

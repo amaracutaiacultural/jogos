@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maracutaia">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#171d31"><link rel="manifest" href="maracutaia.webmanifest"><link rel="apple-touch-icon" href="maracutaia-icone.png"><meta name="apple-mobile-web-app-title" content="Maracutaia">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Maracutaia Tycoon</title>
 <meta name="claude:search" content="Maracutaia Tycoon, jogo de gestão de uma casa cultural em 3D com vista isométrica. Vários mapas, mais de cem itens. Monte a casa, abra a noite, venda bebidas, ouça o público e reinvista. Estilo simulador de parque.">
@@ -37,7 +37,7 @@ h3{margin:4px 0 6px;font-size:15px;color:#f6bd69}
 #zoom{position:fixed;right:8px;top:50%;margin-top:-90px;display:flex;flex-direction:column;gap:5px}#zoom button{width:40px;background:#171d31cc}
 @media(min-width:800px){#alca{display:none!important}#bottom{left:auto;top:110px;width:360px;max-height:none;border-left:2px solid #50324d}#panel{flex:1;order:2}#zoom{right:370px}}
 body.night{background:linear-gradient(#171d31,#0f1322)}
-#c{-webkit-touch-callout:none}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
+#c{-webkit-touch-callout:none}#bcheia{line-height:1.05}#bcheia[hidden]{display:none}#bcheia small{display:block;font-size:9px;font-weight:700}@media(max-height:500px){#andar{margin-top:-75px}#andar button{min-height:36px}}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
 #zoom{margin-top:-140px}#zoom button{width:44px;padding:3px 0;line-height:1.05}#zoom small{display:block;font-size:9px;font-weight:700}
 #fotobar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:none;gap:6px;justify-content:center}#fotobar button{min-width:42px;min-height:44px;background:#171d31e6}#fotobar .go{background:#2f7d6d;flex:1;max-width:170px}
 body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style){display:none!important}body.foto>#fotobar{display:flex}
@@ -55,7 +55,7 @@ details{border-bottom:1px solid #ffffff20}summary{padding:10px 0;font-weight:700
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
-<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
+<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button><button id="bcheia" data-a="cheia" title="Tela cheia" aria-label="Tela cheia">⛶<small>cheia</small></button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
 <div id="bottom"><div id="alca" role="button" aria-label="Arraste para subir ou descer o painel"><i></i></div><div id="panel"></div><div id="tabs"></div></div>
 <div id="fotobar"><button data-r="-1" aria-label="Girar a casa">⟲</button><button data-r="1" aria-label="Girar a casa">⟳</button><button data-z="0.77" aria-label="Afastar">－</button><button data-z="1.3" aria-label="Aproximar">＋</button><button class="go" data-a="ftirar">📷 Tirar</button><button data-a="fsair" aria-label="Sair do modo foto">✕</button></div>
 <div id="modal"><div id="mbox"></div></div>
@@ -2392,11 +2392,29 @@ function abreDicas(){pausaJanela();
   modal(`<h3>💡 Dicas de agora</h3>`+dicasAtuais.map((d,i)=>`<div class="dica"><p>${d.t}</p>${d.l?btn('dica:'+i,d.l,'go'):''}</div>`).join('')+(E?'<small>A festa fica pausada enquanto esta janela está aberta.</small>':'')+`<div class="tb">${btn('cmd','⌨️ Comandos')}${btn('cmdx','Voltar ao jogo')}</div>`);$('mbox').scrollTop=0}
 // ---------- 📱 girar a tela e 📷 foto (a imagem só sai do aparelho se a pessoa tocar em compartilhar ou salvar)
 let modoFoto=false,fotoArq=null,fotoUrl='';
+// ---------- ⛶ tela cheia: entra no primeiro toque no celular; no iPhone o Safari não deixa, então ensina o ícone na tela de início
+const TELA=(()=>{const d=document,el=d.documentElement,ua=navigator.userAgent,req=el.requestFullscreen||el.webkitRequestFullscreen,sair=d.exitFullscreen||d.webkitExitFullscreen,
+  cheia=()=>!!(d.fullscreenElement||d.webkitFullscreenElement),app=!!window.AndroidSalao||/RaboApp|ArteCaosApp|; wv\)/.test(ua),
+  solta=navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
+  ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
+  le=k=>{try{return localStorage.getItem(k)}catch(e){return null}},grava=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  let quer=true;
+  const entra=async()=>{try{await req.call(el,{navigationUI:'hide'});return true}catch(e){return false}};
+  function ajuda(){modal(ios?`<h3>⛶ Tela cheia no iPhone</h3><p>O Safari não deixa o jogo esconder as barras. Para jogar em tela cheia:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com a seta).<br>2. Escolha <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone novo.</p><p><small>O ícone guarda tudo separado do Safari: a casa salva aqui não aparece lá, e o login pode ser pedido de novo.</small></p>${btn('close','Entendi','go')}`
+    :`<h3>⛶ Tela cheia</h3><p>Este navegador não deixou. Abra o jogo no Chrome, ou use o menu do navegador › <b>Adicionar à tela inicial</b>.</p>${btn('close','Entendi','go')}`)}
+  async function botao(){if(cheia()){quer=false;grava('mt-tela','nao');try{await sair.call(d)}catch(e){}return}
+    grava('mt-tela','sim');if(!req||!await entra())ajuda()}
+  function pinta(){const b=$('bcheia');if(!b)return;b.hidden=solta||app;b.innerHTML=cheia()?'✕<small>sair</small>':'⛶<small>cheia</small>';b.setAttribute('aria-label',cheia()?'Sair da tela cheia':'Tela cheia')}
+  d.addEventListener('click',e=>{if(!quer||solta||app||cheia()||le('mt-tela')==='nao'||!matchMedia('(pointer: coarse)').matches)return;
+    if(e.target.closest&&e.target.closest('a,input,textarea,select,[data-a=cheia],[data-a=girar],[data-a=fshare]'))return;
+    quer=false;if(req)entra();else if(ios&&!le('mt-iosdica')){grava('mt-iosdica','1');flash('Tela cheia no iPhone: toque em ⛶ cheia, à esquerda')}});
+  d.addEventListener('fullscreenchange',pinta);d.addEventListener('webkitfullscreenchange',pinta);
+  addEventListener('orientationchange',()=>{if(!cheia())quer=true;for(const t of [150,600])setTimeout(()=>{if(typeof S!=='undefined'&&S&&!broken)fit()},t)});
+  pinta();return{botao,pinta,cheia}})();
 const COMO_GIRAR=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)?'No iPhone o jogo não consegue girar sozinho: abra a <b>Central de Controle</b> (deslize do canto de cima à direita), desligue o <b>cadeado de rotação</b> e vire o aparelho.':'Este navegador não deixa o jogo girar sozinho: ligue o <b>Girar automaticamente</b> nos atalhos do celular e vire o aparelho.';
 async function girarTela(){const deitado=matchMedia('(orientation: landscape)').matches,d=document,el=d.documentElement;
-  if(deitado&&d.fullscreenElement){try{screen.orientation.unlock()}catch(e){}try{await d.exitFullscreen()}catch(e){}flash('Tela normal');return}
   let entrou=false;
-  try{if(!d.fullscreenElement){await el.requestFullscreen();entrou=true}await screen.orientation.lock(deitado?'portrait':'landscape');flash(deitado?'Tela em pé':'Tela deitada. Toque de novo em 📱 para voltar')}
+  try{if(!d.fullscreenElement){await el.requestFullscreen();entrou=true}await screen.orientation.lock(deitado?'portrait':'landscape');flash(deitado?'Tela em pé':'Tela deitada. Toque de novo em 📱 para ficar em pé')}
   catch(e){if(entrou)try{await d.exitFullscreen()}catch(_){}modal(`<h3>📱 Girar a tela</h3><p>${COMO_GIRAR()}</p>${btn('close','Entendi','go')}`)}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch(e){}});
 function entraFoto(){pausaJanela();modoFoto=true;tab=null;build=null;pick=null;hi=null;moveMode=false;obraPool=null;follow=false;ui();document.body.classList.add('foto');W3.setArea(area())}
@@ -2419,6 +2437,7 @@ function act(a){
   if(k==='cmdx'){fechaComandos();return ui()}
   if(k==='dicas'){abreDicas();return}
   if(k==='girar'){girarTela();return}
+  if(k==='cheia'){TELA.botao();return}
   if(k==='foto'){entraFoto();return}
   if(k==='ftirar'){tiraFoto();return}
   if(k==='fsair'){$('modal').style.display='none';saiFoto();return}
@@ -2498,7 +2517,7 @@ function act(a){
   else if(k==='close')$('modal').style.display='none';
   if(k==='ladd'||k==='loff'||k==='lcor'||k==='vcor')dirtyW=true;
   if(k==='undo'||k==='bok'||k==='sell'||k==='lot')acesso=semAcesso(S);
-  if(!['tab','sp','cat','drag','fl','copy','hl','follow','close','b','bx','bok','brot','bstyle','bface','bh','bvh','move','bcor','vmove','pool','pclear','pclose','pok','pmove','freezer'].includes(k)){save();dirtyW=true}
+  if(!['tab','sp','cat','drag','fl','copy','hl','follow','close','b','bx','bok','brot','bstyle','bface','cheia','girar','bh','bvh','move','bcor','vmove','pool','pclear','pclose','pok','pmove','freezer'].includes(k)){save();dirtyW=true}
   ui();
 }
 document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z){const f=+z.dataset.z;f?W3.zoomBy(f):fit();return}const rr=e.target.closest('[data-r]');if(rr){W3.rotate(+rr.dataset.r);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
