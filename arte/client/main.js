@@ -135,6 +135,10 @@ let parou=false;const abreSom=()=>{txtSom();parou=!APP.online&&APP.G&&APP.screen
 $('somjogo').onclick=abreSom;$('sommenu').onclick=abreSom;
 for(const k of['mus','sfx'])$('som-'+k).onclick=()=>{APP.audio.set(k,!APP.audio.opts()[k]);txtSom();};
 $('som-ok').onclick=()=>{painel.hidden=true;if(parou)APP.paused=false;parou=false;};
+/* tremor da tela e clarões: quem pede "menos movimento" no aparelho já começa no reduzido */
+APP.calmo=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);try{const v=localStorage.getItem('ac-calmo');if(v!==null)APP.calmo=v==='1';}catch(_){}
+const txtCalmo=()=>document.querySelectorAll('.calmo').forEach(b=>{b.textContent='Tremor e clarões: '+(APP.calmo?'reduzidos':'normais');b.setAttribute('aria-pressed',APP.calmo);});
+document.querySelectorAll('.calmo').forEach(b=>b.onclick=()=>{APP.calmo=!APP.calmo;guarda('ac-calmo',APP.calmo?1:0);txtCalmo();});txtCalmo();
 $('mute').onclick=e=>{e.target.textContent=APP.audio.toggle()?'Som: desligado':'Som: ligado';};
 show('menu');mostraMapa();requestAnimationFrame(loop);
 })();

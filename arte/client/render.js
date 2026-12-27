@@ -150,7 +150,7 @@ function draw(g,now,dt){
  const me=G.players[APP.me],A=art();
  for(const q of parts){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;}parts=parts.filter(q=>q.t>0);
  for(const w of waves)w.t-=dt;waves=waves.filter(w=>w.t>0);for(const s of says)if(s)s.t-=dt;shake=Math.max(0,shake-dt);if(toast&&(toast.t-=dt)<=0)toast=null;
- ctx.save();const sh=shake*(reduce?0:18);ctx.translate(-esq+R(-sh,sh),-topo+R(-sh,sh));
+ ctx.save();const sh=shake*(reduce||APP.calmo?0:18);ctx.translate(-esq+R(-sh,sh),-topo+R(-sh,sh));
  ctx.drawImage(A.floor(G),0,0);if(APP.paint)APP.paint.draw(ctx,G);
  js=1234+(now*3|0);
  if(A.under)A.under(ctx,G,now);
@@ -192,8 +192,9 @@ function draw(g,now,dt){
   if((p.x+1)*T<esq||p.x*T>esq+VW||(p.y+1)*T<topo||p.y*T>topo+VH)continue;const AR=ARTISTS[p.a],mine=p.i===APP.me,curto=APP.online&&!p.bot&&p.name?String(p.name).slice(0,9):AR.nome,
    txt=mine?'VOCÊ':curto,m=p.alive?null:borda(p);ctx.font='19px '+FONT;const w=ctx.measureText(txt).width+14,
    px=Math.max(esq+w/2+3,Math.min(esq+VW-w/2-3,m?m.x:(p.x+.5)*T)),py=m?(m.y>H-90?m.y-40:m.y+40):Math.min(topo+VH-13,(p.y+.5)*T+(p.cat>0?54:43));
-  ctx.save();rr(ctx,px-w/2,py-11,w,22,8,mine?'#ffe14a':'#17141c',0);ctx.lineWidth=3;ctx.strokeStyle=brilho(AR.cor)<60?'#fff':AR.cor;ctx.stroke();
-  ctx.fillStyle=mine?'#17141c':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,px,py+1);ctx.restore();}
+  ctx.save();/* os outros: etiqueta cheia na cor do artista; a minha é a única branca */
+  rr(ctx,px-w/2,py-11,w,22,8,mine?'#fff':AR.cor,0);ctx.lineWidth=mine?5:3;ctx.strokeStyle=mine?AR.cor:brilho(AR.cor)<60?'#fff':'#17141c';ctx.stroke();
+  ctx.fillStyle=mine||brilho(AR.cor)>135?'#17141c':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,px,py+1);ctx.restore();}
  /* aviso dos gatos: uma vez por rodada, quando aparece o primeiro tubo */
  if(!dicou&&G.items.some(i=>/^gato/.test(i.k))){dicou=true;dica=6;dicaTxt='Pegue o tubo para montar num gato!';}
 

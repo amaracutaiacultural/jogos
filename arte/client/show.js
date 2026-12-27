@@ -128,7 +128,7 @@ function camada(G,now,dt){
   ctx.globalAlpha=Math.max(0,k)*.94;papelzinho(ctx,VIEWW/2-w/2,y,w,h,'#f4bc24');APP.text(ctx,banner.titulo,VIEWW/2,y+9+f1/2+1,f1,INK);if(banner.sub)APP.text(ctx,banner.sub,VIEWW/2,y+f1+13+f2/2,f2,'#6d2318');ctx.globalAlpha=1;
   if(banner.t<=0)banner=null;}
  if(flash>0){ /* apaga mesmo se pausar no clarão */
-  ctx.globalAlpha=flash*(quieto?.25:.8);ctx.fillStyle='#fffdf4';ctx.fillRect(0,0,VIEWW,VIEWH);ctx.globalAlpha=1;flash-=relogioReal*2.6;}
+  ctx.globalAlpha=flash*(quieto||APP.calmo?.18:.8);ctx.fillStyle='#fffdf4';ctx.fillRect(0,0,VIEWW,VIEWH);ctx.globalAlpha=1;flash-=relogioReal*2.6;}
  ctx.restore();}
 
 /* ---------- ligação ---------- */

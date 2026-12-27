@@ -440,16 +440,17 @@ const flor=(g,x,y,r,c)=>{for(let i=0;i<5;i++)dot(g,x+Math.cos(i*TAU/5)*r,y+Math.
   books(['#2f6f8f','#8c3b56','#c8912f','#4f3d66'])];
  let luz=null;
  const escuro=(ctx,G,k)=>{const E=4,w=Math.ceil(W/E),h=Math.ceil(H/E);if(!luz||luz[0].width!==w||luz[0].height!==h)luz=mk(w,h);
-  const[cv2,g]=luz,m=G.m;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.fillStyle=`rgba(6,5,24,${k})`;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';
+  const[cv2,g]=luz,m=G.m;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.fillStyle=`rgba(14,16,52,${k})`;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';
+  const eu=G.players[APP.me],fora=!(eu&&eu.alive);
   const furo=(x,y,r)=>{const px=(x+.5)*T/E,py=(y+.5)*T/E,R=r*T/E,q=g.createRadialGradient(px,py,R*.35,px,py,R);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.beginPath();g.arc(px,py,R,0,TAU);g.fill();};
-  for(const p of G.players)if(p.alive)furo(p.x,p.y,p.i===APP.me?2.6:1.5);
-  for(const b of G.bombs)furo(b.x,b.y,1.2);for(const f of G.fires)furo(f.x,f.y,1.6);for(const i of G.items)furo(i.x,i.y,.7);
-  furo(m.gx,m.gy,1.7);ctx.drawImage(cv2,0,0,W,H);};
+  for(const p of G.players)if(p.alive)furo(p.x,p.y,p.i===APP.me?4:2.4);
+  for(const b of G.bombs)furo(b.x,b.y,1.8);for(const f of G.fires)furo(f.x,f.y,2);for(const i of G.items)furo(i.x,i.y,1.1);
+  furo(m.gx,m.gy,1.9);if(fora)ctx.globalAlpha=.6;ctx.drawImage(cv2,0,0,W,H);ctx.globalAlpha=1;};
  APP.mapArt.noturno={floor,...set(walls,softs),
   under(ctx,G,now){const m=G.m;if(m.gx===undefined||m.ph!=='dark')return;const[x,y]=P(m.gx,m.gy);ctx.save();ctx.globalAlpha=.45;ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(x,y,T*1.35,0,TAU);ctx.fill();ctx.restore();},
   over(ctx,G,now){const m=G.m;if(m.gx===undefined||m.ph==='idle')return;
-   if(m.ph==='warn'){if(Math.sin(now*22)>.2)escuro(ctx,G,.6);alert(ctx,...P(...[(G.cols-1)/2,(G.rows-1)/2]),now);return;}
-   escuro(ctx,G,Math.min(.95,(8-m.left)*4,m.left*2));const[x,y]=P(m.gx,m.gy);
+   if(m.ph==='warn'){if(APP.calmo)escuro(ctx,G,.3);else if(Math.sin(now*14)>.2)escuro(ctx,G,.45);alert(ctx,...P(...[(G.cols-1)/2,(G.rows-1)/2]),now);return;}
+   escuro(ctx,G,Math.min(.68,(8-m.left)*(APP.calmo?1:3),m.left*(APP.calmo?.8:2)));const[x,y]=P(m.gx,m.gy);
    ctx.save();ctx.strokeStyle='#ffe58a';ctx.lineWidth=4;ctx.setLineDash([14,9]);ctx.lineDashOffset=-now*30;ctx.beginPath();ctx.arc(x,y,T*1.35,0,TAU);ctx.stroke();ctx.setLineDash([]);
    /* o vigia: quepe e lanterna */
    ell(ctx,x,y-46,13,13,'#e8b890',2.5);path(ctx,[x-16,y-50, x,y-70, x+16,y-50, x-16,y-50],'#2f4a8f',2.5);rr(ctx,x-7,y-34,14,22,4,'#c9ccd8');ell(ctx,x,y-12,9,7,'#fff6a8',2);ctx.restore();}};}

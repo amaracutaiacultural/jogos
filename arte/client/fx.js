@@ -71,7 +71,7 @@ function confete(x,y,vx,vy,img,dur){poe(P,MAX,{k:3,img:img||pick(CONFETE),x,y,z:
 function carimbo(img,x,y,tam,life,a){poe(P,MAX,{k:4,img,x,y,z:0,vx:0,vy:0,vz:0,t:0,life,s:tam/img.width,r:0,vr:0,a:a||1});}
 function onda(cor,x,y,de,ate,life){poe(P,MAX,{k:5,img:S(cor).anel,x,y,z:0,vx:0,vy:0,vz:0,t:0,life,s:de/128,s1:ate/128,r:rand(0,TAU),vr:rand(-1,1)});}
 function estrelas(x,y,n){for(let i=qtd(n);i>0;i--){const a=rand(0,TAU),v=rand(40,130);poe(P,MAX,{k:6,img:ESTRELA,x,y,z:14,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:0,t:0,life:rand(.35,.6),s:rand(.4,.8),r:0,vr:rand(-4,4)});}}
-const tremer=a=>{if(!still.matches)abalo=Math.min(6,Math.max(abalo,a)+a*.25);};
+const tremer=a=>{if(!still.matches&&!APP.calmo)abalo=Math.min(6,Math.max(abalo,a)+a*.25);};
 
 /* ---------- eventos ---------- */
 const centro=v=>(v+.5)*T;
