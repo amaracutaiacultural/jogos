@@ -278,9 +278,13 @@ function hud() {
   const s = M.s, m = M.cfg.modo;
   const resta = m === 'juntas' ? '♥'.repeat(Math.max(0, s.vidas)) : Math.floor(s.resta / 60) + ':' + String(s.resta % 60).padStart(2, '0');
   const falta = ehLab(m) ? s.dots.replace(/0/g, '').length : null;
-  st.textContent = resta; const eu_ = s.ps[M.me];
+  const eu_ = s.ps[M.me], kst = [resta, falta, s.prat, s.prats, eu_ && eu_.falta].join('|');
+  /* só reescreve o que mudou: os corações são desenhos, não texto */
+  if (st.dataset.k !== kst || !st.childNodes.length) {
+  st.dataset.k = kst; st.textContent = resta;
   if (falta != null) st.append(h('small', { style: 'display:block;font-size:11px;color:#c7b7d9' }, falta + ' tintas' + (s.prats > 1 ? ' · ' + s.prat + '/' + s.prats : '')));
   if (eu_ && eu_.falta > 0) st.append(h('small', { style: 'display:block;font-size:10.5px;line-height:1.1;color:#d9a6ff;white-space:normal' }, 'peruca: faltam ' + eu_.falta));
+  }
   const k = JSON.stringify([s.ps.map(p => [p.n, p.pts, p.v, p.fora]), M.cores]); if (k === hudAntes && placar.childElementCount) return; hudAntes = k;
   placar.textContent = '';
   s.ps.map((p, i) => [p, i]).filter(([p]) => !p.fora).sort((a, b) => b[0].pts - a[0].pts).forEach(([p, i]) => placar.append(h('span', { class: 'chip' + (i === M.me ? ' eu' : '') }, ponto(M.cores[i]), (m === 'times' ? (p.time ? '🔵' : '🌸') : '') + (p.v ? '' : '💫'), h('span', { class: 'n' }, i === M.me ? 'Você' : p.bot ? 'Bot' : p.n), h('b', null, String(p.pts)))));
@@ -346,8 +350,9 @@ function marinaDe(c, i, a, b, opt) {
 }
 function rotulo(c, i, a, b) {
   if (performance.now() > M.comeca + 2000) return; /* os nomes só na largada; depois o laço e o anel colorido bastam */
-  const t = i === M.me ? '▼ você' : M.s.ps[i].n; c.font = `700 ${Math.max(9, TS * .5)}px MTxt,system-ui`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a1326'; c.fillStyle = CORES[M.cores[i]];
+  const t = i === M.me ? 'você' : M.s.ps[i].n; c.font = `700 ${Math.max(9, TS * .5)}px MTxt,system-ui`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a1326'; c.fillStyle = CORES[M.cores[i]];
   const y = Math.max(TS * .5, b - TS * 1.05); c.strokeText(t, a, y); c.fillText(t, a, y);
+  if (i === M.me) { const q = TS * .16, v = y - Math.max(9, TS * .5) - q; c.beginPath(); c.moveTo(a - q, v - q); c.lineTo(a + q, v - q); c.lineTo(a, v + q * .6); c.closePath(); c.stroke(); c.fill() }
 }
 /* posição suavizada: a foto do servidor, adiantada pelo tempo que passou */
 function suaviza(lista, i, x, y, dt) { let v = lista[i]; if (!v || Math.hypot(v[0] - x, v[1] - y) > 1.6) v = lista[i] = [x, y]; else { const k = 1 - Math.exp(-dt * 22); v[0] += (x - v[0]) * k; v[1] += (y - v[1]) * k } return v }
@@ -387,7 +392,7 @@ function quadro(agora) {
       const e = { x: p.x, y: p.y, d: p.d, tp: p.tp, mov: p.mov, quer: i === M.me && M.quer != null ? M.quer : p.quer };
       if (p.v && !parado) N.andaJogadora(M.map, e, N.velocidade({ dif: M.cfg.dif, dancaDe: s.dancaDe, lentoDe: s.lentoDe, map: M.map, vento: s.vento, pocas: Object.fromEntries(s.pocas.map(k => [k, 1])) }, { i, x: e.x, y: e.y, d: e.d, peruca: p.peruca, turbo: p.turbo }) * (idade + (i === M.me ? M.rtt / 1000 : 0)));
       const q = N.pos(e), v = suaviza(M.vis, i, q[0], q[1], dt), [a, b] = P(v[0], v[1]);
-      if (!p.v) { c.save(); c.globalAlpha = .55; c.translate(a, b); c.rotate(Math.sin(T * 3) * (calmo() ? 0 : .5) + 1.4); marina(c, 0, 0, TS * 1.6, { peruca: p.peruca, t: 0, humor: 'tonta' }); c.restore(); c.fillStyle = CORES[M.cores[i]]; c.font = `700 ${TS * .9}px system-ui`; c.textAlign = 'center'; c.fillText(M.cfg.modo === 'juntas' ? '♥ ' + Math.ceil(p.espera) : Math.ceil(p.espera) + '', a, b - TS * .7); continue }
+      if (!p.v) { c.save(); c.globalAlpha = .55; c.translate(a, b); c.rotate(Math.sin(T * 3) * (calmo() ? 0 : .5) + 1.4); marina(c, 0, 0, TS * 1.6, { peruca: p.peruca, t: 0, humor: 'tonta' }); c.restore(); c.fillStyle = CORES[M.cores[i]]; c.font = `700 ${TS * .9}px system-ui`; c.textAlign = 'center'; const cor = c.fillStyle, num = String(Math.ceil(p.espera)); c.lineWidth = 3; c.strokeStyle = '#2a1626'; c.strokeText(num, a, b - TS * .7); c.fillText(num, a, b - TS * .7); if (M.cfg.modo === 'juntas') { const q = TS * .28, x = a - TS * .62, y = b - TS * .98; c.beginPath(); c.moveTo(x, y + q * 1.1); c.bezierCurveTo(x - q * 1.9, y - q * .2, x - q * .8, y - q * 1.5, x, y - q * .5); c.bezierCurveTo(x + q * .8, y - q * 1.5, x + q * 1.9, y - q * .2, x, y + q * 1.1); c.fillStyle = cor; c.stroke(); c.fill() } continue }
       if (p.turbo > 0 || p.forte) { c.fillStyle = p.forte ? '#ff8a3d70' : '#ffc21a80'; c.beginPath(); c.arc(a, b, TS * (.9 + Math.sin(T * 12) * .08), 0, 7); c.fill() }
       if (p.escudo) { c.fillStyle = '#c060ff40'; c.beginPath(); c.arc(a, b, TS * .82, 0, 7); c.fill() }
       const pula = s.dancaDe === i ? -Math.abs(Math.sin(T * 9)) * TS * .5 : 0;
