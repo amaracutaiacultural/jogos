@@ -19,7 +19,7 @@ let endTimer=0;
 function finish(w){if(!APP.online){if(w>=0)APP.wins[w]++;APP.champ=APP.wins.findIndex(n=>n>=APP.goal);}
  clearTimeout(endTimer);const G=APP.G;endTimer=setTimeout(()=>{if(APP.G===G||APP.online)result(G,w);},2000);}
 function result(G,w){const url=APP.paint.picture(G);APP.obra=url;$('obra').src=url;const P=APP.champ>=0?G.players[APP.champ]:w>=0?G.players[w]:null;
- $('res').textContent=APP.champ>=0?AR[P.a].nome+' venceu a exposição!':P?AR[P.a].nome+' levou a rodada':'Empate artístico';
+ $('res').textContent=APP.champ>=0?AR[P.a].nome+' venceu a exposição!':P?AR[P.a].nome+(G.time<=0&&G.players.filter(q=>q.alive).length>1?' pintou mais e levou a rodada':' levou a rodada'):'Empate artístico';
  $('next').textContent=APP.online?(APP.champ>=0?'Voltar à sala':'Aguardando a próxima…'):APP.champ>=0?'Nova partida':'Próxima rodada';show('result');APP.emit({t:'result',winner:w,champ:APP.champ,me:APP.me});}
 /* HUD */
 let hudKey='';
