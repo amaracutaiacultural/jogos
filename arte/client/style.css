@@ -108,3 +108,7 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
 .fav.on{color:#c98a00;text-shadow:0 1px 0 #2b2230}
 #maps .mapa{padding-right:26px}
 .mapa>span.fav,.card>span.fav,.gitem>span.fav{display:flex!important;margin:0}
+
+/* câmera "perto": só em pé (as medidas vêm do render.js) */
+@media (orientation:portrait){body.perto #cv{width:100vw;height:auto;top:var(--ptop);aspect-ratio:var(--par)}body.perto #turn{visibility:hidden}body.perto #zona{top:calc(var(--ptop) + var(--palt))}}
+@media (orientation:landscape){.btn.cam{display:none}}

@@ -139,6 +139,10 @@ $('som-ok').onclick=()=>{painel.hidden=true;if(parou)APP.paused=false;parou=fals
 APP.calmo=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);try{const v=localStorage.getItem('ac-calmo');if(v!==null)APP.calmo=v==='1';}catch(_){}
 const txtCalmo=()=>document.querySelectorAll('.calmo').forEach(b=>{b.textContent='Tremor e clarões: '+(APP.calmo?'reduzidos':'normais');b.setAttribute('aria-pressed',APP.calmo);});
 document.querySelectorAll('.calmo').forEach(b=>b.onclick=()=>{APP.calmo=!APP.calmo;guarda('ac-calmo',APP.calmo?1:0);txtCalmo();});txtCalmo();
+/* câmera do modo em pé: inteira (como sempre) ou perto, com minimapa. Fica guardada no aparelho. */
+APP.camera='inteira';try{if(localStorage.getItem('ac-camera')==='perto')APP.camera='perto';}catch(_){}
+const txtCam=()=>document.querySelectorAll('.cam').forEach(b=>{b.textContent='Câmera: '+APP.camera;b.setAttribute('aria-label','Câmera com o celular em pé: '+APP.camera);});
+document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>{APP.camera=APP.camera==='perto'?'inteira':'perto';guarda('ac-camera',APP.camera);txtCam();});txtCam();
 $('mute').onclick=e=>{e.target.textContent=APP.audio.toggle()?'Som: desligado':'Som: ligado';};
 show('menu');mostraMapa();requestAnimationFrame(loop);
 })();

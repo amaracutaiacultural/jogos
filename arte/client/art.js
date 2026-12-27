@@ -1,6 +1,9 @@
 
 /* VIEWW×VIEWH é a janela que aparece na tela (15×11 casas); W×H é o tabuleiro todo, que pode ser maior */
-const T=64,VIEWW=15*T,VIEWH=11*T,INK='#2b2230';
+const T=64;
+/* a janela da câmera muda no modo em pé "perto" (render.js) */
+let VIEWW=15*T,VIEWH=11*T;
+const INK='#2b2230';
 let COLS=15,ROWS=11,W=VIEWW,H=VIEWH;
 AC.onSize.push((c,r)=>{COLS=c;ROWS=r;W=c*T;H=r*T;});
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];}

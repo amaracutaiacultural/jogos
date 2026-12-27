@@ -1,7 +1,7 @@
 'use strict';
 /* desenho: lê APP.G (estado do motor) e os eventos */
 (()=>{
-const CUT=28,VW=VIEWW-CUT*2,VH=VIEWH-CUT+4,cv=$('cv'),ctx=cv.getContext('2d');cv.width=VW;cv.height=VH;
+const CUT=28;let VW=VIEWW-CUT*2,VH=VIEWH-CUT+4;const cv=$('cv'),ctx=cv.getContext('2d');cv.width=VW;cv.height=VH;
 /* câmera: nos mapas grandes a janela acompanha o meu artista (ou o retrato, depois de sair) */
 const cam={x:0,y:0,g:null};APP.cam=cam;
 function segue(G,dt){const me=G.players[APP.me],f=me&&(me.alive||me.ghost)?me:G.players.find(p=>p.alive)||me||{x:0,y:0};
@@ -205,12 +205,52 @@ for(const q of parts){ctx.globalAlpha=Math.min(1,q.t*3);ctx.fillStyle=q.c;if(q.s
   if((q.x+1)*T<esq||q.x*T>esq+VW||(q.y+1)*T<topo||q.y*T>topo+VH)return;const bf=Math.round(17*Math.min(1.35,APP.txtZ||1));ctx.font=`${bf}px ${FONT}`;const wd=ctx.measureText(s.txt).width+22,m=q.alive?null:borda(q),x=Math.max(esq+wd/2+6,Math.min(esq+VW-wd/2-6,m?m.x:(q.x+.5)*T)),y=m?(m.y<130?m.y+74:m.y-48):Math.max(topo+16,q.y*T-52);js=i*77+5;torn(ctx,x-wd/2,y-bf/2-7,wd,bf+14,'#fff3d6');text(ctx,s.txt,x,y+1,bf,INK);});
  ctx.restore();marcadores(G,now);ctx.save();ctx.translate(-CUT,-(CUT-4));
  /* daqui para baixo as coordenadas são da janela */
- if(dica>0){dica-=dt;if(me&&me.alive&&!G.over&&G.intro<=0){js=9;const y=(me.y+.5)*T-cam.y>VIEWH/2?CUT+44:VIEWH-92;const f=Math.round(22*Math.min(1.4,APP.txtZ||1));ctx.font=f+'px '+FONT;const tw=ctx.measureText(dicaTxt).width+44;torn(ctx,VIEWW/2-tw/2,y,tw,f+20,'#ffe14a');text(ctx,dicaTxt,VIEWW/2,y+(f+20)/2+1,f,INK);}}
+ if(dica>0){dica-=dt;if(me&&me.alive&&!G.over&&G.intro<=0){js=9;const y=(me.y+.5)*T-cam.y>VIEWH/2?CUT+44:VIEWH-92;const f=Math.round(22*Math.min(1.4,APP.txtZ||1));ctx.font=f+'px '+FONT;let fd=f;while(fd>13&&ctx.measureText(dicaTxt).width>VIEWW-CUT*2-60){fd--;ctx.font=fd+'px '+FONT;}const tw=ctx.measureText(dicaTxt).width+44;torn(ctx,VIEWW/2-tw/2,y,tw,fd+20,'#ffe14a');text(ctx,dicaTxt,VIEWW/2,y+(fd+20)/2+1,fd,INK);}}
  /* em tela pequena a letra cresce (APP.txtZ); texto comprido diminui até caber na arena */
  if(toast){js=55;let f=Math.round(19*(APP.txtZ||1));ctx.font=f+'px '+FONT;while(f>14&&ctx.measureText(toast.txt).width>VIEWW-130){f--;ctx.font=f+'px '+FONT;}const tw=Math.min(VIEWW-70,Math.max(340,ctx.measureText(toast.txt).width+50));torn(ctx,VIEWW/2-tw/2,CUT+2,tw,f+15,'#efe6cc');text(ctx,toast.txt,VIEWW/2,CUT+3+(f+15)/2,f,INK);}
  if(G.intro>0){js=5;torn(ctx,VIEWW/2-200,VIEWH/2-50,400,110,'#f3e6c4');text(ctx,APP.round?'RODADA '+APP.round:'ARTE & CAOS',VIEWW/2,VIEWH/2-14,42,'#8c3326');text(ctx,ARTISTS[me.a].nome+', faça arte!',VIEWW/2,VIEWH/2+32,24,INK);}
- ctx.restore();ctx.fillStyle=grain;ctx.globalAlpha=.6;ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1;
+ ctx.restore();minimapa(G,now);ctx.fillStyle=grain;ctx.globalAlpha=.6;ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1;
 }
 const grain=ctx.createPattern(GRAIN,'repeat');
-APP.draw=draw;APP.resetFx=()=>{parts=[];waves=[];says=[];shake=0;toast=null;lanca=[];dica=0;dicou=false;pulo=[];garras=[];rastro=[];};
+/* ---------- câmera "perto" (só com o celular em pé): janela mais estreita e alta, no espaço livre entre
+ * o placar e os botões, com um minimapa do tabuleiro inteiro. Deitado e na câmera "inteira" nada muda. ---------- */
+let medida='',chave='',olhadoEm=0;
+const corpo=document.body,raiz=document.documentElement;
+function janela(vw,vh){VIEWW=vw+CUT*2;VIEWH=vh+CUT-4;VW=vw;VH=vh;cv.width=vw;cv.height=vh;cam.g=null;}
+function inteira(){if(!medida)return;medida=chave='';corpo.classList.remove('perto');janela(15*T-CUT*2,11*T-CUT+4);if(APP.ajustaTela)APP.ajustaTela();}
+function vista(G){if(APP.camera!=='perto'||innerHeight<=innerWidth)return inteira();
+ if(!G||!corpo.classList.contains('playing'))return;
+ const agora=performance.now();if(medida&&agora-olhadoEm<500&&chave===innerWidth+'x'+innerHeight+'x'+G.rows){APP.txtZ=Math.max(1,Math.min(1.8,13/(19*innerWidth/VW)));return;}
+ olhadoEm=agora;chave=innerWidth+'x'+innerHeight+'x'+G.rows;
+ const topo=Math.ceil(document.getElementById('info').getBoundingClientRect().bottom)+4,k=chave+'x'+topo;
+ if(k!==medida){
+  /* o botão do gato aparece no meio da partida: já reserva o lugar dele, para a câmera não pular */
+  const gato=document.getElementById('gatobtn'),escondido=gato.hidden;gato.hidden=false;
+  const limite=Math.min(document.getElementById('pad').getBoundingClientRect().top,...[...document.getElementById('acts').children].filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect().top))-6;
+  gato.hidden=escondido;
+  const vw=10*T-CUT*2,vh=Math.min(Math.floor(vw*(limite-topo)/innerWidth),Math.round(vw*1.4),G.rows*T-CUT+4),alt=Math.floor(innerWidth*vh/vw);
+  /* tela baixa demais para aproximar: fica a inteira */
+  if(vh<vw*.62||alt<=innerWidth*680/904*1.08){inteira();return;}
+  medida=k;janela(vw,vh);corpo.classList.add('perto');
+  raiz.style.setProperty('--ptop',topo+'px');raiz.style.setProperty('--par',vw+'/'+vh);raiz.style.setProperty('--palt',alt+'px');}
+ APP.txtZ=Math.max(1,Math.min(1.8,13/(19*innerWidth/VW)));}
+/* minimapa: refeito no máximo 10x por segundo (o mapa de perigo custa caro); a cada quadro só é carimbado */
+const mm=document.createElement('canvas'),mg=mm.getContext('2d');let mmEm=0,mmG=null;
+function fazMinimapa(G,now){const c=Math.floor(Math.min(14,230/G.cols)),w=G.cols*c,h=G.rows*c;if(mm.width!==w+8||mm.height!==h+8){mm.width=w+8;mm.height=h+8;}
+ mg.fillStyle='#17141c';mg.fillRect(0,0,w+8,h+8);mg.save();mg.translate(4,4);
+ let d=null;try{d=AC.dangerMap(G);}catch(_){}
+ for(let j=0;j<G.rows;j++)for(let i=0;i<G.cols;i++){const q=G.grid[j][i];mg.fillStyle=!q?(d&&d[j][i]<1.2?'#ff4d2e':'#57506a'):q.s===1?'#241f2e':'#9a8f7a';mg.fillRect(i*c,j*c,c,c);}
+ mg.fillStyle='#ffe14a';for(const it of G.items)mg.fillRect(it.x*c+c*.25,it.y*c+c*.25,c*.5,c*.5);
+ for(const b of G.bombs)ell(mg,(b.x+.5)*c,(b.y+.5)*c,c*.5,c*.5,b.t<.9&&Math.sin(now*14)>0?'#ff4d2e':'#000',1.5);
+ mg.strokeStyle='#fff';mg.lineWidth=2;mg.strokeRect((cam.x+CUT)/T*c,(cam.y+CUT-4)/T*c,VW/T*c,VH/T*c);
+ for(const p of G.players.slice().sort((a,b)=>(a.i===APP.me)-(b.i===APP.me))){if(!p.alive)continue;const eu=p.i===APP.me,cor=ARTISTS[p.a].cor,r=c*(eu?.85:.7);
+  mg.beginPath();mg.arc((p.x+.5)*c,(p.y+.5)*c,r,0,7);mg.fillStyle=eu?'#fff':cor;mg.fill();mg.lineWidth=eu?3:2;mg.strokeStyle=eu?cor:'#fff';mg.stroke();}
+ mg.restore();}
+function minimapa(G,now){if(!medida||!G)return;const me=G.players[APP.me],agora=performance.now();if(!me)return;
+ if(mmG!==G||agora-mmEm>100){mmG=G;mmEm=agora;fazMinimapa(G,now);}
+ const w=mm.width,h=mm.height,mx=(me.x+.5)*T-cam.x-CUT,my=(me.y+.5)*T-cam.y-CUT+4;
+ /* desce se houver faixa de aviso em cima; troca de canto se o meu artista passar por baixo */
+ const y=dica>0&&my>VH/2?108:52,x=(mx>VW-w-60&&my<y+h+60)?6:VW-w-6;
+ ctx.globalAlpha=.86;ctx.drawImage(mm,x,y);ctx.globalAlpha=1;}
+APP.draw=(g,now,dt)=>{vista(g);draw(g,now,dt);};APP.resetFx=()=>{parts=[];waves=[];says=[];shake=0;toast=null;lanca=[];dica=0;dicou=false;pulo=[];garras=[];rastro=[];};
 })();
