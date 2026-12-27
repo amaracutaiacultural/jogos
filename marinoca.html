@@ -127,7 +127,7 @@ body.land :is(#ovPausa,#ovOpc)>div>:is(h2,p){grid-column:1/-1}
  <div class="cartao"><h3>Labirinto das Tintas</h3>Colete todos os pingos. Fuja do Prazo, do Crítico, do Bloqueio e da Traça. A lâmpada da inspiração deixa todos com cara de rascunho: aí é você que pega eles.</div>
  <div class="cartao"><h3>Cortejo de Comidas</h3>Cada comida coletada passa a seguir a Marina. Não bata no cortejo, nos cavaletes nem na moldura (na dificuldade Calma ela atravessa as bordas).</div>
  <div class="cartao"><h3>Comidas</h3>Nos dois jogos, cada uma faz uma coisa: pimenta de maracujá dá turbo, picolé gela, brigadeiro dá vida, noite árabe dobra os pontos. Com a cervejinha e a Catuaba a Marina dança e todo mundo para para ver.</div>
- <div class="cartao"><h3>Surpresas das fases</h3>Portais, esteiras, apagão, portas, chuva de tinta, gelo, trio elétrico e chefes. Cada novidade é explicada na fase em que aparece. Toque no nome da fase, no menu, para ver todas.</div>
+ <div class="cartao"><h3>Surpresas das fases</h3>Portais, esteiras, apagão, portas, chuva de tinta, gelo, trio elétrico, espelho, ventania, holofote, sumiço, estátua, comida fujona, terremoto e chefes. Cada novidade é explicada na fase em que aparece. Toque no nome da fase, no menu, para ver todas.</div>
  <div class="cartao"><h3>A peruca roxa</h3>Chegue à fase 3, ou pegue a rara estrela roxa. Com a peruca: pontos em dobro, uma vida extra e um escudo.</div>
  <button type="button" id="bVozes2">👂 Ouvir os bordões</button>
  <button type="button" class="ouro" id="bTutOk">Entendi, bora!</button>
@@ -193,7 +193,7 @@ body.land :is(#ovPausa,#ovOpc)>div>:is(h2,p){grid-column:1/-1}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const COLS=13,ROWS=17,MAXFASE=12;
+const COLS=13,ROWS=17,MAXFASE=30;
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 const DIFS=[{nome:'Calma',vel:3.6,cac:.78,n:2,forca:9,passo:265,erro:.45},{nome:'Normal',vel:4.3,cac:.86,n:3,forca:7,passo:212,erro:.25},{nome:'Intensa',vel:4.9,cac:.95,n:4,forca:5,passo:172,erro:.1}];
 const CENARIOS=[
@@ -415,10 +415,19 @@ const FASES=[
  ['Primeiro Traço',0,'','brilho'],['Galeria dos Atalhos',1,'','brilho'],['Jardim dos Portais',2,'portal','folha'],
  ['Feira das Esteiras',3,'esteira','confete'],['Depósito Apagado',4,'escuro','poeira'],['Portas do Vernissage',5,'porta','brilho'],
  ['Chuva de Tinta',0,'chuva','gota'],['Galeria Congelada',6,'gelo','neve'],['Passa o Trio!',7,'trio','confete'],
- ['Chefe: o Grande Prazo',5,'chefe portal','poeira'],['Jardim Molhado',2,'chuva portal','gota'],['Bloco da Feira',7,'trio esteira','confete']];
+ ['Chefe: o Grande Prazo',5,'chefe portal','poeira'],['Jardim Molhado',2,'chuva portal','gota'],['Bloco da Feira',7,'trio esteira','confete'],
+ ['Sala dos Espelhos',1,'espelho','brilho'],['Ventania no Jardim',2,'vento','folha'],['Holofotes',5,'holofote','brilho'],
+ ['Sumiço no Depósito',4,'sumico','poeira'],['Portais no Gelo',6,'gelo portal','neve'],['Galeria Trancada',1,'porta escuro','poeira'],
+ ['Espelho Molhado',0,'espelho chuva','gota'],['Chefe: o Crítico Gigante',5,'chefe escuro','brilho'],
+ ['Baile da Estátua',7,'ritmo','confete'],['Banquete Fujão',3,'fuga','confete'],['Tempestade no Ateliê',4,'escuro chuva relampago','gota'],
+ ['Fábrica de Arte',4,'esteira porta portal','poeira'],['Terremoto na Praça',2,'terremoto porta','folha'],['Nevasca',6,'gelo vento','neve'],
+ ['Show de Luzes',5,'holofote espelho','brilho'],['Desfile Invisível',7,'trio sumico','confete'],['Carnaval Final',7,'trio portal esteira ritmo','confete'],
+ ['Chefe Final: o Bloqueio Supremo',5,'chefe trio porta portal','brilho']];
 const DICAS={portal:['Portais','entre em um e saia no outro'],esteira:['Esteiras','a favor você voa, contra você arrasta'],escuro:['Apagão','só a lanterna da Marina ilumina'],
  porta:['Portas','abrem e fecham sozinhas'],chuva:['Chuva de tinta','poça de tinta deixa tudo mais lento'],gelo:['Gelo','no gelo não dá para virar: deslize até o fim'],
- trio:['Trio elétrico','quando a faixa piscar, saia da frente'],chefe:['Chefe!','aguente firme e vença o grandão']};
+ trio:['Trio elétrico','quando a faixa piscar, saia da frente'],espelho:['Espelho','seu reflexo atrasado anda do outro lado: não encoste'],
+ vento:['Ventania','a favor do vento você voa, contra ele arrasta'],holofote:['Holofote','se a luz te pegar, a correria aumenta'],sumico:['Sumiço','o que está longe fica invisível'],
+ ritmo:['Estátua!','quando a música para, eles congelam'],fuga:['Comida fujona','ela corre de você'],relampago:['Relâmpagos','aproveite o clarão'],terremoto:['Terremoto','o chão treme e as portas enlouquecem'],chefe:['Chefe!','aguente firme e vença o grandão']};
 const ef=f=>Math.min(f,14); /* a velocidade para de crescer na fase 14 */
 const CENTRO=(x,y)=>x>=4&&x<=8&&y>=6&&y<=10, SAIDA=(x,y)=>x>=5&&x<=7&&y>=10;
 const barrado=(x,y)=>G.modo==='lab'?!!G.mapa[idx(x,y)]:G.obst.has(idx(x,y));
@@ -456,7 +465,27 @@ function monta(){
    g.portas.push(...par);n++}
   if(!lab)g.portas.forEach(p=>g.obst.delete(idx(p.x,p.y)));
   trocaPortas(true)}
- if(g.m.has('chefe')){if(lab){const c=g.cac[0];c.chefe=true;c.hp=3;g.chefe=c}else g.chefe={x:1,y:1,tic:0}}}
+ if(g.m.has('chefe')){const bt=Math.floor(g.fase/10)-1;if(lab){const c=g.cac[bt];c.chefe=true;c.hp=3+bt;g.chefe=c;c.max=c.hp}else g.chefe={x:1,y:1,tic:0,tipo:bt}}
+ g.hist=[];g.eco=null;g.foco=null;g.tFoco=0;g.flagra=0;g.vento=null;g.tVento=2.5;g.tFuga=0;g.tQuake=5;g.quake=0;g.flash=0;g.tFlash=3}
+const parado=()=>G.m.has('ritmo')&&T%6<1.8;
+function mec2(dt,hx,hy){
+ const g=G,lab=g.modo==='lab';
+ if(g.flagra>0)g.flagra-=dt;if(g.flash>0)g.flash-=dt;
+ if(g.m.has('vento')){g.tVento-=dt;if(g.tVento<=0){g.tVento=6;g.vento=((g.vento??Math.floor(Math.random()*4))+1+Math.floor(Math.random()*3))%4;aviso('Vento '+['➡','⬇','⬅','⬆'][giraDir(g.vento)],'',1.4)}}
+ if(g.m.has('relampago')){g.tFlash-=dt;if(g.tFlash<=0){g.tFlash=4+Math.random()*3;g.flash=.7;g.tremor=.2;tom(70,.5,'sawtooth',.12)}}
+ if(g.m.has('terremoto')){g.tQuake-=dt;if(g.tQuake<=0){g.tQuake=8;g.quake=2.4;aviso('Terremoto!','',1.2);vibra(300)}if(g.quake>0){g.quake-=dt;g.tPorta-=dt*2;g.tremor=.1}}
+ if(g.m.has('holofote')){const x=6+Math.sin(T*.7)*5,y=8+Math.sin(T*.47+1)*7;g.foco=[x,y];
+  if(Math.hypot(hx-x,hy-y)<1.6){g.tFoco+=dt;if(g.tFoco>.35&&g.flagra<=0){g.flagra=3;aviso('Flagrada!','todo mundo acelerou',1.5);som('escudo');vibra(60);fala('eu-hein')}}else g.tFoco=0}
+ if(g.m.has('fuga')&&lab){g.tFuga-=dt;if(g.tFuga<=0){g.tFuga=.75;for(const q of g.comidas){const [x,y]=q.p,d=(a,b)=>Math.abs(a-hx)+Math.abs(b-hy);if(d(x,y)>5||Math.random()<.3)continue;
+    const op=[0,1,2,3].filter(k=>pode(x,y,k)).map(k=>[(x+DX[k]+COLS)%COLS,y+DY[k]]).filter(([a,b])=>a>0&&a<COLS-1&&!CENTRO(a,b)&&d(a,b)>d(x,y));if(op.length)q.p=op[0]}}}
+ if(g.m.has('espelho')){let e=null;
+  if(lab){g.hist.push([T,hx,hy]);while(g.hist.length>1&&g.hist[1][0]<=T-2.6)g.hist.shift();if(g.hist[0][0]<=T-2.6)e=[COLS-1-g.hist[0][1],g.hist[0][2]]}
+  else if(g.hist.length>8){const p=g.hist[g.hist.length-9];e=[COLS-1-p[0],p[1]]}
+  g.eco=e;if(e&&Math.hypot(hx-e[0],hy-e[1])<.65&&golpe())return true}
+ return false}
+/* cobrinha: a comida fujona dá um passo para longe da cabeça, de vez em quando */
+function fogeItem(){const g=G;if(!g.m.has('fuga')||!g.item||(g.tFuga=(g.tFuga|0)+1)%3)return;const h=g.cobra[0],[x,y]=g.item.p,d=(a,b)=>Math.abs(a-h[0])+Math.abs(b-h[1]);if(d(x,y)>5||Math.random()<.3)return;
+ const livres=casasLivres(),op=livres.filter(([a,b])=>Math.abs(a-x)+Math.abs(b-y)===1&&a>0&&a<COLS-1&&b>0&&b<ROWS-1&&d(a,b)>d(x,y));if(op.length)g.item.p=op[0]}
 function conexaCob(){const o=G.obst,v=new Set([idx(6,12)]),f=[[6,12]];while(f.length){const [x,y]=f.pop();let s=0;for(let d=0;d<4;d++){const a=x+DX[d],b=y+DY[d];if(!livreSnake(o,a,b))continue;s++;if(!v.has(idx(a,b))){v.add(idx(a,b));f.push([a,b])}}if(s<2)return false}return v.size===COLS*ROWS-o.size}
 function ocupada(x,y){const g=G,em=e=>(e.x===x&&e.y===y)||(e.anda&&(e.x+DX[e.d]+COLS)%COLS===x&&e.y+DY[e.d]===y);
  if(g.modo==='lab')return em(g.eu)||g.cac.some(em);
@@ -470,7 +499,7 @@ function trocaPortas(ja){
  if(!ja)redesenhaFundo()}
 function naPortaFechando(){const g=G;for(const p of g.portas){if(!p.fecha||ocupada(p.x,p.y))continue;p.fecha=false;if(g.modo==='lab')g.mapa[idx(p.x,p.y)]=1;else g.obst.add(idx(p.x,p.y));redesenhaFundo()}}
 /* quanto o chão acelera ou segura quem está em (x,y) indo para d */
-function chao(x,y,d){const g=G,k=idx(x,y),e=g.est.get(k);let f=1;if(e===d)f=1.55;else if(e===(d+2)%4)f=.6;if(g.pocas.has(k))f*=.6;if(g.gelos.has(k))f*=1.2;return f}
+function chao(x,y,d){const g=G,k=idx(x,y),e=g.est.get(k);let f=1;if(e===d)f=1.55;else if(e===(d+2)%4)f=.6;if(g.pocas.has(k))f*=.6;if(g.gelos.has(k))f*=1.2;if(g.vento!=null)f*=d===g.vento?1.3:d===(g.vento+2)%4?.75:1;return f}
 function portal(x,y){const p=G.portais;if(p.length)for(let i=0;i<2;i++)if(p[i][0]===x&&p[i][1]===y)return p[1-i];return null}
 /* golpe do trio: escudo segura, senão perde vida */
 function golpe(){const g=G;if(g.invul>0||(g.forte>0&&g.modo==='lab'))return false;if(g.escudo){g.escudo=0;g.invul=1.8;som('escudo');vibra(80);hud();aviso('Escudo roxo!','',1.2);fala('eu-hein',true);return false}perdeVida();return true}
@@ -489,7 +518,7 @@ function mecanicas(dt){ /* devolve true se a jogada acabou aqui */
   else{const t=g.trio;t.x+=t.d*9*dt;g.tremor=.15;
    if(lab)for(const c of g.cac)if(!c.chefe&&c.espera<=0&&Math.abs(posde(c)[1]-t.y)<.6&&Math.abs(posde(c)[0]-t.x)<1.5){reinicia(c);c.espera=3;soma(100)}
    const pega=Math.abs(hy-t.y)<.6&&Math.abs(hx-t.x)<1.5;if(t.x<-5||t.x>COLS+4){g.trio=null;g.tTrio=7}if(pega&&golpe())return true}}
- return false}
+ return mec2(dt,hx,hy)}
 /* a ampulheta gigante da cobrinha: 2x2, anda devagar atrás da Marina sem encostar nela */
 const noChefe=(x,y)=>{const c=G.chefe;return!!c&&G.modo==='cob'&&x>=c.x&&x<=c.x+1&&y>=c.y&&y<=c.y+1};
 function andaChefe(){const g=G,c=g.chefe;if(++c.tic%4)return;const h=g.cobra[0],oc=(x,y)=>x<0||y<0||x>=COLS||y>=ROWS||g.cobra.some(p=>p[0]===x&&p[1]===y)||!!(g.item&&g.item.p[0]===x&&g.item.p[1]===y)||Math.abs(x-h[0])+Math.abs(y-h[1])<=3;
@@ -498,6 +527,8 @@ function andaChefe(){const g=G,c=g.chefe;if(++c.tic%4)return;const h=g.cobra[0],
 /* ---------- desenho das mecânicas ---------- */
 function desenhaChao(c){
  const g=G,s=TS,cel=k=>P(k%COLS,(k/COLS)|0);
+ if(g.modo==='cob'&&g.m.has('sumico')){const hd=g.cobra[0];g.obst.forEach(k=>{const x=k%COLS,y=(k/COLS)|0,[a,b]=P(x,y);c.globalAlpha=g.estado==='pronto'||T%4<.9||Math.hypot(x-hd[0],y-hd[1])<4?1:.07;enfeite(c,g.cen,a,b,(x*7+y*13)%5);c.globalAlpha=1})}
+ if(g.m.has('ritmo')&&!parado())for(let i=0;i<10;i++){const k=(i*37+Math.floor(T*2)*53)%(COLS*ROWS),[a,b]=cel(k);c.fillStyle=['#ff5da233','#35d9ff33','#ffd23c33','#3df5a633'][i%4];c.fillRect(a-s/2,b-s/2,s,s)}
  g.gelos.forEach(k=>{const [a,b]=cel(k);ret(c,a-s/2+1,b-s/2+1,s-2,s-2,s*.2,'#bfeeff55');c.strokeStyle='#ffffffaa';c.lineWidth=1.5;c.beginPath();c.moveTo(a-s*.25,b+s*.1);c.lineTo(a+s*.1,b-s*.25);c.stroke()});
  g.est.forEach((d,k)=>{const [a,b]=cel(k),q=giraDir(d);ret(c,a-s/2+1,b-s/2+1,s-2,s-2,s*.15,'#00000055');c.save();c.translate(a,b);c.rotate(q*Math.PI/2);c.strokeStyle='#ffd23ccc';c.lineWidth=2.5;
   for(let i=0;i<2;i++){const x=((T*1.8+i*.5)%1-.5)*s*.8;c.beginPath();c.moveTo(x-s*.12,-s*.22);c.lineTo(x+s*.08,0);c.lineTo(x-s*.12,s*.22);c.stroke()}c.restore()});
@@ -509,13 +540,18 @@ function desenhaChao(c){
 function desenhaCeu(c){
  const g=G,s=TS,w=cv.width/escala,h=cv.height/escala;
  for(const p of g.pingos){const [a,b]=P(p.x,p.y),k=Math.max(0,1-p.t/1.1);elipse(c,a,b+s*.2,s*.4*k+2,s*.2*k+1,'#0007');bola(c,a,b-p.t*s*4,s*.22,p.cor);bola(c,a,b-p.t*s*4-s*.25,s*.1,p.cor)}
- if(g.chefe&&g.modo==='cob'){const ch=g.chefe,[a,b]=P(ch.x+.5,ch.y+.5);bola(c,a,b,s*1.35,'#ff2a4a30');cacador(c,0,a,b,s*2.5,T)}
+ if(g.chefe&&g.modo==='cob'){const ch=g.chefe,[a,b]=P(ch.x+.5,ch.y+.5);bola(c,a,b,s*1.35,'#ff2a4a30');cacador(c,ch.tipo,a,b,s*2.5,T)}
  const t=g.trio;if(t){if(t.aviso>0){if(Math.floor(T*7)%2){c.fillStyle='#ffd23c55';const [a,b]=P(0,t.y),[x,y]=P(COLS-1,t.y);c.fillRect(Math.min(a,x)-s/2,Math.min(b,y)-s/2,Math.abs(x-a)+s,Math.abs(y-b)+s)}}
    else{const [a,b]=P(t.x,t.y);c.save();c.translate(a,b);if(deitado)c.rotate(Math.PI/2);c.scale(t.d,1);
     ret(c,-s*1.5,-s*.55,s*3,s,s*.2,'#e8338a');ret(c,s*.8,-s*.45,s*.55,s*.45,3,'#bdf0ff');for(let i=0;i<3;i++){ret(c,-s*1.3+i*s*.65,-s*.95,s*.5,s*.45,3,'#2a1c40');bola(c,-s*1.05+i*s*.65,-s*.72,s*.14,['#ffd23c','#35d9ff','#3df5a6'][i])}
     for(const x of [-1,0,1]){bola(c,x*s,s*.48,s*.24,'#1a1326');bola(c,x*s,s*.48,s*.09,'#c4c8d4')}
     for(let i=0;i<6;i++){const q=(T*3+i*.37)%1;ret(c,-s*1.5-q*s*1.6,Math.sin(i*2.1+T*5)*s*.6,s*.14,s*.14,1,['#ffd23c','#35d9ff','#3df5a6','#ff5da2'][i%4])}c.restore()}}
- if(g.m.has('escuro'))escuro(c,w,h);
+ if(g.eco){const [a,b]=P(...g.eco);c.globalAlpha=.6;bola(c,a,b,s*.75,'#9ae8ff55');marina(c,a,b-s*.1,s*1.45,{peruca:g.peruca,t:T,andando:true});c.globalAlpha=1}
+ if(g.m.has('escuro')){c.save();c.globalAlpha=g.flash>0?Math.max(0,1-g.flash*2):1;escuro(c,w,h);c.restore()}
+ if(g.flash>.45){c.fillStyle='#ffffffaa';c.fillRect(0,0,w,h)}
+ if(g.foco){const [a,b]=P(...g.foco);const q=c.createRadialGradient(a,b,0,a,b,s*1.8);q.addColorStop(0,g.flagra>0?'#ff5a7a99':'#fff6b088');q.addColorStop(1,'#fff6b000');c.fillStyle=q;c.beginPath();c.arc(a,b,s*1.8,0,TAU);c.fill();c.strokeStyle='#fff6b0aa';c.lineWidth=2;c.beginPath();c.arc(a,b,s*1.55,0,TAU);c.stroke()}
+ if(g.vento!=null){const q=giraDir(g.vento);c.strokeStyle='#ffffff55';c.lineWidth=2;for(let i=0;i<9;i++){const u=(T*.9+i*.31)%1,x=DX[q]?(DX[q]>0?u:1-u)*w:(i*71)%w,y=DY[q]?(DY[q]>0?u:1-u)*h:(i*113)%h;c.beginPath();c.moveTo(x,y);c.lineTo(x-DX[q]*s,y-DY[q]*s);c.stroke()}}
+ if(parado()){c.fillStyle='#fff';c.strokeStyle='#1a1326';c.lineWidth=4;c.font=`700 ${s*1.4}px MTit,system-ui`;c.textAlign='center';c.strokeText('ESTÁTUA!',w/2,s*1.6);c.fillText('ESTÁTUA!',w/2,s*1.6)}
  const n={folha:12,confete:22,neve:30,gota:26,brilho:8,poeira:14}[g.clima]||0;
  for(let i=0;i<n;i++){const v=.4+(i%5)*.14,x=((i*73.7+Math.sin(T*.8+i)*14)%w+w)%w,y=((i*131+T*s*v*(g.clima==='gota'?7:g.clima==='brilho'?.2:1.3))%(h+20))-10;
   if(g.clima==='gota'){c.fillStyle=['#ff5da288','#35d9ff88','#ffd23c88'][i%3];c.fillRect(x,y,2,s*.35)}
@@ -524,7 +560,7 @@ function desenhaCeu(c){
   else if(g.clima==='neve'){c.globalAlpha=.75;bola(c,x,y,1.2+i%3,'#fff');c.globalAlpha=1}
   else if(g.clima==='brilho'){c.globalAlpha=.3+.3*Math.sin(T*3+i*2);estrela(c,x,y,s*.14,'#ffe27a');c.globalAlpha=1}
   else{c.globalAlpha=.25;bola(c,x,y,1.5+i%2,'#e8d8c0');c.globalAlpha=1}}
- if(g.chefe){const max=g.modo==='lab'?3:g.meta,v=g.modo==='lab'?g.chefe.hp:g.meta-g.feitas;ret(c,w*.2,5,w*.6,9,5,'#000a');ret(c,w*.2+2,7,(w*.6-4)*Math.max(0,v/max),5,3,'#ff4a6a')}}
+ if(g.chefe){const max=g.modo==='lab'?g.chefe.max:g.meta,v=g.modo==='lab'?g.chefe.hp:g.meta-g.feitas;ret(c,w*.2,5,w*.6,9,5,'#000a');ret(c,w*.2+2,7,(w*.6-4)*Math.max(0,v/max),5,3,'#ff4a6a')}}
 const veu=document.createElement('canvas');
 function escuro(c,w,h){
  const g=G,s=TS;if(veu.width!==cv.width||veu.height!==cv.height){veu.width=cv.width;veu.height=cv.height}const v=veu.getContext('2d');v.setTransform(escala,0,0,escala,0,0);v.globalCompositeOperation='source-over';v.clearRect(0,0,w,h);v.fillStyle='#07040ff2';v.fillRect(0,0,w,h);v.globalCompositeOperation='destination-out';
@@ -698,7 +734,7 @@ function passoLab(dt){
   if(g.gelo>0)break;
   if(c.espera>0){c.espera-=dt;continue}
   const perdido=c.x<=0||c.x>=COLS-1;
-  anda(c,D.vel*D.cac*(c.susto?.6:perdido?.7:1)*(g.lento>0?.55:1)*(1+(ef(g.fase)-1)*.013)*(c.tipo===2?.9:c.tipo===0?1.03:.97)*chao(c.x,c.y,c.d)*(c.chefe?(T%9<2?1.3:.85):1),dt,()=>decide(c));if(c.chefe&&T%9<2)g.tremor=.1;
+  anda(c,D.vel*D.cac*(c.susto?.6:perdido?.7:1)*(g.lento>0?.55:1)*(1+(ef(g.fase)-1)*.013)*(c.tipo===2?.9:c.tipo===0?1.03:.97)*chao(c.x,c.y,c.d)*(c.chefe?(T%9<2?1.3:.85):1)*(g.flagra>0?1.3:1)*(g.m.has('ritmo')?(parado()?0:1.15):1),dt,()=>decide(c));if(c.chefe&&T%9<2)g.tremor=.1;
   const [x,y]=posde(c),dist=Math.hypot(ex-x,ey-y);
   if(!c.susto&&!(g.forte>0)&&dist<1.25)c.raspou=true;else if(c.raspou&&dist>2.2){c.raspou=false;fala('eu-hein')}
   if(perto(x,y,c.chefe?.9:.68)){c.raspou=false;
@@ -711,7 +747,7 @@ function perdeVida(){
  if(g.vidas<=0){fimDeJogo(false);return}
  g.estado='caiu';g.espera=1.3;aviso(['Ops! Borrou a tela.','O ateliê não desiste.','Respira e pinta de novo.'][g.vidas%3]);fala('to-passada',true);guarda()}
 function renasce(){
- const g=G;g.estado='pronto';g.invul=1.5;g.forca=0;zeraEfeitos(g);
+ const g=G;g.estado='pronto';g.invul=1.5;g.forca=0;g.hist=[];g.eco=null;g.flagra=0;zeraEfeitos(g);
  if(g.modo==='lab'){g.eu={x:6,y:13,d:0,t:0,anda:false,quer:null};g.cac.forEach((c,i)=>{reinicia(c);c.espera=1.2+i*2})}
  else{const n=Math.max(3,Math.min(7,g.cobra.length));g.cobra=[];/* volta enrolada no pé do mapa, e o cortejo vai saindo */
   for(let i=0;i<3;i++)g.cobra.push([6,12+i]);g.antes=g.cobra.map(p=>p.slice());g.cresce=n-3;g.tipos=g.tipos.slice(0,n);g.dir=3;g.fila=[];g.acum=0;g.antecipa=false;
@@ -737,7 +773,7 @@ function passoCob(){
   perdeVida();return}
  g.antes=g.cobra.map(p=>p.slice());g.cobra.unshift(n);
  if(g.cresce>0){g.cresce--;g.antes.push(g.antes[g.antes.length-1].slice())}else g.cobra.pop();
- if(g.chefe)andaChefe();
+ if(g.chefe)andaChefe();g.hist.push(n);if(g.hist.length>12)g.hist.shift();fogeItem();
  const em=o=>o&&o.p[0]===n[0]&&o.p[1]===n[1];
  if(em(g.item)){const t=g.item.tipo;g.feitas++;g.cresce++;g.tipos.push(t);g.item=null;g.item=novoItem();come(t);
   if(g.peruca&&!g.escudo&&++g.desde>=8){g.desde=0;g.escudo=1;aviso('Escudo recarregado!','',1.2)}
@@ -778,7 +814,7 @@ const P=(x,y)=>deitado?[(y+.5)*TS,(x+.5)*TS]:[(x+.5)*TS,(y+.5)*TS];
 function redesenhaFundo(){
  const g=G;if(!g)return;const c=fundo.getContext('2d'),C=g.cen;if(!g.portas)return;c.setTransform(escala,0,0,escala,0,0);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const [a,b]=P(x,y);c.fillStyle=(x+y)%2?C.chao:C.chao2;c.fillRect(a-TS/2,b-TS/2,TS+.6,TS+.6)}
- const parede=(x,y)=>(g.modo==='lab'?!!g.mapa[idx(x,y)]:g.obst.has(idx(x,y)))&&!g.portas.some(p=>p.x===x&&p.y===y);
+ const parede=(x,y)=>(g.modo==='lab'?!!g.mapa[idx(x,y)]:g.obst.has(idx(x,y)))&&!g.portas.some(p=>p.x===x&&p.y===y)&&!(g.modo==='cob'&&g.m.has('sumico'));
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(!parede(x,y))continue;const [a,b]=P(x,y),q=TS/2,k=(x*7+y*13)%5;
   if(g.modo==='cob'){enfeite(c,C,a,b,k);continue}
   c.fillStyle=C.parede;ret(c,a-q+1,b-q+1,TS-2,TS-2,TS*.28,C.parede);
@@ -814,7 +850,7 @@ function desenha(){
   if(g.item){const [a,b]=P(g.item.p[0],g.item.p[1]);bola(c,a,b,TS*.68,'#fff1db40');comida(c,g.item.tipo,a,b,TS*(1.25+Math.sin(T*6)*.08))}}
  if(g.estrela){const [a,b]=P(g.estrela.p[0],g.estrela.p[1]);bola(c,a,b,TS*.7,'#c060ff40');estrela(c,a,b,TS*.55*(1+Math.sin(T*9)*.15),'#c060ff',T*2);estrela(c,a,b,TS*.25,'#ffe27a',T*2)}
  if(g.modo==='lab'){
-  for(const k of g.cac){const [x,y]=posde(k),[a,b]=P(x,y);c.globalAlpha=k.espera>0?.45:1;if(g.gelo>0)bola(c,a,b,TS*.7,'#9ae8ff88');const z=k.chefe?1.75:1;if(k.chefe)bola(c,a,b,TS*.9,'#ff2a4a40');if(k.susto)rascunho(c,a,b,TS*1.15*z,T,g.forca<2);else cacador(c,k.tipo,a,b,TS*1.2*z,T+k.tipo);c.globalAlpha=1}
+  for(const k of g.cac){const [x,y]=posde(k),[a,b]=P(x,y);c.globalAlpha=k.espera>0?.45:g.m.has('sumico')&&g.estado!=='pronto'&&!k.susto&&T%4>.9&&Math.hypot(posde(k)[0]-posde(g.eu)[0],posde(k)[1]-posde(g.eu)[1])>3.5?.06:1;if(g.gelo>0)bola(c,a,b,TS*.7,'#9ae8ff88');const z=k.chefe?1.75:1;if(k.chefe)bola(c,a,b,TS*.9,'#ff2a4a40');if(k.susto)rascunho(c,a,b,TS*1.15*z,T,g.forca<2);else cacador(c,k.tipo,a,b,TS*1.2*z,T+k.tipo);c.globalAlpha=1}
   const [x,y]=posde(g.eu),[a,b]=P(x,y);if(g.forte>0)bola(c,a,b,TS*.85,'#ff8a3d70');if(g.turbo>0)for(let i=1;i<4;i++)bola(c,a-(deitado?DY:DX)[g.eu.d]*TS*.4*i,b-(deitado?DX:DY)[g.eu.d]*TS*.4*i,TS*(.34-i*.07),'#ffc21a80');if(g.forca>0)bola(c,a,b,TS*.85,'#ffe27a30');else if(g.escudo)bola(c,a,b,TS*.8,'#c060ff38');
   if(!pisca&&!(g.danca>0))marina(c,a,b-TS*.1,TS*1.55,{peruca:g.peruca,t:T,olhar:giraDir(g.eu.d),andando:g.eu.anda&&g.estado==='jogando'})}
  else{
@@ -855,7 +891,7 @@ function atualiza(dt){
  if(g.forca>0){g.forca-=dt;if(g.forca<=0)g.cac.forEach(c=>c.susto=false)}
  if(mecanicas(dt))return;
  if(g.modo==='lab')passoLab(dt);
- else{g.acum+=dt*1000;const passo=g.passo*(g.turbo>0?.78:1)*(g.lento>0?1.35:1)/chao(g.cobra[0][0],g.cobra[0][1],g.dir);if(g.antecipa){g.antecipa=false;g.acum=Math.max(g.acum,passo)}let n=0;while(g.acum>=passo&&g.estado==='jogando'&&!(g.danca>0)&&n++<3){g.acum-=passo;passoCob()}}}
+ else{g.acum+=dt*1000;const passo=g.passo*(g.turbo>0?.78:1)*(g.lento>0?1.35:1)*(g.flagra>0?.8:1)*(g.m.has('ritmo')?(parado()?1.5:.9):1)/chao(g.cobra[0][0],g.cobra[0][1],g.dir);if(g.antecipa){g.antecipa=false;g.acum=Math.max(g.acum,passo)}let n=0;while(g.acum>=passo&&g.estado==='jogando'&&!(g.danca>0)&&n++<3){g.acum-=passo;passoCob()}}}
 let antes=0;
 function quadro(agora){
  const dt=Math.min(.05,(agora-antes)/1000||0);antes=agora;
