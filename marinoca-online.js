@@ -45,7 +45,7 @@ css.textContent = `
 #moj .placar{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
 #moj .chip{display:flex;align-items:center;gap:4px;background:#2a1d39;border:1px solid #57416e;border-radius:20px;padding:1px 7px;font-size:12px;white-space:nowrap;max-width:48%;overflow:hidden}
 #moj .chip.eu{border-color:#f2cb58;font-weight:700}
-#moj .chip i{width:10px;height:10px}
+#moj .chip i{width:10px;height:10px}#moj .chip .n{min-width:0;overflow:hidden;text-overflow:ellipsis}#moj .chip b{font-weight:inherit;flex:0 0 auto}
 #moj .st{font:700 18px/1.1 MTit,system-ui;color:#f2cb58;white-space:nowrap;min-width:52px}
 #moj .topo button{flex:0 0 auto;width:44px;padding:0}
 #moj .palco{grid-area:palco;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
@@ -65,13 +65,17 @@ css.textContent = `
 #moj .dp i.on{background:#f2cb58;color:#2c1c31}
 #moj .dp i:nth-child(1){left:33%;top:0;border-radius:12px 12px 4px 4px}#moj .dp i:nth-child(2){left:0;top:33%;border-radius:12px 4px 4px 12px}
 #moj .dp i:nth-child(3){right:0;top:33%;border-radius:4px 12px 12px 4px}#moj .dp i:nth-child(4){left:33%;bottom:0;border-radius:4px 4px 12px 12px}
-#moj.deitado{grid-template:"topo palco pad" minmax(0,1fr)/auto minmax(0,1fr) auto}
-#moj.deitado .topo{flex-direction:column;width:128px;align-items:stretch;justify-content:center}
-#moj.deitado .placar{flex:0 1 auto;flex-direction:column;flex-wrap:nowrap;overflow:hidden}
-#moj.deitado .chip{max-width:100%}
-#moj.deitado .topo button{width:100%}
-#moj.deitado .dp{--s:clamp(138px,calc(var(--h,100vh)*.46),196px)}
-#moj.deitado.esq{grid-template:"pad palco topo" minmax(0,1fr)/auto minmax(0,1fr) auto}
+#moj.deitado{--dpl:clamp(140px,min(calc(var(--h,100vh)*.46),24vw),196px);grid-template:"palco topo" auto "palco msg" minmax(0,1fr) "palco pad" auto/minmax(0,1fr) calc(var(--dpl) + 16px)}
+#moj.deitado.esq{grid-template:"topo palco" auto "msg palco" minmax(0,1fr) "pad palco" auto/calc(var(--dpl) + 16px) minmax(0,1fr)}
+#moj.deitado.sempad{grid-template:"palco topo" auto "palco msg" minmax(0,1fr)/minmax(0,1fr) calc(var(--dpl) + 16px)}
+#moj.deitado .topo{flex-wrap:wrap;gap:4px 6px;padding:5px 8px 0}
+#moj.deitado .st{order:0;flex:1 1 0;min-width:0;font-size:14px}#moj.deitado .st small{font-size:10px!important}#moj.deitado .topo button{order:1;width:44px;height:44px;min-height:44px}
+#moj.deitado .placar{order:2;flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+#moj.deitado .chip .n{flex:1;text-align:left}#moj.deitado .chip{font-size:10.5px;line-height:15px;padding:0 4px;gap:3px;max-width:100%}#moj.deitado .chip i{width:8px;height:8px}
+#moj.deitado .msg{grid-area:msg;height:auto;min-height:0;flex-direction:column;overflow:hidden;padding:2px 6px}
+#moj.deitado .msg .faixa,#moj.deitado .msg .conta{max-height:100%}
+#moj.deitado .pad{justify-content:center;align-items:center;padding:2px 8px 8px}
+#moj.deitado .dp{--s:var(--dpl)}
 #mo .faixa{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:#1a1326ee;border:2px solid #f2cb58;border-radius:12px;padding:8px 14px;font-weight:700;width:max-content;max-width:90%;pointer-events:none;z-index:2}
 #mo .pedidos{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));margin:0 auto;max-width:400px;z-index:4;display:flex;flex-direction:column;gap:6px}
 #mo .pedidos>div{background:#1c1933;border:2px solid #35d9ff;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
@@ -275,7 +279,7 @@ function hud() {
   st.textContent = resta; if (falta != null) st.append(h('small', { style: 'display:block;font-size:11px;color:#c7b7d9' }, falta + ' tintas' + (s.prats > 1 ? ' · ' + s.prat + '/' + s.prats : '')));
   const k = JSON.stringify([s.ps.map(p => [p.n, p.pts, p.v, p.fora]), M.cores]); if (k === hudAntes && placar.childElementCount) return; hudAntes = k;
   placar.textContent = '';
-  s.ps.map((p, i) => [p, i]).filter(([p]) => !p.fora).sort((a, b) => b[0].pts - a[0].pts).forEach(([p, i]) => placar.append(h('span', { class: 'chip' + (i === M.me ? ' eu' : '') }, ponto(M.cores[i]), (m === 'times' ? (p.time ? '🔵' : '🌸') : '') + (p.v ? '' : '💫') + (i === M.me ? 'Você' : p.n) + ' ' + p.pts)));
+  s.ps.map((p, i) => [p, i]).filter(([p]) => !p.fora).sort((a, b) => b[0].pts - a[0].pts).forEach(([p, i]) => placar.append(h('span', { class: 'chip' + (i === M.me ? ' eu' : '') }, ponto(M.cores[i]), (m === 'times' ? (p.time ? '🔵' : '🌸') : '') + (p.v ? '' : '💫'), h('span', { class: 'n' }, i === M.me ? 'Você' : p.bot ? 'Bot' : p.n), h('b', null, String(p.pts)))));
 }
 
 /* ---------- comandos ---------- */

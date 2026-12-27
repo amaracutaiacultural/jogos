@@ -55,7 +55,6 @@ body:not(.land) #pad{padding:2px 16px 6px}body:not(.land) #dp{--s:var(--dp,150px
 @keyframes pula{from{scale:.6}to{scale:1}}
 #pad{grid-area:pad;display:flex;align-items:center;justify-content:center;padding:4px 24px 14px;touch-action:none}
 body.pesq #pad{justify-content:flex-start}body.pdir #pad{justify-content:flex-end}
-body.land.pesq #app{grid-template-areas:"pad palco hud"}body.land #pad{padding:6px 22px}
 #dp{--s:clamp(144px,calc(var(--h) * .28),224px);width:var(--s);height:var(--s);position:relative;touch-action:none}
 #dp i{position:absolute;width:34%;height:34%;background:var(--roxo);border:1px solid var(--borda);display:grid;place-items:center;font-style:normal;font-size:20px;color:var(--ouro)}
 #dp i.on{background:var(--ouro);color:#2c1c31}
@@ -63,11 +62,23 @@ body.land.pesq #app{grid-template-areas:"pad palco hud"}body.land #pad{padding:6
 #dp [data-d="2"]{left:0;top:33%;border-radius:12px 4px 4px 12px}#dp [data-d="0"]{right:0;top:33%;border-radius:4px 12px 12px 4px}
 #dp::after{content:"";position:absolute;left:33%;top:33%;width:34%;height:34%;background:var(--roxo)}
 body.sempad #pad{display:none}
-body.land #app{grid-template-rows:minmax(0,1fr);grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hud palco pad"}
-body.land #hud{flex-direction:column;align-items:stretch;width:112px;padding:8px}
-body.land #hud .info{flex-direction:column;align-items:flex-start;justify-content:center}
-body.land #bPausa,body.land #bSom{width:100%}
-body.land #dp{--s:clamp(140px,calc(var(--h) * .52),204px)}
+/* deitado: o mapa fica com a altura toda; placar, avisos e direcional dividem uma coluna ao lado (nada por cima do mapa) */
+body.land{--dpl:clamp(140px,min(calc(var(--h) * .46),24vw),196px)}
+body.land #app{grid-template-columns:minmax(0,1fr) calc(var(--dpl) + 16px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"palco hud" "palco msg" "palco pad"}
+body.land.pesq #app{grid-template-columns:calc(var(--dpl) + 16px) minmax(0,1fr);grid-template-areas:"hud palco" "msg palco" "pad palco"}
+body.land #hud{flex-wrap:wrap;align-content:flex-start;gap:4px 6px;padding:5px 8px 0}
+body.land #hud .info{flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:1px 6px}
+body.land #hud small{font-size:9px;line-height:1.1}body.land #hud b{font-size:16px;line-height:1.15}body.land #hud #hVidas{font-size:14px;line-height:18px}
+body.land :is(#bPausa,#bSom){flex:1;width:auto;height:44px;min-height:44px}
+body.land #msg{grid-area:msg;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px 6px;overflow:hidden}
+body.land :is(#aviso,#nome,#balao){position:static;transform:none;min-width:0;max-width:100%;box-shadow:none;flex:0 1 auto;overflow:hidden}
+body.land #aviso{font-size:12px;line-height:1.2;padding:2px 8px;border-width:1px}body.land #aviso small{font-size:10.5px;line-height:1.15}
+body.land #nome{font-size:15px;padding:3px 8px}body.land #nome small{font-size:10.5px;line-height:1.15}
+body.land #balao{border-width:2px;padding:1px 10px 1px 3px;gap:4px}body.land #balao canvas{width:28px;height:28px}body.land #balao b{font-size:14px}
+body.land #msg:has(#aviso:not([hidden])) :is(#nome,#balao){display:none}
+body.land #hChefe{position:static;width:90%;height:5px;flex:0 0 auto}
+body.land:is(.pesq,.pdir,*) #pad{justify-content:center;padding:2px 8px 8px}
+body.land #dp{--s:var(--dpl)}
 .ov{position:fixed;left:0;top:0;width:100%;height:var(--h);z-index:20;display:flex;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#1a1326f4 linear-gradient(180deg,#38224ff4,#1a1326f4 70%);padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));text-align:center}
 .ov>div{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
 h1{font:700 clamp(34px,11vw,46px)/.95 MTit,system-ui;text-transform:uppercase;letter-spacing:.5px}
