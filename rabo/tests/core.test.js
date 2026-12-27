@@ -104,3 +104,12 @@ test("bomba saruê deixa fedor que tira vida aos poucos e some depois",()=>{cons
  for(let k=0;k<600&&!s.fedor.length;k++)RS.step(s);assert.strictEqual(s.fedor.length,1);const f=s.fedor[0];o.x=f.x+70;o.y=700-RS.R-1;o.on=true;o.hp=100;
  const vez=s.turns;for(let k=0;k<200;k++)RS.step(s);assert.ok(o.hp<100&&o.hp>=88,"perde aos poucos: "+o.hp);
  for(let k=0;k<60*200&&s.turns<vez+4&&s.state!=="over";k++)RS.step(s);assert.strictEqual(s.fedor.length,0)});
+
+test("robô pensando em fatias escolhe a mesma jogada da conta de uma vez só",()=>{
+ for(const nivel of[1,2,3]){const cfg={seed:21+nivel,per:2,map:"quintal",teams:[{bot:nivel},{bot:nivel}]},a=RS.create(cfg),b=RS.create(cfg),p=RS.botPensa(b);
+  let fatias=0;while(!p.passo(0))fatias++;
+  assert.ok(fatias>50,"não dividiu");assert.deepStrictEqual(p.plano,RS.botPlan(a));assert.strictEqual(b.wind,a.wind)}});
+
+test("robô com pressa fica com a melhor jogada achada até ali",()=>{
+ const s=RS.create({seed:4,per:3,teams:[{bot:3},{bot:3}]}),p=RS.botPensa(s);p.passo(0);p.apressa();
+ let n=0;while(!p.passo(0))assert.ok(++n<2000,"não terminou");assert.ok(Number.isInteger(p.plano.w))});
