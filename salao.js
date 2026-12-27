@@ -160,9 +160,19 @@ const COMECO='26/12/2026';
 const horas=m=>m<60?m+' min':Math.floor(m/60).toLocaleString('pt-BR')+' h'+(m%60?' '+m%60+' min':'');
 const porJogo=l=>{const t=new Map();l.forEach(d=>t.set(d.jogo,(t.get(d.jogo)||0)+d.min));return[...t].sort((a,b)=>b[1]-a[1])};
 const nomeJogo=j=>{const li=[...main.querySelectorAll('li')].find(li=>li.querySelector('.info')&&slug(nome(li))===j);return li?nome(li):j};
+/* "tempo:@AAMMDD:<jogo>" é o tempo de um dia só: fica fora da leitura geral e é lido por período */
+const doDoc=d=>({uid:d.uid,nome:d.nome,min:d.partidas,jogo:d.jogo.slice(d.jogo.startsWith('tempo:@')?14:6)});
+const INICIO_PERIODOS='261226';
+/* AAMMDD de hoje, da segunda-feira desta semana e do dia 1º deste mês, no fuso de São Paulo */
+function inicios(){const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>{p[x.type]=x.value});
+ const hoje=new Date(Date.UTC(+p.year,p.month-1,+p.day)),seg=new Date(hoje-(hoje.getUTCDay()+6)%7*864e5),ymd=d=>d.toISOString().slice(2,10).replace(/-/g,'');
+ return{hoje:ymd(hoje),semana:ymd(seg),mes:ymd(hoje).slice(0,4)+'01'}}
+async function lerPeriodo(periodo){const i=inicios();
+ return(await db.collection('salao_pontos').where('jogo','>=','tempo:@'+i[periodo]).where('jogo','<','tempo:@'+i.hoje+';').limit(5000).get()).docs.map(d=>doDoc(d.data()))}
 async function lerPontos(){
- const tudo=(await db.collection('salao_pontos').orderBy('em','desc').limit(2000).get()).docs.map(d=>d.data()),eTempo=d=>String(d.jogo).startsWith('tempo:');
- const dados=tudo.filter(d=>!eTempo(d)),tempos=tudo.filter(eTempo).map(d=>({uid:d.uid,nome:d.nome,jogo:d.jogo.slice(6),min:d.partidas}));
+ const c=db.collection('salao_pontos'),partes=await Promise.all([c.where('jogo','<','tempo:@').limit(2000).get(),c.where('jogo','>=','tempo:A').limit(2000).get()]);
+ const tudo=partes.flatMap(p=>p.docs.map(d=>d.data())),eTempo=d=>String(d.jogo).startsWith('tempo:');
+ const dados=tudo.filter(d=>!eTempo(d)),tempos=tudo.filter(eTempo).map(doDoc);
  try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
  const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});return{dados,apelidos,tempos}}
 /* perfil: foto, frase, posição no geral e o que a pessoa fez em cada jogo */
@@ -245,7 +255,7 @@ document.head.append(el('style',null,`
 .rk .linha .n{width:24px;text-align:center;font-weight:700;opacity:.7}.rk .linha .av1{width:34px;height:34px;margin:0;font-size:15px;flex:0 0 auto}
 .rk .linha .q{flex:1;min-width:0}.rk .linha .q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .linha .q small{opacity:.7;font-size:12px}
 .rk .linha .t{font-weight:800;font-size:16px;white-space:nowrap}.rk .eu{outline:2px solid #00a99d;background:#00a99d26}
-.rk .chips.modos{padding-bottom:0}.rk .chips.modos button{flex:1}.rk .numeros.tempo{grid-template-columns:1fr 1fr;margin-top:4px}.rk .numeros.tempo b{overflow-wrap:anywhere;font-size:18px}
+.rk .chips.periodos{padding-bottom:0;gap:6px}.rk .chips.periodos[hidden]{display:none}.rk .chips.periodos button{flex:1 0 auto;padding:0 8px}.rk .chips.modos{padding-bottom:0}.rk .chips.modos button{flex:1}.rk .numeros.tempo{grid-template-columns:1fr 1fr;margin-top:4px}.rk .numeros.tempo b{overflow-wrap:anywhere;font-size:18px}
 .rk h4{margin:16px 0 4px;font-size:15px}.rk .dica{margin-top:14px;text-align:center;opacity:.65;font-size:12px}.rk .vazio{text-align:center;padding:26px 8px;opacity:.8}`));
 document.head.append(el('style',null,`
 .conta button,.online button,.chat button,.rk button,.av button{touch-action:manipulation}
@@ -319,18 +329,21 @@ async function ranking(alvo){
  diz('Carregando…');await descarregar();
  let dados,apelidos,tempos;
  try{({dados,apelidos,tempos}=await lerPontos())}catch(e){return diz('Não deu para ler o ranking.')}
- let escolha='',modo='tempo';
+ let escolha='',modo='tempo',periodo='sempre';
+ const lidos={};
  /* ranking de tempo jogado: geral ou de um jogo */
- const nota=()=>el('div',{className:'dica'},'Contagem desde '+COMECO+'. Só vale o tempo com o jogo na tela e você mexendo.');
- const mostraTempo=()=>{const t=new Map();tempos.forEach(d=>{if(!d.min||escolha&&d.jogo!==escolha)return;const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,min:0,l:[]};a.min+=d.min;a.l.push(d);t.set(d.uid,a)});
+ const nota=()=>el('div',{className:'dica'},(periodo==='sempre'?'Contagem desde '+COMECO+'. ':inicios()[periodo]<=INICIO_PERIODOS?'Hoje, Semana e Mês começaram a ser contados em '+COMECO+'. O tempo anterior aparece só em Desde sempre. ':periodo==='semana'?'Semana de segunda a domingo. ':'')+'Só vale o tempo com o jogo na tela e você mexendo.');
+ const mostraTempo=()=>{const lista=periodo==='sempre'?tempos:lidos[periodo];
+  if(!lista){const p=periodo;diz('Carregando…');return void lerPeriodo(p).then(l=>{lidos[p]=l;if(modo==='tempo'&&periodo===p)mostraTempo()}).catch(()=>{if(modo==='tempo'&&periodo===p)diz('Não deu para ler o ranking.')})}
+  const t=new Map();lista.forEach(d=>{if(!d.min||escolha&&d.jogo!==escolha)return;const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,min:0,l:[]};a.min+=d.min;a.l.push(d);t.set(d.uid,a)});
   const todos=[...t.values()].sort((a,b)=>b.min-a.min),o=todos.slice(0,30);
-  if(!o.length){diz('Ainda não há tempo contado aqui. A contagem começou agora: jogue e apareça.');return corpo.append(nota())}
+  if(!o.length){diz(periodo==='sempre'?'Ainda não há tempo contado aqui. A contagem começou agora: jogue e apareça.':'Ainda não há tempo contado neste período. Jogue e apareça.');return corpo.append(nota())}
   corpo.textContent='';const det=a=>escolha?'':'mais jogado: '+nomeJogo(porJogo(a.l)[0][0]),podio=el('div',{className:'podio'});
   [1,0,2].forEach(i=>{const a=o[i],d=el('div',{className:'lugar p'+(i+1)+(a&&user&&a.uid===user.uid?' eu':'')});
    if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,horas(a.min)),el('small',null,escolha?'':nomeJogo(porJogo(a.l)[0][0])),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]));abre(d,a.uid,a.nome)}podio.append(d)});
   corpo.append(podio);o.slice(3).forEach((a,i)=>corpo.append(linha(i+3,a,horas(a.min),det(a))));
   const eu=user?todos.findIndex(a=>a.uid===user.uid):-1;if(eu>=30)corpo.append(linha(eu,todos[eu],horas(todos[eu].min),det(todos[eu])));
-  if(!escolha){corpo.append(el('h4',null,'Jogos mais jogados da turma'));porJogo(tempos.filter(d=>d.min)).slice(0,10).forEach(([j,m],i)=>{const l=el('div',{className:'linha'}),q=el('div',{className:'q'});q.append(el('b',null,nomeJogo(j)));l.append(el('span',{className:'n'},i+1),q,el('span',{className:'t'},horas(m)));corpo.append(l)})}
+  if(!escolha){corpo.append(el('h4',null,'Jogos mais jogados da turma'));porJogo(lista.filter(d=>d.min)).slice(0,10).forEach(([j,m],i)=>{const l=el('div',{className:'linha'}),q=el('div',{className:'q'});q.append(el('b',null,nomeJogo(j)));l.append(el('span',{className:'n'},i+1),q,el('span',{className:'t'},horas(m)));corpo.append(l)})}
   corpo.append(nota())};
  /* Maracutaia Tycoon usa recordes em vez de pontos */
  const recordes=async()=>{diz('Carregando…');let l;
@@ -355,10 +368,12 @@ async function ranking(alvo){
  const tem=new Set([...dados,...tempos].map(d=>d.jogo));nomes.sort((a,b)=>tem.has(slug(b))-tem.has(slug(a)));
  [['','Geral'],...nomes.map(n=>[slug(n),n])].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v==='');
   b.onclick=()=>{escolha=v;chips.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));desenha()};chips.append(b)});
- const desenha=()=>{corpo.scrollTop=0;modo==='tempo'?mostraTempo():escolha==='maracutaia-tycoon'?recordes():mostra()};
+ const desenha=()=>{corpo.scrollTop=0;periodos.hidden=modo!=='tempo';modo==='tempo'?mostraTempo():escolha==='maracutaia-tycoon'?recordes():mostra()};
  const modos=el('div',{className:'chips modos'});[['tempo','Horas jogadas'],['pontos','Pontos']].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v===modo);
   b.onclick=()=>{modo=v;modos.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));desenha()};modos.append(b)});
- chips.before(modos);
+ const periodos=el('div',{className:'chips periodos'});periodos.setAttribute('aria-label','Período');[['hoje','Hoje'],['semana','Semana'],['mes','Mês'],['sempre','Desde sempre']].forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',v===periodo);
+  b.onclick=()=>{periodo=v;periodos.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));desenha()};periodos.append(b)});
+ chips.before(modos,periodos);
  desenha();
 }
 /* chat geral do Salão: as 60 últimas mensagens; some se a regra do banco ainda não estiver ligada */

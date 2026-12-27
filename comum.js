@@ -200,17 +200,25 @@ if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=do
  const poe=()=>(document.querySelector('.topo')||document.body).prepend(b);addEventListener('DOMContentLoaded',poe);if(document.body)poe()}
 /* tempo jogado: só conta com o jogo na tela e a pessoa mexendo (parada há 90 s, para de contar).
    As regras do banco não têm um campo de tempo: cada jogo vira um documento "tempo:<jogo>" em salao_pontos,
-   onde "partidas" são os MINUTOS e "vitorias" fica 0. O ranking de pontos ignora esses documentos. */
+   onde "partidas" são os MINUTOS e "vitorias" fica 0. O ranking de pontos ignora esses documentos.
+   Para os rankings de hoje, semana e mês há também um documento por dia, "tempo:@AAMMDD:<jogo>" (dia de São Paulo).
+   No aparelho, o que falta enviar fica em duas filas: "f" (total) e "d" (por dia). */
 (()=>{
  const F='salao_tempo',le=()=>{try{return JSON.parse(localStorage.getItem(F))||{}}catch(e){return{}}},grava=x=>{try{localStorage.setItem(F,JSON.stringify(x))}catch(e){}};
- const soma=(uid,j,s)=>{const x=le();x.f=x.f||{};const u=x.f[uid]=x.f[uid]||{};u[j]=Math.max(0,(u[j]||0)+s);grava(x)};
+ const soma=(f,uid,k,s)=>{const x=le();x[f]=x[f]||{};const u=x[f][uid]=x[f][uid]||{};u[k]=Math.max(0,(u[k]||0)+s);grava(x)};
+ const fila=(f,uid)=>(le()[f]||{})[uid]||{};
+ const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+ const dia=()=>{const p={};fmt.formatToParts(new Date()).forEach(x=>{p[x.type]=x.value});return p.year.slice(-2)+p.month+p.day};
  let indo=false;
  const envia=async(db,uid,nome)=>{if(indo||!uid||navigator.onLine===false)return;indo=true;
-  try{for(const j of Object.keys((le().f||{})[uid]||{}))for(let v=0;v<15;v++){const min=Math.min(20,Math.floor((((le().f||{})[uid]||{})[j]||0)/60));if(min<1)break;
-    soma(uid,j,-min*60); /* reserva antes de mandar, para duas abas não mandarem o mesmo tempo */
-    try{const ref=db.collection('salao_pontos').doc('tempo:'+j+'_'+uid);
-     await db.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{jogo:'tempo:'+j,uid,nome:(nome||'Jogador').slice(0,24),partidas:(d.exists?d.data().partidas:0)+min,vitorias:0,em:window.firebase.firestore.FieldValue.serverTimestamp()})})}
-    catch(e){soma(uid,j,min*60);return}}}
+  try{for(const f of['f','d'])for(const k of Object.keys(fila(f,uid))){const jogoT=(f==='f'?'tempo:':'tempo:@')+k;
+    for(let v=0;v<15;v++){const min=Math.min(20,Math.floor((fila(f,uid)[k]||0)/60));if(min<1)break;
+     soma(f,uid,k,-min*60); /* reserva antes de mandar, para duas abas não mandarem o mesmo tempo */
+     try{const ref=db.collection('salao_pontos').doc(jogoT+'_'+uid);
+      await db.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{jogo:jogoT,uid,nome:(nome||'Jogador').slice(0,24),partidas:(d.exists?d.data().partidas:0)+min,vitorias:0,em:window.firebase.firestore.FieldValue.serverTimestamp()})})}
+     catch(e){soma(f,uid,k,min*60);return}}
+    /* sobra de menos de um minuto de um dia que já passou não será mais enviada */
+    if(f==='d'&&k.slice(0,6)<dia()&&fila(f,uid)[k]<60){const x=le();delete x.d[uid][k];grava(x)}}}
   finally{indo=false}};
  window.SALAO.tempo={envia};
  let logado='';try{logado=localStorage.getItem('salao_nome')||''}catch(e){}
@@ -220,7 +228,7 @@ if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=do
  ['pointerdown','pointermove','pointerup','touchstart','touchmove','keydown','keyup','wheel','input'].forEach(n=>window.addEventListener(n,()=>{mexeu=Date.now()},{capture:true,passive:true}));
  const conta=()=>{const agora=Date.now(),passou=Math.min(6000,agora-antes);antes=agora;
   if(!slug||!uid||document.hidden||agora-mexeu>90000)return;
-  const x=le(),s=Math.min(passou,x.t?Math.max(0,agora-x.t):passou)/1000;x.t=agora;grava(x);if(s>0)soma(uid,slug,s)};
+  const x=le(),s=Math.min(passou,x.t?Math.max(0,agora-x.t):passou)/1000;x.t=agora;grava(x);if(s>0){soma('f',uid,slug,s);soma('d',uid,dia()+':'+slug.slice(0,26),s)}};
  const manda=()=>{let n='';try{n=localStorage.getItem('salao_nome')||''}catch(e){}if(db&&uid)envia(db,uid,n).catch(()=>{})};
  setTimeout(()=>firebaseDoSalao().then(fb=>{fb.auth().onAuthStateChanged(u=>{uid=u?u.uid:'';db=u?fb.firestore():null;antes=Date.now();manda()})}).catch(()=>{}),1500);
  setInterval(conta,5000);setInterval(manda,60000);
