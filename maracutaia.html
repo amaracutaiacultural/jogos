@@ -482,7 +482,7 @@ function sarueIdeal(S){const min=Math.min(8,Math.max(1,Math.round(areaCasas(S)/3
 const sarueSobra=S=>Math.max(0,count(S,'sarue')-sarueIdeal(S).max);
 const petsOf=S=>{let gato=0;return S.items.filter(i=>CAT[i.t].pet).sort((a,b)=>(b.t==='catuaba')-(a.t==='catuaba')).filter(i=>CAT[i.t].pet!=='cat'||!gato++)};
 // pés de fruta chamam saruês de visita: no máximo um por pé e nunca além do ideal (visita não espanta ninguém)
-const FRUTEIRAS={banana:{sobe:.62},goiabeira:{sobe:1.12},acerola:{sobe:.66}};
+const FRUTEIRAS={banana:{sobe:.62},goiabeira:{sobe:1.12},acerola:{sobe:.66},parreira:{sobe:1.44}};
 const fruteiras=S=>S.items.filter(i=>FRUTEIRAS[i.t]);
 const visitaMax=S=>Math.max(0,Math.min(fruteiras(S).length,sarueIdeal(S).max-count(S,'sarue')));
 function chegaSarue(S,E){const pes=fruteiras(S);if(!pes.length)return;const a=pes[ri(0,pes.length-1)],T_=terr(S);
@@ -499,7 +499,7 @@ function spawnPraga(S,n=1,tipo){S.pragas=S.pragas||[];const pes=S.items.filter(i
 const sarueFator=S=>Math.max(.6,1-sarueSobra(S)*.1);
 function sarueStatus(S){const n=count(S,'sarue')+visitaMax(S),p=(S.pragas||[]).length,{min,max}=sarueIdeal(S),m=pragaMax(S);
   const est=n<min?'poucos':n>max?'demais':'bom';
-  const txt={poucos:n?'Poucos: plante mais um pé de fruta':'Sem saruê: plante goiabeira, bananeira ou acerola',bom:'Bom: eles limpam o quintal',demais:'Demais: está espantando visitante'}[est];
+  const txt={poucos:n?'Poucos: plante mais um pé de fruta':'Sem saruê: plante goiabeira, bananeira, acerola ou parreira',bom:'Bom: eles limpam o quintal',demais:'Demais: está espantando visitante'}[est];
   return{n,p,min,max,est,txt,linha:'saruês na noite: '+n+' · ideal '+min+' a '+max,
     cor:est==='demais'||p>m/2?'#ff8a70':est==='poucos'||p>m/4?'#ffd34d':'#8fe39a',icone:est==='demais'?'🚫':est==='poucos'?'⚠️':'✅'};}
 function bichos(S,E,dt){
@@ -881,7 +881,7 @@ function closeNight(S,E){
   S.publico=E.peak;
   const sb=sarueStatus(S), ideal=sb.min+' a '+sb.max, praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
   if(sb.est==='demais') tips.unshift(`Saruê demais espanta visitante: o ideal para a sua casa e público é ${ideal} (toque neles para vender).`);
-  else if((praga||(S.pragas||[]).length>pragaMax(S)/3)&&sb.est==='poucos') tips.unshift(sb.n?`Ainda sobra praga: mais um pé de fruta chama mais saruê (ideal para a sua casa e público: ${ideal}).`:`Pernilongo, escorpião e fruta caída incomodam: plante goiabeira, bananeira ou acerola (Obra › Bichos) que os saruês vêm sozinhos.`);
+  else if((praga||(S.pragas||[]).length>pragaMax(S)/3)&&sb.est==='poucos') tips.unshift(sb.n?`Ainda sobra praga: mais um pé de fruta chama mais saruê (ideal para a sua casa e público: ${ideal}).`:`Pernilongo, escorpião e fruta caída incomodam: plante goiabeira, bananeira, acerola ou parreira (Obra › Bichos) que os saruês vêm sozinhos.`);
   // a equipe de limpeza recolhe um pouco do que sobrou
   S.pragas=(S.pragas||[]).slice(S.staff.limpeza*3);
   const r={pinturas:E.pinturas||0,palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
@@ -967,6 +967,7 @@ CAT.cathouse.n='Casinha do Catuaba';
 // pés de fruta: é assim que os saruês chegam. A toca de saruê não é mais vendida (quem já tem continua com ela)
 CAT.sarue.hidden=1;
 CAT.goiabeira={n:'Goiabeira',c:18000,cat:'Plantas',solid:1,beauty:4,fruta:1,d:'Pé de goiaba. À noite chama saruê, que sobe para comer e limpa as pragas.'};
+CAT.parreira={n:'Parreira de uva',c:20000,cat:'Plantas',solid:1,beauty:4,fruta:1,d:'Pérgula de madeira carregada de uva. À noite chama saruê, que sobe para comer e limpa as pragas.'};
 CAT.acerola={n:'Pé de acerola',c:14000,cat:'Plantas',solid:1,beauty:3,fruta:1,d:'Carregadinho de acerola. À noite chama saruê, que sobe para comer e limpa as pragas.'};
 Object.assign(CAT.banana,{fruta:1,d:'Bananeira com cacho. À noite chama saruê, que sobe para comer e limpa as pragas.'});
 })();
@@ -1077,7 +1078,7 @@ const estrelas=S=>lim(1+Math.floor(S.des.pts/20),1,5);
 const desenhoEstrelas=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 
 // ---------- o que cada estrela libera
-const LIVRES=new Set(['chair','chair2','table','counter','fridge','freezer','snack','toilet','toilet2','bin','speaker','djbooth','awning','tenda_gazebo','banana','goiabeira','acerola','laje','bench','mesa_arte','catuaba','lamp','plant','fern']);
+const LIVRES=new Set(['chair','chair2','table','counter','fridge','freezer','snack','toilet','toilet2','bin','speaker','djbooth','awning','tenda_gazebo','banana','goiabeira','acerola','parreira','laje','bench','mesa_arte','catuaba','lamp','plant','fern']);
 function estrelaDe(t){const c=CAT[t];if(!c||c.floor||c.wall||LIVRES.has(t))return 1;
   if(t==='art_marina')return 5;
   const v=c.c/100;if(c.perf)return v<=500?2:v<=1100?3:4;
@@ -1495,6 +1496,19 @@ Object.assign(MODELS,{
    for(let i=0;i<13;i++){const a=i*2.4,d=.4+(i%3)*.07,y=1.02+(i%5)*.13;M.p(G.sph(.068,10),i%4?'#d9d85a':'#a9c24a',Math.cos(a)*d,y,Math.sin(a)*d,0,0,0,1,1.12,1);M.p(G.sph(.014,5),'#5a4a2a',Math.cos(a)*d,y-.077,Math.sin(a)*d)}
    for(const [x,z] of [[.3,.32],[-.34,.2]])M.p(G.sph(.062,9),'#d9d85a',x,.06,z);
    M.p(G.sph(.075,10),'#c9cc52',.14,.045,.38,0,0,0,1,.55,1);M.p(G.sph(.058,10),'#ef6f7e',.14,.075,.38,0,0,0,1,.3,1);M.p(G.sph(.02,6),'#f7c9b4',.14,.092,.38,0,0,0,1,.4,1)},
+ parreira:M=>{
+   // pérgula de quatro pés com ripado; o tronco sobe torcido por um deles, folhas por cima e cachos pendurados
+   const MAD='#8a5a38',ESC='#6e442a';
+   for(const x of [-.4,.4])for(const z of [-.34,.34]){box(M,MAD,.07,1.32,.07,x,.66,z);box(M,ESC,.11,.06,.11,x,.03,z)}
+   for(const z of [-.34,.34])box(M,ESC,.98,.07,.07,0,1.31,z);
+   for(let i=0;i<5;i++)box(M,MAD,.05,.045,.86,-.4+i*.2,1.365,0);
+   for(let i=0;i<9;i++){const t=i/8,a=t*9;cyl(M,'#5c4030',.036-t*.012,.19,-.4+Math.cos(a)*.055,.09+t*1.2,.34+Math.sin(a)*.055,.042-t*.012,7,Math.sin(a)*.35,-Math.cos(a)*.35)}
+   for(let i=0;i<4;i++)cyl(M,'#5c4030',.014,.36,-.27+i*.21,1.4,.22-i*.17,.018,6,.6,1.35);
+   for(let i=0;i<46;i++){const x=rnd()*.92-.46,z=rnd()*.8-.4,c=['#3f7a3a','#569142','#74a94c'][i%3],y=1.4+rnd()*.07,ry=rnd()*6.28;
+     M.p(G.sph(1,7),c,x,y,z,rnd()*.3-.15,ry,rnd()*.3-.15,.11,.018,.085);M.p(G.sph(1,6),c,x+Math.cos(ry)*.06,y+.008,z-Math.sin(ry)*.06,0,ry+.9,0,.07,.015,.045)}
+   const cacho=(x,y,z,c,c2)=>{cyl(M,'#6f7a34',.008,.1,x,y+.08,z,.008,5);[[5,.052,0],[4,.043,-.055],[3,.03,-.108],[1,0,-.156]].forEach(([n,rr,dy],k)=>{for(let j=0;j<n;j++){const a=j*6.28/n+k;sph(M,(j+k)%3?c:c2,.036,x+Math.cos(a)*rr,y+dy,z+Math.sin(a)*rr)}})};
+   [[-.26,1.18,.3],[.02,1.15,.34],[.28,1.19,.28],[.38,1.16,-.04],[-.38,1.17,-.1],[-.12,1.19,-.31],[.2,1.15,-.32],[.04,1.2,.02]].forEach(([x,y,z],i)=>cacho(x,y,z,i%4===3?'#a9c24a':'#6b2f7d',i%4===3?'#c3d464':'#8a46a0'));
+   for(let i=0;i<3;i++)M.p(G.sph(.028,6),'#6b2f7d',.22+i*.05,.028,.3-(i%2)*.06)},
  acerola:M=>{
    // arvoreta baixa de galhos finos, folha miúda e muita fruta vermelha
    for(let i=0;i<5;i++){const a=i*1.26,x=Math.cos(a),z=Math.sin(a);cyl(M,'#7a5a3e',.016,.72,x*.1,.34,z*.1,.032,6,z*.3,-x*.3)}
@@ -3173,7 +3187,7 @@ function comando(txt){
   else if(t==='sol'){if(E){E.rain=null;r=sim('O tempo abriu.')}else{S.tempo='sol';S.forecast=0;r=sim('Próxima festa sem chuva.')}}
   else if(t==='fama'){S.rep=100;if(E)for(const v of E.vis)v.sat=100;r=sim(E?'Todo mundo feliz e reputação 100!':'Reputação 100!')}
   else if(t==='limpar pragas'||t==='limpar'){S.pragas=[];if(E){E.trash=[];E.dirt=0;for(const w of E.workers)if(w.role==='limpeza'&&w.job&&w.job!=='wc')w.job=null}r=sim('Casa limpinha, sem praga nenhuma.')}
-  else if(m=t.match(/^saru(?:e|es)(?: (\d+))?$/)){if(E)r=nao(fechada);else{const n=Math.min(5,Math.max(1,+(m[1]||1)));let q=0;while(q<n&&ganha(['goiabeira','banana','acerola'][q%3],1))q++;
+  else if(m=t.match(/^saru(?:e|es)(?: (\d+))?$/)){if(E)r=nao(fechada);else{const n=Math.min(5,Math.max(1,+(m[1]||1)));let q=0;while(q<n&&ganha(['goiabeira','banana','acerola','parreira'][q%4],1))q++;
     r=q?sim((q>1?q+' pés de fruta plantados':'Um pé de fruta plantado')+': os saruês aparecem à noite.'):nao('Não achei lugar livre.')}}
   else if(t==='catuaba'||t==='marina'){const k=t==='marina'?'art_marina':'catuaba';
     if(S.items.some(i=>i.t===k))r=nao(t==='marina'?'A Marina já está na casa.':'O Catuaba já está na casa.');else if(E)r=nao(fechada);else r=ganha(k,1)?sim(t==='marina'?'A Marina chegou, de peruca roxa!':'O Catuaba chegou. Faz um carinho!'):nao('Não achei lugar livre: abra espaço no chão.')}
@@ -3635,7 +3649,7 @@ const HELP=[
  ['✋ Mudar de lugar','<b>Segure o dedo</b> (ou o botão do mouse) em um objeto já colocado e arraste: verde pode, vermelho não. Não cobra nada. Em <b>Obra › ✋ Arrastar</b> dá para arrumar vários seguidos, sem esperar.'],
  ['🎭 Artistas','Em <b>Obra › Artistas</b>. Eles se apresentam durante a festa; o povo para, assiste, aplaude, fica mais feliz e põe dinheiro no chapéu. Dá para arrastar, colocar em qualquer andar e na piscina vazia. A <b>Marina</b>, de peruca roxa, é a estrela: entra em cena a partir das 21h e só pode uma.'],
  ['✨ Luzinhas','Em <b>Obra › Luzinhas</b>. <b>Varal</b> (aparece também em <b>Luz e som</b>): toque nas duas pontas, em paredes, objetos ou no chão, até 80 casas. <b>↕</b> escolhe a altura. Arraste uma ponta ou o fio para mudar. <b>Fita de LED</b> e <b>pisca-pisca</b>: toque no balcão, escada, rampa, piso de palco, piscina ou objeto. A cor muda no botão 🎨. Tocando no objeto dá para trocar ou tirar.'],
- ['🐱 Catuaba e saruês','Em <b>Obra › Bichos</b>. O <b>Catuaba</b> passeia na festa, o povo faz carinho e fica mais feliz. Os <b>saruês</b> não se compram: plante <b>goiabeira, bananeira ou pé de acerola</b> que eles aparecem sozinhos, principalmente à noite, sobem no pé para comer fruta e limpam pernilongo, escorpião, bichinho e fruta caída. Mais pés, mais chance (no máximo o <b>ideal</b> para o tamanho e o público da casa). Quem já tinha saruê continua com ele; saruê próprio acima do ideal espanta visitante.'],
+ ['🐱 Catuaba e saruês','Em <b>Obra › Bichos</b>. O <b>Catuaba</b> passeia na festa, o povo faz carinho e fica mais feliz. Os <b>saruês</b> não se compram: plante <b>goiabeira, bananeira, pé de acerola ou parreira de uva</b> que eles aparecem sozinhos, principalmente à noite, sobem no pé para comer fruta e limpam pernilongo, escorpião, bichinho e fruta caída. Mais pés, mais chance (no máximo o <b>ideal</b> para o tamanho e o público da casa). Quem já tinha saruê continua com ele; saruê próprio acima do ideal espanta visitante.'],
  ['🖼 Na parede','Quadros, neon, telão, caixas e outros grudam nas paredes. Toque no enfeite para trocar de lado, subir, descer, deslizar ou mudar o estilo (quando houver).'],
  ['🎉 Noite','O DJ precisa da cabine; sem cabine, use a playlist. Cada atendente precisa de um módulo de balcão. Divulgação traz mais gente. Muita gente sem estrutura vira fila.'],
  ['🥤 Estoque e comidas','Água e refrigerante desde o começo. Depois da 1ª noite: estante de salgadinhos. Para vender cerveja, toque em <b>Comprar freezer</b> em Estoque, coloque e compre as latas. Geladeira aumenta o estoque. Barracas e jogos dão lucro sozinhos, sem estoque.'],
