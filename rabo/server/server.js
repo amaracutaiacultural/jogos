@@ -103,14 +103,16 @@ function passo(sala){
   if(s.turns!==sala.turno){sala.turno=s.turns;sala.entrada={x:0,y:0};sala.robo={espera:1.3,pensa:null,plano:null};sala.ausente=0}
   if(s.teams[s.turn].bot){
     const b=sala.robo;
-    if(b&&s.state==="play"&&(s.cur.on||s.timer<22)){
+    if(b&&b.ex){ /* andando, mirando ou fugindo */
+      const r=b.ex.passo();sala.entrada=r.input||{x:0,y:0};
+      if(r.mira)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",r.mira);
+      if(r.atirou)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",null);
+      if(r.fim)sala.robo=null;
+    }else if(b&&s.state==="play"&&(s.cur.on||s.timer<22)){
       b.espera-=RS.DT;
       /* começa a pensar um pouco antes da hora; a conta é feita em fatias (ver "pensar") */
       if(!b.plano&&!b.pensa&&b.espera<1)b.pensa=RS.botPensa(s);
-      if(b.espera<=0){
-        if(!b.plano){if(b.pensa.plano){b.plano=b.pensa.plano;RS.selectWeapon(s,b.plano.w);if(b.plano.ang!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",{ang:b.plano.ang,pow:b.plano.pow});b.espera=.9}}
-        else{if(!RS.botAct(s,b.plano))RS.endTurn(s);sala.robo=null}
-      }
+      if(b.espera<=0&&b.pensa.plano){b.plano=b.pensa.plano;b.ex=RS.botExec(s,b.plano)}
     }
   }else if((!dono||!dono.sid)&&s.state==="play"&&(sala.ausente+=RS.DT)>8){RS.endTurn(s)}
   if(sala.entrada.ate<Date.now())sala.entrada={x:0,y:0};
