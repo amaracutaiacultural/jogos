@@ -223,9 +223,9 @@ function rotulo(g,t){
  const z=clamp(cam.z,.8,1.4),ativo=g===s.cur&&s.state!=="over";
  cx.save();cx.translate(g.x,g.y-43);cx.scale(1/z,1/z);
  cx.font="12px Lilita, sans-serif";cx.textAlign="center";cx.textBaseline="middle";
- const txt=g.nome,w=cx.measureText(txt).width+27;
- cx.fillStyle="#1d1630c8";round(-w/2,-8,w,16,8);cx.fill();cx.fillStyle=CORES[g.t];cx.beginPath();cx.arc(-w/2+9,0,7,0,7);cx.fill();
- cx.fillStyle="#1d1630";forma(g.t,-w/2+9,0);cx.fillStyle="#fff";cx.fillText(txt,7.5,.5);
+ const txt=g.nome,w=cx.measureText(txt).width+25;
+ cx.fillStyle="#1d1630c8";round(-w/2,-8,w,16,8);cx.fill();cx.fillStyle=CORES[g.t];forma(g.t,-w/2+10,0);
+ cx.fillStyle="#fff";cx.fillText(txt,7,.5);
  cx.fillStyle="#1d1630";round(-19,10,38,6,3);cx.fill();cx.fillStyle=CORES[g.t];round(-18,11,Math.max(2,36*g.hp/100),4,2);cx.fill();
  if(ativo){const b=Math.sin(t*6)*3;cx.fillStyle="#ffd23f";cx.strokeStyle="#1d1630";cx.lineWidth=2.5;cx.beginPath();cx.moveTo(0,-13+b);cx.lineTo(-9,-25+b);cx.lineTo(9,-25+b);cx.closePath();cx.lineWidth=4;cx.stroke();cx.fill()}
  else if(s.state!=="over"&&RS.proxima(s,g.t)===g){cx.font="10px Lilita,sans-serif";const l=cx.measureText("PRÓXIMA").width+12;cx.fillStyle=CORES[g.t];cx.strokeStyle="#1d1630";cx.lineWidth=2;round(-l/2,-25,l,13,6);cx.fill();cx.stroke();cx.fillStyle="#1d1630";cx.fillText("PRÓXIMA",0,-18)}
@@ -497,7 +497,7 @@ function forma(i,x,y){
 let usarAntes=false;
 function hud(){
  const key=s.teams.map((t,i)=>{const gs=s.geckos.filter(g=>g.t===i);return Math.round(gs.reduce((a,g)=>a+g.hp,0)/gs.length)}).join()+"|"+s.turn+"|"+s.teams.map((q,i)=>{const p=RS.proxima(s,i);return p?p.nome:""}).join();
- if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").dataset.n=s.teams.length;$("teams").classList.toggle("muitos",s.teams.length>2);requestAnimationFrame(medidas);$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><img class="cara" src="${cara(i)}" alt=""><i class="simb" aria-hidden="true"><svg viewBox="0 0 10 10">${FORMAS[i]}</svg></i><p><span>${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
+ if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").dataset.n=s.teams.length;$("teams").classList.toggle("muitos",s.teams.length>2);requestAnimationFrame(medidas);$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><img class="cara" src="${cara(i)}" alt=""><p><span><svg class="simb" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">${FORMAS[i]}</svg><b class="n">${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</b></span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
  relogio();vento();
  const meu=meuBando(),minha=meu===s.turn,i=minha||meu<0?s.weapon:(jeito[meu]||0),dono=meu<0?s.turn:meu;
  const w=RS.WEAPONS[i],n=s.teams[dono].ammo[i],key2=i+":"+n+":"+minha;
@@ -754,7 +754,8 @@ const zoomInicial=()=>VH>VW?1.05:clamp(Math.min(VH/350,VW/520),.8,1.5);
 /* onde ficam o placar e a barra de armas, para o mapa pequeno, o menu e os avisos não caírem em cima */
 let miniY=58;
 function medidas(){if(!document.body.classList.contains("jogando"))return;const l=$("linha2").getBoundingClientRect(),b=$("barra").getBoundingClientRect(),raiz=document.documentElement.style;
- miniY=Math.round(l.top+8);raiz.setProperty("--menu",Math.round(l.bottom+6)+"px");if(b.height)raiz.setProperty("--avisos",Math.round(innerHeight-b.top+6)+"px")}
+ miniY=Math.round(l.bottom+6);   /* o mapa fica embaixo do botão de pausa */
+ raiz.setProperty("--menu",Math.round(l.bottom+6)+"px");if(b.height)raiz.setProperty("--avisos",Math.round(innerHeight-b.top+6)+"px")}
 function resize(){const emPe=VH>VW,antes=VW;DPR=Math.min(MAXD[cfgv.qual],devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;miniDirty=true;joyEnd();
  if(antes&&emPe!==VH>VW&&s)cam.z=zoomInicial();medidas()}
 addEventListener("resize",resize);
