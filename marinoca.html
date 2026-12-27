@@ -229,6 +229,11 @@ const fase2cen=f=>CENARIOS[FASES[f-1][1]];
 const CHAVE='marinoca_v1';
 let DB={opts:{mus:true,fx:true,voz:true,pad:'centro',sens:'media'},tut:false,modo:'lab',dif:1,livre:{lab:1,cob:1},rec:{},run:null,perucas:0};
 try{const g=JSON.parse(localStorage.getItem(CHAVE));if(g){DB={...DB,...g,opts:{...DB.opts,...g.opts},livre:{...DB.livre,...g.livre}}}}catch(e){}
+/* progresso estragado não pode travar a abertura */
+if(!DB.rec||typeof DB.rec!=='object')DB.rec={};
+if(![0,1,2].includes(DB.dif))DB.dif=1;if(DB.modo!=='cob')DB.modo='lab';
+for(const m of ['lab','cob'])DB.livre[m]=Math.min(MAXFASE,Math.max(1,DB.livre[m]|0));
+{const r=DB.run;if(r&&!((r.modo==='lab'||r.modo==='cob')&&[0,1,2].includes(r.dif)&&Number.isInteger(r.fase)&&r.fase>=1&&r.fase<=MAXFASE))DB.run=null;else if(r){r.pontos=+r.pontos||0;r.vidas=r.vidas|0||3}}
 if(DB.opts.pad===true)DB.opts.pad='centro';if(DB.opts.pad===false)DB.opts.pad='nao';
 const salva=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(DB))}catch(e){}};
 
