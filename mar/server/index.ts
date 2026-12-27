@@ -82,8 +82,22 @@ function leave(r: Room, m: Member) {
     const next = r.members.find(x => !x.bot && x.sid && x.id !== m.id);
     if (next) r.host = next.id;
   }
-  if (!r.members.some(x => !x.bot)) rooms.delete(r.code); else sendRoom(r);
+  if (!r.members.some(x => !x.bot)) rooms.delete(r.code);
+  else { if (!r.members.some(x => x.sid)) r.emptySince = Date.now(); sendRoom(r); }   // sala abandonada expira
 }
+
+/* limite por endereço para criar sala e tentar código */
+const ipHits = new Map<string, { n: number; t: number }>();
+function ipOk(s: Socket) {
+  const h = s.handshake.headers, t = Date.now();
+  const ip = String(h['cf-connecting-ip'] || h['x-forwarded-for'] || s.handshake.address).split(',')[0].trim();
+  if (ipHits.size > 5000) ipHits.clear();
+  const b = ipHits.get(ip) || { n: 30, t };
+  b.n = Math.min(30, b.n + (t - b.t) / 2000); b.t = t; ipHits.set(ip, b);
+  if (b.n < 1) return false;
+  b.n--; return true;
+}
+const MUITO = { error: 'Muitas tentativas. Espere um minuto.' };
 
 io.on('connection', (socket: Socket) => {
   let room: Room | undefined, me: Member | undefined;
@@ -117,12 +131,14 @@ io.on('connection', (socket: Socket) => {
     if (r.members.length >= r.max) return { error: 'Sala cheia.' };
     const m = newMember(r, p, socket.id); r.members.push(m); return attach(r, m);
   };
-  on('create', p => create(p, false));
+  on('create', p => ipOk(socket) ? create(p, false) : MUITO);
   on('quickjoin', p => {
+    if (!ipOk(socket)) return MUITO;
     const r = [...rooms.values()].find(r => r.public && !r.game && r.members.length < r.max);
     return r ? join(r, p) : create(p, true);
   });
   on('join', p => {
+    if (!ipOk(socket)) return MUITO;
     const r = rooms.get(clean(p.code, 6).toUpperCase());
     return r ? join(r, p) : { error: 'Sala não encontrada.' };
   });
@@ -208,6 +224,7 @@ setInterval(() => {
   for (const r of rooms.values()) {
     if (r.emptySince && now - r.emptySince > IDLE_MS) { rooms.delete(r.code); continue; }
     const g = r.game; if (!g || r.emptySince) continue;
+    try {
     const before = g.phase + g.current() + g.round;
     g.tick(now);
     const bot = r.members.find(m => m.id === g.current() && m.bot);
@@ -223,6 +240,7 @@ setInterval(() => {
     for (const m of r.members) if (m.bot && g.get(m.id)?.alive === false && g.get(m.id)!.fogRound !== g.round && Math.random() < 0.05)
       g.fog(m.id, randomInt(g.size - 2), randomInt(g.size - 2));
     if (g.log.length || before !== g.phase + g.current() + g.round) sendGame(r);
+    } catch (e) { console.error('mar sala', r.code, e); r.game = null; for (const m of r.members) if (m.sid) io.to(m.sid).emit('lobby'); sendRoom(r); }
   }
 }, 200).unref();
 
