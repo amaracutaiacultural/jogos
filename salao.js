@@ -127,17 +127,21 @@ function entrarNumero(){
 /* ranking: 1 ponto por partida terminada, 3 por vitória */
 const agora=()=>firebase.firestore.FieldValue.serverTimestamp();
 let enviando=false;
-async function descarregar(){
- if(!user||enviando)return;enviando=true;
+/* o banco recusa somar no mesmo documento duas vezes em menos de 30 s: o recusado fica na fila, os outros jogos seguem,
+   e há uma nova tentativa depois desse prazo */
+async function descarregar(denovo){
+ if(!user||enviando)return;enviando=true;let falta=false;
  if(window.SALAO.tempo)try{await window.SALAO.tempo.envia(db,user.uid,meu())}catch(e){}
  try{let f={};try{f=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
-  for(const [jogo,x] of Object.entries(f)){const ref=db.collection('salao_pontos').doc(jogo+'_'+user.uid),d=await ref.get(),a=d.exists?d.data():{partidas:0,vitorias:0};
+  for(const [jogo,x] of Object.entries(f))try{const ref=db.collection('salao_pontos').doc(jogo+'_'+user.uid),d=await ref.get(),a=d.exists?d.data():{partidas:0,vitorias:0};
    const p=Math.min(20,x.p),v=Math.min(p,x.v);
    await ref.set({jogo,uid:user.uid,nome:meu(),partidas:a.partidas+p,vitorias:a.vitorias+v,em:agora()});guardado=null;
    let n={};try{n=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
    if(n[jogo]){n[jogo].p-=p;n[jogo].v-=v;if(n[jogo].p<=0)delete n[jogo]}
-   try{localStorage.setItem('salao_fila',JSON.stringify(n))}catch(e){}}
+   try{localStorage.setItem('salao_fila',JSON.stringify(n))}catch(e){}
+   if(x.p>p)falta=true}catch(e){falta=true}
  }catch(e){}enviando=false;
+ if(falta&&!denovo)setTimeout(()=>descarregar(true),35000);
 }
 /* o apelido acompanha a conta, em qualquer aparelho */
 async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()});guardado=null}catch(e){}}

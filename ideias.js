@@ -73,12 +73,28 @@ function preencher(){const nome=ls('salao_nome');if(!nome)return;document.queryS
  c.dataset.salao=nome;c.value=nome.slice(0,c.maxLength>0?c.maxLength:12);c.dispatchEvent(new Event('input',{bubbles:true}))})}
 const vigiar=()=>{preencher();new MutationObserver(preencher).observe(document.body,{childList:true,subtree:true});addEventListener('storage',preencher)};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',vigiar):vigiar();
+/* Nas telas de texto e formulário, 💡 e ❓ saem da lateral e vão para uma faixa própria no alto da tela,
+   que rola junto com ela: assim não cobrem título, texto nem campo, em pé ou deitado. */
+const CANTO={'Chumbo Grosso':'#sHome','Mutirão':'#sHome','Matiz':'#sHome','Miragem':'#sHome','Palavra-Chave':'#sHome',
+ 'Orixá.DLL':'.screen:has(>.menu)','Marinoca Fome Fome':'#ovTut'};
+function cantinho(sel){
+ css.textContent+='.ij-b.aj-c,.tut-b.aj-c{position:absolute!important;top:calc(6px + env(safe-area-inset-top))!important;bottom:auto!important;left:auto!important;right:calc(8px + env(safe-area-inset-right))!important;width:44px!important;height:40px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:10px!important;transform:none!important}'
+  +'.tut-b.aj-c{right:calc(58px + env(safe-area-inset-right))!important}.aj-tela{padding-top:calc(52px + env(safe-area-inset-top))!important}';
+ const botoes=new Set();
+ const ver=()=>{document.querySelectorAll('.ij-b,.tut-b').forEach(b=>botoes.add(b));
+  let t=null;try{t=[...document.querySelectorAll(sel)].find(e=>e.getClientRects().length)||null}catch(e){}
+  document.querySelectorAll('.aj-tela').forEach(e=>{if(e!==t)e.classList.remove('aj-tela')});
+  botoes.forEach(b=>{if(b.dataset.fora)return;
+   if(t){if(b.parentNode!==t){if(getComputedStyle(t).position==='static')t.style.position='relative';b.classList.add('aj-c');t.append(b)}t.classList.add('aj-tela')}
+   else if(b.classList.contains('aj-c')){b.classList.remove('aj-c');document.body.append(b)}})};
+ ver();setInterval(ver,300)}
 const ini=()=>{document.head.append(css);const jogo=eu.dataset.jogo;if(!jogo)return;placar(jogo);
  const jogando=EM_JOGO[jogo];
  if(jogando){css.textContent+='html[data-partida="1"] .ij-b,html[data-partida="1"] .tut-b{display:none!important}';
   const ver=()=>{let r=false;try{r=!!jogando()}catch(e){}document.documentElement.dataset.partida=r?'1':'0'};ver();setInterval(ver,300)}
  const b=el('button',{type:'button',className:'ij-b',title:'Mandar ideia'},'💡');b.setAttribute('aria-label','Mandar ideia ou sugestão');
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();abrir(jogo)};document.body.append(b);
- addEventListener('pointerdown',e=>{if(!jogando&&e.target.tagName==='CANVAS')b.remove()},true)};
+ addEventListener('pointerdown',e=>{if(!jogando&&e.target.tagName==='CANVAS'){b.dataset.fora='1';b.remove()}},true);
+ if(CANTO[jogo])cantinho(CANTO[jogo])};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',ini):ini();
 })();

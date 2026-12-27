@@ -276,11 +276,12 @@ if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=do
  let indo=false;
  const envia=async(db,uid,nome)=>{if(indo||!uid||navigator.onLine===false)return;indo=true;
   try{for(const f of['f','d'])for(const k of Object.keys(fila(f,uid))){const jogoT=(f==='f'?'tempo:':'tempo:@')+k;
-    for(let v=0;v<15;v++){const min=Math.min(20,Math.floor((fila(f,uid)[k]||0)/60));if(min<1)break;
-     soma(f,uid,k,-min*60); /* reserva antes de mandar, para duas abas não mandarem o mesmo tempo */
+    /* um envio por documento de cada vez (o banco recusa outro em menos de 30 s); o resto vai na próxima rodada */
+    const min=Math.min(20,Math.floor((fila(f,uid)[k]||0)/60));
+    if(min>=1){soma(f,uid,k,-min*60); /* reserva antes de mandar, para duas abas não mandarem o mesmo tempo */
      try{const ref=db.collection('salao_pontos').doc(jogoT+'_'+uid);
       await db.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{jogo:jogoT,uid,nome:(nome||'Jogador').slice(0,24),partidas:(d.exists?d.data().partidas:0)+min,vitorias:0,em:window.firebase.firestore.FieldValue.serverTimestamp()})})}
-     catch(e){soma(f,uid,k,min*60);return}}
+     catch(e){soma(f,uid,k,min*60);continue}} /* recusado: volta para a fila e segue para o próximo jogo */
     /* sobra de menos de um minuto de um dia que já passou não será mais enviada */
     if(f==='d'&&k.slice(0,6)<dia()&&fila(f,uid)[k]<60){const x=le();delete x.d[uid][k];grava(x)}}}
   finally{indo=false}};
