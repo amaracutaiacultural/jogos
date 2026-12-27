@@ -93,6 +93,7 @@ table.sc tr.me td{color:var(--gold)}
     <button id="bCreate" class="go">Criar sala</button>
     <div class="row" style="align-items:end"><div><label for="code">Código da sala</label><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" enterkeyhint="go"></div><button id="bJoin" style="flex:0 1 120px">Entrar</button></div>
     <button id="bSolo" class="ghost">Treinar sozinho contra bots</button>
+    <button id="bNov" class="ghost">Novidades</button>
     <div id="err1" class="err" role="alert"></div>
    </div>
   </div>
@@ -130,6 +131,18 @@ table.sc tr.me td{color:var(--gold)}
 
 <canvas id="cv"></canvas>
 <button id="bMenu" aria-label="Pausar"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+
+<div id="oNov" class="over" hidden style="z-index:50">
+ <div class="card" style="max-width:380px;max-height:calc(100dvh - 24px);overflow:auto;gap:8px">
+  <h2>Novidades</h2>
+  <p style="margin:0"><b>Visuais:</b> Cordel, Sombra e Lanterna e Massinha. Quem cria a sala escolhe.</p>
+  <p style="margin:0"><b>Armas:</b> Raio, Serra e Congelador.</p>
+  <p style="margin:0"><b>Item:</b> Vampiro.</p>
+  <p style="margin:0"><b>Avisos de sequência</b> de abates.</p>
+  <p style="margin:0"><b>Mapas:</b> Metrô, Matagal, Fábrica e Arraial.</p>
+  <button data-nov class="go">Entendi</button>
+ </div>
+</div>
 
 <div id="oMenu" class="over" hidden>
  <div class="card">
@@ -1297,6 +1310,12 @@ function artLoop(now){if(!artOn)return;requestAnimationFrame(artLoop);const r=ac
  drawWalls(g,x0,x1,y0,y1);g.restore()}
 setMap(0);
 showScreen('home');
+/* ================= novidades: uma vez por versão, só na tela inicial ================= */
+(()=>{const V='2026-12-27',K='cg-novidades',o=$('oNov');
+const abre=()=>{o.hidden=false;sset(K,V)};
+$('bNov').onclick=abre;o.onclick=e=>{if(e.target===o||e.target.closest('[data-nov]'))o.hidden=true};
+if(sget(K)!==V){if(!sget('cg-name'))sset(K,V);else if(!new URLSearchParams(location.search).get('sala'))abre()}
+$('bCreate').addEventListener('click',()=>o.hidden=true);})();
 </script>
 <script>/* aba, atalho ou app abertos há dias continuam com o jogo antigo: se saiu versão nova, recarrega, mas só na tela inicial */
 (()=>{if(!window.fetch)return;const arqs=[location.pathname,'chumbo-visual.js','chumbo-vis-a.js','chumbo-vis-b.js','chumbo-vis-c.js','comum.js','ideias.js'];

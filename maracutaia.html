@@ -3962,7 +3962,7 @@ const HELP=[
  ['⭐ Missões e mapas','Cada mapa tem missões com prêmio em dinheiro. Nos mapas lisos você começa do zero e pode ligar o <b>dinheiro livre</b> no painel Noite.'],
  ['🆘 Travou?','<b>Fila na bebida:</b> mais atendente e balcão. <b>Banheiro:</b> instale outro. <b>Achou caro:</b> baixe os preços. <b>Sem lugar:</b> cadeiras e sofás. <b>Sujo:</b> limpeza e lixeiras. <b>Prejuízo:</b> DJ mais barato ou playlist grátis.'],
 ];
-function help(){if(!HELP.some(h=>h[0]==='Visitar maracutaias'))HELP.push(['Visitar maracutaias','O botão <b>Visitar</b> mostra as casas de outras pessoas. Dá para andar pela casa, girar, mudar de andar e curtir, sem mexer em nada. Para a sua aparecer lá, escolha um apelido na mesma tela. Desmarque <b>Deixar visitarem minha casa</b> para tirar a sua da lista.']);helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
+function help(){if(!HELP.some(h=>h[0]==='Visitar maracutaias'))HELP.push(['Visitar maracutaias','O botão <b>Visitar</b> mostra as casas de outras pessoas. Dá para andar pela casa, girar, mudar de andar e curtir, sem mexer em nada. Para a sua aparecer lá, escolha um apelido na mesma tela. Desmarque <b>Deixar visitarem minha casa</b> para tirar a sua da lista.']);helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-nov="abre">✨ Novidades</button><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
 function start(){$('modal').style.display='none';
  if(E){speed=helpSpeed||1;ui();go(9);return}
  if(S.map.blank||!store.get(LAST))enter('casa',false);
@@ -3976,6 +3976,32 @@ return{help,start,active:()=>i>=0,seen:()=>!!store.get(DONE)};
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
+</script>
+<script>/* novidades.js */
+// janela "Novidades": abre sozinha uma vez por versão, nunca no meio da noite; reabre pela Ajuda
+const NOV=(()=>{
+const V='2026-12-27', K='maracutaia-novidades';
+const L=[
+ ['🎭 Festa e palco','<b>Pole dance</b>: acrobacia na barra e roda livre.<br><b>Globo de discoteca</b> girando.<br><b>Rádio</b> com 7 estações, no botão 📻.<br>Festas novas, com horário e tipo de entrada.<br><b>Antipalco</b>: a piscina vazia ganhou cara própria.'],
+ ['🎨 Arte e balcão','<b>19 artes</b> com kit na Mesa de arte.<br><b>7 drinks</b> da casa na Estação de drinks.<br>Acervo de <b>vinil</b> no Estoque.'],
+ ['💛 Gente','Os visitantes mostram o que estão <b>pensando</b>.<br><b>Caixa solidário</b> e repasse aos artistas.<br>Equipe maior conforme a casa cresce.<br>Botão <b>Visitar</b> para conhecer outras casas.'],
+ ['🌳 Casa e quintal','Goiabeira, bananeira, acerola e <b>parreira</b> chamam saruês.<br>Escada da piscina em casa corrigida.'],
+ ['⭐ Desafio','<b>Modo desafio</b>, agora nos níveis <b>Fácil, Normal e Difícil</b>.']];
+const seen=()=>store.set(K,V);
+// quem está chegando agora não precisa de novidades
+if(!store.get(KEY)&&!store.get(LAST)&&!TUT.seen())seen();
+let antes=1;
+function abre(){antes=speed;speed=0;
+ modal(`<div class="th"><h3>✨ Novidades</h3><button data-nov="x" aria-label="Fechar" style="min-width:44px;min-height:44px">✕</button></div>${L.map(([t,h])=>`<p style="margin:8px 0;padding:8px 10px;background:#0002;border-left:4px solid #f6bd69;border-radius:8px"><b>${t}</b><br>${h}</p>`).join('')}<div class="tb"><button data-nov="x" class="go">Entendi, bora</button></div>`);
+ $('mbox').dataset.nov=1;$('mbox').scrollTop=0;seen()}
+function fecha(){delete $('mbox').dataset.nov;$('modal').style.display='none';speed=antes;ui()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nov]');
+ if(b&&b.dataset.nov==='abre'){abre();return}
+ if((b&&b.dataset.nov==='x')||(e.target===$('modal')&&$('mbox').querySelector('[data-nov="x"]')))fecha()});
+const t=setInterval(()=>{if(store.get(K)===V){clearInterval(t);return}
+ if(document.hidden||!S||E||visita||TUT.active()||$('modal').style.display==='flex')return;abre()},900);
+return{abre,V};
+})();
 </script>
 <style>.ij-b{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 150px)}body:has(#panel[style*="block"]) .ij-b,body:has(#modal[style*="flex"]) .ij-b{display:none}</style>
 <script src="ideias.js" data-jogo="Maracutaia Tycoon" defer></script>
