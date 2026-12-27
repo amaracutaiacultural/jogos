@@ -133,7 +133,7 @@ const PROD={water:{n:'Água',cost:120,price:400,pack:24},soda:{n:'Refrigerante',
 const DJS=[{n:'Playlist de vinil da casa',c:0,d:0.75,q:0},{n:'DJ Lua Caramelo (brasilidades)',c:18000,d:1.05,q:1},{n:'DJ Biscoito Elétrico (groove)',c:28000,d:1.3,q:2},{n:'DJ Dona Faísca (a sensação)',c:45000,d:1.65,q:3}];
 const EVENTS=['Sexta Básica','Domingo Pede Cachimbo','Bafafá','Vira Disco','Baile do Catuaba'];
 const WAGE={porta:8000,bar:9000,limpeza:7000};
-const TH={pintura:['Fiz minha arte com as próprias mãos!',1],semmaterial:['Acabaram os materiais dessa oficina.',-1],drink:['Que drink bom!',1],querbenta:['Queria experimentar o Água Benta.',-1],soagua:['Só tem água e refrigerante...',-1],ecobag:['Minha ecobag ficou do meu jeito.',1],barato:['Pude fazer arte sem gastar muito.',1],avontade:['Aqui eu me sinto à vontade.',1],jogar:['Quero jogar mais um pouco.',1],vinil:['Que seleção de vinil essa casa tem!',1],naoouco:['Não consigo ouvir a apresentação.',-1],semingrediente:['Acabaram os ingredientes do drink.',-1],semmesa:['Não encontro mesa para pintar.',-1],
+const TH={pintura:['Fiz minha arte com as próprias mãos!',1],semmaterial:['Acabaram os materiais dessa oficina.',-1],drink:['Que drink bom!',1],antipalco:['Ver de perto no Antipalco é outra coisa!',1],querbenta:['Queria experimentar o Água Benta.',-1],soagua:['Só tem água e refrigerante...',-1],ecobag:['Minha ecobag ficou do meu jeito.',1],barato:['Pude fazer arte sem gastar muito.',1],avontade:['Aqui eu me sinto à vontade.',1],jogar:['Quero jogar mais um pouco.',1],vinil:['Que seleção de vinil essa casa tem!',1],naoouco:['Não consigo ouvir a apresentação.',-1],semingrediente:['Acabaram os ingredientes do drink.',-1],semmesa:['Não encontro mesa para pintar.',-1],
  alto:['O som está alto demais aqui.',-1],baixo:['O som está muito baixo.',-1],bom:['O som está perfeito aqui.',1],dj:['Esse DJ tem uma seleção incrível.',1],
  filabar:['A fila das bebidas não anda.',-1],rapido:['A fila foi rapidinha.',1],caro:['Os preços estão muito altos.',-1],acabou:['Acabou o que eu queria beber.',-1],
  cerveja:['Queria uma cerveja...',-1],fome:['Não tem nada para comer?',-1],banheiro:['A fila do banheiro está enorme.',-1],semban:['Onde fica o banheiro?',-1],sujo:['O banheiro precisa de limpeza.',-1],
@@ -867,7 +867,7 @@ function step(S,E,dt){
         const ns=sarueSobra(S); if(ns&&rnd()<Math.min(.6,ns*.1*(.5+(S.publico||0)/80))){think(E,v,'sarue_demais'); if(rnd()<.2){leave(S,E,v,'Se assustou com tanto saruê');continue;}}
       }
       if(E.raining&&!covered(S,v.x,v.y,Z(v))&&v.doing!=='shelter'&&rnd()<dt*.2) v.end=E.t;
-      if(E.t>=v.end&&there){if(v.doing==='show'){const h=v.target;if(!E.music&&h&&rnd()<.5)think(E,v,'naoouco');else if(globalThis.DISCO&&DISCO.bonus(S)>.03&&rnd()<.2)think(E,v,'vinil');aplaude(S,E,v)}
+      if(E.t>=v.end&&there){if(v.doing==='show'){const h=v.target;if(h&&!poolFull(S)&&!Z(h.i)&&inPool(S,h.i.x,h.i.y)&&rnd()<.3)think(E,v,'antipalco');if(!E.music&&h&&rnd()<.5)think(E,v,'naoouco');else if(globalThis.DISCO&&DISCO.bonus(S)>.03&&rnd()<.2)think(E,v,'vinil');aplaude(S,E,v)}
         else if(v.doing==='pintar'){v.doing='mostra';v.pose='mostra';v.end=E.t+7;const a=ARTE.get(v.kit),f=ARTE.de(S).f;v.leva=a.id;f[a.id]=(f[a.id]||0)+1;v.act='Mostrando a obra: '+a.n;v.kit=false;v.pintou=true;v.sat=Math.min(100,v.sat+14);E.pinturas=(E.pinturas||0)+1;think(E,v,'pintura');if(a.id==='arte_ecobag')think(E,v,'ecobag');else if(ARTE.preco(S,a.id)<=1500&&rnd()<.5)think(E,v,'barato')}else{v.doing=null;v.look_at=null;decide(S,E,v);}}
     }
     if(E.t>=fimE(E)) leave(S,E,v,'A casa fechou');
@@ -2350,9 +2350,22 @@ function ground(){ const g=new T.Group(),m=MAP,base=m.base||'cimento';
  if(m.sea){const w=new T.Mesh(new T.PlaneGeometry(TW+52,TD+52),lam({color:'#2d7f9e'}));w.rotation.x=-Math.PI/2;w.position.set(TX,-.9,TZ);g.add(w);for(let i=0;i<70;i++){const x=TR.x0-18+r()*(TW+36),z=TR.y0-18+r()*(TD+36);if(x>TR.x0-1.5&&x<TR.x1+1.5&&z>TR.y0-1.5&&z<20)continue;M.p(G.box(.7+r()*1.2,.02,.09),'#d8f4fa',x,-.87,z)}}
  if(m.city){for(let i=0;i<60;i++){const sd=i%4,t=r()*34-8,d=3+r()*9;const x=sd<2?TR.x0+(t+8)/34*(TW+16)-8:sd===2?TR.x0-d:TR.x1+d,z=sd===0?TR.y0-d:sd===1?19+d:TR.y0+(t+8)/34*(16-TR.y0+16)-8;const h=(sd===1||sd===3)?1+r()*2:3+r()*7,w=1.4+r()*2;M.p(G.box(w,h,w),['#4a4668','#5a5478','#6a5a72','#3e4a68'][i%4],x,h/2-8,z);for(let y=.6;y<h-.4;y+=.8)for(let k=-w/2+.3;k<w/2-.2;k+=.55)if(r()<.4){M.e(G.box(.2,.28,.02),r()<.5?'#ffdc8c':'#a8d8ff',x+k,y-8,z+w/2+.01);M.e(G.box(.02,.28,.2),'#ffd070',x+w/2+.01,y-8,z+k)}}
   M.p(G.box(TW,7,TD),'#5a4a5c',TX,-4.45,TZ);for(let y=-2;y>-7.5;y-=1.3)for(let k=.9;k<17.5;k+=1.5){M.p(G.box(.7,.75,.04),r()<.4?'#ffdc8c':'#3a3050',k,y,18.62);M.p(G.box(.04,.75,.7),r()<.4?'#ffdc8c':'#3a3050',18.02,y,k)}}
+ if(PT.size&&!m.agua)antipalco(g,M);
  g.add(M.build());
  const sign=new T.Mesh(new T.BoxGeometry(3.2,.55,.1),once('placa',()=>[0,1,2,3,4,5].map(i=>lam(i>3?{map:textTex('MARACUTAIA','#50324d','#f6bd69')}:{color:'#50324d'}))));sign.position.set(9.5,2.6,15.5);sign.castShadow=true;g.add(sign);
  return g;}
+function antipalco(g,M){const K=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#ffd94d'],bs=[...bordas()];let q=11;const r=()=>(q=(q*16807)%2147483647)/2147483647;
+ const mural=once('antimural',()=>lam({map:tex(128,128,(c,w,h)=>{let z=5;const a=()=>(z=(z*16807)%2147483647)/2147483647;c.fillStyle='#50324d';c.fillRect(0,0,w,h);
+   for(let i=0;i<26;i++){c.fillStyle=K[i%6];const x=a()*w,y=a()*h,t=7+a()*20;c.beginPath();if(i%3===0){c.moveTo(x,y-t);c.lineTo(x+t,y+t);c.lineTo(x-t,y+t)}else if(i%3===1)c.arc(x,y,t*.7,0,7);else c.rect(x-t,y-t/4,t*2,t/2);c.fill()}}),side:T.DoubleSide}));
+ const face=once('antigeo',()=>new T.PlaneGeometry(1,PD));
+ for(const e of bs){const w=new T.Mesh(face,mural);w.position.set(e.x+.5+e.dx*.485,-PD/2,e.y+.5+e.dy*.485);w.rotation.y=e.dx?Math.PI/2:0;g.add(w);
+   M.e(G.sph(.055,6),K[(e.x*3+e.y+(e.dx?1:0))%6],e.x+.5+e.dx*.5,.11,e.y+.5+e.dy*.5)}
+ for(const k of PT){const [x,y]=k.split(',').map(Number);for(let i=0;i<3;i++)M.p(G.cyl(.05+r()*.11,.05+r()*.11,.004,10),K[(x+y*2+i)%6],x+.15+r()*.7,-PD+.006+i*.001,y+.15+r()*.7)}
+ // letreiro na parede do fundo, na fileira mais comprida
+ const fundo=bs.filter(e=>e.dy===-1),linhas={};for(const e of fundo)(linhas[e.y]=linhas[e.y]||[]).push(e.x);
+ const [y,xs]=Object.entries(linhas).sort((a,b)=>b[1].length-a[1].length)[0]||[];if(!xs)return;xs.sort((a,b)=>a-b);
+ const larg=Math.min(3.4,xs.length*.9),cx=(xs[0]+xs[xs.length-1]+1)/2,pl=new T.Mesh(once('antipl'+larg,()=>new T.PlaneGeometry(larg,Math.min(.5,PD*.75))),once('antitx',()=>new T.MeshBasicMaterial({map:textTex('ANTIPALCO','#1c1826','#ffd94d')})));
+ pl.position.set(cx,-PD/2,+y+.04);g.add(pl)}
 // construções do mapa que dá para vender e arrastar, uma por grupo
 let roofTex={};
 const fioPts=f=>{const a=f.a,b=f.b,r=[];for(let i=0;i<=f.n;i++){const t=i/f.n;r.push(V(a[0]+(b[0]-a[0])*t+f.dx,a[1]+(b[1]-a[1])*t-Math.sin(Math.PI*t)*f.sag,a[2]+(b[2]-a[2])*t+f.dy))}return r};
@@ -3236,7 +3249,7 @@ function panel(){
   if(tab==='caixa')return (S.des?contasHTML():`<p>${btn('cmd','⌨️ Comandos especiais')}</p>`)+caixaEmprestimo()+solidHTML()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
     `<h3>Lançamentos</h3>`+S.ledger.slice(-14).reverse().map(l=>`<div class="row"><small>noite ${l.d} · ${l.k}</small><b>${money(l.c)}</b></div>`).join('');
   if(tab==='ver'&&pick){
-    if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>Piscina ${c?'cheia':'vazia'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
+    if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>${c?'Piscina cheia':'Antipalco (piscina vazia)'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
     if(pick.v){const v=pick.v;if(!E||!E.vis.includes(v))return '<small>Essa pessoa já foi embora.</small>';
       const b=(n,x)=>`<div class="row"><span style="width:90px">${n}</span><div class="bar" style="flex:1"><i style="width:${Math.round(x)}%;background:#46d5c5"></i></div></div>`;
       return `<h3>${v.name} · ${v.act}</h3>${b('Satisfação',v.sat)}${b('Sede',v.thirst)}${b('Banheiro',v.bladder)}${b('Energia',v.energy)}<div class="row"><span>Dinheiro no bolso</span><b>${money(v.money)}</b></div>`+
