@@ -110,7 +110,7 @@ const CAT={
  easel:{n:'Cavalete com tela',c:15000,solid:1,art:1,d:'Arte para apreciar'},
  sculpt:{n:'Escultura',c:30000,solid:1,art:1,d:'Arte para apreciar'},
  bench:{n:'Bancada de oficina',c:25000,solid:1,work:1,d:'Oficina paga (R$ 15 por pessoa)'},
- mesa_arte:{n:'Mesa de arte',c:35000,solid:1,artk:1,d:'Quatro banquinhos, tintas e papel. O povo compra o kit no balcão e senta para pintar'},
+ mesa_arte:{n:'Mesa de arte',c:35000,solid:1,artk:1,d:'Bancada com quatro banquinhos. O povo compra o kit de uma das 19 artes no balcão, senta, cria e leva a obra pra casa'},
  tenda_gazebo:{n:'Tenda gazebo 3x3',c:80000,cover:1,tenda:'gazebo',tam:[3,3],d:'Protege da chuva. Pode montar durante a festa'},
  tenda_arabe:{n:'Tenda árabe 4x4',c:150000,cover:1,tenda:'arabe',tam:[4,4],d:'Protege da chuva. Pode montar durante a festa'},
  tenda_festa:{n:'Tenda de festa 4x4',c:130000,cover:1,tenda:'festa',tam:[4,4],d:'Protege da chuva. Pode montar durante a festa'},
@@ -131,7 +131,7 @@ const PROD={water:{n:'Água',cost:120,price:400,pack:24},soda:{n:'Refrigerante',
 const DJS=[{n:'Playlist de vinil da casa',c:0,d:0.75,q:0},{n:'DJ Lua Caramelo (brasilidades)',c:18000,d:1.05,q:1},{n:'DJ Biscoito Elétrico (groove)',c:28000,d:1.3,q:2},{n:'DJ Dona Faísca (a sensação)',c:45000,d:1.65,q:3}];
 const EVENTS=['Sexta Básica','Domingo Pede Cachimbo','Bafafá','Vira Disco','Baile do Catuaba'];
 const WAGE={porta:8000,bar:9000,limpeza:7000};
-const TH={pintura:['Pintei meu próprio quadro!',1],semmesa:['Comprei o kit de arte e não achei lugar na mesa',-1],
+const TH={pintura:['Fiz minha arte com as próprias mãos!',1],semmaterial:['Acabaram os materiais dessa oficina.',-1],semmesa:['Comprei o kit de arte e não achei lugar na mesa',-1],
  alto:['O som está muito alto!',-1],baixo:['O som está baixo.',-1],bom:['O som está perfeito aqui.',1],dj:['Que som incrível!',1],
  filabar:['A fila das bebidas não anda.',-1],rapido:['A fila foi rapidinha.',1],caro:['Está caro demais.',-1],acabou:['Acabou o que eu queria beber.',-1],
  cerveja:['Queria uma cerveja...',-1],fome:['Não tem nada para comer?',-1],banheiro:['A fila do banheiro está enorme.',-1],semban:['Não consigo chegar ao banheiro.',-1],sujo:['O banheiro está sujo.',-1],
@@ -684,15 +684,15 @@ function leave(S,E,v,why){
   else {E.satSum+=Math.min(v.sat,40);E.satN++;}
   v.st='leave'; v.act=why||'Indo embora'; v.pose='walk'; if(!go(S,v,(a,b,z)=>a===0&&b===16&&!z)) v.path=[[v.x,v.y,Z(v)]];
 }
-// ---------- mesa de arte: o kit é vendido no balcão (sem estoque), o material sai do preço
-const KIT_CUSTO=600;
+// ---------- mesa de arte: o kit é vendido no balcão; qual arte e o estoque estão em arte.js
 const semParede=(S,a,x,y)=>!wallAt(S,a.x!==x?Math.max(a.x,x):x,a.x!==x?y:Math.max(a.y,y),a.x!==x?'W':'N',Z(a));
 function irMesa(S,E,v){const mesas=S.items.filter(i=>CAT[i.t].artk);let mesa=null;
   if(!spot(S,E,v,(x,y,z)=>{const m=mesas.find(a=>dist(a,{x,y,z})===1&&semParede(S,a,x,y));if(!m||E.raining&&!covered(S,x,y,z))return false;mesa=m;return true}))return false;
   v.st='walk';v.next='pintar';v.mesa=mesa;v.act='Indo para a mesa de arte';return true}
-function venderKit(S,E,v){v.querKit=false;const p=S.price.kit;
-  if(p<=v.money){v.money-=p;v.spent+=p;S.cash+=p-KIT_CUSTO;E.rev.arte+=p-KIT_CUSTO;v.kit=true}
-  v.st='do';v.doing=null;v.pose='idle';v.end=E.t+3;v.act='Pegando o kit de arte';
+function venderKit(S,E,v){v.querKit=false;
+  let q=v.querArte;if(!q||!ARTE.tem(S,q))q=ARTE.escolhe(S,v,rnd()).a?.id;const venda=q&&ARTE.vende(S,v,q);
+  if(venda){E.rev.arte+=venda.lucro;v.kit=venda.a.id}else if(!ARTE.ofertadas(S).some(a=>ARTE.tem(S,a.id)))think(E,v,'semmaterial');
+  v.st='do';v.doing=null;v.pose='idle';v.end=E.t+3;v.act=v.kit?'Pegando o kit: '+ARTE.get(v.kit).n:'Desistiu do kit de arte';
   if(v.kit&&!irMesa(S,E,v))think(E,v,'semmesa')}
 function decide(S,E,v){
   v.pose='idle';
@@ -713,11 +713,11 @@ function decide(S,E,v){
   opts.push([20+rnd()*35,'wander']);
   if(poolFull(S)&&!v.nadou) opts.push([25+rnd()*55,'swim']);
   const ato=showPara(E,v); if(ato) opts.push([CAT[ato.i.t].uma?125+rnd()*40:45+rnd()*55,'show']);
-  if(S.items.some(i=>CAT[i.t].artk)){ if(v.kit) opts.push([200,'pintar']); else if(!v.pintou&&v.art>.25&&v.money>=S.price.kit&&count(S,'counter')&&E.vis.filter(o=>o.querKit||o.kit).length<4*count(S,'mesa_arte')) opts.push([v.art*75+rnd()*45,'kit']); }
+  if(S.items.some(i=>CAT[i.t].artk)){ if(v.kit) opts.push([200,'pintar']); else if(!v.pintou&&v.art>.25&&v.money>=500&&count(S,'counter')&&E.vis.filter(o=>o.querKit||o.kit).length<4*count(S,'mesa_arte')) opts.push([v.art*75+rnd()*45,'kit']); }
   opts.sort((a,b)=>b[0]-a[0]);
   for(const [,o] of opts){
     if(o==='pintar'){ if(irMesa(S,E,v))return; continue; }
-    if(o==='kit'){ if(S.price.kit/1500>v.tol){v.pintou=true;think(E,v,'caro');E.give.caro++;continue;} if(E.barQ.length>=24)continue; v.querKit=true;E.barQ.push(v);v.st='queue';v.q='bar';v.since=E.t;v.act='Na fila para comprar o kit de arte';return; }
+    if(o==='kit'){ const q=ARTE.escolhe(S,v,rnd()); if(!q.a){if(q.por!=='nada'){v.pintou=true;const m=q.por==='caro'?'caro':'semmaterial';think(E,v,m);if(m==='caro')E.give.caro++;}continue;} if(E.barQ.length>=24)continue; v.querKit=true;v.querArte=q.a.id;E.barQ.push(v);v.st='queue';v.q='bar';v.since=E.t;v.act='Na fila para comprar o kit de arte';return; }
     if(o==='show'){ if(irAoShow(S,E,v,ato))return; continue; }
     if(o==='wc'){ if(E.wcQ.length>=8){think(E,v,'banheiro');E.give.banheiro++;v.bladder=40;continue;} E.wcQ.push(v);v.st='queue';v.q='wc';v.since=E.t;v.act='Na fila do banheiro';return; }
     if(o==='bar'){ if(E.barQ.length>=24){think(E,v,'filabar');E.give.bar++;v.barCool=E.t+25;continue;} E.barQ.push(v);v.st='queue';v.q='bar';v.since=E.t;v.act='Na fila do balcão';return; }
@@ -742,7 +742,7 @@ function arrive(S,E,v){
     if(k==='eat'){v.hunger=0;v.energy=Math.min(100,v.energy+15);think(E,v,'comida');}else{v.plays++;v.sat=Math.min(100,v.sat+4);think(E,v,'diversao');}return;}
   v.look_at=null;
   if(k==='pintar'){const m=v.mesa;if(!m||!S.items.includes(m)||dist(m,v)!==1){v.doing=null;v.end=E.t+1;return}
-    v.pose='artista';v.ini=E.t;v.end=E.t+ri(22,36);v.act='Pintando um quadro';v.look_at=Math.atan2(m.x-v.x,m.y-v.y);return}
+    v.pose='artista';v.ini=E.t;const a=ARTE.get(v.kit);v.end=E.t+Math.round(ri(22,36)*a.dur);v.act=a.verbo+': '+a.n;v.look_at=Math.atan2(m.x-v.x,m.y-v.y);return}
   if(k==='show'){const h=v.target;if(!h.on){v.doing=null;v.end=E.t+1;return}v.viu[h.i.id]=h.n;v.pose='idle';v.end=Math.min(h.ate,E.t+ri(12,22));v.act='Assistindo: '+CAT[h.i.t].n;v.look_at=Math.atan2(h.i.x-v.x,h.i.y-v.y);return}
   if(k==='dance'){v.pose='dance';v.end=E.t+ri(20,45);v.act='Dançando';}
   else if(k==='sit'){v.pose='sit';v.end=E.t+ri(15,30);v.act='Descansando';think(E,v,'descanso');}
@@ -838,7 +838,7 @@ function step(S,E,dt){
       }
       if(E.raining&&!covered(S,v.x,v.y,Z(v))&&v.doing!=='shelter'&&rnd()<dt*.2) v.end=E.t;
       if(E.t>=v.end&&there){if(v.doing==='show')aplaude(S,E,v);
-        else if(v.doing==='pintar'){v.doing='mostra';v.pose='mostra';v.end=E.t+7;v.act='Mostrando o quadro que pintou';v.kit=false;v.pintou=true;v.sat=Math.min(100,v.sat+14);E.pinturas=(E.pinturas||0)+1;think(E,v,'pintura')}else{v.doing=null;v.look_at=null;decide(S,E,v);}}
+        else if(v.doing==='pintar'){v.doing='mostra';v.pose='mostra';v.end=E.t+7;const a=ARTE.get(v.kit),f=ARTE.de(S).f;v.leva=a.id;f[a.id]=(f[a.id]||0)+1;v.act='Mostrando a obra: '+a.n;v.kit=false;v.pintou=true;v.sat=Math.min(100,v.sat+14);E.pinturas=(E.pinturas||0)+1;think(E,v,'pintura')}else{v.doing=null;v.look_at=null;decide(S,E,v);}}
     }
     if(E.t>=CLOSE) leave(S,E,v,'A casa fechou');
   }
@@ -1237,6 +1237,68 @@ function fecha(S,E,r){const D=S.des,d=E.des,est=estrelas(S),ok=[],ruim=[];
   return r}
 return{N,estrelas,desenhoEstrelas,estrelaDe,DJ_ESTRELA,mapaEstrela,liberadas,trava,inicia,contas,faltam,FREGUESES,amigos,repetida,fator,DECISOES,textoCusto,custoDe,abre,chegou,passo,pendente,decide,antes,fecha};
 })();
+</script><script>/* arte.js */
+// Cardápio de arte: 19 artes do cardápio histórico. Preços, custos e tempos são SIMULADOS (jogo), o jogador muda o preço.
+const ARTES=[ // id, nome, dimensão, material, preço de partida, duração (x o tempo base), o que o visitante faz
+  ['arte_tela_20x30','Tela 20 x 30 cm','20 x 30 cm',800,2000,1.2,'Pintando'],['arte_tela_10x15','Tela 10 x 15 cm','10 x 15 cm',400,1000,.7,'Pintando'],
+  ['arte_pochete','Pochete','',900,2000,1,'Pintando'],['arte_ecobag','Ecobag','',800,2000,1,'Pintando'],['arte_pano','Pano de prato','',500,1500,1,'Pintando'],
+  ['arte_copo','Copo americano','',400,1500,.8,'Pintando'],['arte_xicara','Xícara de vidro','',800,2000,.9,'Pintando'],['arte_taca','Taça de vidro','',1600,4000,1,'Pintando'],
+  ['arte_gesso','Escultura de gesso','',500,1500,1,'Pintando'],['arte_relogio_vinil','Relógio de disco de vinil','',1700,4000,1.4,'Montando'],['arte_leque','Leque','',600,1500,.9,'Pintando'],
+  ['arte_moleskin','Caderneta Moleskin','',800,2000,1,'Decorando'],['arte_mdf_20','MDF redondo 20 cm','20 cm',500,1500,1,'Colando'],['arte_mdf_35','MDF redondo 35 cm','35 cm',800,2000,1.3,'Colando'],
+  ['arte_brincos','Brincos de MDF','',300,1000,.7,'Pintando'],['arte_nanquim','Bico de pena e nanquim','',500,1500,1,'Desenhando'],['arte_giz','Giz pastel','',300,1000,.9,'Desenhando'],
+  ['arte_eva','Massinha de EVA','',400,1000,.8,'Modelando'],['arte_argila','Argila vermelha','',500,1500,1.1,'Modelando']
+].map(([id,n,dim,custo,preco,dur,verbo])=>({id,n,dim,custo,preco,dur,verbo}));
+const ARTE=(()=>{
+  const POR={};for(const a of ARTES)POR[a.id]=a;
+  const get=id=>POR[id]||ARTES[0]; // noite antiga guardava só "kit: sim"
+  // estado no save: estoque, preço, fora do cardápio, repor sozinho, obras já feitas
+  function de(S){const A=S.arte||(S.arte={auto:1,e:{},p:{},off:{},f:{}});for(const k of ['e','p','off','f'])A[k]=A[k]||{};return A}
+  // quem tinha mudado o preço do kit antigo mantém a mesma proporção
+  const preco=(S,id)=>de(S).p[id]??Math.max(500,Math.min(8000,Math.round(get(id).preco*((S.price.kit||1500)/1500)/50)*50));
+  const tem=(S,id)=>de(S).auto||de(S).e[id]>0;
+  const ofertadas=S=>ARTES.filter(a=>!de(S).off[a.id]);
+  // escolhe o kit: {a} se achou; {por} diz o motivo quando não (material, caro, nada)
+  function escolhe(S,v,sorte){const of=ofertadas(S);if(!of.length)return {por:'nada'};
+    const com=of.filter(a=>tem(S,a.id));if(!com.length)return {por:'material'};
+    const pode=com.filter(a=>preco(S,a.id)<=v.money&&preco(S,a.id)/a.preco<=v.tol);if(!pode.length)return {por:'caro'};
+    return {a:pode[Math.floor(sorte*pode.length)%pode.length]}}
+  // uma venda: sai um kit do estoque (ou é comprado na hora) e entra o dinheiro, uma vez só
+  function vende(S,v,id){const A=de(S),a=get(id),p=preco(S,a.id);if(p>v.money||!tem(S,a.id))return null;
+    if(A.e[a.id]>0)A.e[a.id]--;else S.cash-=a.custo;
+    v.money-=p;v.spent+=p;S.cash+=p;return {a,p,lucro:p-a.custo}}
+  const PACK=5;
+  function compra(S,id){const a=get(id),c=S.free?0:a.custo*PACK;if(S.cash<c)return false;S.cash-=c;const A=de(S);A.e[a.id]=(A.e[a.id]||0)+PACK;return true}
+  // ---- desenho de cada obra (mesa, mão de quem leva e botão do estoque)
+  const C=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#35765b'],TINTA='#2d2038';
+  function desenha(g,w,h,id){g.clearRect(0,0,w,h);g.save();g.scale(w/64,h/64);g.lineWidth=2.5;g.strokeStyle=TINTA;g.lineJoin='round';
+    const forma=(fn,cor)=>{g.beginPath();fn();if(cor){g.fillStyle=cor;g.fill()}g.stroke()},ret=(x,y,w,h,cor)=>forma(()=>g.rect(x,y,w,h),cor),
+      bola=(x,y,r,cor)=>forma(()=>g.arc(x,y,r,0,7),cor),poli=(p,cor)=>forma(()=>{g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()},cor),
+      pinta=(x,y,s,n)=>{for(let k=0;k<n;k++){g.fillStyle=C[(k*5+1)%6];g.beginPath();g.arc(x+(k*17)%s-s/2,y+(k*29)%s-s/2,3+k%3,0,7);g.fill()}};
+    switch(id.slice(5)){
+      case 'tela_20x30':ret(14,6,36,52,'#8a5c39');ret(18,10,28,44,'#fdf8ee');pinta(32,32,22,8);break;
+      case 'tela_10x15':ret(20,18,24,30,'#8a5c39');ret(24,22,16,22,'#fdf8ee');pinta(32,33,11,4);break;
+      case 'pochete':forma(()=>{g.moveTo(3,22);g.quadraticCurveTo(32,44,61,22)});forma(()=>g.roundRect?g.roundRect(14,26,36,24,10):g.rect(14,26,36,24),'#8179ea');forma(()=>{g.moveTo(18,34);g.lineTo(46,34)});pinta(32,42,14,4);break;
+      case 'ecobag':forma(()=>g.arc(32,24,12,Math.PI,0));poli([13,24,51,24,48,59,16,59],'#eadfc4');pinta(32,42,20,7);break;
+      case 'pano':poli([12,8,52,8,54,56,10,56],'#fdf8ee');for(const y of [44,50]){g.fillStyle=C[4];g.fillRect(12,y,40,3)}pinta(32,26,20,6);break;
+      case 'copo':poli([18,8,46,8,41,58,23,58],'#cfe9ee');for(let x=26;x<=38;x+=6)forma(()=>{g.moveTo(x,34);g.lineTo(x,56)});pinta(32,22,16,5);break;
+      case 'xicara':forma(()=>g.arc(47,34,9,-1.6,1.6));poli([12,22,46,22,42,50,16,50],'#cfe9ee');ret(8,52,44,6,'#cfe9ee');pinta(29,35,18,5);break;
+      case 'taca':forma(()=>{g.moveTo(18,6);g.quadraticCurveTo(16,34,32,34);g.quadraticCurveTo(48,34,46,6);g.closePath()},'#cfe9ee');ret(29,34,6,20,'#cfe9ee');ret(18,54,28,5,'#cfe9ee');pinta(32,17,16,5);break;
+      case 'gesso':ret(16,50,32,9,'#c9c2b6');poli([22,50,24,30,32,26,40,30,42,50],'#f4f1ea');bola(32,18,11,'#f4f1ea');pinta(32,40,11,4);break;
+      case 'relogio_vinil':bola(32,32,28,'#1c1826');bola(32,32,11,C[0]);g.strokeStyle='#fff';g.lineWidth=3;forma(()=>{g.moveTo(32,11);g.lineTo(32,32);g.lineTo(46,40)});break;
+      case 'leque':for(let i=0;i<6;i++){const a=Math.PI+i*Math.PI/6;poli([32,52,32+29*Math.cos(a),52+29*Math.sin(a),32+29*Math.cos(a+.52),52+29*Math.sin(a+.52)],C[i])}bola(32,52,4,'#8a5c39');break;
+      case 'moleskin':ret(16,6,34,52,'#35765b');ret(40,6,4,52,TINTA);ret(20,16,16,10,'#fdf8ee');pinta(28,42,14,4);break;
+      case 'mdf_20':bola(32,32,19,'#c99a63');pinta(32,32,22,6);break;
+      case 'mdf_35':bola(32,32,29,'#c99a63');bola(32,32,22);pinta(32,32,32,11);break;
+      case 'brincos':for(const x of [19,45]){forma(()=>g.arc(x,14,5,0,7));forma(()=>{g.moveTo(x,19);g.lineTo(x,28)});bola(x,42,13,x<32?C[0]:C[1]);bola(x,42,4,'#c99a63')}break;
+      case 'nanquim':ret(8,10,36,46,'#fdf8ee');forma(()=>{g.moveTo(14,44);g.bezierCurveTo(20,10,32,60,38,22)});g.strokeStyle=C[4];forma(()=>{g.moveTo(14,50);g.lineTo(36,48)});g.strokeStyle=TINTA;poli([56,6,60,12,44,38,40,40,41,35],'#c99a63');break;
+      case 'giz':ret(8,8,48,48,'#fdf8ee');g.globalAlpha=.75;for(let i=0;i<4;i++){g.fillStyle=C[i];g.fillRect(13,15+i*9,38,7)}g.globalAlpha=1;poli([40,56,62,34,58,30,36,52],C[0]);break;
+      case 'eva':for(let i=0;i<5;i++){const a=i*1.2566;bola(32+15*Math.cos(a),28+15*Math.sin(a),10,C[i])}bola(32,28,9,'#ffd94d');ret(24,54,16,7,'#77737f');break;
+      case 'argila':poli([18,18,46,18,42,26,52,40,44,58,20,58,12,40,22,26],'#b5533c');ret(16,12,32,7,'#b5533c');forma(()=>{g.moveTo(16,40);g.quadraticCurveTo(32,48,48,40)});break;}
+    g.restore()}
+  const urls={};
+  const icone=id=>urls[id]||(urls[id]=(()=>{const c=document.createElement('canvas');c.width=c.height=64;desenha(c.getContext('2d'),64,64,id);return c.toDataURL()})());
+  return {get,de,preco,tem,ofertadas,escolhe,vende,compra,desenha,icone,PACK}})();
+globalThis.ARTES=ARTES;globalThis.ARTE=ARTE;
 </script><script>/* more3d.js */
 // Modelos 3D, pisos, paredes e enfeites da segunda leva (frente = +z)
 const PAL=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#f0e6d2'];
@@ -1999,15 +2061,16 @@ function model(name){if(CAT[name]?.tenda)return tendaObj(name,false);if(!protos[
 const SKIN=['#f2c6a0','#dba377','#b87a52','#8c5637','#5f3a28'],HAIR=['#231a22','#4a2c20','#8a4a26','#d9b45f','#c2488a','#35a89c','#b9b3bd'],SHIRT=['#e85a9c','#46d5c5','#8179ea','#f6bd69','#d9534a','#f0e6d2','#35765b','#7a4a76','#2f5d9b'],PANTS=['#2d2a40','#3b4f73','#6b5542','#4a3a52','#8a8272'];
 // ---------- quadros da mesa de arte
 const telasArte=new Map();let quadroMats=null;
-function quadroTex(n){return tex(64,64,(c,w,h)=>{c.fillStyle='#fdf8ee';c.fillRect(0,0,w,h);const C=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#35765b'];
-  for(let k=0;k<16;k++){c.fillStyle=C[(n*5+k*7)%6];c.beginPath();c.arc(10+(k*(17+n*6))%44,10+(k*(29+n*4))%44,3+(k+n)%7,0,7);c.fill()}c.strokeStyle='#5a3e30';c.lineWidth=5;c.strokeRect(2,2,w-4,h-4)})}
-function quadrosArte(E){if(!quadroMats){const t=[0,1,2,3,4,5].map(quadroTex);quadroMats={folha:t.map(map=>new T.MeshBasicMaterial({map})),alto:t.map(map=>new T.SpriteMaterial({map})),geo:new T.PlaneGeometry(.3,.3)}}
+function arteMats(id){let m=quadroMats.m[id];if(!m){const map=tex(64,64,(c,w,h)=>ARTE.desenha(c,w,h,id));m=quadroMats.m[id]={folha:new T.MeshBasicMaterial({map,transparent:true,alphaTest:.1}),alto:new T.SpriteMaterial({map,alphaTest:.1})}}return m}
+function quadrosArte(E){if(!quadroMats)quadroMats={m:{},geo:new T.PlaneGeometry(.36,.36)};
   const vivos=new Set();
-  for(const v of E?E.vis:[]){if(v.pose!=='artista'&&v.pose!=='mostra')continue;const m=v.mesa;if(!m)continue;const alto=v.pose==='mostra',k=v.id+(alto?'a':'f'),z=Z(v);vivos.add(k);
-    let o=telasArte.get(k);if(!o){o=alto?new T.Sprite(quadroMats.alto[v.id%6]):new T.Mesh(quadroMats.geo,quadroMats.folha[v.id%6]);if(!alto)o.rotation.x=-Math.PI/2;telasArte.set(k,o);scene.add(o)}
+  for(const v of E?E.vis:[]){const faz=v.pose==='artista',mostra=v.pose==='mostra',m=v.mesa,leva=v.leva&&!mostra;if(!leva&&!((faz||mostra)&&m))continue;
+    const id=faz?ARTE.get(v.kit).id:v.leva||ARTE.get().id,k=v.id+(faz?'f':mostra?'a':'l')+id,z=Z(v);vivos.add(k);
+    let o=telasArte.get(k);if(!o){o=faz?new T.Mesh(quadroMats.geo,arteMats(id).folha):new T.Sprite(arteMats(id).alto);if(faz)o.rotation.x=-Math.PI/2;telasArte.set(k,o);scene.add(o)}
     o.visible=z<=VF;
-    if(alto){o.position.set(v.px+.5,z*WH+2.08,v.py+.5);o.scale.setScalar(.55)}
-    else{o.position.set(m.x+.5+(v.x-m.x)*.28,z*WH+.672,m.y+.5+(v.y-m.y)*.28);o.scale.setScalar(Math.max(.15,Math.min(1,(E.t-v.ini)/Math.max(1,v.end-v.ini))))}}
+    if(mostra){o.position.set(v.px+.5,z*WH+2.08,v.py+.5);o.scale.setScalar(.55)}
+    else if(leva){o.position.set(v.px+.74,z*WH+.78,v.py+.66);o.scale.setScalar(.34)}
+    else{o.position.set(m.x+.5+(v.x-m.x)*.28,z*WH+.672,m.y+.5+(v.y-m.y)*.28);o.scale.setScalar(Math.max(.35,Math.min(1,(E.t-v.ini)/Math.max(1,v.end-v.ini))))}}
   for(const [k,o] of telasArte)if(!vivos.has(k)){scene.remove(o);telasArte.delete(k)}}
 // ---------- artistas em cena
 function perfModel(kind,q=1){
@@ -3031,7 +3094,7 @@ function panel(){
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return (VF?`<p>${btn('laje',`⬜ Colocar laje no ${VF}º andar · ${S.free?'livre':money(CAT.laje.c)}<br><small style="color:inherit">a laje é o chão: coloque antes do piso</small>`,'go',!!E)}</p>`:'')+`<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('laje','⬜ Laje (chão de cima)',build&&build.t==='laje'?'on':'',!!E)}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>!c.hidden&&(c.cat===cat||(cat==='Bichos'&&c.fruta)||(cat==='Luz e som'&&(c.att&&c.som||c.luz)))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
-      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'mesa_arte')?step_('pr_kit','Kit de arte',money(S.price.kit),'vendido no balcão · material R$ 6 · não precisa de estoque'):'<p><small>Para vender kits de arte, monte a Mesa de arte (Obra › Mesas e balcão).</small></p>');
+      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'mesa_arte')?arteHTML():'<p><small>Para vender os kits das 19 artes, monte a Mesa de arte (Obra › Mesas e balcão).</small></p>');
   if(tab==='povo'){ if(!E)return `<h3>O que o público pensa</h3><small>Abra a casa para ouvir as pessoas.</small>`+(report?report.top.map(t=>`<div class="row"><span>${TH[t.k][0]}</span><b>${t.n}</b></div>`).join(''):'');
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
@@ -3043,7 +3106,7 @@ function panel(){
     if(pick.v){const v=pick.v;if(!E||!E.vis.includes(v))return '<small>Essa pessoa já foi embora.</small>';
       const b=(n,x)=>`<div class="row"><span style="width:90px">${n}</span><div class="bar" style="flex:1"><i style="width:${Math.round(x)}%;background:#46d5c5"></i></div></div>`;
       return `<h3>${v.name} · ${v.act}</h3>${b('Satisfação',v.sat)}${b('Sede',v.thirst)}${b('Banheiro',v.bladder)}${b('Energia',v.energy)}<div class="row"><span>Dinheiro no bolso</span><b>${money(v.money)}</b></div>`+
-        (v.thoughts.map(t=>`<div class="row"><i>“${t}”</i></div>`).join('')||'<small>Sem opinião ainda.</small>')+`<p>${btn('follow',follow?'Parar de seguir':'Seguir com a câmera')}</p>`;}
+        (v.leva?`<div class="row"><span>Leva para casa</span><b>${ARTE.get(v.leva).n}</b></div>`:'')+(v.thoughts.map(t=>`<div class="row"><i>“${t}”</i></div>`).join('')||'<small>Sem opinião ainda.</small>')+`<p>${btn('follow',follow?'Parar de seguir':'Seguir com a câmera')}</p>`;}
     if(pick.fixo){const f=fixos(S).find(f=>f.id===pick.fixo);if(!f)return '';return `<h3>${FIXOS[f.k].n}</h3><p>Arraste (segure e puxe) para mudar de lugar, sem custo.</p>`+(E?'<small>Mexa nele com a casa fechada.</small>':btn('drag','✋ Arrastar',moveMode?'on':'')+' '+btn('sell','Vender por '+money(S.free?0:Math.floor(valorFixo(f)/2))))}
     if(pick.varal){const l=(S.luzes||[]).find(l=>l.id===pick.varal);if(!l)return '';return `<h3>Varal de luzes ${LUZ_CORES[l.c][0]}</h3><p>Arraste uma ponta para mudar só ela, ou o fio para levar tudo. Altura: ${VARAL_HN[l.h||0]}.</p>`+(E?'<small>Mexa nele com a casa fechada.</small>':btn('vmove','✥ Novos pontos')+' '+btn('vcor','🎨 Cor')+' '+btn('vvh','↕ Altura')+' '+btn('sell','Vender por '+money(Math.floor((l.v||CAT[l.t].c)/2))))}
     if(pick.item){const i=pick.item;if(!S.items.includes(i))return '';const c=CAT[i.t];
@@ -3133,6 +3196,8 @@ SND.aoTocar((est,nome)=>{if(!document.hidden)flash('📻 '+est+': '+nome);mostra
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){SND.wake();SND.volume(k,e.target.value/100)}});
 // o navegador só libera o som depois de um toque: quem deixou a rádio ligada volta a ouvir no primeiro
 addEventListener('click',()=>{if(SND.estacao!=='casa'&&!document.hidden)SND.wake()},true);
+function arteHTML(){const A=ARTE.de(S);return `<h3>Cardápio de arte</h3><small>Escolha, crie e leve sua obra pra casa. O kit é vendido no balcão. Preços e materiais são valores do jogo.</small><p>${btn('arte:auto',A.auto?'Comprar material na hora da venda: ligado':'Comprar material na hora da venda: desligado',A.auto?'on':'')}</p>`+
+  ARTES.map(a=>{const off=A.off[a.id];return `<div class="row arte"><img src="${ARTE.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>estoque ${A.e[a.id]||0} · feitas ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pa_'+a.id+':-1','−')}<b>${money(ARTE.preco(S,a.id))}</b>${btn('pa_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('arte:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('arte:buy:'+a.id,'+'+ARTE.PACK+' kits · '+(S.free?'livre':money(a.custo*ARTE.PACK)))}</div>`}).join('')}
 function ui(){
   if(visita)return;
   const p=$('panel'),st=p.scrollTop,h=panel(); if(p._h!==h){p.innerHTML=h;p._h=h;p.scrollTop=st;} p.style.display=h?'block':'none'; SHEET.vestir();
@@ -3148,7 +3213,7 @@ function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=n
   save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
+  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
   $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';$('mbox').scrollTop=0;}
@@ -3387,6 +3452,8 @@ function act(a){
   else if(k==='ticket')S.ticket=cl(S.ticket+d*100,0,4000);
   else if(k==='mkt')S.mkt=cl(S.mkt+d*5000,0,40000);
   else if(k==='porta'||k==='bar'||k==='limpeza')S.staff[k]=cl(S.staff[k]+d,k==='porta'?1:0,3);
+  else if(k==='arte'){const A=ARTE.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!ARTE.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esse material')}}
+  else if(k.startsWith('pa_')){const id=k.slice(3);ARTE.de(S).p[id]=cl(ARTE.preco(S,id)+d*100,500,8000)}
   else if(k.startsWith('pr_')){const p=k.slice(3);S.price[p]=cl(S.price[p]+d*50,100,2000)}
   else if(k==='vol'&&pick?.item){pick.item.vol=cl(pick.item.vol+d,0,10)}
   else if(k==='avol'&&pick?.att){pick.att.vol=cl((pick.att.vol??CAT[pick.att.t].som)+d,0,10)}
@@ -3640,7 +3707,7 @@ const HELP=[
  ['🔊 Caixas na parede','Em <b>Obra › Luz e som</b> (ou <b>Na parede</b>) há duas caixas de pendurar: não ocupam chão, têm volume próprio e podem ser arrastadas, trocadas de lado e de altura.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>↶</b> desfaz. Para trocar o estilo, escolha outra parede ou piso e toque ou arraste por cima: cobra só a diferença (se for mais barato, volta metade dela). Portas e janelas não são trocadas no arrasto. Com parede ou piso na mão, <b>arraste</b> para fazer uma linha ou uma área (dois dedos movem a tela); em <b>Vender</b>, arraste para vender em série. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
  ['⛱ Chuva e coberturas','Protegem da chuva: <b>toldo e tendas</b> (Obra › Coberturas), a <b>laje</b> de um andar de cima e o <b>puxadinho de zinco</b> ou <b>cobertura de palha</b> que vêm em alguns mapas. Para o som não parar, cubra a <b>cabine do DJ</b>. As <b>automáticas</b> abrem sozinhas quando chove. Todas podem ser arrastadas e vendidas.'],
- ['🎨 Mesa de arte','Monte em <b>Obra › Mesas e balcão</b> (funciona em qualquer andar e dá para arrastar). Quem gosta de arte compra o <b>kit</b> no balcão, senta num dos 4 banquinhos e pinta. O preço do kit fica em <b>Estoque</b>.'],
+ ['🎨 Mesa de arte','Monte em <b>Obra › Mesas e balcão</b> (funciona em qualquer andar e dá para arrastar). Quem gosta de arte compra no balcão o <b>kit</b> de uma das 19 artes, senta num dos 4 banquinhos, cria e leva a obra pra casa. Em <b>Estoque</b> você escolhe o cardápio, os preços e o material (com a compra na hora desligada, só vende o que tiver em estoque).'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
  ['📷 Foto e tela','<b>📷 foto</b> esconde os menus: enquadre com o dedo, toque em <b>Tirar</b> e depois compartilhe ou baixe. <b>📱 tela</b> deita ou levanta a tela (no iPhone, desligue o cadeado de rotação e vire o aparelho). <b>⟲ ⟳ casa</b> giram só a casa.'],
  ['💡 Dicas','O botão <b>💡</b>, na lateral do mapa, olha o que está acontecendo (antes e durante a festa) e sugere o que fazer, com um botão que leva direto.'],
