@@ -12,7 +12,8 @@ const DIFS = [{ nome: 'Calma', vel: 3.6, cac: .74, n: 2, forca: 9, passo: 270, e
 const JUNTAS = [
   { extra: 1, resgate: 0, prats: 2, pp: .5, cac: .84, erro: .7, max: 8 },
   { extra: 2, resgate: 7, prats: 3, pp: .6, cac: .95, erro: .4, max: 8 },
-  { extra: 3, resgate: 5, prats: 4, pp: .8, cac: 1, erro: .15, max: 10 }];
+  { extra: 3, resgate: 6, prats: 4, pp: .8, cac: 1, erro: .15, max: 10 }];
+const MARCO_PERUCA = { lab: 5, cob: 12 }, marco = modo => MARCO_PERUCA[ehLab(modo) ? 'lab' : 'cob'];
 const MAXFASE = 30, TEMPO = { disputa: 120, cada: 150, times: 150 };
 const ehLab = m => m === 'juntas' || m === 'disputa';
 /* novidades de cada fase (as mesmas do jogo sozinho). Porta, espelho, holofote, comida fujona e terremoto ainda não valem on-line */
@@ -209,7 +210,7 @@ function poeComida(G) {
   const f = l.filter(([x, y]) => !G.map.portais.some(q => q[0] === x && q[1] === y));
   if (f.length) { const [x, y] = f[Math.floor(G.rnd() * f.length)]; G.foods.push({ x, y, tipo: sorteia(G) }) }
 }
-function soma(G, p, n) { p.pts += n * (p.peruca ? 2 : 1) * (p.noite > 0 ? 2 : 1); if (!p.peruca && p.pts >= 1500) { p.peruca = true; p.escudo = 1; G.ev.push({ t: 'peruca', i: p.i }) } }
+function soma(G, p, n) { p.pts += n * (p.peruca ? 2 : 1) * (p.noite > 0 ? 2 : 1); }
 function come(G, p, tipo) {
   const id = COMIDAS[tipo], lab = ehLab(G.modo); let pts = 100; p.comidas++;
   if (id === 'feijao') { if (lab) p.forte = 6; else p.escudo = 1 }
@@ -224,6 +225,8 @@ function come(G, p, tipo) {
   else if (id === 'cerveja' || id === 'catuaba') { G.danca = 1.6; G.dancaDe = p.i; pts = 300 }
   else pts = 200;
   soma(G, p, pts); G.ev.push({ t: 'come', i: p.i, c: tipo });
+  /* a peruca é prêmio por juntar comidas */
+  if (!p.peruca && p.comidas >= marco(G.modo)) { p.peruca = true; p.escudo = 1; G.ev.push({ t: 'peruca', i: p.i }) }
 }
 
 /* ---------- labirinto ---------- */
@@ -467,7 +470,7 @@ function foto(G) {
   return {
     resta: Math.ceil(G.resta), vidas: G.vidas, prat: G.prat, prats: G.prats, vento: G.vento, parado: G.parado, pocas: Object.keys(G.pocas).map(Number), pingos: G.pingos.map(q => [q.x, q.y]), trio: G.trio && { y: G.trio.y, x: r(G.trio.x), d: G.trio.d, aviso: r(Math.max(0, G.trio.aviso)) }, forca: r(Math.max(0, G.forca)), gelo: G.gelo > 0, lentoDe: G.lentoDe, dancaDe: G.dancaDe,
     dots: lab ? G.dots.join('') : null, foods: G.foods.map(f => [f.x, f.y, f.tipo]),
-    ps: G.players.map(p => Object.assign({ n: p.nome, pts: p.pts, v: p.vivo, fora: p.fora, bot: p.bot, time: p.time, x: p.x, y: p.y, d: p.d, tp: r(p.tp || 0), mov: !!p.mov, quer: p.quer, inv: r(p.inv), turbo: r(p.turbo), forte: p.forte > 0, escudo: !!p.escudo, peruca: p.peruca, noite: p.noite > 0, espera: r(Math.max(0, p.espera)) },
+    ps: G.players.map(p => Object.assign({ n: p.nome, pts: p.pts, v: p.vivo, fora: p.fora, bot: p.bot, time: p.time, falta: p.peruca ? 0 : Math.max(0, marco(G.modo) - p.comidas), x: p.x, y: p.y, d: p.d, tp: r(p.tp || 0), mov: !!p.mov, quer: p.quer, inv: r(p.inv), turbo: r(p.turbo), forte: p.forte > 0, escudo: !!p.escudo, peruca: p.peruca, noite: p.noite > 0, espera: r(Math.max(0, p.espera)) },
       lab ? null : { cells: p.cells, antes: p.antes, tipos: p.tipos, f: r(Math.min(1, (p.acum || 0) / passoMs(G, p))), passo: Math.round(passoMs(G, p)), prox: p.fila && p.fila.length ? p.fila[0] : null })),
     gs: G.ghosts.filter(c => !c.fora).map(c => ({ chefe: !!c.chefe, hp: c.hp, max: c.max, tipo: c.tipo, x: c.x, y: c.y, d: c.d, tp: r(c.tp), mov: c.mov, susto: c.susto, espera: c.espera > 0 }))
   };

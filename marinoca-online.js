@@ -269,14 +269,18 @@ function confirmaSaida() {
   fimEl.textContent = ''; fimEl.hidden = false;
   fimEl.append(h('div', { class: 'cx' }, h('h2', null, 'Menu'), h('p', null, 'No on-line não dá para pausar os outros: a partida continua enquanto este menu está aberto.'),
     h('button', { type: 'button', class: 'ouro', onclick: () => { fimEl.hidden = true; if (M.fim) painelFim() } }, 'Continuar jogando'),
-    h('button', { type: 'button', onclick: () => { sair(); fecha() } }, 'Sair')));
+    bCalmo(), h('button', { type: 'button', onclick: () => { sair(); fecha() } }, 'Sair')));
 }
+/* menos tremores e flashes, sem sair da partida */
+function bCalmo() { const rot = () => 'Menos tremores e flashes: ' + (calmo() ? 'ligado' : 'desligado'), b = h('button', { type: 'button', onclick: () => { DB.opts.calmo = !DB.opts.calmo; salva(); rotulos(); document.body.classList.toggle('calmo', calmo()); b.textContent = rot() } }, rot()); return b }
 let hudAntes = '';
 function hud() {
   const s = M.s, m = M.cfg.modo;
   const resta = m === 'juntas' ? '♥'.repeat(Math.max(0, s.vidas)) : Math.floor(s.resta / 60) + ':' + String(s.resta % 60).padStart(2, '0');
   const falta = ehLab(m) ? s.dots.replace(/0/g, '').length : null;
-  st.textContent = resta; if (falta != null) st.append(h('small', { style: 'display:block;font-size:11px;color:#c7b7d9' }, falta + ' tintas' + (s.prats > 1 ? ' · ' + s.prat + '/' + s.prats : '')));
+  st.textContent = resta; const eu_ = s.ps[M.me];
+  if (falta != null) st.append(h('small', { style: 'display:block;font-size:11px;color:#c7b7d9' }, falta + ' tintas' + (s.prats > 1 ? ' · ' + s.prat + '/' + s.prats : '')));
+  if (eu_ && eu_.falta > 0) st.append(h('small', { style: 'display:block;font-size:10.5px;line-height:1.1;color:#d9a6ff;white-space:normal' }, 'peruca: faltam ' + eu_.falta));
   const k = JSON.stringify([s.ps.map(p => [p.n, p.pts, p.v, p.fora]), M.cores]); if (k === hudAntes && placar.childElementCount) return; hudAntes = k;
   placar.textContent = '';
   s.ps.map((p, i) => [p, i]).filter(([p]) => !p.fora).sort((a, b) => b[0].pts - a[0].pts).forEach(([p, i]) => placar.append(h('span', { class: 'chip' + (i === M.me ? ' eu' : '') }, ponto(M.cores[i]), (m === 'times' ? (p.time ? '🔵' : '🌸') : '') + (p.v ? '' : '💫'), h('span', { class: 'n' }, i === M.me ? 'Você' : p.bot ? 'Bot' : p.n), h('b', null, String(p.pts)))));
@@ -386,7 +390,7 @@ function quadro(agora) {
       if (p.turbo > 0 || p.forte) { c.fillStyle = p.forte ? '#ff8a3d70' : '#ffc21a80'; c.beginPath(); c.arc(a, b, TS * (.9 + Math.sin(T * 12) * .08), 0, 7); c.fill() }
       if (p.escudo) { c.fillStyle = '#c060ff40'; c.beginPath(); c.arc(a, b, TS * .82, 0, 7); c.fill() }
       const pula = s.dancaDe === i ? -Math.abs(Math.sin(T * 9)) * TS * .5 : 0;
-      c.globalAlpha = p.inv > 0 && Math.floor(T * 10) % 2 ? .45 : 1; marinaDe(c, i, a, b + pula, { peruca: p.peruca, t: T, olhar: olho(e.d), andando: e.mov && !parado }); c.globalAlpha = 1;
+      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b + pula, { peruca: p.peruca, t: T, olhar: olho(e.d), andando: e.mov && !parado }); c.globalAlpha = 1;
       rotulo(c, i, a, b);
     }
   } else {
@@ -401,14 +405,14 @@ function quadro(agora) {
       for (let k = pos.length - 1; k > 0; k--) tenta(() => comida(c, CID[N.COMIDAS[p.tipos[k - 1] || 0]], pos[k][0], pos[k][1], TS * .9));
       const [a, b] = pos[0];
       if (p.escudo || p.turbo > 0) { c.fillStyle = p.turbo > 0 ? '#ffc21a70' : '#c060ff40'; c.beginPath(); c.arc(a, b, TS * .82, 0, 7); c.fill() }
-      c.globalAlpha = p.inv > 0 && Math.floor(T * 10) % 2 ? .45 : 1; marinaDe(c, i, a, b, { peruca: p.peruca, t: T, olhar: olho(p.d), andando: !parado }); c.globalAlpha = 1;
+      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b, { peruca: p.peruca, t: T, olhar: olho(p.d), andando: !parado }); c.globalAlpha = 1;
       /* seta da curva já pedida: mostra que o toque chegou */
       if (i === M.me && M.quer != null && M.quer !== p.d) { const d = olho(M.quer), x = a + DX[d] * TS * 1.15, y = b + DY[d] * TS * 1.15; c.fillStyle = '#f2cb58'; c.beginPath(); c.moveTo(x + DX[d] * TS * .35, y + DY[d] * TS * .35); c.lineTo(x - DY[d] * TS * .3, y + DX[d] * TS * .3); c.lineTo(x + DY[d] * TS * .3, y - DX[d] * TS * .3); c.fill() }
       rotulo(c, i, a, b);
     }
   }
   /* apagão: só a lanterna de cada Marina ilumina; relâmpago clareia */
-  if (mp.mecs.includes('escuro') && !(mp.mecs.includes('relampago') && T % 5 < .5)) {
+  if (mp.mecs.includes('escuro') && !(mp.mecs.includes('relampago') && !calmo() && T % 5 < .5)) {
     const luz = M.luz || (M.luz = document.createElement('canvas')); if (luz.width !== cv.width || luz.height !== cv.height) { luz.width = cv.width; luz.height = cv.height }
     const l = luz.getContext('2d'); l.setTransform(escala, 0, 0, escala, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, cv.width, cv.height); l.fillStyle = '#05030be6'; l.fillRect(0, 0, cv.width / escala, cv.height / escala); l.globalCompositeOperation = 'destination-out';
     s.ps.forEach((p, i) => { if (p.fora || (!lab && !p.v)) return; const q = lab ? (M.vis[i] || [p.x, p.y]) : [p.x, p.y], [a, b] = P(q[0], q[1]), r = TS * (i === M.me ? 4 : 2.2), g2 = l.createRadialGradient(a, b, r * .4, a, b, r); g2.addColorStop(0, '#000'); g2.addColorStop(1, '#0000'); l.fillStyle = g2; l.beginPath(); l.arc(a, b, r, 0, 7); l.fill() });
@@ -416,7 +420,7 @@ function quadro(agora) {
   }
   if (s.trio) {
     const t = s.trio;
-    if (t.aviso > 0) { if (Math.floor(T * 6) % 2) { const [a, b] = P(0, t.y), [a2, b2] = P(mp.cols - 1, t.y); c.strokeStyle = '#ff3d8b88'; c.lineWidth = TS; c.beginPath(); c.moveTo(a, b); c.lineTo(a2, b2); c.stroke() } }
+    if (t.aviso > 0) { if (calmo() || Math.floor(T * 6) % 2) { const [a, b] = P(0, t.y), [a2, b2] = P(mp.cols - 1, t.y); c.strokeStyle = '#ff3d8b88'; c.lineWidth = TS; c.beginPath(); c.moveTo(a, b); c.lineTo(a2, b2); c.stroke() } }
     else { const [a, b] = P(t.x, t.y); c.save(); c.translate(a, b); if (deitado) c.rotate(Math.PI / 2); ret(c, -TS * 1.5, -TS * .55, TS * 3, TS * 1.1, TS * .25, '#ff3d8b'); for (let n = -1; n <= 1; n++) { ret(c, n * TS * .8 - TS * .25, -TS * .35, TS * .5, TS * .45, TS * .1, '#ffd23c'); bola(c, n * TS * .9, TS * .55, TS * .2, '#1a1020') } c.restore() }
   }
   for (const e of M.efeitos) { e.t += dt; const [a, b] = P(e.x, e.y); c.globalAlpha = Math.max(0, 1 - e.t); c.fillStyle = '#fff'; c.strokeStyle = '#1a1326'; c.lineWidth = 3; c.font = `700 ${Math.max(13, TS * .7)}px MTit,system-ui`; c.textAlign = 'center'; c.strokeText(e.txt, a, b - e.t * TS); c.fillText(e.txt, a, b - e.t * TS); c.globalAlpha = 1 }
