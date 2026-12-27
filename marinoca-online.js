@@ -133,7 +133,7 @@ function perdeu(msg) { zera(); abre(); entrada('', msg) }
 function sair() { if (sock && sock.connected) sock.emit('leave', {}, () => {}); else if (sock) sock.disconnect(); zera() }
 
 /* ---------- entrada ---------- */
-function tela(el) { mo.append(faixa); jogo.hidden = true; fimEl.hidden = true; tl.hidden = false; document.body.classList.remove('jogando'); cx.textContent = ''; cx.append(...el) }
+function tela(el) { mo.append(faixa); jogo.hidden = true; fimEl.hidden = true; tl.hidden = false; document.body.classList.remove('jogando'); cx.textContent = ''; cx.append(...el.filter(Boolean)) }
 function entrada(codigo, erro) {
   M = null;
   const nome = h('input', { class: 'nick', maxlength: 14, placeholder: 'seu apelido', autocomplete: 'off', 'aria-label': 'Apelido' }); nome.value = meuNome();
