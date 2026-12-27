@@ -282,6 +282,8 @@ button{min-height:44px!important;min-width:44px!important;touch-action:manipulat
 #hud{gap:4px}
 #linha2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
 #linha2 .botoeshud{display:flex;gap:6px;justify-self:start}
+#linha2 .pausahud{justify-self:end}
+#pausaonline{max-width:320px;margin:0 auto 8px;text-align:center;font-size:14px}
 #linha2 #mid{margin:0;min-height:32px}
 #linha2 button,#mais button{pointer-events:auto;border-radius:50%;background:linear-gradient(#fff7e2,#d9c8ea);border:2px solid #2a1b48;box-shadow:0 3px 0 #2a1b48}
 #linha2 button{width:44px;height:44px;display:grid;place-items:center;font-size:19px;padding:0;opacity:.9}
@@ -368,8 +370,8 @@ body.olhando #avisos{opacity:.12}
 <body>
 <canvas id="c"></canvas>
 <script>if(/RaboApp/.test(navigator.userAgent))document.body.classList.add("app")</script>
-<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time" role="timer"><b></b><small></small></div><div id="wind" role="img"></div></div></div></div>
-<div id="mais" hidden><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span>Pausa</span></button><button id="zi" aria-label="Aproximar"><b>＋</b><span>Aproximar</span></button><button id="zo" aria-label="Afastar"><b>−</b><span>Afastar</span></button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg><span>Tela cheia</span></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg><span>Som</span></button></div>
+<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time" role="timer"><b></b><small></small></div><div id="wind" role="img"></div></div><div class="pausahud"><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div></div></div>
+<div id="mais" hidden><button id="zi" aria-label="Aproximar"><b>＋</b><span>Aproximar</span></button><button id="zo" aria-label="Afastar"><b>−</b><span>Afastar</span></button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg><span>Tela cheia</span></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg><span>Som</span></button></div>
 <div id="avisos"><div id="alerta" hidden></div><div id="vez" hidden></div><div id="msg" role="status" hidden></div><div id="armadica" hidden><b></b><small></small></div></div>
 <button id="foco" hidden aria-label="Voltar para a ação"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Voltar à ação</span></button>
 <div id="papo"></div>
@@ -430,7 +432,7 @@ body.olhando #avisos{opacity:.12}
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
 <button id="mao"></button><button id="calm"></button><button id="clarao"></button><button id="impacto"></button><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div class="orgl"><button id="orgbt">⇅ Organizar</button><button id="orgzera" hidden>Ordem original</button></div><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
-<div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
+<div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1 id="pausatit">Pausa</h1><p id="pausaonline" hidden>A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.</p><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
 <div class="screen" id="loja"><h1 class="tit">Meu bando</h1><div id="saldo"></div>
 <div id="chars"></div><canvas id="prova" width="200" height="200"></canvas>
@@ -441,11 +443,11 @@ body.olhando #avisos{opacity:.12}
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
 <script>/* sem internet: só os modos que funcionam no aparelho */(()=>{const c=document.createElement('style');c.textContent='html.sem-rede :is(#onlinebtn,#bandobtn){display:none!important}';document.head.appendChild(c);const p=()=>document.documentElement.classList.toggle('sem-rede',navigator.onLine===false);addEventListener('online',p);addEventListener('offline',p);p()})()</script>
 <script src="shared/core.js?v=30"></script>
-<script src="client/art.js?v=30"></script>
+<script src="client/art.js?v=32"></script>
 <script src="client/perfil.js?v=29"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=31"></script>
+<script src="client/game.js?v=32"></script>
 <script src="client/conversa.js?v=22"></script>
 <script src="client/online.js?v=30"></script>
 <script src="client/conta.js?v=24"></script>
