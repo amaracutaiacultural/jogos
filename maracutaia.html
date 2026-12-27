@@ -1099,9 +1099,10 @@ const N={ // números do desafio, calibrados simulando muitas partidas com as fu
   caixa:150000,caixaLiso:600000,emprestimo:150000,
   publico:[.7,.85,1,1.1,1.2],   // fator de público por estrela
   consumo:250,                     // por pessoa que entrou: segurança, copos, água e luz
+  famaCusto:200,                   // a mais por pessoa para cada estrela acima de 2 (casa famosa precisa de mais estrutura)
   aluguel:50000,porCasa:300,       // por semana; porCasa é por casa de terreno além de 18x16 e por laje
   luz:1500,manutencao:.045,         // por aparelho ligado; parte do valor do que está montado
-  pontos:6,alvo:46,passo:2,       // fama inicial; satisfação esperada com 1 estrela e quanto sobe por estrela
+  pontos:6,alvo:46,passo:3,       // fama inicial; satisfação esperada com 1 estrela e quanto sobe por estrela
 };
 const reais=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1148,6 +1149,7 @@ const FREGUESES=[
  {n:'Marcão',g:'festa com o pedido atendido',ok:(S,E)=>!!E.wish},
 ];
 const amigos=S=>S.des.freg.reduce((a,f)=>a+f.c*3,0);
+const porPessoa=S=>N.consumo+N.famaCusto*Math.max(0,estrelas(S)-2);
 const repetida=S=>{const h=S.des.festas;let n=0;while(n<h.length&&h[h.length-1-n]===S.ev)n++;return n};
 function fator(S){return N.publico[estrelas(S)-1]*(1-Math.min(.3,repetida(S)*.12))}
 
@@ -1227,7 +1229,7 @@ function decide(S,E,k){const x=pendente(E);if(!x)return '';const o=x.o[lim(k|0,0
 
 // ---------- fim da noite
 function antes(S,E){while(pendente(E))decide(S,E,pendente(E).o.length-1);
-  const c=N.consumo*E.total;S.cash-=c;E.costs.consumo=c}
+  const c=porPessoa(S)*E.total;S.cash-=c;E.costs.consumo=c}
 function fecha(S,E,r){const D=S.des,d=E.des,est=estrelas(S),ok=[],ruim=[];
   r.sat=lim(r.sat+d.sat,0,100);const h=S.history[S.history.length-1];if(h)h.sat=r.sat;
   // satisfação e público contra o que a fama promete
@@ -1266,7 +1268,7 @@ function fecha(S,E,r){const D=S.des,d=E.des,est=estrelas(S),ok=[],ruim=[];
     if(devia){D.vermelho=2;r.des.fechou=true}else D.vermelho=S.cash<0?1:0;
     r.des.vermelho=D.vermelho}
   return r}
-return{N,estrelas,desenhoEstrelas,estrelaDe,DJ_ESTRELA,mapaEstrela,liberadas,trava,inicia,contas,faltam,FREGUESES,amigos,repetida,fator,DECISOES,textoCusto,custoDe,abre,chegou,passo,pendente,decide,antes,fecha};
+return{N,porPessoa,estrelas,desenhoEstrelas,estrelaDe,DJ_ESTRELA,mapaEstrela,liberadas,trava,inicia,contas,faltam,FREGUESES,amigos,repetida,fator,DECISOES,textoCusto,custoDe,abre,chegou,passo,pendente,decide,antes,fecha};
 })();
 </script><script>/* arte.js */
 // Cardápio de arte: 19 artes do cardápio histórico. Preços, custos e tempos são SIMULADOS (jogo), o jogador muda o preço.
@@ -3232,7 +3234,7 @@ function panel(){
     const cost=nightCost(S);
     return `<h3>Preparar a noite ${S.day}${S.des?' · desafio':''}</h3>`+(S.des?famaCard():'')+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n+(S.des&&S.dj<3&&DES.DJ_ESTRELA[S.dj+1]>DES.liberadas(S)?` · próximo com ${DES.DJ_ESTRELA[S.dj+1]}★`:''))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+eventoHTML()+
      step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+`<p><small>Até ${maxEquipe(S)} por função. ${comoCrescer(S)}</small></p>`+
-     step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite${S.des?`<br><small>mais ${money(DES.N.consumo)} por pessoa que entrar</small>`:''}</span><b>${money(cost)}</b></div>`+(S.des&&S.cash<cost?'<p class="news">Sem caixa para a noite: a casa abre no básico, fiado (playlist, 1 na portaria, 1 no balcão, sem limpeza).</p>':'')+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
+     step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite${S.des?`<br><small>mais ${money(DES.porPessoa(S))} por pessoa que entrar</small>`:''}</span><b>${money(cost)}</b></div>`+(S.des&&S.cash<cost?'<p class="news">Sem caixa para a noite: a casa abre no básico, fiado (playlist, 1 na portaria, 1 no balcão, sem limpeza).</p>':'')+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
      (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`+(S.des?'':`<p>${btn('desafio','⭐ Modo desafio')}</p>`)})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
      (S.map.blank&&!S.des?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
