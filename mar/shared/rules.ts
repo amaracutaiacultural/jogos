@@ -155,7 +155,7 @@ export class Game {
     return true;
   }
   power(id: string, kind: Power, a: any, now = Date.now()) {
-    if (!this.cfg.powers || !this.canAct(id) || now > this.deadline || this.powerUsed || !(kind in COSTS)) return false;
+    if (!this.cfg.powers || !this.canAct(id) || now > this.deadline || this.powerUsed || !Object.prototype.hasOwnProperty.call(COSTS, kind)) return false;
     const p = this.get(id)!; const n = this.size;
     if (p.energy < COSTS[kind] || !a || !int(a.x, n) || !int(a.y, n)) return false;
     const team = this.players.filter(q => this.allies(p, q)).map(q => q.id);
