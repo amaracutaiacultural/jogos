@@ -216,7 +216,7 @@ let TS = 20, deitado = false, escala = 1, medida = '';
 function aoComecar(d) {
   abre(); tl.hidden = true; fimEl.hidden = true; jogo.hidden = false; document.body.classList.add('jogando');
   const o = opcoes(); jogo.className = o.pad === 'esq' ? 'esq' : o.pad === 'dir' ? 'dir' : o.pad === 'nao' ? 'sempad' : '';
-  M = { partida: d.partida, cfg: d.cfg, me: d.me, map: d.map, cores: d.cores, s: d.s, k: d.k, em: performance.now(), comeca: performance.now() + d.count, rtt: M ? M.rtt : 150, vis: [], vg: [], efeitos: [], quer: null, mandou: 0, fim: d.fim, ultFala: 0, T: 0 };
+  M = { partida: d.partida, cfg: d.cfg, me: d.me, map: d.map, cores: d.cores, s: d.s, k: d.k, em: performance.now(), comeca: performance.now() + d.count, rtt: M ? M.rtt : 150, vis: [], vg: [], nham: {}, efeitos: [], quer: null, mandou: 0, fim: d.fim, ultFala: 0, T: 0 };
   medida = ''; msgs.append(faixa); avisa(''); clearInterval(pingT); pingT = setInterval(ping, 2000); ping();
   hud(); if (d.fim) painelFim(); else if (nomeFase(d.cfg.fase)) avisa('Fase ' + d.cfg.fase + ' · ' + nomeFase(d.cfg.fase) + (dicas(d.cfg.fase) ? ': ' + dicas(d.cfg.fase) : ''), 6000);
 }
@@ -229,7 +229,7 @@ function evento(e) {
   const meu = e.i === M.me, s = M.s, p = s.ps[e.i];
   const flutua = (txt, q) => { if (q) M.efeitos.push({ x: q.x, y: q.y, txt, t: 0 }) };
   const falaAs = k => { if (performance.now() - M.ultFala > 3500) { M.ultFala = performance.now(); bordao(k) } };
-  if (e.t === 'come') { const c = tenta(() => COMIDAS[CID[N.COMIDAS[e.c]]]); if (meu) { efeito(c && c.danca ? 'danca' : 'obra', e.c); if (c && c.danca && tenta(() => golada(M, M.T))) avisa(c.nome + '! Ih, a vista embaçou…', 1800); else if (c) avisa(c.nome + '!', 1200); treme(20); falaAs('e-aceita') } else flutua('nham', p) }
+  if (e.t === 'come') { M.nham[e.i] = M.T + .5; const c = tenta(() => COMIDAS[CID[N.COMIDAS[e.c]]]); if (meu) { efeito(c && c.danca ? 'danca' : 'obra', e.c); if (c && c.danca && tenta(() => golada(M, M.T))) avisa(c.nome + '! Ih, a vista embaçou…', 1800); else if (c) avisa(c.nome + '!', 1200); treme(20); falaAs('e-aceita') } else flutua('nham', p) }
   else if (e.t === 'leva') { efeito('fase'); avisa(M.cfg.modo === 'juntas' ? 'Prateleira cheia! Vamos para a próxima.' : 'Mais tinta no chão!', 1600) }
   else if (e.t === 'vento') avisa('Vento ' + ['➡', '⬇', '⬅', '⬆'][deitado ? [1, 0, 3, 2][e.d] : e.d], 1400)
   else if (e.t === 'trio') { efeito('danca'); treme(60) }
@@ -327,6 +327,7 @@ function mede() {
   const [ts, lw, lh] = encaixa(palco, dp, c, l, deitado); TS = ts; escala = Math.min(2, window.devicePixelRatio || 1);
   cv.style.width = lw + 'px'; cv.style.height = lh + 'px'; cv.width = fundo.width = Math.round(c * TS * escala); cv.height = fundo.height = Math.round(l * TS * escala);
   const g = fundo.getContext('2d'), C = cenario(), { cols, rows, m } = M.map; g.setTransform(escala, 0, 0, escala, 0, 0);
+  if (window.ARTE) return ARTE.cenario(g, { tema: ARTE.tema(C), cols, rows, TS, P, esc: escala, larg: fundo.width, alt: fundo.height, lab: ehLab(M.cfg.modo), parede: (x, y) => !!m[y * cols + x] });
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const [a, b] = P(x, y); g.fillStyle = (x + y) % 2 ? C.chao : C.chao2; g.fillRect(a - TS / 2, b - TS / 2, TS + .6, TS + .6) }
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     if (!m[y * cols + x]) continue; const [a, b] = P(x, y), q2 = TS / 2;
@@ -338,7 +339,7 @@ function marinaDe(c, i, a, b, opt) {
   const cor = CORES[M.cores[i]] || '#fff';
   c.fillStyle = cor + '66'; c.beginPath(); c.ellipse(a, b + TS * .5, TS * .62, TS * .3, 0, 0, 7); c.fill();
   c.strokeStyle = cor; c.lineWidth = Math.max(2, TS * .12); c.stroke();
-  marina(c, a, b - TS * .1, TS * 1.5, opt);
+  marina(c, a, b - TS * .16, TS * 1.75, opt);
   /* laço na cor dela */
   const x = a + TS * .34, y = b - TS * .65, r = TS * .26; c.fillStyle = cor; c.strokeStyle = '#1a1326'; c.lineWidth = 1.2;
   c.beginPath(); c.moveTo(x, y); c.lineTo(x - r, y - r * .7); c.lineTo(x - r, y + r * .7); c.closePath(); c.moveTo(x, y); c.lineTo(x + r, y - r * .7); c.lineTo(x + r, y + r * .7); c.closePath(); c.fill(); c.stroke();
@@ -363,10 +364,10 @@ function quadro(agora) {
   const mp = M.map, celula = k => P(Number(k) % mp.cols, Number(k) / mp.cols | 0);
   for (const k in mp.gelos) { const [a, b] = celula(k); c.fillStyle = '#bfeaff66'; c.fillRect(a - TS / 2, b - TS / 2, TS, TS); c.strokeStyle = '#ffffff99'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a - TS * .25, b + TS * .1); c.lineTo(a + TS * .1, b - TS * .25); c.stroke() }
   for (const k in mp.est) { const [a, b] = celula(k), d = deitado ? [1, 0, 3, 2][mp.est[k]] : mp.est[k], o = (T * 2 % 1 - .5) * TS * .4; c.strokeStyle = '#ffd23c99'; c.lineWidth = Math.max(2, TS * .1); c.beginPath(); const x = a + DX[d] * o, y = b + DY[d] * o; c.moveTo(x - DX[d] * TS * .18 - DY[d] * TS * .22, y - DY[d] * TS * .18 + DX[d] * TS * .22); c.lineTo(x + DX[d] * TS * .18, y + DY[d] * TS * .18); c.lineTo(x - DX[d] * TS * .18 + DY[d] * TS * .22, y - DY[d] * TS * .18 - DX[d] * TS * .22); c.stroke() }
-  mp.portais.forEach(([x, y], i) => { const [a, b] = P(x, y); c.strokeStyle = i ? '#ff9a2a' : '#35d9ff'; c.lineWidth = 2.5; for (let n = 0; n < 3; n++) { const q = T * (3 + n) * (i ? -1 : 1); c.beginPath(); c.arc(a, b, TS * (.45 - n * .12), q, q + 4.2); c.stroke() } });
+  mp.portais.forEach(([x, y], i) => { const [a, b] = P(x, y); c.fillStyle = '#170a1ecc'; c.beginPath(); c.arc(a, b, TS * .52, 0, 7); c.fill(); c.strokeStyle = i ? '#ff9a2a' : '#35d9ff'; c.lineWidth = 2.5; for (let n = 0; n < 3; n++) { const q = T * (3 + n) * (i ? -1 : 1); c.beginPath(); c.arc(a, b, TS * (.45 - n * .12), q, q + 4.2); c.stroke() } });
   for (const k of s.pocas) { const [a, b] = celula(k); c.fillStyle = '#9a2cf099'; c.beginPath(); c.ellipse(a, b, TS * .46, TS * .34, 0, 0, 7); c.fill() }
   for (const [x, y] of s.pingos) { const [a, b] = P(x, y); c.strokeStyle = '#ff5da2'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, TS * (.25 + (T * 3 % 1) * .25), 0, 7); c.stroke() }
-  if (lab) { const { cols } = M.map; for (let k = 0; k < s.dots.length; k++) { const v = s.dots[k]; if (v === '0') continue; const x = k % cols, y = k / cols | 0, [a, b] = P(x, y); if (v === '2') lampada(c, a, b, TS * 1.05, T); else { c.fillStyle = ['#ff5da2', '#35d9ff', '#ffd23c', '#3df5a6'][(x * 3 + y) % 4]; c.beginPath(); c.arc(a, b, TS * .13, 0, 7); c.fill() } } }
+  if (lab) { const { cols } = M.map; for (let k = 0; k < s.dots.length; k++) { const v = s.dots[k]; if (v === '0') continue; const x = k % cols, y = k / cols | 0, [a, b] = P(x, y); if (v === '2') lampada(c, a, b, TS * 1.05, T); else pingo(c, (x * 3 + y) % 4, a, b, TS) } }
   for (const [x, y, tipo] of s.foods) { const [a, b] = P(x, y); c.fillStyle = '#fff1db40'; c.beginPath(); c.arc(a, b, TS * .55, 0, 7); c.fill(); tenta(() => comida(c, CID[N.COMIDAS[tipo]], a, b, TS * (1.12 + Math.sin(T * 5 + a) * .07))) }
   const olho = d => deitado ? [1, 0, 3, 2][d] : d;
   if (lab) {
@@ -377,7 +378,7 @@ function quadro(agora) {
       const eu_ = s.ps[M.me], longe = mp.mecs.includes('sumico') && !g.susto && T % 4 > .9 && eu_ && Math.hypot(v[0] - eu_.x, v[1] - eu_.y) > 3.5;
       c.globalAlpha = g.espera ? .45 : longe ? .06 : 1; if (s.gelo) { c.fillStyle = '#9ae8ff88'; c.beginPath(); c.arc(a, b, TS * .7, 0, 7); c.fill() }
       const z = g.chefe ? 1.7 : 1; if (g.chefe) { c.fillStyle = '#ff2a4a40'; c.beginPath(); c.arc(a, b, TS * .95, 0, 7); c.fill(); c.fillStyle = '#ff5d6a'; c.fillRect(a - TS * .6, b - TS * 1.15, TS * 1.2 * g.hp / g.max, 4) }
-      if (g.susto) rascunho(c, a, b, TS * 1.15 * z, T, s.forca < 2); else cacador(c, g.tipo, a, b, TS * 1.2 * z, T + g.tipo); c.globalAlpha = 1;
+      if (g.susto) rascunho(c, a, b, TS * 1.3 * z, T, s.forca < 2); else cacador(c, g.tipo, a, b, TS * 1.38 * z, T + g.tipo); c.globalAlpha = 1;
     });
     /* eu por último, por cima das outras */
     const ordem = s.ps.map((p, i) => i).sort((a, b) => (a === M.me) - (b === M.me));
@@ -386,11 +387,11 @@ function quadro(agora) {
       const e = { x: p.x, y: p.y, d: p.d, tp: p.tp, mov: p.mov, quer: i === M.me && M.quer != null ? M.quer : p.quer };
       if (p.v && !parado) N.andaJogadora(M.map, e, N.velocidade({ dif: M.cfg.dif, dancaDe: s.dancaDe, lentoDe: s.lentoDe, map: M.map, vento: s.vento, pocas: Object.fromEntries(s.pocas.map(k => [k, 1])) }, { i, x: e.x, y: e.y, d: e.d, peruca: p.peruca, turbo: p.turbo }) * (idade + (i === M.me ? M.rtt / 1000 : 0)));
       const q = N.pos(e), v = suaviza(M.vis, i, q[0], q[1], dt), [a, b] = P(v[0], v[1]);
-      if (!p.v) { c.save(); c.globalAlpha = .55; c.translate(a, b); c.rotate(Math.sin(T * 3) * .5 + 1.4); marina(c, 0, 0, TS * 1.4, { peruca: p.peruca, t: 0 }); c.restore(); c.fillStyle = CORES[M.cores[i]]; c.font = `700 ${TS * .9}px system-ui`; c.textAlign = 'center'; c.fillText(M.cfg.modo === 'juntas' ? '♥ ' + Math.ceil(p.espera) : Math.ceil(p.espera) + '', a, b - TS * .7); continue }
+      if (!p.v) { c.save(); c.globalAlpha = .55; c.translate(a, b); c.rotate(Math.sin(T * 3) * (calmo() ? 0 : .5) + 1.4); marina(c, 0, 0, TS * 1.6, { peruca: p.peruca, t: 0, humor: 'tonta' }); c.restore(); c.fillStyle = CORES[M.cores[i]]; c.font = `700 ${TS * .9}px system-ui`; c.textAlign = 'center'; c.fillText(M.cfg.modo === 'juntas' ? '♥ ' + Math.ceil(p.espera) : Math.ceil(p.espera) + '', a, b - TS * .7); continue }
       if (p.turbo > 0 || p.forte) { c.fillStyle = p.forte ? '#ff8a3d70' : '#ffc21a80'; c.beginPath(); c.arc(a, b, TS * (.9 + Math.sin(T * 12) * .08), 0, 7); c.fill() }
       if (p.escudo) { c.fillStyle = '#c060ff40'; c.beginPath(); c.arc(a, b, TS * .82, 0, 7); c.fill() }
       const pula = s.dancaDe === i ? -Math.abs(Math.sin(T * 9)) * TS * .5 : 0;
-      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b + pula, { peruca: p.peruca, t: T, olhar: olho(e.d), andando: e.mov && !parado }); c.globalAlpha = 1;
+      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b + pula, { peruca: p.peruca, t: T, olhar: olho(e.d), andando: e.mov && !parado, humor: M.nham[i] > M.T ? 'nham' : s.gs.some(g => !g.susto && !g.espera && !s.gelo && !p.forte && Math.hypot(g.x - v[0], g.y - v[1]) < 2) ? 'susto' : undefined }); c.globalAlpha = 1;
       rotulo(c, i, a, b);
     }
   } else {
@@ -405,7 +406,7 @@ function quadro(agora) {
       for (let k = pos.length - 1; k > 0; k--) tenta(() => comida(c, CID[N.COMIDAS[p.tipos[k - 1] || 0]], pos[k][0], pos[k][1], TS * .9));
       const [a, b] = pos[0];
       if (p.escudo || p.turbo > 0) { c.fillStyle = p.turbo > 0 ? '#ffc21a70' : '#c060ff40'; c.beginPath(); c.arc(a, b, TS * .82, 0, 7); c.fill() }
-      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b, { peruca: p.peruca, t: T, olhar: olho(p.d), andando: !parado }); c.globalAlpha = 1;
+      c.globalAlpha = piscaInv(p.inv) ? .45 : 1; marinaDe(c, i, a, b, { peruca: p.peruca, t: T, olhar: olho(p.d), andando: !parado, humor: M.nham[i] > M.T ? 'nham' : undefined }); c.globalAlpha = 1;
       /* seta da curva já pedida: mostra que o toque chegou */
       if (i === M.me && M.quer != null && M.quer !== p.d) { const d = olho(M.quer), x = a + DX[d] * TS * 1.15, y = b + DY[d] * TS * 1.15; c.fillStyle = '#f2cb58'; c.beginPath(); c.moveTo(x + DX[d] * TS * .35, y + DY[d] * TS * .35); c.lineTo(x - DY[d] * TS * .3, y + DX[d] * TS * .3); c.lineTo(x + DY[d] * TS * .3, y - DX[d] * TS * .3); c.fill() }
       rotulo(c, i, a, b);
