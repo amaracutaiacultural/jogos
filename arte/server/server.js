@@ -147,7 +147,7 @@ const sweep=setInterval(()=>{const now=Date.now();
 function bucket(rate,burst){let n=burst,t=Date.now();return()=>{const now=Date.now();n=Math.min(burst,n+(now-t)/1000*rate);t=now;if(n<1)return false;n--;return true;};}
 const ipHits=new Map();
 function ipOk(ip){let b=ipHits.get(ip);if(!b){b=bucket(env('AC_IP_RATE',.5),env('AC_IP_BURST',20));ipHits.set(ip,b);if(ipHits.size>5000)ipHits.clear();}return b();}
-const ipOf=s=>{const f=s.handshake.headers['x-forwarded-for'];return f?String(f).split(',')[0].trim():s.handshake.address;};
+const ipOf=s=>{const f=s.handshake.headers['cf-connecting-ip']||s.handshake.headers['x-forwarded-for'];return f?String(f).split(',')[0].trim():s.handshake.address;};
 
 io.on('connection',sock=>{
  const inLimit=bucket(90,120),cmdLimit=bucket(8,24);let strikes=0;
