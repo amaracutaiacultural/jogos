@@ -113,7 +113,7 @@ $('fant').onclick=e=>{cfg.fant=!cfg.fant;e.target.textContent='Fantasmas: '+(cfg
 const full=()=>{if(APP.full)APP.full.enter();};
 $('play').onclick=()=>{APP.audio.unlock();full();newMatch();};
 $('next').onclick=()=>{if(APP.online){if(APP.champ>=0&&APP.net)APP.net.backToRoom();return;}if(APP.champ>=0)show('menu');else newRound();};
-$('pz').onclick=()=>{if(APP.G&&!APP.G.over){if(!APP.online)APP.paused=true;show('pause');}};
+$('pz').onclick=()=>{if(APP.G&&!APP.G.over){if(!APP.online)APP.paused=true;$('pause-aviso').hidden=!APP.online;show('pause');}};
 $('resume').onclick=()=>{APP.paused=false;full();show(null);};
 $('quit').onclick=()=>{if(APP.online&&APP.net)APP.net.leave();APP.online=false;APP.G=null;show('menu');};
 $('tomenu').onclick=()=>$('quit').onclick();
