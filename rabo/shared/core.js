@@ -531,37 +531,171 @@ function step(s,input,fugas){
   if((s.settle>1.6&&!busy&&!(s.raio&&!s.raio.caiu))||s.settle>10){if(s.settle>10){s.shots.length=0;for(const g of s.geckos)if(!g.dead&&!g.on){g.on=true;g.vx=g.vy=0}}nextTurn(s)}}
 }
 
-/* inteligência artificial: só usa os mesmos comandos e munições dos humanos. level 1..3 */
-/* a conta é um gerador: devolve o controle a cada tiro simulado, para quem chama dividir em fatias.
+/* inteligência artificial: só usa os mesmos comandos, física e munições dos humanos. level 1..3
+   A vez do robô tem até quatro partes: andar (andar, pular, escalar), mirar, agir e fugir para a cobertura. */
+/* jeito de cada personagem: distância preferida, apego à cobertura, gosto por pular, vida em que se cura,
+   chance de usar escudo e armas favoritas (pontos a mais na escolha) */
+const PERSONAS=[
+ {id:"zuleica",dist:520,cob:1.4,pulo:.6,vida:50,tampa:.5,armas:{2:12,10:9},
+  anda:["Deixa eu achar meu ângulo","Com licença, meu bem"],cobre:["Daqui ninguém estraga meu laço"],cura:["Pausa pro cafezinho, amor"],escudo:["No meu rosto, não!"],foge:["Fui, antes que despenteie"]},
+ {id:"tonho",dist:130,cob:.3,pulo:.8,vida:28,tampa:.15,armas:{3:12,1:4},
+  anda:["Chega mais, que eu vou aí!","Vou resolver de perto"],cobre:["Só tô tomando fôlego"],cura:["Um gole e volto pra briga"],escudo:["Pode vir quente!"],foge:["Recuar não, reposicionar!"]},
+ {id:"pipoca",dist:300,cob:.7,pulo:2.2,vida:35,tampa:.25,armas:{1:9,17:9},
+  anda:["Pula, pula, pula!","Não consigo ficar parada!"],cobre:["Esconde-esconde!"],cura:["Café! Agora eu voo!"],escudo:["Tô de panela, ó!"],foge:["Pernas pra que te quero!"]},
+ {id:"gertrudes",dist:430,cob:1.8,pulo:.3,vida:68,tampa:1,armas:{0:5,21:6},
+  anda:["Devagar que eu não sou menina","Licença que a velha vai passar"],cobre:["Vou ficar aqui, no sossego"],cura:["Primeiro o café, depois a guerra"],escudo:["Tampa da panela nunca falha"],foge:["Deixa eu sair desse sereno"]},
+ {id:"biju",dist:320,cob:.6,pulo:1.3,vida:35,tampa:.3,armas:{4:10,10:8,30:10,21:6},alto:1,
+  anda:["Olha a estrela passando","Quero plateia!"],cobre:["Camarim, só um instante"],cura:["Retoque de cafeína"],escudo:["Brilho blindado!"],foge:["Saída triunfal!"]},
+ {id:"osvaldo",dist:600,cob:2.2,pulo:.8,vida:56,tampa:.8,armas:{11:10,1:5},
+  anda:["Vou só ali, ninguém repara","Se perguntarem, não me viu"],cobre:["Aqui tá bom. Bem longe."],cura:["Café pra criar coragem"],escudo:["Seguro morreu de velho"],foge:["Eu nem estava aqui!"]}];
+const persona=g=>{const i=NOMES.indexOf(g.nome);return PERSONAS[i>=0&&i<6?i:g.id%6]};
+/* os três níveis */
+const NIVEL=[null,
+ {anda:.45,tempo:50, armas:[0,1],                    angulos:13,forcas:7,refina:0,erro:1.3, peso:0,  foge:0, ruido:40},
+ {anda:.9, tempo:120,armas:[0,1,2,10,18],            angulos:19,forcas:8,refina:3,erro:.42, peso:.6, foge:.45,ruido:8},
+ {anda:1,  tempo:170,armas:[0,1,2,3,4,10,11,18,21,30],angulos:24,forcas:9,refina:6,erro:.05, peso:1,  foge:1,  ruido:0}];
+
+/* caixa de areia: copia a lagartixa e roda a mesma física, sem encostar na partida */
+function ensaio(s,g0){
+ const g=Object.assign({},g0,{n:Object.assign({},g0.n)});
+ const b={W:s.W,mask:s.mask,water:s.water,grav:s.grav,events:[],cur:g,state:"play",turn:s.turn,turns:s.turns,autor:-1,atacou:0,acertou:0,log:[],stats:s.teams.map(()=>({sofrido:0,amigo:0,dano:0,quedas:0,vez:0,maior:0,acertos:0})),geckos:[g]};
+ return{b,g};
+}
+const perigoEm=(s,x,y)=>s.objs.some(o=>o.k==="ratoeira"&&Math.hypot(o.x-x,o.y-y)<R*3+4);
+/* um movimento é {x,y,n,pulo}: segura a direção por n quadros e, se pulo>=0, pula naquele quadro */
+const comandoDe=(m,f)=>f<m.n?{x:m.x,y:m.y}:{x:0,y:0};
+function* caminhos(s,me,tempo){
+ const achados=[],vale=(g,m,total,rastro)=>{if(g.dead||g.hp<me.hp||!g.on||!isFloor(g.n)||Math.hypot(g.x-me.x,g.y-me.y)<18)return;
+  achados.push({x:g.x,y:g.y,n:g.n,m:Object.assign({total},m),rastro})};
+ const marcas=[20,45,80,120,170].filter(k=>k<=tempo);
+ for(const[x,y]of[[1,0],[-1,0],[1,-1],[-1,-1]]){const{b,g}=ensaio(s,me),rastro=[];
+  for(let f=0;f<=marcas[marcas.length-1];f++){
+   if(marcas.includes(f))vale(g,{x,y,n:f,pulo:-1},f,rastro.slice());
+   stepGecko(b,g,{x,y});if(g.dead||g.hp<me.hp||perigoEm(s,g.x,g.y))break;
+   if(f%8===0)rastro.push([g.x,g.y]);if(f%20===19)yield;}
+ }
+ if(tempo<80)return achados;
+ for(const x of[1,-1])for(const y of[0,-1])for(const n of[24,60,100]){const{b,g}=ensaio(s,me),rastro=[],m={x,y,n,pulo:8};
+  for(let f=0;f<230;f++){
+   if(f===m.pulo)jump(b);
+   stepGecko(b,g,comandoDe(m,f));if(g.dead||g.hp<me.hp||perigoEm(s,g.x,g.y))break;
+   if(f%8===0)rastro.push([g.x,g.y]);
+   if(f>Math.max(n,m.pulo+12)&&g.on){vale(g,m,f+1,rastro);break}
+   if(f%20===19)yield;}
+ }
+ return achados;
+}
+/* dá para ver em linha reta? (quem não me vê, não me acerta fácil) */
+function visada(s,x,y,a,b){const d=Math.hypot(a-x,b-y),n=d/9|0;for(let i=2;i<n-1;i++)if(solid(s,x+(a-x)*i/n,y+(b-y)*i/n))return false;return true}
+function notaLugar(s,me,x,y,foes,P,N){
+ let perto=1e9,vistos=0;for(const f of foes){perto=Math.min(perto,Math.hypot(f.x-x,f.y-y));if(visada(s,x,y-4,f.x,f.y-4))vistos++}
+ let n=foes.length?-Math.abs(perto-P.dist)/14*N.peso:0;
+ n-=vistos*13*P.cob*N.peso;
+ for(let d=R+6;d<170;d+=8)if(solid(s,x,y-d)){n+=7*P.cob*N.peso;break}            /* telhado: protege de chinelo, urubu e raio */
+ for(const k of[-34,34]){let chao=false;for(let d=0;d<110&&y+d<s.water;d+=6)if(solid(s,x+k,y+d)){chao=true;break}if(!chao)n-=16*(N.peso+.2)}  /* beirada */
+ if(y>s.water-90)n-=22*(N.peso+.2);
+ if(P.alto)n+=(s.water-y)/45*N.peso;
+ for(const g of s.geckos)if(!g.dead&&g!==me&&g.t===me.t&&Math.hypot(g.x-x,g.y-y)<75)n-=12;
+ if(perigoEm(s,x,y))n-=1000;
+ for(const f of s.fedor)if(Math.hypot(f.x-x,f.y-y)<f.r)n-=40;
+ if(s.raio&&!s.raio.caiu&&Math.hypot(s.raio.x-x,s.raio.y-y)<PERTO)n-=45;
+ if(s.objs.some(o=>o.k==="caixa"&&Math.hypot(o.x-x,o.y-y)<28))n+=18;
+ return n+s.rand()*N.ruido;
+}
+/* busca de tiro a partir de um ponto. Simulações secas; a lagartixa só "está lá" durante cada conta. */
+function* busca(s,me,de,armas,angulos,forcas,refina,N,P,pressa){
+ const level=s.teams[s.turn].bot,ammo=s.teams[s.turn].ammo;
+ const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t&&g!==me);
+ let best=null,bs=-1e9;const tops=[];
+ const testa=(w,ang,pow)=>{
+  const W_=WEAPONS[w],x0=me.x,y0=me.y,vento=s.wind;me.x=de.x;me.y=de.y;if(level===1)s.wind=0;
+  const p=launch(s,w,ang,pow);let r=null;for(let i=0;i<300&&!r;i++)r=shotStep(s,p,true);
+  me.x=x0;me.y=y0;s.wind=vento;
+  if(!r||!r.boom)return;
+  let sc=0,perto_=1e9;
+  for(const f of foes){const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;perto_=Math.min(perto_,d);if(d<reach){const tira=W_.dano*Math.min(1,(1-d/reach)*1.6);sc+=Math.min(f.hp,tira)+(level===3&&f.hp<=tira?35:0);
+    if(level===3){const lado=f.x<p.x?-1:1;let chao=false;for(let k=0;k<200&&f.y+k<s.water;k+=8)if(solid(s,f.x+lado*55,f.y+k)){chao=true;break}if(!chao)sc+=14}}}
+  if(W_.fede){for(const f of foes)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio)sc+=Math.min(f.hp,22);for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio+15)sc-=80;if(Math.hypot(de.x-p.x,de.y-p.y)<FEDE.raio+15)sc-=80}
+  sc-=perto_/20;
+  for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<W_.raio+34)sc-=200;
+  if(Math.hypot(de.x-p.x,de.y-p.y)<W_.raio+34)sc-=200;
+  if(ammo[w]<99)sc-=12;
+  if(level>1&&W_.id!=="pimenta")sc+=(P.armas[w]||0)*(perto_<W_.raio+28?1:0);
+  const q={w,ang,pow,sc,px:p.x,py:p.y,raio:W_.raio};
+  q.mata=foes.some(f=>{const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;return d<reach&&f.hp<=W_.dano*Math.min(1,(1-d/reach)*1.6)});
+  if(sc>bs){bs=sc;best=q}
+  if(refina){tops.push(q);tops.sort((a,b)=>b.sc-a.sc);if(tops.length>refina)tops.pop()}
+ };
+ fora:{
+  for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
+   for(let a=0;a<angulos;a++){const ang=-Math.PI*1.2*(a/(angulos-1))+Math.PI*.1;
+    for(let k=0;k<forcas;k++){testa(w,ang,.15+.85*k/(forcas-1));
+     if(best&&pressa.ja)break fora;yield;}}}
+  /* afina em volta das melhores jogadas */
+  for(const t of tops.slice())for(const da of[-.06,-.03,0,.03,.06])for(const dp of[-.04,0,.04]){if(!da&&!dp)continue;testa(t.w,t.ang+da,clamp(t.pow+dp,.1,1));if(pressa.ja)break fora;yield}
+ }
+ return{best,bs};
+}
+/* a conta é um gerador: devolve o controle várias vezes, para quem chama dividir em fatias.
    "pressa" manda ficar com a melhor jogada achada até ali. */
 function* pensa(s,pressa){
- const me=s.cur,level=s.teams[s.turn].bot,ammo=s.teams[s.turn].ammo;
- const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t);
- const perto=foes.find(f=>Math.hypot(f.x-me.x,f.y-me.y)<75);
- if(perto)return{w:5,ang:Math.atan2(perto.y-me.y,perto.x-me.x),pow:1};
- const armas=level===1?[0]:level===2?[0,1,10,18,30]:[0,1,3,2,10,11,18,21,30];
- let best=null,bs=-1e9;
- escolha:for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
-  for(let a=0;a<36;a++){const ang=-Math.PI*1.2*(a/35)+Math.PI*.1;
-   for(let pow=.15;pow<=1;pow+=.07){
-    const p=launch(s,w,ang,pow);const vento=s.wind;if(level===1)s.wind=0;
-    let r=null;for(let i=0;i<300&&!r;i++)r=shotStep(s,p,true);s.wind=vento;
-    if(best&&pressa&&pressa.ja)break escolha;
-    yield;
-    if(!r||!r.boom)continue;
-    let sc=0,perto_=1e9;
-    for(const f of foes){const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;perto_=Math.min(perto_,d);if(d<reach)sc+=Math.min(f.hp,W_.dano*Math.min(1,(1-d/reach)*1.6))+(level===3&&f.hp<=W_.dano*.6?30:0)}
-    if(W_.fede){for(const f of foes)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio)sc+=Math.min(f.hp,22);for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<FEDE.raio+15)sc-=80}
-    sc-=perto_/20;
-    for(const f of friends)if(Math.hypot(f.x-p.x,f.y-p.y)<W_.raio+34)sc-=200;
-    if(ammo[w]<99)sc-=12;
-    if(sc>bs){bs=sc;best={w,ang,pow}}
-   }}}
- if(ammo[9]>0&&level>1&&bs<8&&foes.length&&s.rand()<.5){const f=foes[s.rand()*foes.length|0];return{w:9,tx:f.x,ty:f.y}}
- if(ammo[7]>0&&bs<8&&foes.length){const f=foes[s.rand()*foes.length|0];return{w:7,tx:f.x+(s.rand()-.5)*(level===3?20:90),ty:f.y}}
- if(!best)return{w:0,ang:-Math.PI/4,pow:.6};
- const erro=[0,1,.45,.1][level];best.ang+=(s.rand()-.5)*.3*erro;best.pow=clamp(best.pow+(s.rand()-.5)*.24*erro,.1,1);
- return best;
+ pressa=pressa||{ja:false};
+ const me=s.cur,level=s.teams[s.turn].bot||1,ammo=s.teams[s.turn].ammo,N=NIVEL[level],P=persona(me);
+ const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t);
+ const fala=(tipo,chance)=>s.rand()<chance?P[tipo][s.rand()*P[tipo].length|0]:undefined;
+ /* 1. para onde ir */
+ let lugares=[],aqui={x:me.x,y:me.y,m:null};
+ if(!pressa.ja&&me.on&&s.rand()<N.anda){
+  const g=caminhos(s,me,Math.round(N.tempo*(.8+.2*Math.min(1.5,P.pulo))));let r;
+  while(!(r=g.next()).done){if(pressa.ja)break;yield}
+  if(r.done)for(const c of r.value){c.nota=notaLugar(s,me,c.x,c.y,foes,P,N)+(c.m.pulo>=0?(P.pulo-1)*10:0);lugares.push(c);yield}
+ }
+ aqui.nota=notaLugar(s,me,me.x,me.y,foes,P,N)+(level===1?0:P.id==="gertrudes"?4:-3);
+ lugares.sort((a,b)=>b.nota-a.nota);
+ let de=aqui,abrigo=lugares[0]&&lugares[0].nota>aqui.nota?lugares[0]:aqui;
+ if(level===1){if(lugares.length)de=lugares[s.rand()*lugares.length|0]}
+ else if(lugares.length){
+  /* os três melhores lugares (e ficar) passam por um teste rápido de tiro */
+  const cand=[aqui];for(const c of lugares){if(cand.length>3)break;if(cand.every(o=>Math.hypot(o.x-c.x,o.y-c.y)>40))cand.push(c)}
+  let melhor=-1e9;
+  for(const c of cand){if(pressa.ja)break;const r=yield*busca(s,me,c,[0],11,5,0,N,P,pressa);const n=c.nota+clamp(r.bs,-20,70)*(P.id==="tonho"?1.4:1);if(n>melhor){melhor=n;de=c}}
+ }
+ /* 2. o que fazer lá */
+ let plano=null;
+ const colado=foes.find(f=>Math.hypot(f.x-de.x,f.y-de.y)<72);
+ if(colado)plano={w:5,ang:Math.atan2(colado.y-de.y,colado.x-de.x),pow:1,sc:30,px:colado.x,py:colado.y,raio:0};
+ else{
+  const armas=N.armas.slice();if(level>1)for(const k in P.armas){const w=WEAPONS[k];if(w.kind==="proj"&&!armas.includes(+k)&&(level===3||P.armas[k]>8))armas.push(+k)}
+  const r=yield*busca(s,me,de,armas,N.angulos,N.forcas,N.refina,N,P,pressa);plano=r.best;
+ }
+ const bs=plano?plano.sc:-1e9;
+ /* 3. café e tampa de panela valem mais que um tiro ruim; as duas passam a vez, então vão para o abrigo */
+ const semVista=!foes.some(f=>visada(s,abrigo.x,abrigo.y-4,f.x,f.y-4));
+ let defesa=0;
+ const mata=!!(plano&&plano.mata),apuro=level===3&&me.hp<=25;
+ if(ammo[16]>0&&!mata&&me.hp<(level===1?25:level===2?P.vida-8:P.vida)&&bs<(apuro?90:level===3?58:38)&&(level>1||s.rand()<.35))defesa=16;
+ else if(level>1&&ammo[24]>0&&!mata&&!me.escudo&&me.hp<62&&bs<(level===3?40:25)&&!semVista&&s.rand()<P.tampa*(level===3?1:.5))defesa=24;
+ if(defesa){plano={w:defesa,ang:0,pow:1};de=abrigo}
+ else if(bs<8&&foes.length){const f=foes[s.rand()*foes.length|0];
+  if(ammo[9]>0&&level>1&&s.rand()<.5)plano={w:9,tx:f.x,ty:f.y};
+  else if(ammo[7]>0)plano={w:7,tx:f.x+(s.rand()-.5)*(level===3?20:90),ty:f.y}}
+ if(!plano)plano={w:0,ang:-Math.PI/4,pow:.6};
+ const fim={w:plano.w};
+ if(plano.tx!==undefined){fim.tx=plano.tx;fim.ty=plano.ty}
+ else{const erro=N.erro;fim.ang=plano.ang+(defesa||plano.w===5?0:(s.rand()-.5)*.3*erro);fim.pow=defesa?1:clamp(plano.pow+(s.rand()-.5)*.24*erro,.1,1)}
+ if(de.m)fim.anda=de.m;
+ fim.fala=defesa?fala(defesa===16?"cura":"escudo",.9):de.m?fala(de===abrigo&&semVista?"cobre":"anda",.5):undefined;
+ if(level===3&&!defesa&&bs>=55&&ammo[23]>0&&WEAPONS[fim.w].kind==="proj")fim.antes=23;
+ /* 4. depois do tiro há 5 s: corre para a cobertura, longe de onde a bomba vai cair */
+ if(!defesa&&!pressa.ja&&plano.tx===undefined&&s.rand()<N.foge){
+  const eu=Object.assign({},me,{x:de.x,y:de.y,on:true,sense:0,n:de.n||me.n}),g=caminhos(s,eu,110);let r;
+  while(!(r=g.next()).done){if(pressa.ja)break;yield}
+  if(r.done){const x0=me.x,y0=me.y;let melhor=notaLugar(s,me,de.x,de.y,foes,P,N)+4,m=null;
+   for(const c of r.value){const rr=(plano.raio||0)+55;if(c.m.total>200||Math.hypot(c.x-plano.px,c.y-plano.py)<rr||c.rastro.some(([x,y])=>Math.hypot(x-plano.px,y-plano.py)<rr))continue;
+    const n=notaLugar(s,me,c.x,c.y,foes,P,N);if(n>melhor){melhor=n;m=c.m}yield}
+   if(m){fim.foge=m;fim.falaFoge=fala("foge",.3)}}
+ }
+ return fim;
 }
 function botPlan(s){const g=pensa(s);let r;do r=g.next();while(!r.done);return r.value}
 /* planejador em fatias: passo(ms) pensa por até "ms" milissegundos e devolve a jogada quando terminar (ou null) */
@@ -569,7 +703,23 @@ const relogioMs=typeof performance!=="undefined"?()=>performance.now():()=>Date.
 function botPensa(s){const pressa={ja:false},g=pensa(s,pressa);let plano=null;
  return{get plano(){return plano},apressa(){pressa.ja=true},
   passo(ms){if(plano)return plano;const fim=relogioMs()+ms;do{const r=g.next();if(r.done)return plano=r.value}while(relogioMs()<fim);return null}}}
-function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
+function botAct(s,p){if(p.antes&&selectWeapon(s,p.antes))fire(s,0,1);if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
+/* executa o plano quadro a quadro. Chame antes de cada step(); devolve o comando de andar daquele quadro,
+   "mira" no quadro em que começa a mirar e "fim" quando a vez do robô acabou. */
+function botExec(s,plano){
+ const vez=s.turns,g=s.cur;let parte=plano.anda?"anda":"arma",f=0;
+ const diz=t=>t&&s.events.push({e:"fala",g:g.id,t,b:1});
+ diz(plano.fala);
+ return{get parte(){return parte},passo(){
+  const r={input:null};
+  if(s.turns!==vez||g.dead||(s.state!=="play"&&s.state!=="retreat")){r.fim=true;return r}
+  if(parte==="anda"){const m=plano.anda;if(f===m.pulo)jump(s);r.input=comandoDe(m,f);if(++f>=m.total){parte="arma";f=0}}
+  else if(parte==="arma"){
+   if(f===0){selectWeapon(s,plano.w);if(plano.ang!==undefined&&!["cura","escudo"].includes(WEAPONS[plano.w].kind))r.mira={ang:plano.ang,pow:plano.pow}}
+   if(++f>=54){r.atirou=true;if(!botAct(s,plano))endTurn(s);parte="foge";f=-24;if(!plano.foge||s.state!=="retreat")r.fim=true}
+  }else{const m=plano.foge;if(f===0)diz(plano.falaFoge);if(f>=0){if(f===m.pulo)jump(s);r.input=comandoDe(m,f)}if(++f>=m.total)r.fim=true}
+  return r}};
+}
 
 /* loja: c = cabeça, r = rosto, n = pescoço, t = costas, p = pele, f = rastro do tiro */
 const LOJA={c:"bone:Boné:150 boneverde:Boné Virado:150 flor:Flor no Cabelo:200 laco:Laço:200 bandana:Bandana:220 palha:Chapéu de Palha:250 boina:Boina:250 festa:Chapéu de Festa:250 natal:Gorro de Natal:300 balde:Balde na Cabeça:300 chef:Chef de Cozinha:400 fone:Fone de Ouvido:400 obra:Capacete de Obra:400 capacete:Capacete:450 abacaxi:Abacaxi:550 antena:Antenas de ET:600 sombrero:Sombreiro:600 cangaco:Chapéu de Cangaço:700 bruxa:Chapéu de Bruxa:700 pirata:Chapéu de Pirata:800 viking:Elmo Viking:850 cartola:Cartola:900 diabinho:Chifrinhos:900 aureola:Auréola:1200 coroa:Coroa:2000",
@@ -587,6 +737,6 @@ const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0)
 function remonta(antes,d){const m=Object.assign({},antes,d);if(d.gd){m.g=antes.g.slice();for(const[i,v]of d.gd)m.g[i]=v;delete m.gd}m.ev=d.ev||[];return m}
 /* quem joga na próxima vez deste bando (congelada perde a vez) */
 function proxima(s,t){const q=s.teams[t],mine=s.geckos.filter(g=>g.t===t);for(let k=0;k<mine.length;k++){const g=mine[((q.next||0)+k)%mine.length];if(!g.dead&&!g.gel)return g}return null}
-const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botPensa,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botPensa,botAct,botExec,PERSONAS,persona,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
