@@ -29,6 +29,15 @@ Recursos externos usados: nenhum (os ícones das armas são emojis provisórios)
 - Testes: `node --test tests/core.test.js`.
 - Pendente desta fase: animações próprias de cair, afogar, comemorar e provocar (hoje são poses existentes mais movimento em código); materiais além de tijolo, terra e madeira; vozes mais expressivas; teste em aparelho real.
 
+## Placar e avisos
+- Relógio é um anel; vento é biruta + setas (sem número). Símbolo do bando é desenhado (FORMAS e forma() em game.js), não é letra.
+
+## Tela acesa e instrução das armas
+- `client/tela.js` mantém a tela acesa na partida e na sala online (Screen Wake Lock; vídeo silencioso de reserva embutido no arquivo).
+- Quem puser o jogo num iframe de outro endereço precisa de `allow="screen-wake-lock; autoplay"`.
+- Não há janela nem texto fixo de arma: a explicação aparece só enquanto se segura o quadro (ou passa o mouse); ao trocar, só o nome por 1 s.
+- O APK leva uma cópia dos arquivos: só muda com um APK novo (assinado com a chave que fica fora daqui).
+
 ## Língua-Gancho
 - Regras em `shared/core.js` (`LING`, `linguar`, `stepLingua`); é a última arma da lista, porque servidor e clientes falam das armas pelo número.
 - 3 usos por bando, 1 por vez, alcance 340, solta sozinha em 6 s, não passa a vez.

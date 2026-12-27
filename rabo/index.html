@@ -171,8 +171,7 @@ figure canvas{position:static;flex:none}
 #onaviso,#onespera{font-size:14px;text-align:center;min-height:18px;margin:3px}
 @media (max-height:500px){#oncodigo{font-size:28px}#online .tit{font-size:20px!important;margin:0}.screen#online button{min-height:32px;margin-top:2px;margin-bottom:2px}#online .row{margin:2px 0}#online input{padding:6px;margin:3px}}
 .mapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));max-width:680px}
-#dica,#iphone{z-index:9}#dica img{width:96px;height:96px;flex:none}#dica h1,#iphone h1{font-size:28px}
-#dica .como{opacity:.8;font-size:13px}
+#iphone{z-index:9}#iphone h1{font-size:28px}
 #online select{font:inherit;font-size:15px;padding:6px;border-radius:10px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);flex:1;min-height:36px}
 button[hidden]{display:none!important}
 .mapas canvas{display:block}
@@ -264,8 +263,7 @@ body.olhando #barra{opacity:.12}body:not(.jogando) #barra{display:none}
 @media (orientation:landscape){#vez{bottom:76px}}
 body.olhando #hud,body.olhando #barra,body.olhando #vez,body.olhando #alerta{opacity:.12!important;animation:none}
 #hud{transition:opacity .2s}
-#armanome{pointer-events:auto;text-align:center;max-width:100%;line-height:1.15!important;cursor:pointer}#armanome b{font-weight:900;display:block}
-#armanome small{display:none;font:600 11px/1.25 system-ui,sans-serif;color:#ffe39a}#armanome.aberta small{display:block}
+#armanome{text-align:center;max-width:100%;line-height:1.15!important}
 #slots button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #arsenal .orgl{display:flex;gap:8px;justify-content:center;margin:0 0 8px;flex:none}#arsenal .orgl button{width:auto;min-width:130px;min-height:34px;margin:0;padding:4px 14px;font-size:13px}#arsenal .orgl button[hidden]{display:none}
 #weps.org{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
@@ -313,7 +311,8 @@ body:not(.jogando) #avisos{display:none}
 #avisos #alerta{border:2px solid #ffe446}#avisos #alerta.fuga{border-color:#ff3b3b}#avisos #alerta.salvo{border-color:#8ee85a}
 #armadica b{display:block;font-size:13px;font-weight:900}#armadica small{display:block;font:600 11px/1.3 system-ui,sans-serif;color:#ffe39a}
 body.olhando #avisos{opacity:.12}
-#armanome{cursor:pointer;position:relative}#armanome::after{content:"";position:absolute;inset:-13px -10px -4px}
+#armanome{opacity:0;transition:opacity .15s;pointer-events:none}#armanome.vis{opacity:1}
+#armadica b:empty{display:none}
 #slots button{width:44px;height:44px}
 #ant,#prox{width:44px}
 #foco{height:44px}
@@ -343,12 +342,33 @@ body.olhando #avisos{opacity:.12}
 #entradabandos canvas{position:static;width:64px;height:64px;animation:pula .5s ease-in-out infinite alternate}
 #entradabarra{width:min(260px,70vw);height:14px;border-radius:8px;background:#0008;border:2px solid #fff3d6;overflow:hidden;flex:none}
 #entradabarra i{display:block;height:100%;width:0;background:var(--sun);transition:width .15s}
+/* relógio (anel) e vento (biruta) separados, para um número não se confundir com o outro */
+#linha2 #mid{background:none;padding:0;gap:6px;min-height:44px;text-shadow:none}
+#linha2 #time{--c:#ffd23f;--f:1;position:relative;width:44px;height:44px;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(var(--c) calc(var(--f)*1turn),#ffffff38 0);box-shadow:0 2px 6px #0008}
+#time::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#1d1630f2}
+#time b,#time small{position:relative;line-height:1}#time b{font-size:19px;font-weight:900;color:#fff3d6}#time small{font-size:8px;color:#ff9a8c}#time small:empty{display:none}
+#linha2 #time.pressa{--c:#ff5d73;animation:urge .5s ease-in-out infinite alternate}#time.pressa b{color:#ff8a7a}
+@keyframes urge{to{transform:scale(1.1)}}
+#linha2 #wind{display:flex;align-items:center;gap:5px;height:36px;padding:0 9px 0 5px;border-radius:18px;background:#1d1630c8}
+#wind svg{width:28px;height:27px;flex:none;overflow:visible}#wind .mastro{stroke:#fff3d6;stroke-width:2.5;stroke-linecap:round;fill:none}
+#wind .cai{transform-origin:5px 6px;transform:rotate(var(--queda))}#wind .abana{transform-origin:5px 9px;animation:abana var(--ritmo) ease-in-out infinite alternate}
+@keyframes abana{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+#wind.esq svg{transform:scaleX(-1)}
+#wind>span{display:flex;flex-direction:column;align-items:center;gap:3px}
+#wind .setas{display:flex;gap:1px}#wind .setas i{width:9px;height:11px}
+#wind small{font-size:10px;line-height:1;color:#fff3d6;white-space:nowrap}
+#wind.n0 .abana,#wind.calmo .abana,#wind.calmo .setas i,#time.calmo{animation:none}
+/* símbolo do bando no canto do retrato, centrado num disco da cor do bando */
+#teams .simb{position:absolute;left:25px;top:50%;margin-top:3px;width:15px;height:15px;border-radius:50%;background:var(--c);border:1.5px solid #fff3d0;display:grid;place-items:center}
+#teams .simb svg{width:9px;height:9px;fill:#1d1630}
+#teams.muitos .simb{left:19px;margin-top:2px;width:13px;height:13px}#teams.muitos .simb svg{width:8px;height:8px}
+#teams .team.vez span::before{content:"";display:inline-block;width:0;height:0;border-left:7px solid #ffd23f;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:4px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script>if(/RaboApp/.test(navigator.userAgent))document.body.classList.add("app")</script>
-<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time"></div><div id="wind"></div></div></div></div>
+<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time" role="timer"><b></b><small></small></div><div id="wind" role="img"></div></div></div></div>
 <div id="mais" hidden><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span>Pausa</span></button><button id="zi" aria-label="Aproximar"><b>＋</b><span>Aproximar</span></button><button id="zo" aria-label="Afastar"><b>−</b><span>Afastar</span></button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg><span>Tela cheia</span></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg><span>Som</span></button></div>
 <div id="avisos"><div id="alerta" hidden></div><div id="vez" hidden></div><div id="msg" role="status" hidden></div><div id="armadica" hidden><b></b><small></small></div></div>
 <button id="foco" hidden aria-label="Voltar para a ação"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Voltar à ação</span></button>
@@ -408,10 +428,9 @@ body.olhando #avisos{opacity:.12}
 <label><span>Ambiente</span><input type="range" min="0" max="100" data-vol="ambiente"></label>
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
-<button id="mao"></button><button id="calm"></button><button id="clarao"></button><button id="impacto"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar xis" aria-label="Sair">✕</button></div>
+<button id="mao"></button><button id="calm"></button><button id="clarao"></button><button id="impacto"></button><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div class="orgl"><button id="orgbt">⇅ Organizar</button><button id="orgzera" hidden>Ordem original</button></div><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
 <div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
-<div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
 <div class="screen" id="iphone"><h1>Tela cheia no iPhone</h1><p>O Safari não deixa o jogo esconder as barras sozinho. Faça uma vez:</p><p>1. Toque em <b>Compartilhar</b> (quadrado com seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Abra o jogo pelo ícone <b>Rabo Solto</b>.</p><button id="iphoneok">Entendi</button></div>
 <div class="screen" id="loja"><h1 class="tit">Meu bando</h1><div id="saldo"></div>
 <div id="chars"></div><canvas id="prova" width="200" height="200"></canvas>
@@ -426,11 +445,12 @@ body.olhando #avisos{opacity:.12}
 <script src="client/perfil.js?v=29"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=30"></script>
+<script src="client/game.js?v=31"></script>
 <script src="client/conversa.js?v=22"></script>
 <script src="client/online.js?v=30"></script>
 <script src="client/conta.js?v=24"></script>
 <script src="client/atualiza.js?v=22"></script>
+<script src="client/tela.js?v=31"></script>
 <script src="https://amaracutaiacultural.github.io/jogos/ideias.js" data-jogo="Rabo Solto" defer></script>
 </body>
 </html>
