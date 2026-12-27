@@ -7,7 +7,9 @@ const TINTA=[[350,1.05,1],[172,1,1],[272,.95,1],[45,1.25,1.08],[22,1.2,1.02],[28
 const img={},buf={};
 const lista={reboco:"terrain/reboco.webp",urbCeu:"backgrounds/urbano_ceu.webp",urbMeio:"backgrounds/urbano_meio.webp",ceu:"backgrounds/ceu.webp",meio:"backgrounds/meio.webp",frente:"backgrounds/frente.webp",tijolo:"terrain/tijolo.webp",terra:"terrain/terra.webp",madeira:"terrain/madeira.webp",explosao:"vfx/explosao.webp",fumaca:"vfx/fumaca.webp",poeira:"vfx/poeira.webp",clarao:"vfx/clarao.webp",faisca:"vfx/faisca.webp",marca:"vfx/marca.webp",logo:"ui/logo.webp"};
 CHARS.forEach(c=>lista[c]="characters/"+c+".webp");for(let i=0;i<31;i++)lista["w"+i]="weapons/"+i+".webp";
-const sons=["explosao","impacto","quica","tijolo","ceramica","pulo","tiro","lingua","chinelo","sumico","selecao","vitoria","agua","ambiente"].map(n=>["s_"+n,"audio/"+n+".mp3"]).concat([["musica","music/baiao.mp3"]]);
+const sons=["explosao","impacto","quica","tijolo","ceramica","pulo","tiro","lingua","chinelo","sumico","selecao","vitoria","agua","explosao2","explosao3","impacto2","impacto3","impacto4","tijolo2","agua2","quica2"].map(n=>["s_"+n,"audio/"+n+".mp3"]);
+/* sons que se repetem muito ganham variações, sorteadas a cada vez */
+const VAR={s_explosao:["s_explosao2","s_explosao3"],s_impacto:["s_impacto2","s_impacto3","s_impacto4"],s_tijolo:["s_tijolo2"],s_agua:["s_agua2"],s_quica:["s_quica2"]};
 for(const c of CHARS)for(const k of["ataque0","ataque1","ataque2","ataque3","dano0","dano1","dano2","dano3","rabo","agua","vitoria"])sons.push([c+"_"+k,"voices/"+c+"_"+k+".mp3"]);
 
 function load(prog){
@@ -22,14 +24,27 @@ const on={musica:true,vozes:true,efeitos:true};
 try{Object.assign(on,JSON.parse(localStorage.getItem("rabo_som")||"{}"))}catch(e){}
 const chave=k=>k==="ambiente"?"efeitos":k,nivel=k=>on[chave(k)]?vol[k]:0;
 sons.forEach(([k,u])=>fetch("assets/"+u).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){raw[k]=b;if(ac)decode(k)}}).catch(()=>{}));
-function decode(k){const b=raw[k];if(!b)return;delete raw[k];ac.decodeAudioData(b,d=>{buf[k]=d;if(k==="musica")loop("musica","musica");if(k==="s_ambiente")loop("ambiente","s_ambiente")},()=>{})}
+function decode(k){const b=raw[k];if(!b)return;delete raw[k];ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})}
 function unlock(){try{
- if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();for(const k in vol){gains[k]=ac.createGain();gains[k].gain.value=nivel(k);gains[k].connect(ac.destination)}Object.keys(raw).forEach(decode)}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();for(const k in vol){gains[k]=ac.createGain();gains[k].gain.value=nivel(k);gains[k].connect(ac.destination)}Object.keys(raw).forEach(decode);tema(quer.mapa,quer.tensa,true)}
  if(ac.state!=="running")ac.resume()}catch(e){}}
-function loop(canal,k){if(loops[canal])return;const s=ac.createBufferSource();s.buffer=buf[k];s.loop=true;s.connect(gains[canal]);s.start();loops[canal]=s}
+/* trilha e ambiente de cada mapa; a versão tensa entra no fim da partida. Só baixa o que o mapa usa. */
+const TRILHA={quintal:["baiao","ambiente"],telhados:["urbano","amb_cidade"],muralhas:["noite","amb_noite"],poco:["bossa","ambiente"],praia:["bossa","amb_praia"],cozinha:["choro","amb_cozinha"],arraia:["quadrilha","amb_noite"],caverna:["caverna","amb_caverna"],neve:["serra","amb_vento"],cidade:["urbano","amb_cidade"],sertao:["viola","amb_sertao"],lua:["lua","amb_lua"]};
+let quer={mapa:"quintal",tensa:false};
+function tema(mapa,tensa,forca){
+ if(!forca&&quer.mapa===mapa&&quer.tensa===tensa)return;quer={mapa,tensa};if(!ac)return;
+ const[m,a]=TRILHA[mapa]||TRILHA.quintal;loop("musica","music/"+m+(tensa?"_tensa":"")+".mp3");loop("ambiente","audio/"+a+".mp3")}
+const trilhas={},querCanal={};
+function loop(canal,u){
+ querCanal[canal]=u;
+ const toca=()=>{const atual=loops[canal];if(querCanal[canal]!==u||atual&&atual.u===u)return;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=trilhas[u];s.loop=true;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.2);s.connect(g).connect(gains[canal]);s.start();
+  if(atual){atual.g.gain.setValueAtTime(atual.g.gain.value,t);atual.g.gain.linearRampToValueAtTime(0,t+1.2);atual.s.stop(t+1.3)}loops[canal]={u,s,g}};
+ if(trilhas[u])return toca();
+ fetch("assets/"+u).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)ac.decodeAudioData(b,d=>{trilhas[u]=d;toca()},()=>{})}).catch(()=>{})}
 const last={};
 function play(k,canal,v,rate){if(!ac||!buf[k]||!nivel(canal))return 0;const t=ac.currentTime;if(last[k]&&t-last[k]<.07)return 0;last[k]=t;
- const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[k];s.playbackRate.value=rate||1;g.gain.value=v===undefined?1:v;s.connect(g).connect(gains[canal]);s.start();return buf[k].duration}
+ const vs=VAR[k],q=vs?[k,...vs][Math.random()*(vs.length+1)|0]:k,s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[q]||buf[k];s.playbackRate.value=rate||1;g.gain.value=v===undefined?1:v;s.connect(g).connect(gains[canal]);s.start();return buf[k].duration}
 /* frases da conversa: baixadas só quando alguém usa */
 const pedidas={};
 function dizer(k){if(!ac||!nivel("vozes"))return;if(buf[k]){play(k,"vozes",1.3);return}if(pedidas[k])return;pedidas[k]=1;fetch("assets/voices/"+k+".mp3").then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d;play(k,"vozes",1.3)},()=>{})).catch(()=>{delete pedidas[k]})}
@@ -353,5 +368,5 @@ function passo(){
  if(!ac)return;if(!buf.s_passo){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
   for(let i=0;i<n;i++){const u=i/n,env=Math.min(1,i/60)*Math.pow(1-u,4);v+=((Math.random()*2-1)-v)*.22;d[i]=v*env*1.6}buf.s_passo=b}
  play("s_passo","efeitos",.3,.85+Math.random()*.4)}
-window.ART={passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,pinta,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
+window.ART={tema,passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,pinta,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
 })();
