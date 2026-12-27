@@ -100,17 +100,36 @@ function passo(sala){
   const s=sala.s;
   if(s.state==="over")return;
   const dono=sala.jogadores.find(j=>j.equipe===s.turn);
-  if(s.turns!==sala.turno){sala.turno=s.turns;sala.entrada={x:0,y:0};sala.robo={espera:1.3,plano:null};sala.ausente=0}
+  if(s.turns!==sala.turno){sala.turno=s.turns;sala.entrada={x:0,y:0};sala.robo={espera:1.3,pensa:null,plano:null};sala.ausente=0}
   if(s.teams[s.turn].bot){
     const b=sala.robo;
-    if(b&&s.state==="play"&&(s.cur.on||s.timer<22)&&(b.espera-=RS.DT)<=0){
-      if(!b.plano){b.plano=RS.botPlan(s);RS.selectWeapon(s,b.plano.w);if(b.plano.ang!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",{ang:b.plano.ang,pow:b.plano.pow});b.espera=.9}
-      else{if(!RS.botAct(s,b.plano))RS.endTurn(s);sala.robo=null}
+    if(b&&s.state==="play"&&(s.cur.on||s.timer<22)){
+      b.espera-=RS.DT;
+      /* começa a pensar um pouco antes da hora; a conta é feita em fatias (ver "pensar") */
+      if(!b.plano&&!b.pensa&&b.espera<1)b.pensa=RS.botPensa(s);
+      if(b.espera<=0){
+        if(!b.plano){if(b.pensa.plano){b.plano=b.pensa.plano;RS.selectWeapon(s,b.plano.w);if(b.plano.ang!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("mira",{ang:b.plano.ang,pow:b.plano.pow});b.espera=.9}}
+        else{if(!RS.botAct(s,b.plano))RS.endTurn(s);sala.robo=null}
+      }
     }
   }else if((!dono||!dono.sid)&&s.state==="play"&&(sala.ausente+=RS.DT)>8){RS.endTurn(s)}
   if(sala.entrada.ate<Date.now())sala.entrada={x:0,y:0};
   if(s.state!=="fuga")sala.fugas={};else for(const k in sala.fugas)if(sala.fugas[k].ate<Date.now())delete sala.fugas[k];
   RS.step(s,sala.entrada,sala.fugas);junta(sala);
+}
+
+/* Robôs pensam aos pouquinhos: no máximo PENSAR_MS por volta do relógio, somando todas as salas, uma de cada vez.
+   Assim o processo (que também atende os outros jogos) não fica parado numa conta comprida. */
+const PENSAR_MS=4;let daVez=0;
+function pensar(){
+ const fila=[];for(const sala of salas.values()){const s=sala.s,b=sala.robo;
+  if(s&&b&&b.pensa&&!b.pensa.plano&&s.state==="play"&&s.turns===sala.turno&&sala.jogadores.some(j=>j.sid))fila.push(sala)}
+ if(!fila.length)return;
+ const fim=performance.now()+PENSAR_MS;
+ for(let k=0;k<fila.length;k++){const resta=fim-performance.now();if(resta<=0)break;
+  const sala=fila[daVez++%fila.length];
+  try{if(sala.s.timer<14)sala.robo.pensa.apressa();sala.robo.pensa.passo(resta)}
+  catch(e){console.error("erro no robô da sala",sala.code,e);sala.robo=null}}
 }
 
 /* relógio único: passos fixos de 1/60 s e envio a 20 Hz */
@@ -129,6 +148,7 @@ const relogio=setInterval(()=>{
       }
     }
   }
+  pensar();
 },1000/60);
 const faxina=setInterval(()=>{const t=Date.now();for(const[c,sala]of salas){if(sala.jogadores.some(j=>j.sid))sala.vazia=0;else if(!sala.vazia)sala.vazia=t;else if(t-sala.vazia>10*60e3)salas.delete(c)}},30e3);
 
