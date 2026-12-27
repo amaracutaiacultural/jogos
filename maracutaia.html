@@ -67,6 +67,12 @@ body.visita #andar{top:calc(env(safe-area-inset-top) + 10px)!important;margin-to
 #bottom.aberto{opacity:.999}
 #pfecha{display:none;position:absolute;right:6px;top:0;width:52px;min-height:34px;height:34px;padding:0;font-weight:700;z-index:2}#bottom.aberto #pfecha{display:block}#bottom.aberto #alca{height:34px}
 @media(min-width:800px),(max-height:500px) and (orientation:landscape){#pfecha{right:auto;left:-46px;top:6px;width:42px;height:42px;background:#171d31;border-color:#f6bd69}}
+/* modo desafio */
+.fama{background:#50324d;border-radius:10px;padding:8px 10px;margin:0 0 8px}.fama b.est5{font-size:20px;color:#ffd34d;letter-spacing:2px;white-space:nowrap}.fama .row{border:0;padding:2px 0}.fama .bar{margin:4px 0}
+.alerta{background:#7a2f34;border:2px solid #ff8a70;border-radius:8px;padding:8px}.alerta b{color:#ffd9cf}
+.opc{display:block;width:100%;text-align:left;margin:6px 0;min-height:48px}.opc small{display:block}
+.res ul{margin:4px 0 8px;padding-left:20px}.res li{margin:2px 0}.res .bom{color:#9fe8ac}.res .mau{color:#ffa48f}
+@media(max-height:500px){#mbox .opc{min-height:42px;margin:4px 0}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
@@ -332,6 +338,7 @@ function canPlace(S,t,x,y,E,z=0,rot=0){
   if(c.uma&&S.items.some(i=>i.t===t)) return 'Só uma Marina por festa (arraste para mudar de lugar)';
   if(t==='catuaba'&&S.items.some(i=>i.t==='catuaba')) return 'Só existe um Catuaba (arraste para mudar de lugar)';
   if(c.need==='night1'&&S.day<2&&!S.liberado) return 'Libera depois da primeira noite';
+  if(S.des&&DES.trava(S,t)) return DES.trava(S,t);
   if(E&&!c.cover) return 'Durante a festa, só dá para montar toldo ou tenda';
   if(x<T_.x0||y<T_.y0||x>=T_.x1||y>=16||z<0||z>2) return 'Fora do terreno (compre mais em Obra › Terreno)';
   const velho=c.floor&&S.items.find(i=>CAT[i.t].floor&&Z(i)===z&&i.x===x&&i.y===y);
@@ -399,7 +406,7 @@ function canAtt(S,t,wall,face,h){
   if(S.cash<CAT[t].c&&!S.free) return 'Dinheiro insuficiente';
   return null;
 }
-function buyAtt(S,t,wall,face,h,style=0){const err=canAtt(S,t,wall,face,h); if(err)return err; pay(S,CAT[t].c); S.att.push({id:S.nextId++,t,wall,face,h,style});  return null;}
+function buyAtt(S,t,wall,face,h,style=0){const err=(S.des&&DES.trava(S,t))||canAtt(S,t,wall,face,h); if(err)return err; pay(S,CAT[t].c); S.att.push({id:S.nextId++,t,wall,face,h,style});  return null;}
 function pay(S,c){if(S.free)return;S.cash-=c;S.ledger.push({d:S.day,k:'obra',c:-c});}
 function refund(S,c){if(S.free)return;S.cash+=Math.floor(c/2); S.ledger.push({d:S.day,k:'venda de bens',c:Math.floor(c/2)});}
 function sellAtt(S,id){const a=S.att.find(a=>a.id===id); if(!a)return; S.att=S.att.filter(x=>x!==a); refund(S,CAT[a.t].c);}
@@ -411,7 +418,7 @@ function moveItem(S,id,x,y,E,z){const i=S.items.find(i=>i.id===id); if(!i)return
 function canMove(S,i,x,y,E,z=Z(i),rot=i.rot||0){const c=CAT[i.t]; if(E&&!c.cover)return 'Espere a festa acabar'; if(i.x===x&&i.y===y&&z===Z(i)&&rot===(i.rot||0))return null;
   const rest=S.items.filter(o=>o!==i);
   if(c.floor&&rest.some(o=>CAT[o.t].floor&&Z(o)===z&&o.x===x&&o.y===y))return 'Já tem piso aqui';
-  const err=canPlace({...S,items:rest,cash:1e12,beer:true,day:99},i.t,x,y,E,z,rot); if(err)return err;
+  const err=canPlace({...S,items:rest,cash:1e12,beer:true,day:99,des:null},i.t,x,y,E,z,rot); if(err)return err;
   return problems({...S,items:[...rest,{...i,x,y,z,rot}]})>problems(S)?SEGURA:null;}
 function canMoveWall(S,w,x,y,side,E){if(w.x===x&&w.y===y&&w.side===side)return E?'Parede só com a casa fechada':null;
   const rest=S.walls.filter(o=>o!==w);
@@ -568,7 +575,7 @@ function demand(S){
   const beauty=1+Math.min(.2,[...S.items,...S.att].reduce((a,i)=>a+(CAT[i.t].beauty||0),0)/250);
   const variety=1+Math.min(.45,new Set(S.items.filter(i=>CAT[i.t].food||CAT[i.t].fun).map(i=>i.t)).size*.05);
   const hype=Math.min(.3,[...new Set(S.items.filter(i=>CAT[i.t].perf).map(i=>i.t))].reduce((a,t)=>a+CAT[t].hype,0));
-  return Math.round((1+.08*lotsBonus(S))*sarueFator(S)*(1+hype)*(1+Math.min(.08,luzCount(S)*.01))*(typeof wishOk==='function'&&wishOk(S)?1.15:1)*58*DJS[S.dj].d*price*mkt*rep*beauty*variety*(1-S.forecast/400));
+  return Math.round((S.des?DES.fator(S):1)*(1+.08*lotsBonus(S))*sarueFator(S)*(1+hype)*(1+Math.min(.08,luzCount(S)*.01))*(typeof wishOk==='function'&&wishOk(S)?1.15:1)*58*DJS[S.dj].d*price*mkt*rep*beauty*variety*(1-S.forecast/400));
 }
 // ---------- empréstimo: juros de 5% uma vez, pago com 30% do lucro de cada noite, limite de R$ 5.000
 const JUROS=.05, LIMITE_EMP=500000, FOLGA=30000, PARTE_LUCRO=.3;
@@ -576,11 +583,12 @@ const dividaDe=S=>S.divida||0;
 const comJuros=v=>Math.round(v*(1+JUROS));
 function empresta(S,v){S.cash+=v;S.divida=dividaDe(S)+comJuros(v);S.ledger.push({d:S.day,k:'empréstimo',c:v})}
 // pelo Caixa: até R$ 1.000 por vez, dentro do limite (sem balcão ou banheiro, libera o que falta)
-function cabeEmprestar(S){const livre=Math.floor((LIMITE_EMP-dividaDe(S))/(1+JUROS)/100)*100,urg=(!count(S,'counter')?CAT.counter.c:0)+(!S.items.some(i=>CAT[i.t].wc)?CAT.toilet.c:0);
+const limiteEmp=S=>S.des?DES.N.emprestimo:LIMITE_EMP;
+function cabeEmprestar(S){const livre=Math.floor((limiteEmp(S)-dividaDe(S))/(1+JUROS)/100)*100,urg=(!count(S,'counter')?CAT.counter.c:0)+(!S.items.some(i=>CAT[i.t].wc)?CAT.toilet.c:0);
   return Math.max(Math.min(100000,livre),urg-S.cash,0)}
 function paga(S,v){v=Math.min(v,dividaDe(S),Math.max(0,S.cash));if(v<=0)return 0;S.cash-=v;S.divida-=v;S.ledger.push({d:S.day,k:'pagamento do empréstimo',c:-v});return v}
 // o que o botão Abrir pede quando falta dinheiro; passando do limite, abre com playlist e equipe mínima
-function planoEmprestimo(S){if(S.free||S.cash>=nightCost(S))return null;const falta=nightCost(S)-S.cash;
+function planoEmprestimo(S){if(S.des||S.free||S.cash>=nightCost(S))return null;const falta=nightCost(S)-S.cash;
   for(const v of [falta+FOLGA,falta])if(dividaDe(S)+comJuros(v)<=LIMITE_EMP)return{v,eco:false};
   const min={...S,dj:0,mkt:0,staff:{porta:1,bar:1,limpeza:0}};return{v:Math.max(0,nightCost(min)-S.cash),eco:true}}
 function impede(S){
@@ -591,7 +599,7 @@ function impede(S){
   if(!S.items.some(i=>CAT[i.t].wc&&alc(i))) return 'Nenhum banheiro com acesso: ligue o andar com escada ou rampa';
   if(!S.items.some(i=>i.t==='counter'&&alc(i))) return 'Nenhum balcão com acesso: ligue o andar com escada ou rampa';
   if(S.dj>0&&!count(S,'djbooth')) return 'Para ter DJ, monte a cabine (Obra › Luz e som) ou escolha a playlist';
-  if(!S.free&&S.cash<nightCost(S)) return 'Falta dinheiro para pagar a noite: pegue um empréstimo.';
+  if(!S.des&&!S.free&&S.cash<nightCost(S)) return 'Falta dinheiro para pagar a noite: pegue um empréstimo.';
   return null;
 }
 // abre a casa; se só falta dinheiro, o empréstimo entra antes (economiza quando o limite estourou)
@@ -599,6 +607,7 @@ function abreComEmprestimo(S){let p=null;
   if((impede(S)||'').startsWith('Falta dinheiro')){p=planoEmprestimo(S);if(p.eco){S.dj=0;S.mkt=0;S.staff={porta:1,bar:1,limpeza:0}}if(p.v)empresta(S,p.v)}
   return{r:openNight(S),p}}
 function openNight(S){
+  let fiado=false; if(S.des){if(S.cash<nightCost(S)){S.dj=0;S.mkt=0;S.staff={porta:1,bar:1,limpeza:0};fiado=true} S.dj=Math.min(S.dj,Math.max(...[0,1,2,3].filter(k=>DES.DJ_ESTRELA[k]<=DES.liberadas(S))));}
   const motivo=impede(S); if(motivo) return motivo;
   const R_=flood(S), alc=i=>R_.some(([x,y,z])=>z===Z(i)&&Math.abs(x-i.x)+Math.abs(y-i.y)===1);
   if(S.free) S.cash=Math.max(S.cash,nightCost(S));
@@ -626,6 +635,7 @@ function openNight(S){
   showsOpen(S,E);
   E.comidas=0;E.carinhos=0;E.pragaT=E.t+10;S.pragas=S.pragas||[];spawnPraga(S,Math.max(0,Math.round(5*areaF(S))-S.pragas.length)+ri(0,2));
   const wc=S.items.find(i=>CAT[i.t].wc&&alc(i)); E.wcSlots=tilesFrom(S,wc.x,wc.y,20,Z(wc)).slice(1);
+  if(S.des){DES.abre(S,E);E.fiado=fiado}
   return E;
 }
 // tiles livres em ordem de distância (para formar filas), no mesmo andar
@@ -762,6 +772,7 @@ function serveBar(S,E,v){
 }
 function step(S,E,dt){
   E.t+=dt;
+  if(E.des)DES.passo(S,E);
   // chuva e música
   const was=E.raining; E.raining=!!(E.rain&&E.t>=E.rain.from&&E.t<E.rain.from+E.rain.len);
   if(E.raining&&!was) E.log(S.items.some(i=>CAT[i.t].auto)?'Começou a chover: as coberturas automáticas abriram':'Começou a chover'); if(!E.raining&&was) E.log('A chuva parou');
@@ -775,6 +786,7 @@ function step(S,E,dt){
     const look=ri(0,19); const v={id:++E.n,name:NAMES[ri(0,NAMES.length-1)],look,x:0,y:16,z:0,px:0,py:16,pz:0,path:[],st:'queue',q:'gate',since:E.t,act:'Na fila da entrada',pose:'idle',
       money:ri(2500,12000),spent:0,tol:1.05+rnd()*.7,maxTicket:ri(8,32)*100+DJS[S.dj].q*300,thirst:ri(20,70),bladder:ri(0,30),energy:ri(55,100),hunger:rnd(),
       dance:rnd(),art:rnd(),likesBeer:rnd()*.8,vol:8+rnd()*5,sat:68,plays:0,cool:{},thoughts:[],until:E.t+ri(110,230),barCool:0,paid:false};
+    if(S.des){v.maxTicket+=(DES.estrelas(S)-2)*200;DES.chegou(S,E,v)}
     E.vis.push(v);E.gateQ.push(v);}
   // portaria
   const doors=E.workers.filter(w=>w.role==='porta');
@@ -847,6 +859,7 @@ function step(S,E,dt){
   return E.t>=CLOSE+40 || (E.t>=CLOSE&&!E.vis.length);
 }
 function closeNight(S,E){
+  if(S.des)DES.antes(S,E);
   for(const o of E.orders) S.stock[o.p]+=PROD[o.p].pack;
   for(const i of S.items) delete i.user;
   if(S._nav)S._nav=null;
@@ -877,11 +890,12 @@ function closeNight(S,E){
   S.day++; S.forecast=(rs=(rs*16807)%2147483647)%9*10; 
   // missões do mapa
   S.done=S.done||[]; const m=MAPS.get(S.map.id);
-  m.goals.forEach((g,i)=>{ if(S.done.includes(i)) return; if(goalValue(S,g,r)>=g.v){S.done.push(i); const prize=S.free?0:50000+i*15000; S.cash+=prize; if(prize)S.ledger.push({d:S.day-1,k:'prêmio de missão',c:prize}); r.won=r.won||[]; r.won.push({text:goalText(g),prize});}});
+  m.goals.forEach((g,i)=>{ if(S.done.includes(i)) return; if(goalValue(S,g,r)>=g.v){S.done.push(i); const prize=S.free?0:(50000+i*15000)/(S.des?2:1); S.cash+=prize; if(prize)S.ledger.push({d:S.day-1,k:'prêmio de missão',c:prize}); r.won=r.won||[]; r.won.push({text:goalText(g),prize});}});
   // novidade para a próxima noite
-  S.news=null; rs=(rs*16807)%2147483647; if(rnd()<.45){ const n=NEWS[Math.floor(rnd()*NEWS.length)]; if(!(n.needRep&&S.rep<n.needRep)){ S.news={...n}; if(n.cash){const c=n.cash<0?-Math.min(S.cash,-n.cash):n.cash; if(!S.free){S.cash+=c;S.ledger.push({d:S.day,k:n.short,c});}} if(n.rain!=null)S.forecast=n.rain?90:0; r.news=n.text; } }
+  S.news=null; rs=(rs*16807)%2147483647; if(rnd()<.45){ const n=NEWS[Math.floor(rnd()*NEWS.length)]; if(!(n.needRep&&S.rep<n.needRep)){ S.news={...n}; if(n.cash){const c=n.cash<0?-Math.min(Math.max(0,S.cash),-n.cash):n.cash; if(!S.free){S.cash+=c;S.ledger.push({d:S.day,k:n.short,c});}} if(n.rain!=null)S.forecast=n.rain?90:0; r.news=n.text; } }
   if(S.free) S.cash=Math.max(S.cash,10000000);
-  if(S.cash<30000&&!S.helped){S.cash+=60000;S.helped=true;r.tips.unshift('Os amigos fizeram um mutirão e doaram R$ 600 (só acontece uma vez).');}
+  if(S.des)DES.fecha(S,E,r);
+  if(!S.des&&S.cash<30000&&!S.helped){S.cash+=60000;S.helped=true;r.tips.unshift('Os amigos fizeram um mutirão e doaram R$ 600 (só acontece uma vez).');}
   return r;
 }
 const NEWS=[
@@ -1045,6 +1059,183 @@ G('liso_mosaico','Praça de mosaico','Um largo colorido esperando ideias.',{blan
 G('liso_noite','Galpão escuro','Base para uma balada do zero.',{blank:1,base:'asfalto',sky:['#2a1650','#0d0a1c'],money:6000},()=>{},goals(9000,80,75,40)));
 })();
 
+</script><script>/* desafio.js */
+// Modo desafio (opcional): fama em estrelas, contas a cada 7 noites, decisões durante a festa,
+// fregueses fixos e resenha. Só regras, sem tela. Nada aqui roda numa casa sem S.des.
+const DES=(()=>{
+const N={ // números do desafio, calibrados simulando muitas partidas com as funções do próprio jogo
+  caixa:150000,caixaLiso:600000,emprestimo:150000,
+  publico:[.7,.85,1,1.1,1.2],   // fator de público por estrela
+  consumo:250,                     // por pessoa que entrou: segurança, copos, água e luz
+  aluguel:50000,porCasa:300,       // por semana; porCasa é por casa de terreno além de 18x16 e por laje
+  luz:1500,manutencao:.045,         // por aparelho ligado; parte do valor do que está montado
+  pontos:6,alvo:46,passo:2,       // fama inicial; satisfação esperada com 1 estrela e quanto sobe por estrela
+};
+const reais=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+const estrelas=S=>lim(1+Math.floor(S.des.pts/20),1,5);
+const desenhoEstrelas=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+
+// ---------- o que cada estrela libera
+const LIVRES=new Set(['chair','chair2','table','counter','fridge','freezer','snack','toilet','toilet2','bin','speaker','djbooth','awning','tenda_gazebo','banana','goiabeira','acerola','laje','bench','mesa_arte','catuaba','lamp','plant','fern']);
+function estrelaDe(t){const c=CAT[t];if(!c||c.floor||c.wall||LIVRES.has(t))return 1;
+  if(t==='art_marina')return 5;
+  const v=c.c/100;if(c.perf)return v<=500?2:v<=1100?3:4;
+  return v<=450?1:v<=900?2:v<=1600?3:v<=3000?4:5}
+const DJ_ESTRELA=[1,1,2,3];
+const MAPA_ESTRELA={casa:1,quintal:2,galeria:2,samba:2,praia:3,terraco:3,forro:3,sarau:3,cine:3,galpao:4,arraia:4,neon:4,clube:5,carnaval:5};
+const mapaEstrela=m=>m.blank?3:MAPA_ESTRELA[m.id]||3;
+const liberadas=S=>Math.max(estrelas(S),S.des.max||1);
+const trava=(S,t)=>{const n=estrelaDe(t);return n>liberadas(S)?`Libera com ${n} estrelas de fama`:null};
+
+// ---------- começo de uma casa no desafio
+function inicia(S){const p=S.map.blank?20:N.pontos; // terreno vazio só abre com 3 estrelas: começa com um pouco de nome
+  S.des={v:1,pts:p,max:S.map.blank?2:1,vermelho:0,noites:0,freg:FREGUESES.map(()=>({c:0,v:0})),festas:[],resenha:null};
+  S.cash=S.map.blank||S.map.id==='clube'?N.caixaLiso:N.caixa;S.free=false;delete S.lotado;S.news=null;return S}
+
+// ---------- contas da semana
+const ligados=S=>S.items.filter(i=>{const c=CAT[i.t];return c.light||c.vol||c.som||i.t==='speaker'||i.t==='djbooth'||i.t==='fridge'||i.t==='freezer'}).length+S.att.filter(a=>CAT[a.t].light||CAT[a.t].som).length;
+function contas(S){const t=terr(S),extra=Math.max(0,(t.x1-t.x0)*(16-t.y0)-288)+S.items.filter(i=>CAT[i.t].slab).length;
+  const valor=S.items.reduce((a,i)=>a+(CAT[i.t].floor?0:CAT[i.t].c),0)+S.att.reduce((a,i)=>a+CAT[i.t].c,0)+S.walls.length*2000;
+  const r=v=>Math.round(v/1000)*1000;
+  const aluguel=r(N.aluguel+extra*N.porCasa),luz=r(ligados(S)*N.luz),manutencao=r(valor*N.manutencao);
+  return{aluguel,luz,manutencao,total:aluguel+luz+manutencao}}
+const faltam=S=>7-(S.des.noites%7); // noites até a próxima cobrança, contando a que vai abrir
+
+// ---------- fregueses fixos: gosto e como saber se ele foi atendido
+const seg=(S,f)=>S.items.filter(i=>f(CAT[i.t],i)).length;
+const FREGUESES=[
+ {n:'Dona Neide',g:'ter onde sentar (10 assentos ou mais)',ok:(S,E)=>seg(S,c=>c.seat)>=10&&(E.counts.sentar?.size||0)<6},
+ {n:'Seu Jorge',g:'cerveja gelada que não acaba',ok:(S,E)=>count(S,'freezer')>0&&!E.soldout.beer&&(E.sales.beer||0)>0},
+ {n:'Lu Tinta',g:'arte nova (9 obras ou mais)',ok:S=>artOf(S)>=9},
+ {n:'Tati',g:'um DJ de verdade na cabine',ok:(S,E)=>S.dj>0&&E.music},
+ {n:'Bruno Duro',g:'entrada até R$ 10 e água até R$ 4',ok:S=>S.ticket<=1000&&S.price.water<=400},
+ {n:'Ana',g:'banheiro sem aperto (2 ou mais)',ok:(S,E)=>seg(S,c=>c.wc)>=2&&E.give.banheiro<=1},
+ {n:'Caio Larica',g:'comida (salgadinho ou barraca)',ok:(S,E)=>E.food||(E.sales.snack||0)>0},
+ {n:'Pri',g:'bicho no quintal e pouca praga',ok:(S,E)=>S.items.some(i=>CAT[i.t].pet||CAT[i.t].fruta)&&(S.pragas||[]).length<8},
+ {n:'Marcão',g:'festa com o pedido atendido',ok:(S,E)=>!!E.wish},
+];
+const amigos=S=>S.des.freg.reduce((a,f)=>a+f.c*3,0);
+const repetida=S=>{const h=S.des.festas;let n=0;while(n<h.length&&h[h.length-1-n]===S.ev)n++;return n};
+function fator(S){return N.publico[estrelas(S)-1]*(1-Math.min(.3,repetida(S)*.12))}
+
+// ---------- decisões durante a festa. Toda opção custa dinheiro (custo), fama ou satisfação (sat)
+// risco: {p: chance de dar errado, custo, fama, sat, txt}; ok: o que acontece quando dá certo
+const DECISOES=[
+ {id:'fila',t:'Fila virando a esquina',q:'A entrada encheu de uma vez e o povo está reclamando.',o:[
+  {r:'Chamar um reforço para a portaria',custo:5000,sat:2},
+  {r:'Liberar cortesia para quem esperou',custo:7000,fama:2,sat:3},
+  {r:'Pedir paciência',sat:-6,fama:-1}]},
+ {id:'vizinho',t:'Vizinho no portão',q:'“Desse jeito eu chamo a fiscalização!”',o:[
+  {r:'Baixar o som',sat:-6},
+  {r:'Levar uma cesta de cortesia',custo:4000},
+  {r:'Deixar ele falar',risco:{p:.45,custo:30000,fama:-4,txt:'Veio a fiscalização: multa.'}}]},
+ {id:'dj',t:'O DJ atrasou',q:'A pista está esperando e o DJ não chegou.',se:S=>S.dj>0,o:[
+  {r:'Pagar um carro para buscar',custo:5000},
+  {r:'Segurar na playlist',sat:-6},
+  {r:'Deixar um amigo tocar',custo:2000,sat:5,risco:{p:.5,sat:-9,fama:-2,txt:'O amigo só tocou a mesma música.'}}]},
+ {id:'gelo',t:'O gelo acabou',q:'As bebidas vão começar a esquentar.',o:[
+  {r:'Buscar gelo agora',custo:4000,sat:1},
+  {r:'Servir do jeito que está',sat:-8}]},
+ {id:'cano',t:'Banheiro entupido',q:'A fila do banheiro parou de andar.',o:[
+  {r:'Chamar encanador de urgência',custo:10000},
+  {r:'Interditar e improvisar',sat:-8,fama:-1}]},
+ {id:'influ',t:'Chegou uma influenciadora',q:'Ela quer entrar com mais nove, sem pagar.',o:[
+  {r:'Abrir a lista para todo mundo',custo:9000,fama:4},
+  {r:'Só ela entra de graça',custo:2000,fama:1,risco:{p:.4,fama:-3,txt:'Ela saiu falando mal.'}},
+  {r:'Todo mundo paga',fama:-2}]},
+ {id:'artista',t:'Uma sanfoneira quer tocar',q:'Ela se oferece para fazer um número no quintal.',o:[
+  {r:'Pagar um cachê',custo:7000,sat:6,fama:1},
+  {r:'Só no chapéu',sat:2,risco:{p:.4,sat:-5,fama:-1,txt:'O chapéu voltou vazio e ficou um climão.'}},
+  {r:'Hoje não',fama:-1}]},
+ {id:'briga',t:'Empurra-empurra na pista',q:'Dois convidados estão se estranhando.',o:[
+  {r:'Contratar um segurança na hora',custo:8000},
+  {r:'Resolver na conversa',sat:-1,risco:{p:.4,sat:-10,fama:-3,txt:'A conversa azedou e teve gente indo embora.'}},
+  {r:'Parar a música e pedir calma',sat:-7}]},
+ {id:'fiscal',t:'Fiscal na porta',q:'Ele pede o alvará do evento.',o:[
+  {r:'Pagar a taxa certinha',custo:12000},
+  {r:'Enrolar até ele cansar',risco:{p:.5,custo:45000,fama:-3,txt:'Não colou: multa na hora.'}}]},
+ {id:'luz',t:'Caiu a luz',q:'O quarteirão inteiro apagou.',o:[
+  {r:'Alugar um gerador',custo:9000},
+  {r:'Sarau à luz de vela',sat:-6,risco:{p:.6,sat:-4,txt:'Muita gente não quis esperar no escuro.'},ok:{fama:2,txt:'Virou um sarau bonito.'}}]},
+ {id:'sarue',t:'Saruê no balcão',q:'Um saruê subiu no balcão e virou atração.',o:[
+  {r:'Deixar ele posar para as fotos',sat:4,risco:{p:.3,fama:-3,custo:4000,txt:'Ele derrubou uma bandeja de copos.'}},
+  {r:'Espantar com jeito',sat:-4}]},
+ {id:'chuva',t:'A chuva apertou',q:'O povo está se molhando.',se:(S,E)=>E.raining,o:[
+  {r:'Distribuir capas',custo:6000,sat:3},
+  {r:'Apertar todo mundo no coberto',sat:-7}]},
+];
+const custoDe=(S,v)=>Math.round(v*(1+.12*(estrelas(S)-1))/1000)*1000;
+function textoCusto(S,o){const p=[];
+  if(o.custo)p.push('gasta '+reais(custoDe(S,o.custo)));if(o.sat<0)p.push('o público reclama');if(o.fama<0)p.push('arranha a fama');
+  if(o.risco)p.push(o.risco.custo?'risco de multa ou prejuízo':'arriscado');
+  const b=[];if(o.fama>0)b.push('ganha fama');if(o.sat>0)b.push('agrada o público');
+  return p.concat(b).join(' · ')}
+
+function abre(S,E){
+  const vem=[];S.des.freg.forEach((f,i)=>{if(rnd()<.22+f.c*.2)vem.push(i)});
+  const n=2+(rnd()<.5?1:0),dur=330;const quando=[];for(let k=0;k<n;k++)quando.push(Math.round(OPEN+30+(k+rnd()*.7)*dur/n));
+  E.des={quando,usadas:[],pend:null,fama:0,sat:0,fila:vem.slice(),vieram:[],log:[],passo:0};
+  for(let i=amigos(S);i>0;i--)E.arrivals.push(OPEN+ri(10,240));E.arrivals.sort((a,b)=>a-b)}
+// nome do freguês fixo vai para alguém que chega (um a cada três)
+function chegou(S,E,v){const d=E.des;if(!d.fila.length||v.id%3)return;const i=d.fila.shift();v.name=FREGUESES[i].n;v.fixo=i;d.vieram.push({i,v})}
+function passo(S,E){const d=E.des;if(d.pend||!d.quando.length||E.t<d.quando[0])return;d.quando.shift();
+  const l=DECISOES.filter(x=>!d.usadas.includes(x.id)&&(!x.se||x.se(S,E)));if(!l.length)return;
+  const x=E.raining&&!d.usadas.includes('chuva')&&rnd()<.5?l.find(x=>x.id==='chuva')||l[0]:l[Math.floor(rnd()*l.length)];
+  d.usadas.push(x.id);d.pend=x.id}
+const pendente=(E)=>E&&E.des&&E.des.pend?DECISOES.find(x=>x.id===E.des.pend):null;
+function aplica(S,E,e){const d=E.des;
+  if(e.custo){const c=custoDe(S,e.custo);S.cash-=c;E.costs.imprevistos=(E.costs.imprevistos||0)+c}
+  if(e.fama)d.fama+=e.fama;if(e.sat)d.sat+=e.sat}
+function decide(S,E,k){const x=pendente(E);if(!x)return '';const o=x.o[lim(k|0,0,x.o.length-1)];E.des.pend=null;
+  aplica(S,E,o);let txt='';
+  if(o.risco&&rnd()<o.risco.p){aplica(S,E,o.risco);txt=o.risco.txt}else if(o.ok){aplica(S,E,o.ok);txt=o.ok.txt}
+  E.des.log.push({t:x.t,r:o.r,txt,ruim:!!(o.risco&&txt===o.risco.txt)||(o.sat||0)+(o.fama||0)*3<-4});
+  E.log(x.t+': '+o.r+(txt?'. '+txt:''));return txt}
+
+// ---------- fim da noite
+function antes(S,E){while(pendente(E))decide(S,E,pendente(E).o.length-1);
+  const c=N.consumo*E.total;S.cash-=c;E.costs.consumo=c}
+function fecha(S,E,r){const D=S.des,d=E.des,est=estrelas(S),ok=[],ruim=[];
+  r.sat=lim(r.sat+d.sat,0,100);const h=S.history[S.history.length-1];if(h)h.sat=r.sat;
+  // satisfação e público contra o que a fama promete
+  const alvo=N.alvo+N.passo*(est-1),publico=20+est*14;
+  let delta=lim(Math.round((r.sat-alvo)/2.2)+1,-8,7);
+  if(r.sat>=alvo+3)ok.push(`O público saiu contente (${r.sat}; para ${est} estrela${est>1?'s':''} se espera ${alvo}).`);
+  else if(r.sat<alvo)ruim.push(`Satisfação ${r.sat}, abaixo do que se espera de uma casa ${est} estrela${est>1?'s':''} (${alvo}).`);
+  if(r.total>=publico)ok.push(`Casa movimentada: ${r.total} pessoas.`);else{delta-=2;ruim.push(`Casa vazia: ${r.total} pessoas (o esperado era ${publico}).`)}
+  const falhou=Object.keys(E.soldout);if(falhou.length){delta-=2;ruim.push('Acabou '+falhou.map(p=>PROD[p].n.toLowerCase()).join(' e ')+' no meio da festa.')}
+  if(E.give.bar>5){delta-=2;ruim.push(`${E.give.bar} desistiram da fila do balcão.`)}
+  if(E.give.entrada>5){delta-=1;ruim.push(`${E.give.entrada} desistiram na entrada.`)}
+  if(E.give.banheiro>3){delta-=1;ruim.push('Fila no banheiro.')}
+  if(E.give.caro>8){delta-=2;ruim.push(`${E.give.caro} vezes alguém achou caro.`)}
+  if(E.give.chuva>4){delta-=1;ruim.push('A chuva espantou gente: faltou cobertura.')}
+  if(E.wish){delta+=2;ok.push('A casa estava com a cara da festa.')}
+  const rep=repetida(S);if(rep)ruim.push(`${EVENTS[S.ev]} de novo: o público cansa de festa repetida.`);
+  for(const l of d.log)(l.ruim?ruim:ok).push(`${l.t}: ${l.r.toLowerCase()}.${l.txt?' '+l.txt:''}`);
+  // fregueses
+  let mais=0,menos=0;
+  for(const {i,v} of d.vieram){const f=D.freg[i],F=FREGUESES[i];f.v++;
+    if(v.paid&&v.sat>=40&&F.ok(S,E)){f.c=Math.min(3,f.c+1);mais++;ok.push(`${F.n} adorou e prometeu trazer gente.`)}
+    else{f.c=Math.max(0,f.c-1);menos++;ruim.push(v.paid?`${F.n} saiu chateado: queria ${F.g}.`:`${F.n} nem chegou a entrar.`)}}
+  delta+=Math.min(3,mais)-Math.min(2,menos)+d.fama;
+  // perto do topo a fama sobe mais devagar
+  if(delta>0&&est>=4)delta=Math.ceil(delta*.6);
+  delta=lim(delta,-14,7);
+  if(r.profit>0)ok.push(`A noite deu ${reais(r.profit)} de lucro.`);else ruim.push(`A noite deu ${reais(-r.profit)} de prejuízo.`);
+  D.pts=lim(D.pts+delta,0,99);const novo=estrelas(S),antigas=D.max||1;D.max=Math.max(antigas,novo);
+  D.festas.push(S.ev);D.festas=D.festas.slice(-4);D.noites++;
+  const manchete=delta>=6?'Noite para guardar na memória':delta>=2?'Festa boa, a casa está falando':delta>=-1?'Noite morna':delta>=-6?'Ficou devendo':'Noite para esquecer';
+  D.resenha={dia:r.day,manchete,ok:ok.slice(0,7),ruim:ruim.slice(0,7),delta,antes:est,depois:novo};r.des={resenha:D.resenha};
+  if(novo>antigas)r.des.liberou=novo;
+  // cobrança da semana
+  // no vermelho há uma semana inteira para zerar o que ficou; chegar à cobrança seguinte ainda negativo fecha a casa
+  if(D.noites%7===0){const devia=D.vermelho>0&&S.cash<0,c=contas(S);S.cash-=c.total;S.ledger.push({d:r.day,k:'contas da semana',c:-c.total});r.des.contas=c;
+    if(devia){D.vermelho=2;r.des.fechou=true}else D.vermelho=S.cash<0?1:0;
+    r.des.vermelho=D.vermelho}
+  return r}
+return{N,estrelas,desenhoEstrelas,estrelaDe,DJ_ESTRELA,mapaEstrela,liberadas,trava,inicia,contas,faltam,FREGUESES,amigos,repetida,fator,DECISOES,textoCusto,custoDe,abre,chegou,passo,pendente,decide,antes,fecha};
+})();
 </script><script>/* more3d.js */
 // Modelos 3D, pisos, paredes e enfeites da segunda leva (frente = +z)
 const PAL=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#f0e6d2'];
@@ -2483,7 +2674,10 @@ return{noite,abrir};
 
 </script><script>/* ui.js */
 const $=id=>document.getElementById(id), cv=$('c');
-const KEY='maracutaia-tycoon-1', LAST='maracutaia-ultimo', slot=id=>id==='casa'?KEY:'maracutaia-mapa-'+id;
+const KEY='maracutaia-tycoon-1', LAST='maracutaia-ultimo', slot=(id,d)=>d?'maracutaia-desafio-'+id:id==='casa'?KEY:'maracutaia-mapa-'+id;
+const ultimo=d=>d?LAST+'-desafio':LAST, MODO='maracutaia-modo';
+const modoGuardado=()=>{try{return localStorage.getItem(MODO)==='desafio'}catch(e){return false}};
+const novaCasa=(id,d,seed)=>{const s=makeState(id,seed);return d?DES.inicia(s):s};
 let cat='Assentos', undos=[], mapTab='feitos';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let S, E=null, speed=1, tab=null, build=null, pick=null, follow=false, hi=null, report=null, visita=null;
@@ -2506,7 +2700,7 @@ function desempacota(g){const objs=g.nos.map(c=>c.s?new Set():c.a?[]:{});
   const v=x=>x&&typeof x==='object'?('r' in x?objs[x.r]:Number(x.n)):x;
   g.nos.forEach((c,i)=>{const o=objs[i];if(c.s)for(const x of c.s)o.add(v(x));else if(c.a)for(const x of c.a)o.push(v(x));else for(const k in c.o)o[k]=v(c.o[k])});
   return v(g.raiz)}
-function salvaNoite(){if(visita||!E||!S||estragado)return;try{localStorage.setItem(NOITE,JSON.stringify({v:1,mapa:S.map.id,dia:S.day,base:E.base,rs,g:empacota({S,E})}))}catch(e){console.warn('não deu para guardar a noite',e)}}
+function salvaNoite(){if(visita||!E||!S||estragado)return;try{localStorage.setItem(NOITE,JSON.stringify({v:1,mapa:S.map.id,des:!!S.des,dia:S.day,base:E.base,rs,g:empacota({S,E})}))}catch(e){console.warn('não deu para guardar a noite',e)}}
 const apagaNoite=()=>{try{localStorage.removeItem(NOITE)}catch(e){}};
 function ligaNoite(s,e){e.log=m=>{e.msgs.push({t:e.t,m});if(e.msgs.length>30)e.msgs.shift()};
   Object.defineProperty(s,'_nav',{value:navBuild(s),writable:true,configurable:true,enumerable:false})}
@@ -2515,14 +2709,14 @@ function abreNoite(n){const g=desempacota(n.g),s=g.S,e=g.E;
   ligaNoite(s,e);return{s,e}}
 // devolve: null (não havia festa), 'ok' (voltou) ou 'perdeu' (não deu para recuperar)
 function retomaNoite(){const bruto=le_(NOITE);if(!bruto||estragado)return null;let n=null;
-  try{n=JSON.parse(bruto);if(n.mapa!==S.map.id)return null;
+  try{n=JSON.parse(bruto);if(n.mapa!==S.map.id||!!n.des!==!!S.des)return null;
     // o salvo do mapa mudou depois (outra aba terminou a noite): vale o salvo do mapa
-    if(n.base!==marca(le_(slot(n.mapa)))){apagaNoite();return null}
+    if(n.base!==marca(le_(slot(n.mapa,n.des)))){apagaNoite();return null}
     // ensaio numa cópia: se a festa não anda, não adianta voltar para ela
     const t=abreNoite(n);rs=n.rs;for(let i=0;i<40;i++)if(step(t.s,t.e,.5))break;
     const{s,e}=abreNoite(n);S=s;E=e;rs=n.rs;speed=0;return 'ok'}
   catch(err){console.warn('noite guardada ilegível',err);try{localStorage.setItem(NOITE+'-estragada',bruto)}catch(e){}apagaNoite();return 'perdeu'}}
-function save(){ if(visita||!S||estragado)return; if(E){salvaNoite();return} store.set(slot(S.map.id),S); store.set(LAST,S.map.id); }
+function save(){ if(visita||!S||estragado)return; if(E){salvaNoite();return} store.set(slot(S.map.id,!!S.des),S); store.set(ultimo(!!S.des),S.map.id); try{localStorage.setItem(MODO,S.des?'desafio':'livre')}catch(e){} }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvaNoite()});addEventListener('pagehide',salvaNoite);
 // atualiza jogos salvos de versões anteriores
 function upgrade(d){ if(!d||!Array.isArray(d.items))return null;
@@ -2545,10 +2739,10 @@ function guardado(k){const bruto=le_(k);if(bruto==null)return null;let x=null;tr
   estragado={k,bruto,copia};return null}
 function avisaEstragado(){if(!estragado)return;const url=URL.createObjectURL(new Blob([estragado.bruto],{type:'application/json'}));
   modal(`<h3>⚠ O jogo salvo não abriu</h3><p>A casa guardada neste aparelho está estragada. <b>Nada foi apagado</b>${estragado.copia?' e deixei uma cópia guardada':': não consegui fazer a cópia, baixe antes de continuar'}.</p><p>O que aparece atrás é uma casa nova, que <b>só será gravada se você mandar</b>.</p><div class="tb"><a id="fbaixa" href="${url}" download="${estragado.k}-copia.json">⬇ Baixar cópia</a>${btn('maps','🗺 Escolher outro mapa')}${btn('novo','Começar casa nova aqui','go')}</div>`)}
-function load(d){ estragado=null; let x=upgrade(d); if(!x){const id=store.get(LAST); x=guardado(slot(id||'casa'))} S=x||newState(); }
-function enter(id,fresh){ E=null;report=null;pick=null;build=null;hi=null;follow=false;undos=[];
-  estragado=null; if(fresh){try{if(JSON.parse(le_(NOITE)||'{}').mapa===id)apagaNoite()}catch(e){apagaNoite()}}
-  S=(!fresh&&guardado(slot(id)))||makeState(id,Math.floor(Math.random()*1e8)+1); sky(); save(); dirtyW=true; W3.reset(); andar(0); acesso=semAcesso(S); $('modal').style.display='none'; tab=innerWidth>=800?'noite':null; if(!estragado){const r=retomaNoite();if(r==='ok')avisaRetomada();else if(r==='perdeu')flash('Não deu para recuperar a festa: a casa voltou para antes de abrir')} ui(); fit(); avisaEstragado();}
+function load(d){ estragado=null; let x=upgrade(d); const des=modoGuardado(),id=store.get(ultimo(des))||'casa'; if(!x)x=guardado(slot(id,des)); S=x||novaCasa(MAPS.list.some(m=>m.id===id)?id:'casa',des); }
+function enter(id,fresh,des=!!(S&&S.des)){ E=null;report=null;pick=null;build=null;hi=null;follow=false;undos=[];
+  estragado=null; if(fresh){try{const n=JSON.parse(le_(NOITE)||'{}');if(n.mapa===id&&!!n.des===des)apagaNoite()}catch(e){apagaNoite()}}
+  S=(!fresh&&guardado(slot(id,des)))||novaCasa(id,des,Math.floor(Math.random()*1e8)+1); sky(); save(); dirtyW=true; W3.reset(); andar(0); acesso=semAcesso(S); $('modal').style.display='none'; tab=innerWidth>=800?'noite':null; if(!estragado){const r=retomaNoite();if(r==='ok')avisaRetomada();else if(r==='perdeu')flash('Não deu para recuperar a festa: a casa voltou para antes de abrir')} ui(); fit(); avisaEstragado();}
 function avisaRetomada(){flash('A festa continua de onde parou. Toque em 1x para seguir');flashT=performance.now()+15000}
 function sky(){const m=S&&S.map;document.body.style.background=m&&m.sky?`linear-gradient(${m.sky[0]},${m.sky[1]})`:''}
 function modal(h){$('mbox').innerHTML=h;$('modal').style.display='flex'}
@@ -2563,9 +2757,13 @@ function preview(m){ if(previews[m.id])return previews[m.id]; const st=makeState
   for(const i of st.items){const d=CAT[i.t];if(d.floor)continue;g.fillStyle=d.cat==='Plantas'?'#2f6a3e':d.seat?'#d9534a':d.food?'#f6bd69':d.fun?'#8179ea':d.art?'#e85a9c':'#3a2c38';g.beginPath();g.arc(i.x*k+4,i.y*k+4,3,0,7);g.fill()}
   g.strokeStyle='#2a1c2a';g.lineWidth=2.5;for(const w of st.walls){g.beginPath();g.moveTo(w.x*k,w.y*k);g.lineTo((w.x+(w.side==='N'?1:0))*k,(w.y+(w.side==='W'?1:0))*k);g.stroke()}
   return previews[m.id]=c.toDataURL()}
-function showMaps(){const cards=MAPS.list.filter(m=>mapTab==='lisos'?m.blank:!m.blank).map(m=>{const sv=store.get(slot(m.id));const stars=sv&&sv.done?sv.done.length:0;
-    return `<div class="map"><img src="${preview(m)}" alt=""><div><b>${m.name}</b><small>${m.desc}</small><small>${'★'.repeat(stars)}${'☆'.repeat(m.goals.length-stars)} ${sv?`· noite ${sv.day} · ${money(sv.cash)}`:''}</small><span>${btn('map:'+m.id,sv?'Continuar':'Jogar','go')}${sv?btn('redo:'+m.id,'Do zero'):''}</span></div></div>`}).join('');
-  modal(`<h3>Escolha o mapa</h3><p>${btn('visitar','👀 Visitar maracutaias')}</p><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
+let mapDes=false;
+const famaMax=()=>Math.max(1,(store.get('maracutaia-desafio')||{}).max||1,S&&S.des?S.des.max:1);
+function showMaps(){const cards=MAPS.list.filter(m=>mapTab==='lisos'?m.blank:!m.blank).map(m=>{const sv=store.get(slot(m.id,mapDes));const stars=sv&&sv.done?sv.done.length:0;
+    if(mapDes&&!sv&&DES.mapaEstrela(m)>famaMax())return `<div class="map"><img src="${preview(m)}" alt="" style="filter:grayscale(1) brightness(.6)"><div><b>${m.name}</b><small>${m.desc}</small><small>🔒 Libera quando uma casa sua chegar a ${DES.mapaEstrela(m)} estrelas</small></div></div>`;
+    const fama=mapDes&&sv&&sv.des?`<small style="color:#ffd34d">fama ${DES.desenhoEstrelas(DES.estrelas(sv))}</small>`:'';
+    return `<div class="map"><img src="${preview(m)}" alt=""><div><b>${m.name}</b><small>${m.desc}</small><small>${'★'.repeat(stars)}${'☆'.repeat(m.goals.length-stars)} ${sv?`· noite ${sv.day} · ${money(sv.cash)}`:''}</small>${fama}<span>${btn('map:'+m.id,sv?'Continuar':'Jogar','go')}${sv?btn('redo:'+m.id,'Do zero'):''}</span></div></div>`}).join('');
+  modal(`<h3>Escolha o mapa</h3><p>${btn('visitar','👀 Visitar maracutaias')}</p><div class="seg">${btn('mm:livre','Livre',mapDes?'':'on')}${btn('mm:desafio','⭐ Desafio',mapDes?'on':'')}</div><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
 let flashT=0; function flash(m){$('alert').textContent=m;flashT=performance.now()+3500}
 // ---------- câmera e toque
 // celular deitado: o painel vai para o lado, senão não sobra casa
@@ -2797,7 +2995,7 @@ if(!build){if(!moveMode){el.style.display='none';return}el.style.display='flex';
 const btn=(a,label,cls='',dis=false)=>`<button data-a="${a}" class="${cls}"${dis?' disabled':''}>${label}</button>`;
 const step_=(k,label,val,sub='')=>`<div class="row"><span>${label}${sub?`<br><small>${sub}</small>`:''}</span><span class="ctl">${btn(k+':-1','−')}<b>${val}</b>${btn(k+':1','+')}</span></div>`;
 function caixaEmprestimo(){const d=dividaDe(S),v=cabeEmprestar(S),pg=Math.min(d,Math.max(0,S.cash));
-  return`<h3>💳 Empréstimo</h3>`+(d?`<div class="row"><span>Falta pagar</span><b>${money(d)}</b></div>`:'')+(E?'<p><small>Com a casa fechada dá para pegar ou quitar.</small></p>':`<p>${v>0&&!S.free?btn('emp',`💳 Pegar ${money(v)} emprestado`,'go'):''} ${d?btn('quita',(pg>=d?'Quitar ':'Pagar ')+money(pg),'',!pg):''}</p>`)+`<p><small>Juros de 5%. Cada noite com lucro paga 30% dele. Limite de ${money(LIMITE_EMP)}. Dá para quitar antes.</small></p>`}
+  return`<h3>💳 Empréstimo</h3>`+(d?`<div class="row"><span>Falta pagar</span><b>${money(d)}</b></div>`:'')+(E?'<p><small>Com a casa fechada dá para pegar ou quitar.</small></p>':`<p>${v>0&&!S.free?btn('emp',`💳 Pegar ${money(v)} emprestado`,'go'):''} ${d?btn('quita',(pg>=d?'Quitar ':'Pagar ')+money(pg),'',!pg):''}</p>`)+`<p><small>Juros de 5%. Cada noite com lucro paga 30% dele. Limite de ${money(limiteEmp(S))}. Dá para quitar antes.</small></p>`}
 function bichoRow(){const b=sarueStatus(S),q={};for(const g of S.pragas||[])q[g.k]=(q[g.k]||0)+1;
   return `<div class="row"><span>${b.icone} Saruês na noite: <b style="color:${b.cor}">${b.n}</b> · ideal <b>${b.min} a ${b.max}</b> · pragas: <b>${b.p}</b><br><small>${b.txt}${b.p?' · '+Object.entries(q).map(([k,n])=>PRAGAS[k].toLowerCase()+': '+n).join(', '):''}</small></span></div>`}
 const avisoAcesso=()=>acesso.length?`⚠ ${acesso.map(z=>z+'º').join(' e ')} andar sem acesso: coloque escada ou rampa (Obra › Andares)`:'';
@@ -2805,17 +3003,17 @@ function showLand(){const t=terr(S);modal(`<h3>Comprar terreno</h3><p>Seu terren
   Object.entries(LOTS).map(([d,n])=>{const no=canLot(S,d);return `<div class="row"><span>${n}<br><small>${no||'+6 casas'}</small></span>${btn('lot:'+d,S.free?'Grátis':money(lotPrice(S)),'go',!!no)}</div>`}).join('')+`<p>${btn('close','Voltar')}</p>`)}
 function panel(){
   if(tab==='noite'){
-    if(E)return `<h3>${EVENTS[S.ev]} · ${hhmm(E.t)}</h3><div class="row"><span>Público que entrou</span><b>${E.total}</b></div><div class="row"><span>Recebido</span><b>${money(Object.values(E.rev).reduce((a,b)=>a+b,0))}</b></div>`+
+    if(E)return (S.des?`<p class="fama">${DES.desenhoEstrelas(DES.estrelas(S))} · desafio · contas em ${DES.faltam(S)} noite${DES.faltam(S)>1?'s':''}</p>`:'')+`<h3>${EVENTS[S.ev]} · ${hhmm(E.t)}</h3><div class="row"><span>Público que entrou</span><b>${E.total}</b></div><div class="row"><span>Recebido</span><b>${money(Object.values(E.rev).reduce((a,b)=>a+b,0))}</b></div>`+
       step_('ticket','Entrada',money(S.ticket))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo])+bichoRow()+`<h3>Diário</h3>`+(E.msgs.slice(-6).reverse().map(m=>`<div class="row"><span>${m.m}</span><small>${hhmm(m.t)}</small></div>`).join('')||'<small>Tudo tranquilo.</small>')+`<p>${btn('skip','Pular para o fim da noite')}</p>`;
     const cost=nightCost(S);
-    return `<h3>Preparar a noite ${S.day}</h3>`+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n)+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+step_('ticket','Entrada',money(S.ticket))+
+    return `<h3>Preparar a noite ${S.day}${S.des?' · desafio':''}</h3>`+(S.des?famaCard():'')+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n+(S.des&&S.dj<3&&DES.DJ_ESTRELA[S.dj+1]>DES.liberadas(S)?` · próximo com ${DES.DJ_ESTRELA[S.dj+1]}★`:''))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+step_('ticket','Entrada',money(S.ticket))+
      step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+
-     step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite</span><b>${money(cost)}</b></div>`+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
-     (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
+     step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite${S.des?`<br><small>mais ${money(DES.N.consumo)} por pessoa que entrar</small>`:''}</span><b>${money(cost)}</b></div>`+(S.des&&S.cash<cost?'<p class="news">Sem caixa para a noite: a casa abre no básico, fiado (playlist, 1 na portaria, 1 no balcão, sem limpeza).</p>':'')+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
+     (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`+(S.des?'':`<p>${btn('desafio','⭐ Modo desafio')}</p>`)})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
-     (S.map.blank?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
+     (S.map.blank&&!S.des?`<p>${btn('free',S.free?'Dinheiro livre: ligado':'Dinheiro livre: desligado',S.free?'on':'')}</p>`:'');
   }
-  if(tab==='obra'){const card=([k,c])=>{const lock=(c.need==='night1'&&S.day<2&&!S.liberado)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${S.free?'livre':money(c.c)}</small></button>`};
+  if(tab==='obra'){const card=([k,c])=>{const est=S.des&&DES.trava(S,k)?DES.estrelaDe(k):0;const lock=!!est||(c.need==='night1'&&S.day<2&&!S.liberado)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${est?`🔒 ${est}★ · `:''}${S.free?'livre':money(c.c)}</small></button>`};
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return (VF?`<p>${btn('laje',`⬜ Colocar laje no ${VF}º andar · ${S.free?'livre':money(CAT.laje.c)}<br><small style="color:inherit">a laje é o chão: coloque antes do piso</small>`,'go',!!E)}</p>`:'')+`<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('laje','⬜ Laje (chão de cima)',build&&build.t==='laje'?'on':'',!!E)}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>!c.hidden&&(c.cat===cat||(cat==='Bichos'&&c.fruta)||(cat==='Luz e som'&&(c.att&&c.som||c.luz)))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
@@ -2824,7 +3022,7 @@ function panel(){
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
       return `<div data-a="hl:${k}" style="padding:6px 0"><div class="row" style="border:0"><span>${good?'👍':'👎'} ${TH[k][0]}</span><b>${s.size}</b></div><div class="bar"><i style="width:${pc}%;background:${good?'#6fca7a':'#e8705a'}"></i></div></div>`}).join('')||'<p>Ninguém comentou ainda.</p>');}
-  if(tab==='caixa')return `<p>${btn('cmd','⌨️ Comandos especiais')}</p>`+caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
+  if(tab==='caixa')return (S.des?contasHTML():`<p>${btn('cmd','⌨️ Comandos especiais')}</p>`)+caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
     `<h3>Lançamentos</h3>`+S.ledger.slice(-14).reverse().map(l=>`<div class="row"><small>noite ${l.d} · ${l.k}</small><b>${money(l.c)}</b></div>`).join('');
   if(tab==='ver'&&pick){
     if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>Piscina ${c?'cheia':'vazia'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
@@ -2843,6 +3041,32 @@ function panel(){
   }
   return '';
 }
+// ---------- modo desafio
+const resenhaHTML=x=>`<div class="res"><h3>📰 Resenha · noite ${x.dia}</h3><p><b>${x.manchete}</b><br><small>Fama ${x.delta>0?'subiu':x.delta<0?'caiu':'ficou igual'}${x.depois!==x.antes?`: ${DES.desenhoEstrelas(x.depois)}`:''}</small></p>`+
+  (x.ok.length?`<b class="bom">Deu certo</b><ul>${x.ok.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')+(x.ruim.length?`<b class="mau">Não deu</b><ul>${x.ruim.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')+`</div>`;
+function topoDesafio(r){const d=r.des,c=d.contas;
+  if(d.fechou)return `<div class="alerta"><h3>🔒 A casa fechou</h3><p>Foram duas semanas no vermelho. ${MAPS.get(S.map.id).name} recomeça do zero no desafio, com 1 estrela. Aguentou <b>${d.noites} noites</b>.</p><p><small>O modo livre e os outros mapas não mudaram.</small></p></div>`+resenhaHTML(d.resenha);
+  return (c?`<div class="${d.vermelho?'alerta':'news'}"><b>Contas da semana: ${money(c.total)}</b><br>aluguel ${money(c.aluguel)} · luz ${money(c.luz)} · manutenção ${money(c.manutencao)}`+
+      (d.vermelho?`<br><br><b>⚠ Você está no vermelho (${money(S.cash)}).</b> Tem 7 noites para o caixa voltar a zero ou mais. Se chegar às próximas contas ainda negativo, <b>a casa fecha</b> e este mapa recomeça. Saídas: cortar equipe e DJ, vender peças, ou um empréstimo em Caixa.`:'')+`</div>`:'')+
+    (d.liberou?`<p class="news">★ Sua casa chegou a ${d.liberou} estrelas: itens, artistas e mapas novos liberados.</p>`:'')+resenhaHTML(d.resenha)}
+function famaCard(){const D=S.des,n=DES.estrelas(S),c=DES.contas(S),f=DES.faltam(S),rep=DES.repetida(S),conhecidos=DES.FREGUESES.map((F,i)=>[F,D.freg[i]]).filter(x=>x[1].v);
+  return `<div class="fama"><div class="row"><b class="est5" aria-label="${n} de 5 estrelas">${DES.desenhoEstrelas(n)}</b><small>${n<5?`faltam ${n*20-D.pts} pontos para a próxima`:'fama máxima'}</small></div><div class="bar"><i style="width:${D.pts%20*5}%;background:#ffd34d"></i></div>`+
+    `<div class="row"><span>Contas em <b>${f} noite${f>1?'s':''}</b></span><b>~${money(c.total)}</b></div>`+
+    (D.vermelho?`<p class="alerta"><b>⚠ No vermelho.</b> Se o caixa estiver negativo quando as próximas contas chegarem, a casa fecha.</p>`:S.cash<c.total&&f<=3?`<p><small>⚠ O caixa ainda não cobre as contas.</small></p>`:'')+
+    (rep?`<p><small>🔁 ${EVENTS[S.ev]} de novo: vem menos gente. Varie a festa.</small></p>`:'')+
+    `<details><summary>Fregueses fixos (${conhecidos.length})</summary>`+(conhecidos.length?conhecidos.map(([F,x])=>`<div class="row"><span>${F.n}<br><small>gosta de ${F.g}</small></span><b>${x.c?'♥'.repeat(x.c):'·'}</b></div>`).join(''):'<p><small>Ninguém conhecido ainda. Quando voltarem, aparecem aqui com o gosto de cada um.</small></p>')+`<p><small>Cada ♥ traz mais 3 pessoas por noite.</small></p></details>`+
+    `<p>${D.resenha?btn('resenha','📰 Resenha')+' ':''}${btn('desafio','❓ Como funciona')} ${btn('livre','Voltar ao modo livre')}</p></div>`}
+function contasHTML(){const c=DES.contas(S);return `<h3>Contas da semana · em ${DES.faltam(S)} noite(s)</h3>`+[['Aluguel',c.aluguel],['Luz',c.luz],['Manutenção',c.manutencao],['Total',c.total]].map(([k,v])=>`<div class="row"><span>${k}</span><b>${money(v)}</b></div>`).join('')+'<p><small>Casa maior, mais aparelhos ligados e mais coisas montadas custam mais.</small></p>'}
+function abreDesafio(){const dentro=!!S.des;
+  modal(`<h3>⭐ Modo desafio</h3><p>Uma casa à parte: <b>seu jogo livre fica guardado como está</b>.</p>`+
+   `<div class="row"><span><b>Fama de 1 a 5 estrelas</b><br><small>Festa boa sobe, festa ruim derruba. Estrelas liberam itens, DJs, artistas e mapas.</small></span></div>`+
+   `<div class="row"><span><b>Contas a cada 7 noites</b><br><small>Aluguel, luz e manutenção. Casa maior paga mais. Ficou negativo? Há uma semana para zerar; se não, a casa fecha e o mapa recomeça.</small></span></div>`+
+   `<div class="row"><span><b>Imprevistos</b><br><small>2 ou 3 por noite. A festa para até você escolher.</small></span></div>`+
+   `<div class="row"><span><b>Fregueses fixos e resenha</b><br><small>Agrade o gosto de cada um e eles trazem gente. No fim da noite, a resenha diz o que deu certo.</small></span></div>`+
+   `<p class="news">Dica: só repor bebida e abrir não paga as contas. Cuide de banheiro, assentos, preço e do pedido da festa.</p>`+
+   `<div class="tb">${btn('close',dentro?'Voltar':'Agora não')}${dentro?'':btn('comecar',store.get(slot(store.get(ultimo(true))||S.map.id,true))?'Continuar meu desafio':'Começar o desafio','go')}</div>`)}
+function abreDecisao(){const x=DES.pendente(E);if(!x)return;
+  modal(`<h3>⚡ ${x.t}</h3><p>${x.q}</p>`+x.o.map((o,k)=>`<button class="opc" data-a="dec:${k}">${o.r}<small>${DES.textoCusto(S,o)}</small></button>`).join('')+`<p><small>${hhmm(E.t)} · caixa ${money(S.cash)} · a festa está parada esperando você.</small></p>`);$('mbox').scrollTop=0;SND.fx('click')}
 // ---------- gaveta: o painel de baixo desce e sobe com o dedo (baixo, médio, alto; puxando mais, fecha)
 // o zoom sobe o quanto a barra de construir precisar
 if(window.ResizeObserver)new ResizeObserver(()=>document.body.style.setProperty('--bbarh',$('bbar').offsetHeight+'px')).observe($('bbar'));
@@ -2903,15 +3127,17 @@ function ui(){
   put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':parou()?'▶':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('visitar','👀')+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
   hud();
 }
-function hud(){if(visita)return;$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue')||fruteiras(S).length)?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${E?E.pets.filter(p=>p.kind==='sarue').length:sarueStatus(S).n} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
+function hud(){if(visita)return;$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(S.des?`<span style="color:${S.des.vermelho?'#ff8a70':'#ffd34d'}">${'★'.repeat(DES.estrelas(S))}${'☆'.repeat(5-DES.estrelas(S))} · contas ${DES.faltam(S)}n${S.des.vermelho?' ⚠':''}</span>`:'')+(((S.pragas||[]).length||count(S,'sarue')||fruteiras(S).length)?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${E?E.pets.filter(p=>p.kind==='sarue').length:sarueStatus(S).n} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
   if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(sarueSobra(S))a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>pragaMax(S)/2)a='⚠ Muita praga: pé de fruta chama saruê (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
-function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
+function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;
+  if(S.des){store.set('maracutaia-desafio',{max:famaMax()});if(report.des.fechou){report.des.noites=S.des.noites;S=DES.inicia(makeState(S.map.id,Math.floor(Math.random()*1e8)+1));undos=[];dirtyW=true;W3.reset();andar(0);acesso=semAcesso(S)}}
+  save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',arte:'Kits de arte',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
-  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
+  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
+  $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
-  $('modal').style.display='flex';}
+  $('modal').style.display='flex';$('mbox').scrollTop=0;}
 // ---------- comandos especiais: só uma lista fixa de palavras; o texto digitado nunca vira código
 let cmdVel=null;
 // pausa pedida pela pessoa (botão ⏸ ou aba escondida): além da festa, a música também para
@@ -2930,7 +3156,8 @@ function comando(txt){
   const t=String(txt).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();let m;
   const nao=x=>({x}), sim=x=>({x,ok:true}), fechada='Só com a casa fechada: tente depois da festa.';
   let r;
-  if(!t)r=nao('Digite um comando.');
+  if(S.des)r=nao('No desafio não há comandos. Volte ao modo livre para usar.');
+  else if(!t)r=nao('Digite um comando.');
   else if(t==='ajuda')r=nao('A lista de comandos está logo abaixo. Toque num deles para preencher.');
   else if(m=t.match(/^dinheiro infinito(?: (liga|ligar|desliga|desligar))?$/)){const on=m[1]?m[1].startsWith('liga'):!S.free;
     if(on){S.free=true;S.cash=Math.max(S.cash,10000000);r=sim('Dinheiro infinito ligado.')}else if(S.free){S.free=false;r=sim('Dinheiro infinito desligado.')}else r=nao('O dinheiro infinito já está desligado.')}
@@ -3092,11 +3319,17 @@ function act(a){
   if(k==='fshare'){if(fotoArq)navigator.share({files:[fotoArq],title:'Maracutaia Tycoon'}).catch(e=>{if(e.name!=='AbortError')flash('Use o botão Baixar')});return}
   if(k==='dica'){const x=dicasAtuais[d];fechaComandos();if(x?.f)x.f();return ui()}
   if(k==='cmdp'){$('cmdi').value=v;$('mbox').scrollTop=0;return}
-  if(k==='maps'){if(E)return;save();showMaps();return}
+  if(k==='maps'){if(E)return;save();mapDes=!!S.des;showMaps();return}
+  if(k==='mm'){mapDes=v==='desafio';showMaps();return}
+  if(k==='desafio'){abreDesafio();return}
+  if(k==='comecar'){if(E)return;save();enter(store.get(ultimo(true))||S.map.id,false,true);return}
+  if(k==='livre'){if(E)return;save();enter(store.get(ultimo(false))||'casa',false,false);flash('Modo livre: tudo como você deixou');return}
+  if(k==='resenha'){if(S.des&&S.des.resenha)modal(resenhaHTML(S.des.resenha)+btn('close','Voltar','go'));return}
+  if(k==='dec'){if(!E||!DES.pendente(E))return;const t=DES.decide(S,E,d);$('modal').style.display='none';flash(t||'Feito');save();ui();return}
   if(k==='mt'){mapTab=v;showMaps();return}
-  if(k==='map'){enter(v,false);return}
-  if(k==='redo'){modal(`<h3>Recomeçar ${MAPS.get(v).name}?</h3><p>O jogo salvo deste mapa será apagado.</p>${btn('redook:'+v,'Sim, apagar')} ${btn('maps','Voltar','go')}`);return}
-  if(k==='redook'){enter(v,true);return}
+  if(k==='map'){enter(v,false,mapDes);return}
+  if(k==='redo'){modal(`<h3>Recomeçar ${MAPS.get(v).name}${mapDes?' no desafio':''}?</h3><p>O jogo salvo deste mapa${mapDes?' no desafio (o do modo livre fica como está)':''} será apagado.</p>${btn('redook:'+v,'Sim, apagar')} ${btn('maps','Voltar','go')}`);return}
+  if(k==='redook'){enter(v,true,mapDes);return}
   if(k==='help'){TUT.help();return}
   if(k==='rec'){REC.abrir(v);return}
   if(k==='snd'){SND.toggle();pintaRadio();if(visita)barraVisita();return ui()}
@@ -3107,7 +3340,7 @@ function act(a){
   else if(k==='seguir'){speed=1;flashT=0;$('modal').style.display='none'}
   else if(k==='cat'){cat=v;$('panel').scrollTop=0}
   else if(k==='drag'){moveMode=!moveMode;build=null;pick=null;if(moveMode){if(innerWidth<800)tab=null;flash('Arraste o objeto. No piso, segure um instante')}}
-  else if(k==='free'){S.free=!S.free;S.cheated=true;if(S.free)S.cash=Math.max(S.cash,10000000)}
+  else if(k==='free'&&!S.des){S.free=!S.free;S.cheated=true;if(S.free)S.cash=Math.max(S.cash,10000000)}
   else if(k==='copy'){const i=pick.item;build={t:i.t,rot:i.rot||0,style:0,at:null};pick=null;tab=null;flash('Toque no mapa para colocar outro')}
   else if(k==='fl'){andar(d);pick=null;if(build)build.at=null;flash(d?`${d}º andar: o que está acima fica apagado`:'Térreo');if(d&&!S.items.some(i=>Z(i)===d))flash(`${d}º andar: comece pela laje (Obra › ⬜ Laje)`)}
   else if(k==='land'){showLand();return}
@@ -3135,7 +3368,7 @@ function act(a){
   else if(k==='pilar'){andar(Math.max(0,VF-1));build={t:'pilar',rot:0,style:0,at:null};flash('Ponha o pilar aqui embaixo e depois volte à laje')}
   else if(k==='b'){moveMode=false;build={t:v,rot:0,style:0,at:null,cor:CAT[v]?.cor};hi=null;tab=null;pick=null;flash(v==='remove'?'Toque no objeto para vender':CAT[v].luz?CAT[v].d:CAT[v].att?'Toque numa parede':'Toque no mapa')}
   else if(k==='ev')S.ev=(S.ev+d+EVENTS.length)%EVENTS.length;
-  else if(k==='dj')S.dj=cl(S.dj+d,0,DJS.length-1);
+  else if(k==='dj'){const n=cl(S.dj+d,0,DJS.length-1);if(S.des&&DES.DJ_ESTRELA[n]>DES.liberadas(S))flash('Esse DJ libera com '+DES.DJ_ESTRELA[n]+' estrelas de fama');else S.dj=n}
   else if(k==='ritmo'){const n=SND.styles.length+1;S.ritmo=((S.ritmo??-1)+1+d+n)%n-1;previewUntil=performance.now()+4500}
   else if(k==='ticket')S.ticket=cl(S.ticket+d*100,0,4000);
   else if(k==='mkt')S.mkt=cl(S.mkt+d*5000,0,40000);
@@ -3162,8 +3395,8 @@ function act(a){
   else if(k==='sell'){snapshot();SND.fx('money');flash((pick.fixo?sellFixo(S,pick.fixo):pick.varal?sellVaral(S,pick.varal):pick.att?sellAtt(S,pick.att.id):pick.wall?sellWall(S,pick.wall.id):sell(S,pick.item.id))||'Vendido');pick=null;tab=null}
   else if(k==='emp'){if(E)return;const v=cabeEmprestar(S);if(v>0){empresta(S,v);SND.fx('money');flash('Empréstimo de '+money(v)+' no caixa')}}
   else if(k==='quita'){if(E)return;if(paga(S,dividaDe(S))){SND.fx('money');flash(dividaDe(S)?'Falta '+money(dividaDe(S)):'Empréstimo quitado!')}}
-  else if(k==='open'){if(E)return;save();const base=marca(le_(slot(S.map.id)));const{r,p}=abreComEmprestimo(S);if(p&&typeof r!=='string')flash((p.eco?'Noite econômica. ':'')+(p.v?'Empréstimo de '+money(p.v)+' no caixa':''));if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;E.base=base;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
-  else if(k==='skip'){if(E){while(!step(S,E,.5));finish();return}}
+  else if(k==='open'){if(E)return;save();const base=marca(le_(slot(S.map.id,!!S.des)));const{r,p}=abreComEmprestimo(S);if(p&&typeof r!=='string')flash((p.eco?'Noite econômica. ':'')+(p.v?'Empréstimo de '+money(p.v)+' no caixa':''));if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;E.base=base;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
+  else if(k==='skip'){if(E){let fim=false;while(!DES.pendente(E)&&!(fim=step(S,E,.5)));if(fim){finish();return}abreDecisao()}}
   else if(k==='follow')follow=!follow;
   else if(k==='hl'){hi=new Set(E?E.thoughts.filter(t=>t.code===v).map(t=>t.id):[]);tab=null;flash('Em vermelho: '+TH[v][0])}
   else if(k==='close'){$('modal').style.display='none';if(estragado){avisaEstragado();return}}
@@ -3183,7 +3416,8 @@ let anT=0;function anuncio(m){let el=$('anuncio');if(!el){el=document.createElem
   el.textContent=m;el.style.display='block';SND.fx('win');clearTimeout(anT);anT=setTimeout(()=>el.style.display='none',3800)}
 function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(speed)calado=false;
-  if(E&&speed){acc+=dt*1.5*speed;let n=0;while(acc>=.25&&E&&n++<60){acc-=.25;if(step(S,E,.25)){if(visita){festaVisita();break}finish();}}}
+  if(E&&speed){acc+=dt*1.5*speed;let n=0;while(acc>=.25&&E&&!DES.pendente(E)&&n++<60){acc-=.25;if(step(S,E,.25)){if(visita){festaVisita();break}finish();}}}
+  if(E&&DES.pendente(E)){acc=0;if(!visita&&$('modal').style.display!=='flex'){abreDecisao();salvaNoite()}}
   if(dirtyW){dirtyW=false;W3.sync(S)}
   if(E&&E.anuncio){anuncio(E.anuncio);E.anuncio=null}
   if(E&&speed&&now-noiteT>4000){noiteT=now;salvaNoite()}
@@ -3284,7 +3518,7 @@ let vpubT=0;
 async function retirar(){vls('mt-apagar','1');const b=await vbanco();await vprazo(b.col.doc(b.uid).delete());vls('mt-apagar',null);vls('mt-pub',null)}
 async function publicar(forca){
   if(!visitasLigadas()){if(vls('mt-apagar'))await retirar();return 'desligado'}
-  const ap=apelidoOk(vls('mt-apelido'));if(!ap)return 'apelido';if(visita||!S)return;
+  const ap=apelidoOk(vls('mt-apelido'));if(!ap)return 'apelido';if(visita||!S||S.des)return;
   const x={nome:ap,casa:(vls('mt-casa').trim()||('Casa de '+ap)).slice(0,40),fama:Math.max(0,Math.min(100,Math.round(S.rep)||0)),
     tam:Math.max(0,Math.min(100000,Math.round(areaCasas(S)))),noites:Math.max(0,Math.min(100000,(S.day|0)-1)),truque:!!(S.cheated||S.free),dados:retrato(S)};
   if(x.dados.length>60000)return 'grande';
@@ -3384,6 +3618,7 @@ function draw(){
  if(box._h!==h){box.innerHTML=h;box._h=h}
  box.style.display='block';box.style.top=($('hud').offsetHeight+6)+'px'}
 const HELP=[
+ ['⭐ Modo desafio','Opcional, em <b>Noite › Modo desafio</b> ou em <b>🗺</b>. É uma casa à parte: o jogo livre não muda. A <b>fama</b> (1 a 5 estrelas) sobe com festa boa e cai com festa ruim, e libera itens, DJs, artistas e mapas. A cada <b>7 noites</b> vêm aluguel, luz e manutenção; se ficar negativo, há uma semana para zerar antes de a casa fechar e o mapa recomeçar. Durante a festa surgem <b>2 ou 3 decisões</b>. Fregueses fixos agradados voltam e trazem gente, e a <b>resenha</b> conta o que deu certo. Sem comandos nem dinheiro livre.'],
  ['🎮 Como funciona','Monte a casa → abra a noite → venda entrada e bebida → leia o relatório → reinvista. A festa vai das 19h à 1h. O jogo salva sozinho, inclusive no meio da festa (se fechar, ela volta pausada), um jogo para cada mapa.'],
  ['👆 Controles','Arraste para andar, dois dedos para aproximar, <b>⟲ ⟳</b> giram a casa, <b>⤢</b> centraliza. Toque em pessoas e objetos para ver detalhes.'],
  ['↕ Painel de baixo','Arraste a <b>alça</b> do painel (ou a lista, quando está no topo): para baixo recolhe e fecha, para cima abre mais. Tem três alturas.'],
