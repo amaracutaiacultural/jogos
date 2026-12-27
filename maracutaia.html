@@ -110,6 +110,7 @@ const CAT={
  easel:{n:'Cavalete com tela',c:15000,solid:1,art:1,d:'Arte para apreciar'},
  sculpt:{n:'Escultura',c:30000,solid:1,art:1,d:'Arte para apreciar'},
  bench:{n:'Bancada de oficina',c:25000,solid:1,work:1,d:'Oficina paga (R$ 15 por pessoa)'},
+ estacao_drinks:{n:'Estação de drinks',c:45000,solid:1,d:'Coqueteleira, garrafas e copos. Com ela e um balcão, a casa serve os sete drinks (receitas de jogo, fictícias)'},
  mesa_arte:{n:'Mesa de arte',c:35000,solid:1,artk:1,d:'Bancada com quatro banquinhos. O povo compra o kit de uma das 19 artes no balcão, senta, cria e leva a obra pra casa'},
  tenda_gazebo:{n:'Tenda gazebo 3x3',c:80000,cover:1,tenda:'gazebo',tam:[3,3],d:'Protege da chuva. Pode montar durante a festa'},
  tenda_arabe:{n:'Tenda árabe 4x4',c:150000,cover:1,tenda:'arabe',tam:[4,4],d:'Protege da chuva. Pode montar durante a festa'},
@@ -131,7 +132,7 @@ const PROD={water:{n:'Água',cost:120,price:400,pack:24},soda:{n:'Refrigerante',
 const DJS=[{n:'Playlist de vinil da casa',c:0,d:0.75,q:0},{n:'DJ Lua Caramelo (brasilidades)',c:18000,d:1.05,q:1},{n:'DJ Biscoito Elétrico (groove)',c:28000,d:1.3,q:2},{n:'DJ Dona Faísca (a sensação)',c:45000,d:1.65,q:3}];
 const EVENTS=['Sexta Básica','Domingo Pede Cachimbo','Bafafá','Vira Disco','Baile do Catuaba'];
 const WAGE={porta:8000,bar:9000,limpeza:7000};
-const TH={pintura:['Fiz minha arte com as próprias mãos!',1],semmaterial:['Acabaram os materiais dessa oficina.',-1],semmesa:['Comprei o kit de arte e não achei lugar na mesa',-1],
+const TH={pintura:['Fiz minha arte com as próprias mãos!',1],semmaterial:['Acabaram os materiais dessa oficina.',-1],drink:['Que drink bom!',1],semingrediente:['Acabaram os ingredientes do drink.',-1],semmesa:['Comprei o kit de arte e não achei lugar na mesa',-1],
  alto:['O som está muito alto!',-1],baixo:['O som está baixo.',-1],bom:['O som está perfeito aqui.',1],dj:['Que som incrível!',1],
  filabar:['A fila das bebidas não anda.',-1],rapido:['A fila foi rapidinha.',1],caro:['Está caro demais.',-1],acabou:['Acabou o que eu queria beber.',-1],
  cerveja:['Queria uma cerveja...',-1],fome:['Não tem nada para comer?',-1],banheiro:['A fila do banheiro está enorme.',-1],semban:['Não consigo chegar ao banheiro.',-1],sujo:['O banheiro está sujo.',-1],
@@ -614,7 +615,7 @@ function openNight(S){
   rs=(S.seed+S.day*7919)%2147483647||1;
   const E={wish:typeof wishOk==='function'&&wishOk(S),t:OPEN,vis:[],n:0,total:0,arrivals:[],gateQ:[],barQ:[],wcQ:[],thoughts:[],trash:[],orders:[],workers:[],msgs:[],
     rain:rnd()*100<S.forecast?{from:OPEN+ri(60,200),len:ri(60,150)}:null,raining:false,music:true,soak:0,dirt:0,
-    sales:{},rev:{entrada:0,water:0,soda:0,snack:0,beer:0,oficina:0,arte:0,comida:0,diversao:0,show:0},food:S.items.some(i=>CAT[i.t].food),fun:S.items.some(i=>CAT[i.t].fun),seen:{},costs:{cache:DJS[S.dj].c,equipe:nightCost(S)-DJS[S.dj].c-S.mkt-4000,divulgacao:S.mkt,energia:4000,mercadoria:0},
+    sales:{},rev:{entrada:0,water:0,soda:0,snack:0,beer:0,oficina:0,arte:0,drink:0,comida:0,diversao:0,show:0},food:S.items.some(i=>CAT[i.t].food),fun:S.items.some(i=>CAT[i.t].fun),seen:{},costs:{cache:DJS[S.dj].c,equipe:nightCost(S)-DJS[S.dj].c-S.mkt-4000,divulgacao:S.mkt,energia:4000,mercadoria:0},
     give:{entrada:0,bar:0,banheiro:0,caro:0,chuva:0},peak:0,satSum:0,satN:0,soldout:{},cashStart:S.cash,counts:{}};
   E.log=m=>{E.msgs.push({t:E.t,m});if(E.msgs.length>30)E.msgs.shift()};
   const pre=nightCost(S); S.cash-=pre; S.ledger.push({d:S.day,k:'custos da noite',c:-pre});
@@ -755,6 +756,9 @@ function arrive(S,E,v){
 function serveBar(S,E,v){
   let want=rnd()<v.likesBeer?'beer':(rnd()<.45?'water':'soda');
   if(want==='beer'&&!count(S,'freezer')){ if(rnd()<.45)think(E,v,'cerveja'); want='soda'; }
+  if(count(S,'estacao_drinks')&&rnd()<.3){const q=DRINK.escolhe(S,v,rnd()),venda=q.a&&DRINK.vende(S,v,q.a.id);
+    if(venda){E.rev.drink=(E.rev.drink||0)+venda.lucro;v.bebe=venda.a.n;v.thirst=0;v.bladder+=25;v.sat=Math.min(100,v.sat+4);if(rnd()<.22)v.litter=true;think(E,v,'drink');return}
+    if(q.por==='ingrediente')think(E,v,'semingrediente');else if(q.por==='caro'&&rnd()<.3)think(E,v,'caro')}
   const order=[want,...['soda','water','beer'].filter(p=>p!==want&&(p!=='beer'||count(S,'freezer')))];
   let got=null;
   for(const p of order){
@@ -802,7 +806,7 @@ function step(S,E,dt){
   const fr=count(S,'fridge'), servers=E.workers.filter(w=>w.role==='bar');
   servers.forEach((w,k)=>{
     if(!w.job){const v=E.barQ.find(v=>!v.claim2&&!v.path.length&&w.slots.slice(0,6).some(([x,y,z])=>x===v.x&&y===v.y&&z===Z(v))); if(v){w.job=v;v.claim2=true;w.end=E.t+(fr>1?1.9:2.7);}}
-    else if(E.t>=w.end){const v=w.job;w.job=null; const i=E.barQ.indexOf(v); if(i<0) return; E.barQ.splice(i,1);v.claim2=false;if(v.querKit){venderKit(S,E,v);return}serveBar(S,E,v);v.st='do';v.doing='drink';v.pose='drink';v.act='Bebendo';v.end=E.t+5;spot(S,E,v,(x,y,z)=>z===Z(w.c)&&(z||!inPool(S,x,y))&&Math.abs(x-w.c.x)<6&&Math.abs(y-w.c.y)<6&&Math.abs(x-w.c.x)+Math.abs(y-w.c.y)>3);}
+    else if(E.t>=w.end){const v=w.job;w.job=null; const i=E.barQ.indexOf(v); if(i<0) return; E.barQ.splice(i,1);v.claim2=false;if(v.querKit){venderKit(S,E,v);return}serveBar(S,E,v);v.st='do';v.doing='drink';v.pose='drink';v.act=v.bebe?'Tomando: '+v.bebe:'Bebendo';v.bebe=null;v.end=E.t+5;spot(S,E,v,(x,y,z)=>z===Z(w.c)&&(z||!inPool(S,x,y))&&Math.abs(x-w.c.x)<6&&Math.abs(y-w.c.y)<6&&Math.abs(x-w.c.x)+Math.abs(y-w.c.y)>3);}
     w.pose=w.job?'drink':'idle';
   });
   E.barQ.forEach((v,i)=>{const n=Math.max(1,servers.length),sl=servers.length?servers[i%n].slots:E.wcSlots,[x,y,z]=sl[Math.min(sl.length-1,Math.floor(i/n))];
@@ -1299,6 +1303,41 @@ const ARTE=(()=>{
   const icone=id=>urls[id]||(urls[id]=(()=>{const c=document.createElement('canvas');c.width=c.height=64;desenha(c.getContext('2d'),64,64,id);return c.toDataURL()})());
   return {get,de,preco,tem,ofertadas,escolhe,vende,compra,desenha,icone,PACK}})();
 globalThis.ARTES=ARTES;globalThis.ARTE=ARTE;
+</script><script>/* drinks.js */
+// Os sete drinks da casa. A casa não informou as receitas: tudo abaixo é RECEITA DE JOGO, FICTÍCIA. Preços e custos são simulados.
+const DRINKS=[ // id, nome, receita fictícia, álcool, custo, preço de partida, cor
+  ['mojito_mexicano','Mojito Mexicano','limão, hortelã, pimenta e rum',1,600,1600,'#8fd06a'],
+  ['tranqueray','Tranqueray','gin, tônica e rodela de limão',1,800,2000,'#cfe9ee'],
+  ['clt','CLT','café gelado, leite condensado e tônica',0,400,1200,'#8a5c39'],
+  ['agua_benta','Água Benta','água com gás, pepino e hortelã',0,300,1000,'#bfe8f5'],
+  ['maraculover','Maraculover','maracujá, mel e gelo',0,400,1200,'#f6bd39'],
+  ['brascuba','BrasCuba','cachaça, cola e limão',1,500,1400,'#7a2f25'],
+  ['desgraca_pouca','Desgraça Pouca é Bobagem','maracujá, pimenta e cachaça',1,700,1800,'#e8603c']
+].map(([id,n,receita,alcool,custo,preco,cor])=>({id,n,receita,alcool,custo,preco,cor}));
+const DRINK=(()=>{
+  const POR={};for(const a of DRINKS)POR[a.id]=a;
+  const get=id=>POR[id]||DRINKS[0],PACK=10;
+  function de(S){const A=S.drinks||(S.drinks={auto:1,e:{},p:{},off:{},f:{}});for(const k of ['e','p','off','f'])A[k]=A[k]||{};return A}
+  const preco=(S,id)=>de(S).p[id]??get(id).preco;
+  const tem=(S,id)=>de(S).auto||de(S).e[id]>0;
+  const ofertados=S=>DRINKS.filter(a=>!de(S).off[a.id]);
+  // quem quase não bebe álcool só escolhe os sem álcool
+  function escolhe(S,v,sorte){const of=ofertados(S).filter(a=>!a.alcool||v.likesBeer>=.25);if(!of.length)return {por:'nada'};
+    const com=of.filter(a=>tem(S,a.id));if(!com.length)return {por:'ingrediente'};
+    const pode=com.filter(a=>preco(S,a.id)<=v.money&&preco(S,a.id)/a.preco<=v.tol);if(!pode.length)return {por:'caro'};
+    return {a:pode[Math.floor(sorte*pode.length)%pode.length]}}
+  function vende(S,v,id){const A=de(S),a=get(id),p=preco(S,a.id);if(p>v.money||!tem(S,a.id))return null;
+    if(A.e[a.id]>0)A.e[a.id]--;else S.cash-=a.custo;
+    v.money-=p;v.spent+=p;S.cash+=p;A.f[a.id]=(A.f[a.id]||0)+1;return {a,p,lucro:p-a.custo}}
+  function compra(S,id){const a=get(id),c=S.free?0:a.custo*PACK;if(S.cash<c)return false;S.cash-=c;const A=de(S);A.e[a.id]=(A.e[a.id]||0)+PACK;return true}
+  const urls={};
+  const icone=id=>urls[id]||(urls[id]=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),a=get(id);g.lineWidth=3;g.strokeStyle='#2d2038';g.lineJoin='round';
+    const poli=(p,cor)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fillStyle=cor;g.fill();g.stroke()};
+    poli([15,10,49,10,43,58,21,58],'#f4fbfd');poli([17,24,47,24,43,56,21,56],a.cor);
+    g.fillStyle='#fff8';g.fillRect(24,30,9,9);g.fillRect(33,42,8,8);g.strokeStyle='#e85a9c';g.lineWidth=4;g.beginPath();g.moveTo(36,34);g.lineTo(50,3);g.stroke();
+    g.fillStyle='#8fd06a';g.beginPath();g.arc(16,12,8,0,7);g.fill();return c.toDataURL()})());
+  return {get,de,preco,tem,ofertados,escolhe,vende,compra,icone,PACK}})();
+globalThis.DRINKS=DRINKS;globalThis.DRINK=DRINK;
 </script><script>/* more3d.js */
 // Modelos 3D, pisos, paredes e enfeites da segunda leva (frente = +z)
 const PAL=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#f0e6d2'];
@@ -1508,7 +1547,9 @@ Object.assign(MODELS,{
  umbrella:M=>{cyl(M,CR,.34,.05,0,.7);cyl(M,MT,.025,2.0,0,1.0);for(let i=0;i<8;i++){const a=i*.785;M.p(G.cone(.42,.3,3),i%2?CR:RD,Math.sin(a)*.3,1.98,Math.cos(a)*.3,0,a,0)}M.p(G.cone(.62,.38,8),RD,0,2.02,0);cyl(M,WD,.2,.04,0,.03)},
  barrel:M=>{cyl(M,WD,.26,.36,0,.2,0,.22);cyl(M,WD,.22,.36,0,.56,0,.26);for(const y of [.1,.38,.66])cyl(M,MT,.27,.035,0,y);cyl(M,'#c49264',.36,.05,0,.77)},
  cooler:M=>{box(M,'#e9eef2',.85,.55,.55,0,.3);box(M,BL,.9,.1,.6,0,.62);box(M,RD,.4,.14,.02,0,.32,.285)},
- cocktail:stall(VI,TQ,'cup'),chopeira:M=>{box(M,WD,.9,.85,.55,0,.43);box(M,'#c49264',.96,.07,.62,0,.89);cyl(M,'#c8ccd4',.09,.5,0,1.17);for(const x of [-.14,0,.14]){box(M,'#c8ccd4',.04,.04,.18,x,1.28,.12);cyl(M,BK,.022,.14,x,1.38,.19)}box(M,OR,.5,.22,.02,0,.55,.285);for(const x of [-.34,.34]){cyl(M,'#f2b23c',.05,.14,x,1.0,.12);cyl(M,CR,.052,.04,x,1.09,.12)}},
+ cocktail:stall(VI,TQ,'cup'),estacao_drinks:M=>{box(M,WD,.9,.8,.55,0,.4);box(M,'#c49264',.96,.07,.62,0,.84);box(M,VI,.9,.5,.02,0,.42,.285);box(M,YE,.9,.05,.03,0,.62,.29);box(M,WD,.9,.05,.2,0,1.3,-.2);for(const x of [-.42,.42])box(M,WD,.05,.45,.05,x,1.08,-.26);
+   ['#8fd06a','#cfe9ee','#bfe8f5','#f6bd39','#7a2f25','#e8603c'].forEach((c,i)=>{const x=-.33+i*.132;cyl(M,c,.038,.18,x,1.42,-.2);cyl(M,c,.014,.08,x,1.55,-.2)});cyl(M,'#c8ccd4',.06,.2,-.26,.98,.05,.045);cyl(M,'#c8ccd4',.035,.07,-.26,1.11,.05);
+   for(const [x,c] of [[.0,'#8fd06a'],[.16,'#e8603c'],[.32,'#f6bd39']]){cyl(M,c,.05,.13,x,.945,.1,.035);cyl(M,'#f0e6d2',.006,.16,x+.02,1.05,.1)}},chopeira:M=>{box(M,WD,.9,.85,.55,0,.43);box(M,'#c49264',.96,.07,.62,0,.89);cyl(M,'#c8ccd4',.09,.5,0,1.17);for(const x of [-.14,0,.14]){box(M,'#c8ccd4',.04,.04,.18,x,1.28,.12);cyl(M,BK,.022,.14,x,1.38,.19)}box(M,OR,.5,.22,.02,0,.55,.285);for(const x of [-.34,.34]){cyl(M,'#f2b23c',.05,.14,x,1.0,.12);cyl(M,CR,.052,.04,x,1.09,.12)}},
  cafe:M=>{box(M,WD,.7,.8,.5,0,.4);box(M,RD,.56,.42,.36,0,1.02,-.03);box(M,'#c8ccd4',.56,.06,.4,0,1.26,-.03);for(const x of [-.12,.12]){cyl(M,MT,.04,.08,x,.95,.17);cyl(M,CR,.04,.07,x,.84,.18)}},
  juice:stall(GR,OR,'cup'),
  st_pastel:stall(RD,'#e8b05a','flat'),st_acaraje:stall(CR,'#d2691e','ball'),st_coxinha:stall(OR,'#c98a3c','ball'),st_sorvete:stall(PK,'#fff0c8','ball'),st_churras:stall(BK,'#8e3b20','stick'),st_milho:stall(GR,'#ffd23c','stick'),st_vegan:stall('#6ca254','#8bc34a','cup'),st_crepe:stall(BL,'#e8c178','flat'),st_hotdog:stall(RD,'#c0503a','flat'),st_tapioca:stall(TQ,'#fffaf0','flat'),
@@ -3094,7 +3135,7 @@ function panel(){
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return (VF?`<p>${btn('laje',`⬜ Colocar laje no ${VF}º andar · ${S.free?'livre':money(CAT.laje.c)}<br><small style="color:inherit">a laje é o chão: coloque antes do piso</small>`,'go',!!E)}</p>`:'')+`<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('laje','⬜ Laje (chão de cima)',build&&build.t==='laje'?'on':'',!!E)}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>!c.hidden&&(c.cat===cat||(cat==='Bichos'&&c.fruta)||(cat==='Luz e som'&&(c.att&&c.som||c.luz)))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
-      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'mesa_arte')?arteHTML():'<p><small>Para vender os kits das 19 artes, monte a Mesa de arte (Obra › Mesas e balcão).</small></p>');
+      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'estacao_drinks')?drinksHTML():'<p><small>Para servir os sete drinks da casa, monte a Estação de drinks (Obra › Mesas e balcão). Água e refrigerante já saem no balcão.</small></p>')+(count(S,'mesa_arte')?arteHTML():'<p><small>Para vender os kits das 19 artes, monte a Mesa de arte (Obra › Mesas e balcão).</small></p>');
   if(tab==='povo'){ if(!E)return `<h3>O que o público pensa</h3><small>Abra a casa para ouvir as pessoas.</small>`+(report?report.top.map(t=>`<div class="row"><span>${TH[t.k][0]}</span><b>${t.n}</b></div>`).join(''):'');
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
@@ -3196,6 +3237,8 @@ SND.aoTocar((est,nome)=>{if(!document.hidden)flash('📻 '+est+': '+nome);mostra
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){SND.wake();SND.volume(k,e.target.value/100)}});
 // o navegador só libera o som depois de um toque: quem deixou a rádio ligada volta a ouvir no primeiro
 addEventListener('click',()=>{if(SND.estacao!=='casa'&&!document.hidden)SND.wake()},true);
+function drinksHTML(){const A=DRINK.de(S);return `<h3>Drinks da casa</h3><small>Receitas de jogo, fictícias: não são as receitas da casa. Preços e ingredientes são valores do jogo. Com álcool, só para maiores de 18.</small><p>${btn('drk:auto',A.auto?'Comprar ingrediente na hora: ligado':'Comprar ingrediente na hora: desligado',A.auto?'on':'')}</p>`+
+  DRINKS.map(a=>{const off=A.off[a.id];return `<div class="row drk"><img src="${DRINK.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>${a.alcool?'com álcool':'sem álcool'} · ${a.receita} (fictícia)<br>estoque ${A.e[a.id]||0} · servidos ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pd_'+a.id+':-1','−')}<b>${money(DRINK.preco(S,a.id))}</b>${btn('pd_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('drk:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('drk:buy:'+a.id,'+'+DRINK.PACK+' doses · '+(S.free?'livre':money(a.custo*DRINK.PACK)))}</div>`}).join('')}
 function arteHTML(){const A=ARTE.de(S);return `<h3>Cardápio de arte</h3><small>Escolha, crie e leve sua obra pra casa. O kit é vendido no balcão. Preços e materiais são valores do jogo.</small><p>${btn('arte:auto',A.auto?'Comprar material na hora da venda: ligado':'Comprar material na hora da venda: desligado',A.auto?'on':'')}</p>`+
   ARTES.map(a=>{const off=A.off[a.id];return `<div class="row arte"><img src="${ARTE.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>estoque ${A.e[a.id]||0} · feitas ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pa_'+a.id+':-1','−')}<b>${money(ARTE.preco(S,a.id))}</b>${btn('pa_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('arte:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('arte:buy:'+a.id,'+'+ARTE.PACK+' kits · '+(S.free?'livre':money(a.custo*ARTE.PACK)))}</div>`}).join('')}
 function ui(){
@@ -3213,7 +3256,7 @@ function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=n
   save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
+  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',drink:'Drinks (sem os ingredientes)',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
   $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';$('mbox').scrollTop=0;}
@@ -3454,6 +3497,8 @@ function act(a){
   else if(k==='porta'||k==='bar'||k==='limpeza')S.staff[k]=cl(S.staff[k]+d,k==='porta'?1:0,3);
   else if(k==='arte'){const A=ARTE.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!ARTE.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esse material')}}
   else if(k.startsWith('pa_')){const id=k.slice(3);ARTE.de(S).p[id]=cl(ARTE.preco(S,id)+d*100,500,8000)}
+  else if(k==='drk'){const A=DRINK.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!DRINK.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esses ingredientes')}}
+  else if(k.startsWith('pd_')){const id=k.slice(3);DRINK.de(S).p[id]=cl(DRINK.preco(S,id)+d*100,400,5000)}
   else if(k.startsWith('pr_')){const p=k.slice(3);S.price[p]=cl(S.price[p]+d*50,100,2000)}
   else if(k==='vol'&&pick?.item){pick.item.vol=cl(pick.item.vol+d,0,10)}
   else if(k==='avol'&&pick?.att){pick.att.vol=cl((pick.att.vol??CAT[pick.att.t].som)+d,0,10)}
@@ -3707,6 +3752,7 @@ const HELP=[
  ['🔊 Caixas na parede','Em <b>Obra › Luz e som</b> (ou <b>Na parede</b>) há duas caixas de pendurar: não ocupam chão, têm volume próprio e podem ser arrastadas, trocadas de lado e de altura.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>↶</b> desfaz. Para trocar o estilo, escolha outra parede ou piso e toque ou arraste por cima: cobra só a diferença (se for mais barato, volta metade dela). Portas e janelas não são trocadas no arrasto. Com parede ou piso na mão, <b>arraste</b> para fazer uma linha ou uma área (dois dedos movem a tela); em <b>Vender</b>, arraste para vender em série. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
  ['⛱ Chuva e coberturas','Protegem da chuva: <b>toldo e tendas</b> (Obra › Coberturas), a <b>laje</b> de um andar de cima e o <b>puxadinho de zinco</b> ou <b>cobertura de palha</b> que vêm em alguns mapas. Para o som não parar, cubra a <b>cabine do DJ</b>. As <b>automáticas</b> abrem sozinhas quando chove. Todas podem ser arrastadas e vendidas.'],
+ ['🍹 Drinks da casa','Monte a <b>Estação de drinks</b> (Obra › Mesas e balcão) junto com um balcão. São sete: Mojito Mexicano, Tranqueray, CLT, Água Benta, Maraculover, BrasCuba e Desgraça Pouca é Bobagem. As receitas do jogo são <b>fictícias</b>. Em <b>Estoque</b> você escolhe o cardápio e os preços. Há opções sem álcool.'],
  ['🎨 Mesa de arte','Monte em <b>Obra › Mesas e balcão</b> (funciona em qualquer andar e dá para arrastar). Quem gosta de arte compra no balcão o <b>kit</b> de uma das 19 artes, senta num dos 4 banquinhos, cria e leva a obra pra casa. Em <b>Estoque</b> você escolhe o cardápio, os preços e o material (com a compra na hora desligada, só vende o que tiver em estoque).'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
  ['📷 Foto e tela','<b>📷 foto</b> esconde os menus: enquadre com o dedo, toque em <b>Tirar</b> e depois compartilhe ou baixe. <b>📱 tela</b> deita ou levanta a tela (no iPhone, desligue o cadeado de rotação e vire o aparelho). <b>⟲ ⟳ casa</b> giram só a casa.'],
