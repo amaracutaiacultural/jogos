@@ -222,6 +222,20 @@ h1 i{color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* com o botão de pausa, o alto continua numa linha só */
 #sGame .top{flex-wrap:nowrap;gap:6px}#sGame .top>span:first-child{min-width:0}
+/* celular deitado: tela inicial compacta em duas colunas, com Criar sala e Entrar à vista */
+@media (orientation:landscape) and (max-height:520px){
+#sHome{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#sHome .box{max-width:680px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:end}
+#sHome .box>*{grid-column:1/-1;margin:0}
+#sHome .hero,#sHome .fan,#sHome .lead{display:none}
+#sHome h1{font-size:36px;text-align:center}
+#sHome .box>div:has(#name){grid-column:1}
+#sHome .box>div:has(#colors){grid-column:2}
+#sHome #bCreate{grid-column:1}
+#sHome .box>.row{grid-column:2}
+#sHome .colors{gap:6px}
+#sHome .colors>*{min-height:40px;height:40px}
+}
 </style>
 </head>
 <body>

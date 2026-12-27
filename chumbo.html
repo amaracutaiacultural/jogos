@@ -73,6 +73,13 @@ table.sc tr.me td{color:var(--gold)}
 #eTitle,#eWhy,#eScore{grid-column:1}#eHost,#eWait,#bLeave3{grid-column:2}#eHost{grid-row:1/span 3;align-content:start}#bLeave3{grid-row:4;align-self:start}#eWait{grid-row:1/span 3}#eCard .maps{grid-column:1/-1}}
 #net{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);background:#a8321f;color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;z-index:40;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* celular deitado: tela inicial compacta em duas colunas, com Criar sala e Entrar à vista */
+@media (orientation:landscape) and (max-height:520px){
+#sHome .hero{grid-template-columns:minmax(0,1fr);gap:0}
+#sHome .hero>div:first-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+#sHome h1{font-size:44px}
+#sHome .card{padding:12px;gap:8px}
+}
 </style></head><body>
 
 <section id="sHome" class="wrap">
