@@ -81,7 +81,8 @@ const fimEl = h('div', { class: 'fim' }); fimEl.hidden = true;
 const placar = h('div', { class: 'placar' }), st = h('div', { class: 'st' }), cv = h('canvas', { 'aria-label': 'Tabuleiro on-line' }), palco = h('div', { class: 'palco' }, cv);
 const dp = h('div', { class: 'dp' }, h('i', null, '▲'), h('i', null, '◀'), h('i', null, '▶'), h('i', null, '▼')), pad = h('div', { class: 'pad' }, dp);
 const bSai = h('button', { type: 'button', 'aria-label': 'Sair da partida', onclick: () => confirmaSaida() }, '✕');
-jogo.append(h('div', { class: 'topo' }, st, placar, bSai), palco, pad);
+const bSom = h('button', { type: 'button', 'aria-label': 'Som' }, '🔊'); tenta(() => ligaBotaoSom(bSom));
+jogo.append(h('div', { class: 'topo' }, st, placar, bSom, bSai), palco, pad);
 jogo.hidden = true;
 mo.append(tl, jogo, faixa, fimEl, pedidos);
 document.body.appendChild(mo);
@@ -95,7 +96,7 @@ let faixaT = 0;
 function avisa(t, ms) { clearTimeout(faixaT); faixa.textContent = t || ''; faixa.hidden = !t; if (t && ms) faixaT = setTimeout(() => faixa.hidden = true, ms) }
 
 function abre() { if (aberto) return; aberto = true; mo.hidden = false; tenta(() => audio()); if (!preso) { try { history.pushState({ marinocaOnline: 1 }, ''); preso = true } catch (e) {} } requestAnimationFrame(quadro) }
-function fecha() { aberto = false; mo.hidden = true; document.body.classList.remove('jogando'); avisa(''); pedidos.textContent = '' }
+function fecha() { tenta(() => fechaSom()); aberto = false; mo.hidden = true; document.body.classList.remove('jogando'); avisa(''); pedidos.textContent = '' }
 addEventListener('popstate', () => { if (!preso) return; preso = false; if (!aberto) return; try { history.pushState({ marinocaOnline: 1 }, ''); preso = true } catch (e) {} if (M) confirmaSaida(); else { sair(); fecha() } });
 
 /* ---------- conexão ---------- */
@@ -215,7 +216,7 @@ function evento(e) {
   const meu = e.i === M.me, s = M.s, p = s.ps[e.i];
   const flutua = (txt, q) => { if (q) M.efeitos.push({ x: q.x, y: q.y, txt, t: 0 }) };
   const falaAs = k => { if (performance.now() - M.ultFala > 3500) { M.ultFala = performance.now(); bordao(k) } };
-  if (e.t === 'come') { const c = tenta(() => COMIDAS[CID[N.COMIDAS[e.c]]]); if (meu) { efeito(c && c.danca ? 'danca' : 'obra', e.c); if (c) avisa(c.nome + '!', 1200); treme(20); falaAs('e-aceita') } else flutua('nham', p) }
+  if (e.t === 'come') { const c = tenta(() => COMIDAS[CID[N.COMIDAS[e.c]]]); if (meu) { efeito(c && c.danca ? 'danca' : 'obra', e.c); if (c && c.danca && tenta(() => golada(M, M.T))) avisa(c.nome + '! Ih, a vista embaçou…', 1800); else if (c) avisa(c.nome + '!', 1200); treme(20); falaAs('e-aceita') } else flutua('nham', p) }
   else if (e.t === 'leva') { efeito('fase'); avisa(M.cfg.modo === 'juntas' ? 'Prateleira cheia! Vamos para a próxima.' : 'Mais tinta no chão!', 1600) }
   else if (e.t === 'vento') avisa('Vento ' + ['➡', '⬇', '⬅', '⬆'][deitado ? [1, 0, 3, 2][e.d] : e.d], 1400)
   else if (e.t === 'trio') { efeito('danca'); treme(60) }
@@ -405,6 +406,9 @@ function quadro(agora) {
   }
   for (const e of M.efeitos) { e.t += dt; const [a, b] = P(e.x, e.y); c.globalAlpha = Math.max(0, 1 - e.t); c.fillStyle = '#fff'; c.strokeStyle = '#1a1326'; c.lineWidth = 3; c.font = `700 ${Math.max(13, TS * .7)}px MTit,system-ui`; c.textAlign = 'center'; c.strokeText(e.txt, a, b - e.t * TS); c.fillText(e.txt, a, b - e.t * TS); c.globalAlpha = 1 }
   M.efeitos = M.efeitos.filter(e => e.t < 1);
+  /* embaçado só na tela de quem bebeu; o tempo da dancinha não conta */
+  if (M.bebado > 0 && !parado && !(s.dancaDe >= 0)) M.bebado -= dt;
+  tenta(() => tonta(cv, M.fim ? 0 : M.bebado, M.T));
   if (conta > 0) { const txt = conta + ''; c.fillStyle = '#1a132699'; c.fillRect(0, 0, cv.width / escala, cv.height / escala); c.fillStyle = '#f2cb58'; c.textAlign = 'center'; c.font = `700 ${TS * 4}px MTit,system-ui`; c.fillText(txt, cv.width / escala / 2, cv.height / escala / 2); c.font = `700 ${TS * .9}px MTxt,system-ui`; c.fillStyle = '#fff'; c.fillText(M.me >= 0 ? 'Você é a Marina ' + NOMES_COR[M.cores[M.me]] : '', cv.width / escala / 2, cv.height / escala / 2 + TS * 2) }
 }
 
