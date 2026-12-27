@@ -532,18 +532,22 @@ function step(s,input,fugas){
 }
 
 /* inteligência artificial: só usa os mesmos comandos e munições dos humanos. level 1..3 */
-function botPlan(s){
+/* a conta é um gerador: devolve o controle a cada tiro simulado, para quem chama dividir em fatias.
+   "pressa" manda ficar com a melhor jogada achada até ali. */
+function* pensa(s,pressa){
  const me=s.cur,level=s.teams[s.turn].bot,ammo=s.teams[s.turn].ammo;
  const foes=s.geckos.filter(g=>!g.dead&&g.t!==me.t),friends=s.geckos.filter(g=>!g.dead&&g.t===me.t);
  const perto=foes.find(f=>Math.hypot(f.x-me.x,f.y-me.y)<75);
  if(perto)return{w:5,ang:Math.atan2(perto.y-me.y,perto.x-me.x),pow:1};
  const armas=level===1?[0]:level===2?[0,1,10,18,30]:[0,1,3,2,10,11,18,21,30];
  let best=null,bs=-1e9;
- for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
+ escolha:for(const w of armas){if(!(ammo[w]>0))continue;const W_=WEAPONS[w];if(W_.espera&&s.turns<=s.teams.length*W_.espera)continue;
   for(let a=0;a<36;a++){const ang=-Math.PI*1.2*(a/35)+Math.PI*.1;
    for(let pow=.15;pow<=1;pow+=.07){
     const p=launch(s,w,ang,pow);const vento=s.wind;if(level===1)s.wind=0;
     let r=null;for(let i=0;i<300&&!r;i++)r=shotStep(s,p,true);s.wind=vento;
+    if(best&&pressa&&pressa.ja)break escolha;
+    yield;
     if(!r||!r.boom)continue;
     let sc=0,perto_=1e9;
     for(const f of foes){const d=Math.hypot(f.x-p.x,f.y-p.y),reach=W_.raio+28;perto_=Math.min(perto_,d);if(d<reach)sc+=Math.min(f.hp,W_.dano*Math.min(1,(1-d/reach)*1.6))+(level===3&&f.hp<=W_.dano*.6?30:0)}
@@ -559,6 +563,12 @@ function botPlan(s){
  const erro=[0,1,.45,.1][level];best.ang+=(s.rand()-.5)*.3*erro;best.pow=clamp(best.pow+(s.rand()-.5)*.24*erro,.1,1);
  return best;
 }
+function botPlan(s){const g=pensa(s);let r;do r=g.next();while(!r.done);return r.value}
+/* planejador em fatias: passo(ms) pensa por até "ms" milissegundos e devolve a jogada quando terminar (ou null) */
+const relogioMs=typeof performance!=="undefined"?()=>performance.now():()=>Date.now();
+function botPensa(s){const pressa={ja:false},g=pensa(s,pressa);let plano=null;
+ return{get plano(){return plano},apressa(){pressa.ja=true},
+  passo(ms){if(plano)return plano;const fim=relogioMs()+ms;do{const r=g.next();if(r.done)return plano=r.value}while(relogioMs()<fim);return null}}}
 function botAct(s,p){if(!selectWeapon(s,p.w))return false;return p.tx!==undefined?target(s,p.tx,p.ty):fire(s,p.ang,p.pow)}
 
 /* loja: c = cabeça, r = rosto, n = pescoço, t = costas, p = pele, f = rastro do tiro */
@@ -577,6 +587,6 @@ const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0)
 function remonta(antes,d){const m=Object.assign({},antes,d);if(d.gd){m.g=antes.g.slice();for(const[i,v]of d.gd)m.g[i]=v;delete m.gd}m.ev=d.ev||[];return m}
 /* quem joga na próxima vez deste bando (congelada perde a vez) */
 function proxima(s,t){const q=s.teams[t],mine=s.geckos.filter(g=>g.t===t);for(let k=0;k<mine.length;k++){const g=mine[((q.next||0)+k)%mine.length];if(!g.dead&&!g.gel)return g}return null}
-const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botPensa,botAct,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
