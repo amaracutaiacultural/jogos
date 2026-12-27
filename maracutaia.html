@@ -35,14 +35,14 @@ h3{margin:4px 0 6px;font-size:15px;color:#f6bd69}
 #modal{position:fixed;inset:0;background:#0b0e1ad0;display:none;align-items:center;justify-content:center;padding:14px}
 #modal>div{background:#232b47;border:2px solid #50324d;border-radius:12px;padding:14px;max-width:420px;width:100%;max-height:88%;overflow:auto}
 #zoom{position:fixed;right:8px;top:50%;margin-top:-90px;display:flex;flex-direction:column;gap:5px}#zoom button{width:40px;background:#171d31cc}
-@media(min-width:800px){#alca{display:none!important}#bottom{left:auto;top:110px;width:360px;max-height:none;border-left:2px solid #50324d}#panel{flex:1;order:2}#zoom{right:370px}}
+@media(min-width:800px){#alca{display:none!important}#bottom{left:50%;right:auto;transform:translateX(-50%);width:480px;bottom:calc(env(safe-area-inset-bottom) + 8px);padding-bottom:0;border:1px solid #50324d;border-radius:12px}#bottom.aberto{left:auto;right:0;bottom:0;transform:none;top:110px;width:360px;max-height:none;padding-bottom:env(safe-area-inset-bottom);border-width:0 0 0 2px;border-radius:0}#panel{flex:1;order:2}body:has(#bottom.aberto) #zoom{right:370px}}
 body.night{background:linear-gradient(#171d31,#0f1322)}
 #c{-webkit-touch-callout:none}#bcheia{line-height:1.05}#bcheia[hidden]{display:none}#bcheia small{display:block;font-size:9px;font-weight:700}@media(max-height:500px){#andar{margin-top:-75px}#andar button{min-height:36px}}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
 #zoom{margin-top:-140px}#zoom button{width:44px;padding:3px 0;line-height:1.05}#zoom small{display:block;font-size:9px;font-weight:700}
 #fotobar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:none;gap:6px;justify-content:center}#fotobar button{min-width:42px;min-height:44px;background:#171d31e6}#fotobar .go{background:#2f7d6d;flex:1;max-width:170px}
 body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style){display:none!important}body.foto>#fotobar{display:flex}
 #fotoimg{display:block;max-width:100%;max-height:52vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#fbaixa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#50324d;color:#fff;text-decoration:none;font-weight:700}
-#zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{right:370px;bottom:12px}}
+#zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{bottom:calc(env(safe-area-inset-bottom) + 74px)}body:has(#bottom.aberto) #bbar{right:370px;bottom:12px}}
 #tut{position:fixed;left:8px;right:56px;display:none;background:#232b47f5;border:2px solid #f6bd69;border-radius:12px;padding:9px 10px;box-shadow:0 6px 18px #0006;max-width:360px}
 #tut p{margin:4px 0 8px}.th{display:flex;justify-content:space-between;gap:8px;color:#f6bd69}
 .tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#tut .tb button{min-height:36px;padding:4px 10px}
@@ -57,14 +57,15 @@ body.visita #andar{top:calc(env(safe-area-inset-top) + 10px)!important;margin-to
 @media(max-height:500px){#zoom{top:auto;bottom:calc(env(safe-area-inset-bottom) + 62px);margin:0;display:grid;grid-template-columns:repeat(4,44px)}#zoom button{min-height:38px}}
 @media(max-height:500px) and (min-width:800px){#zoom{bottom:10px}}
 #erro{position:fixed;left:12px;right:12px;top:38%;max-width:360px;margin:0 auto;display:none;z-index:50;background:#232b47;border:2px solid #f6bd69;border-radius:12px;padding:14px;text-align:center}#erro button{margin:4px}
-@media(max-height:500px) and (orientation:landscape){#hud{padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:3px}#speed{margin-top:2px}#speed button{min-height:32px}#alert{min-height:0;margin-top:1px;font-size:12px}#bbar{left:64px;bottom:calc(env(safe-area-inset-bottom) + 56px);padding:4px;align-items:center}body:has(#bbar[style*="flex"]) #zoom{bottom:calc(env(safe-area-inset-bottom) + 62px + var(--bbarh,56px))}#bbar span{flex:1 1 220px}body .ij-b{top:calc(var(--hud,70px) + 6px)!important;bottom:auto!important;left:auto!important;right:0;border-radius:10px 0 0 10px!important}}
-@media(max-height:500px) and (orientation:landscape) and (max-width:799px){#bottom.aberto{left:auto;top:var(--hud,66px);width:300px;max-height:none;border-left:2px solid #50324d}#bottom.aberto #panel{flex:1 1 0;order:2}body:has(#bottom.aberto) #zoom{right:308px;bottom:8px}body:has(#bottom.aberto) #bbar{right:306px;bottom:8px}body:has(#bottom.aberto):has(#bbar[style*="flex"]) #zoom{bottom:calc(14px + var(--bbarh,56px))}body:has(#bottom.aberto) #tut{right:308px}}
+@media(max-height:500px) and (orientation:landscape){#hud{padding:calc(env(safe-area-inset-top) + 3px) calc(env(safe-area-inset-right) + 8px) 3px calc(env(safe-area-inset-left) + 8px)}#speed{margin-top:2px}#speed button{min-height:32px}#alert{min-height:0;margin-top:1px;font-size:12px}#andar,#tut{left:calc(env(safe-area-inset-left) + 8px)}#bbar{left:calc(env(safe-area-inset-left) + 64px);right:calc(env(safe-area-inset-right) + 171px);bottom:calc(env(safe-area-inset-bottom) + 6px);padding:4px;align-items:center}#bbar span{flex:1 1 130px}#bbar button{padding:6px 8px}#zoom{top:auto;bottom:calc(env(safe-area-inset-bottom) + 6px);right:calc(env(safe-area-inset-right) + 72px);margin:0;display:grid;grid-template-columns:repeat(2,44px)}#zoom button{min-height:36px}#bottom,#bottom:not(.aberto){left:auto;right:calc(env(safe-area-inset-right) + 6px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 6px);transform:none;width:60px;max-height:none;padding:0;background:none;border:0}#bottom:not(.aberto) #tabs{flex-direction:column;gap:4px;padding:0}#bottom:not(.aberto) #tabs button{flex:none;min-height:42px;padding:3px 0;font-size:11px;line-height:1.15;word-spacing:60px}#bottom.aberto{left:auto;right:0;bottom:0;transform:none;top:var(--hud,66px);width:calc(300px + env(safe-area-inset-right));max-height:none;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;background:#171d31;border:0;border-top:2px solid #50324d;border-left:2px solid #50324d;border-radius:0}#bottom.aberto #panel{flex:1 1 0;order:2}body:has(#bottom.aberto) #zoom{right:calc(env(safe-area-inset-right) + 306px)}body:has(#bottom.aberto) #bbar{right:calc(env(safe-area-inset-right) + 306px);bottom:8px}body:has(#bottom.aberto):has(#bbar[style*="flex"]) #zoom{bottom:calc(env(safe-area-inset-bottom) + 14px + var(--bbarh,56px))}body:has(#bottom.aberto) #tut{right:calc(env(safe-area-inset-right) + 308px)}body .ij-b{top:calc(var(--hud,70px) + 6px)!important;bottom:auto!important;left:auto!important;right:0;border-radius:10px 0 0 10px!important}}
 @media (orientation:portrait) and (max-width:799px){body:has(#bottom.aberto) #andar{top:calc(var(--hud,110px) + 6px);margin-top:0;gap:3px}body:has(#bottom.aberto) #andar button{min-height:32px;padding:3px 4px}body:has(#bottom.aberto) #zoom{top:calc(var(--hud,110px) + 6px);margin:0;display:grid;grid-template-columns:repeat(2,44px)}body:has(#bottom.aberto) #zoom button{min-height:34px}}
+#pfecha{display:none;position:absolute;right:6px;top:0;width:52px;min-height:34px;height:34px;padding:0;font-weight:700;z-index:2}#bottom.aberto #pfecha{display:block}#bottom.aberto #alca{height:34px}
+@media(min-width:800px),(max-height:500px) and (orientation:landscape){#pfecha{right:auto;left:-46px;top:6px;width:42px;height:42px;background:#171d31;border-color:#f6bd69}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
 <div id="bbar"></div><div id="visbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button><button id="bcheia" data-a="cheia" title="Tela cheia" aria-label="Tela cheia">⛶<small>cheia</small></button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
-<div id="bottom"><div id="alca" role="button" aria-label="Arraste para subir ou descer o painel"><i></i></div><div id="panel"></div><div id="tabs"></div></div>
+<div id="bottom"><div id="alca" role="button" aria-label="Arraste para subir ou descer o painel"><i></i></div><div id="panel"></div><div id="tabs"></div><button id="pfecha" data-a="pfecha" title="Fechar o painel" aria-label="Fechar o painel">✕</button></div>
 <div id="fotobar"><button data-r="-1" aria-label="Girar a casa">⟲</button><button data-r="1" aria-label="Girar a casa">⟳</button><button data-z="0.77" aria-label="Afastar">－</button><button data-z="1.3" aria-label="Aproximar">＋</button><button class="go" data-a="ftirar">📷 Tirar</button><button data-a="fsair" aria-label="Sair do modo foto">✕</button></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="erro" role="alert"></div>
@@ -1799,8 +1800,11 @@ function cameraSet(){const w=innerWidth,h=innerHeight;if(!w||!h)return;if(R.domE
  const offx=(area.cx-w/2)/ppu, offy=(area.cy-h/2)/ppu;
  cam.left=-w/2/ppu-offx;cam.right=w/2/ppu-offx;cam.top=h/2/ppu+offy;cam.bottom=-h/2/ppu+offy;cam.zoom=1;
  const el=Math.PI/6,d=300;const ty=VF*WH;cam.position.set(tx+d*Math.cos(el)*Math.sin(az),ty+d*Math.sin(el),tz+d*Math.cos(el)*Math.cos(az));cam.lookAt(tx,ty,tz);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
-function fit(a){area=a;fitW=innerWidth;fitH=innerHeight;if(!isFinite(az))az=Math.PI/4;const t=typeof S!=='undefined'&&S?terr(S):TERR0,k=Math.max(1,Math.min(2.2,(t.x1-t.x0+16-t.y0)/34)),gr=t.x1-t.x0+16-t.y0>75;tx=gr?9:(t.x0+t.x1)/2;tz=gr?9:(t.y0+16)/2+.8;zoom=1;const wide=innerWidth>=800;base=(wide?Math.min(a.w/26,a.h/17):Math.max(a.w/26,Math.min(a.h/17,a.w/21)))/k;}
-function setArea(a){area=a}
+let medida=null;
+function escala(a){const t=typeof S!=='undefined'&&S?terr(S):TERR0,k=Math.max(1,Math.min(2.2,(t.x1-t.x0+16-t.y0)/34)),inteira=innerWidth>=800||(innerHeight<=500&&innerWidth>innerHeight);medida={w:a.w,h:a.h};base=(inteira?Math.min(a.w/26,a.h/17):Math.max(a.w/26,Math.min(a.h/17,a.w/21)))/k}
+function fit(a){area=a;fitW=innerWidth;fitH=innerHeight;if(!isFinite(az))az=Math.PI/4;const t=typeof S!=='undefined'&&S?terr(S):TERR0,gr=t.x1-t.x0+16-t.y0>75;tx=gr?9:(t.x0+t.x1)/2;tz=gr?9:(t.y0+16)/2+.8;zoom=1;escala(a)}
+// abriu ou fechou o painel ou a barra: reenquadra sem mexer no zoom nem no lugar escolhidos (ignora o aviso de uma linha no topo)
+function setArea(a){area=a;if(a.r&&medida&&(Math.abs(a.w-medida.w)>2||Math.abs(a.h-medida.h)>24))escala(a)}
 function pan(dx,dy){const ppu=base*zoom,rx=Math.cos(az),rz=-Math.sin(az),fx=-Math.sin(az),fz=-Math.cos(az);tx-=(dx*rx-dy*2*fx)/ppu;tz-=(dx*rz-dy*2*fz)/ppu;const t=terr(S);tx=Math.max(t.x0-2,Math.min(t.x1+2,tx));tz=Math.max(t.y0-2,Math.min(20,tz))}
 function zoomBy(f){zoom=Math.max(.45,Math.min(5,zoom*f))}
 function rotate(d){az+=d*Math.PI/2}
@@ -2093,8 +2097,15 @@ let flashT=0; function flash(m){$('alert').textContent=m;flashT=performance.now(
 // ---------- câmera e toque
 // celular deitado: o painel vai para o lado, senão não sobra casa
 const deitado=()=>innerHeight<=500&&innerWidth>innerHeight;
-const painelLado=()=>innerWidth>=800?360:deitado()&&$('panel').style.display==='block'?300:0;
-function area(cheia){if(visita){const h=innerHeight-$('visbar').offsetHeight;return{w:innerWidth,h,cx:innerWidth/2,cy:h/2}}if(modoFoto)return{w:innerWidth,h:innerHeight-70,cx:innerWidth/2,cy:(innerHeight-70)/2};const top=$('hud').offsetHeight,lado=cheia&&innerWidth<800?0:painelLado(),wide=lado>0,bh=wide?0:cheia?$('tabs').offsetHeight+6:$('bottom').offsetHeight+4;return{w:innerWidth-lado,h:Math.max(60,innerHeight-top-bh),cx:(innerWidth-lado)/2,cy:top+Math.max(60,innerHeight-top-bh)/2}}
+const painelLado=()=>$('panel').style.display!=='block'?0:deitado()?300+(parseFloat(getComputedStyle($('bottom')).paddingRight)||0):innerWidth>=800?360:0;
+let bbarH=0; // altura da barra de construir, só muda com o dedo fora da tela (a casa não pula no meio do arrasto)
+// r: este espaço também define o tamanho da casa (computador e deitado)
+function area(cheia){if(visita){const h=innerHeight-$('visbar').offsetHeight;return{w:innerWidth,h,cx:innerWidth/2,cy:h/2}}if(modoFoto)return{w:innerWidth,h:innerHeight-70,cx:innerWidth/2,cy:(innerHeight-70)/2};const top=$('hud').offsetHeight,lado=painelLado(),r=!ptr.size;
+  if(r)bbarH=$('bbar').offsetHeight;
+  if(deitado()){if(lado){const h=innerHeight-top;return{w:innerWidth-lado,h,cx:(innerWidth-lado)/2,cy:top+h/2,r}}
+    // sem aba: casa no meio da tela, com folga dos lados para os botões; montando, fica acima da barra
+    const h=Math.max(60,innerHeight-top-(bbarH?bbarH+10:0));return{w:Math.max(innerWidth-342,Math.min(innerWidth-132,h*1.53)),h,cx:innerWidth/2,cy:top+h/2,r}}
+  const bh=lado?0:innerWidth>=800?$('bottom').offsetHeight+12+(bbarH?bbarH+8:0):cheia?$('tabs').offsetHeight+6:$('bottom').offsetHeight+4,h=Math.max(60,innerHeight-top-bh);return{w:innerWidth-lado,h,cx:(innerWidth-lado)/2,cy:top+h/2,r:r&&innerWidth>=800}}
 const fit=()=>{W3.fit(area(true));W3.setArea(area())};
 const ptr=new Map(); let moved=0,pinch=0;
 // ---------- arrastar o que já está colocado: segure o dedo (ou use o modo ✋ Arrastar)
@@ -2163,7 +2174,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 function dragPan(){const lv=lote&&lote.ativo;if(!lv&&(!drag||!drag.live))return;
   if(lv&&deitado())return; // pintando parede/piso deitado o mapa fica parado: cada casa que entra é cobrada
   const [x,y]=lv?lote.xy:drag.xy,o=lv?lote:drag,lado=painelLado(),bb=$('bbar'),dir=innerWidth-lado,topo=$('hud').offsetHeight,
-    fundo=Math.min(lado?innerHeight:$('bottom').getBoundingClientRect().top,bb.offsetHeight?bb.getBoundingClientRect().top:innerHeight),
+    fundo=Math.min(lado||deitado()?innerHeight:$('bottom').getBoundingClientRect().top,bb.offsetHeight?bb.getBoundingClientRect().top:innerHeight),
     mx=Math.min(34,dir*.08),my=Math.min(34,Math.max(12,(fundo-topo)*.14)),v=lv?4:7,IR=40; // só anda se o dedo foi de propósito até aquela borda
   const dx=x<mx&&x<o.x0-IR?v:x>dir-mx&&x>o.x0+IR?-v:0,dy=y<topo+my&&y<o.y0-IR?v:y>fundo-my&&y>o.y0+IR?-v:0;if(dx||dy){W3.pan(dx,dy);lv?moveLote(x,y):dragTo(x,y)}}
 cv.addEventListener('wheel',e=>{e.preventDefault();W3.zoomBy(e.deltaY<0?1.12:.89)},{passive:false});
@@ -2593,7 +2604,8 @@ function act(a){
   if(k==='rec'){REC.abrir(v);return}
   if(k==='snd'){SND.toggle();if(visita)barraVisita();return ui()}
   if(k==='undo'){undo();return ui()}
-  if(k==='tab'){tab=tab===v?null:v;build=null;hi=null}
+  if(k==='pfecha'){if(tab==='ver')pick=null;tab=null;hi=null}
+  else if(k==='tab'){tab=tab===v?null:v;build=null;hi=null}
   else if(k==='sp')speed=d;
   else if(k==='cat'){cat=v;$('panel').scrollTop=0}
   else if(k==='drag'){moveMode=!moveMode;build=null;pick=null;if(moveMode){if(innerWidth<800)tab=null;flash('Arraste o objeto. No piso, segure um instante')}}
