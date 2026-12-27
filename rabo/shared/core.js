@@ -33,8 +33,13 @@ const WEAPONS=[
  {id:"trio",nome:"Trio Elétrico",desc:"Treme o mapa todo",ammo:1,kind:"tremor",dano:12},
  {id:"troca",nome:"Troca-Troca",desc:"Troca de lugar com alguém",ammo:2,kind:"troca"},
  {id:"urubu",nome:"Revoada de Urubus",desc:"Quatro mergulhos",ammo:1,kind:"ceu",chuva:4,diag:true,raio:34,dano:28,forca:180},
- {id:"sarue",nome:"Bomba Saruê",desc:"Deixa um fedor que vai tirando vida",ammo:2,kind:"proj",raio:34,dano:18,forca:170,fede:true}
+ {id:"sarue",nome:"Bomba Saruê",desc:"Deixa um fedor que vai tirando vida",ammo:2,kind:"proj",raio:34,dano:18,forca:170,fede:true},
+ /* sempre no fim da lista: o servidor e os clientes falam das armas pelo número */
+ {id:"gancho",nome:"Língua-Gancho",desc:"Gruda, balança e solta",ammo:3,kind:"lingua"}
 ];
+const GANCHO=WEAPONS.findIndex(w=>w.id==="gancho");
+/* alcance menor que o do cipó (560): a força da língua é o balanço */
+const LING={alcance:340,min:40,tempo:6,max:520,queda:540};
 const FORMATOS=[{id:"original",nome:"Do mapa"},{id:"ilhas",nome:"Ilhas"},{id:"caverna",nome:"Caverna"},{id:"fortaleza",nome:"Fortalezas"},{id:"pontes",nome:"Pontes"},{id:"tuneis",nome:"Túneis"}];
 const TANQUE={id:"tanque",raio:88,dano:14,forca:380,molha:true},BOTIJAO={id:"botijao",raio:58,dano:40,forca:300},RATO={id:"ratoeira",raio:34,dano:35,forca:240};
 /* como usar cada arma: aparece na primeira vez */
@@ -52,6 +57,7 @@ const DICAS={pimenta:"O vento empurra o cuspe: veja o número do vento antes de 
  furadeira:"Aponte e solte: abre um túnel. Não gasta a vez, entre e se esconda.",ratoeira:"Fica onde você está. Saia de perto: quem pisar depois leva.",
  trio:"Treme o mapa inteiro e sacode todos os adversários. Vale ouro perto da água.",troca:"Toque em uma lagartixa para trocar de lugar com ela.",urubu:"Toque no mapa: quatro urubus mergulham na diagonal, um atrás do outro.",
  sarue:"Onde cair fica fedendo por três vezes e vai tirando vida de quem estiver dentro da nuvem. Vale para inimigo, amigo e até você!",
+ gancho:"Toque numa parede, laje ou teto perto: a língua gruda e você balança. No controle, ◀ ▶ embala e ▲ ▼ puxa ou estica. Toque em SOLTAR para se lançar. Não gasta a vez, mas só dá uma por vez e solta sozinha em 6 segundos. O Cipó vai mais longe; a língua passa por cima de vãos e quinas.",
  tijolo:"Toque num espaço vazio para criar uma laje: serve de ponte, telhado ou escudo. Gasta a vez.",cafe:"Toque em TOMAR para recuperar vida. Gasta a vez."};
 const BANDOS=["Pimenta","Hortelã","Catuaba","Maracujá","Goiabada","Café"];
 const NOMES=["Zuleica","Tonho","Pipoca","Gertrudes","Biju","Osvaldo","Jurema","Zé Pequeno","Cremilda","Fubá","Paçoca","Marlene","Jurandir","Xexéu","Biruta","Farofa","Tiziu","Chiquinha","Dodô","Nenê","Quitéria","Bené","Loló","Juju","Tião","Filó","Caju","Dita","Zezé","Mundico"];
@@ -214,7 +220,7 @@ function cobertura(s,rand){
 function create(cfg){
  const seed=cfg.seed>>>0,rand=rng(seed),teams=cfg.teams.slice(0,6),per=clamp(cfg.per||3,1,5);
  const total=teams.length*per,W=2000+total*110;
- const s={seed,W,H,mask:new Uint8Array(W*H),props:[],stats:teams.map(()=>({tiros:0,acertos:0,dano:0,quedas:0,maior:0,sofrido:0,amigo:0,vez:0})),log:[],autor:-1,atacou:0,acertou:0,objs:[],fedor:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map(w=>w.ammo)})),
+ const s={seed,W,H,mask:new Uint8Array(W*H),props:[],stats:teams.map(()=>({tiros:0,acertos:0,dano:0,quedas:0,maior:0,sofrido:0,amigo:0,vez:0})),log:[],autor:-1,atacou:0,acertou:0,objs:[],fedor:[],zona:null,dupla:0,fila:null,oid:0,teams:teams.map((t,i)=>({veste:validaVeste(t.veste),nome:"Time "+BANDOS[i],bot:t.bot||0,next:0,ammo:WEAPONS.map((w,i)=>i===GANCHO&&!cfg.gancho?0:w.ammo)})),gancho:cfg.gancho?1:0,lingou:0,
   clima:["nunca","sempre"].includes(cfg.clima)?cfg.clima:"asvezes",storm:0,raio:null,grav:cfg.map==="lua"?.45:1,
   geckos:[],shots:[],events:[],state:"play",timer:30,retreat:0,settle:0,turn:-1,turns:0,wind:0,water:H-40,cur:null,weapon:0,rand,winner:null};
  s.map=MAPAS.some(m=>m.id===cfg.map)?cfg.map:"quintal";s.formato=FORMATOS.some(m=>m.id===cfg.formato)?cfg.formato:"original";
@@ -230,7 +236,7 @@ function create(cfg){
  order.forEach((t,i)=>{let melhor=null,nota=-1;
   for(const v of vagas){let d=900;for(const g of s.geckos)d=Math.min(d,Math.hypot(g.x-v.x,g.y-v.y)*(g.t===t?1.25:1));const n=d*(.8+rand()*.4);if(n>nota){nota=n;melhor=v}}
   let x,y;if(melhor&&s.geckos.every(g=>Math.hypot(g.x-melhor.x,g.y-melhor.y)>60)){x=melhor.x;y=melhor.y}else{x=130+(W-260)*i/total;y=200;rect(s,x-30,y+R+1,60,24)}
-  s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false,escudo:0,gel:0})});
+  s.geckos.push({id:i,t,nome:NOMES[t*per+used[t]++],x,y,vx:0,vy:0,hp:100,face:x<W/2?1:-1,on:true,n:{x:0,y:-1},head:0,sense:0,jref:0,grab:false,stamina:100,walk:0,semRabo:0,dead:false,escudo:0,gel:0,lingua:null,solto:0})});
  /* caixas-d'água em alguns telhados, longe de quem está nascendo */
  if(s.tetos){const t=s.tetos.slice();for(let n=0;t.length&&n<2+(teams.length>>1);){const q=t.splice(rand()*t.length|0,1)[0];let y=Math.max(20,q.y-60);while(y<s.water&&!solid(s,q.x,y))y++;
    if(solid(s,q.x,y)&&s.geckos.every(g=>Math.hypot(g.x-q.x,g.y-y)>70)&&s.objs.every(o=>Math.abs(o.x-q.x)>120)){novoObj(s,"tanque",q.x,y-R-1);n++}}}
@@ -254,7 +260,7 @@ function stepObjs(s){
   if(!g)continue;s.objs.splice(i,1);
   if(o.k==="ratoeira"){s.events.push({e:"msg",t:g.nome+" pisou na ratoeira!"});const antes=s.autor,dono=s.geckos[o.dono];s.autor=dono?dono.t:-1;explode(s,o.x,o.y,RATO);s.autor=antes;i=Math.min(i,s.objs.length)}
   else if(s.rand()<.45){g.hp=Math.min(100,g.hp+30);s.events.push({e:"cura",x:g.x,y:g.y});s.events.push({e:"msg",t:g.nome+" achou um lanche: +30"})}
-  else{const a=s.teams[g.t].ammo,l=WEAPONS.map((w,i)=>i).filter(i=>a[i]<99),q=l[s.rand()*l.length|0];a[q]++;s.events.push({e:"msg",t:"Caixa surpresa: +1 "+WEAPONS[q].nome});s.events.push({e:"caixa",x:g.x,y:g.y})}
+  else{const a=s.teams[g.t].ammo,l=WEAPONS.map((w,i)=>i).filter(i=>a[i]<99&&(i!==GANCHO||s.gancho)),q=l[s.rand()*l.length|0];a[q]++;s.events.push({e:"msg",t:"Caixa surpresa: +1 "+WEAPONS[q].nome});s.events.push({e:"caixa",x:g.x,y:g.y})}
  }
 }
 /* caixa de paraquedas e, às vezes, uma nuvem que mexe com o tiro */
@@ -273,7 +279,7 @@ function nextTurn(s){
  do{s.turn=(s.turn+1)%s.teams.length}while(!alive(s,s.turn).length);
  const team=s.teams[s.turn],mine=s.geckos.filter(g=>g.t===s.turn);
  let g;do{g=mine[team.next%mine.length];team.next++}while(g.dead);
- s.turns++;s.fedor=s.fedor.filter(f=>s.turns<f.ate);s.dupla=0;s.fila=null;s.autor=s.turn;s.atacou=0;s.acertou=0;for(const q of s.stats)q.vez=0;
+ s.turns++;s.lingou=0;s.fedor=s.fedor.filter(f=>s.turns<f.ate);s.dupla=0;s.fila=null;s.autor=s.turn;s.atacou=0;s.acertou=0;for(const q of s.stats)q.vez=0;
  if(g.gel){g.gel=0;s.events.push({e:"msg",t:g.nome+" está congelada: perdeu a vez!"});return nextTurn(s)}
  /* quem passa a rodada pendurado vai cansando */
  for(const o of s.geckos)if(!o.dead&&o.on&&!isFloor(o.n)){o.stamina=Math.max(0,o.stamina-10);if(!o.stamina)drop(o)}
@@ -289,7 +295,47 @@ function nextTurn(s){
  else s.events.push({e:"msg",t:s.storm&&!antes?"Tempestade! Fuja do raio!":g.nome+", sua vez!"});
  surpresas(s);
 }
-function drop(g){g.on=false;g.grab=false;g.sense=0}
+function drop(g){g.on=false;g.grab=false;g.sense=0;g.lingua=null;g.solto=0}
+
+/* ---------- língua-gancho ---------- */
+function alvoLingua(s,g,ang){const dx=Math.cos(ang),dy=Math.sin(ang);
+ for(let d=R+4;d<=LING.alcance;d+=3){const x=g.x+dx*d,y=g.y+dy*d;if(solid(s,x,y))return{x,y,d}}return null}
+/* prende a língua: sai do chão com um pulinho e encolhe um pouco a língua para tirar as patas do chão */
+function prende(g,p){const lado=p.x<g.x?-1:1;drop(g);g.lingua={x:p.x,y:p.y,l:p.d,alvo:Math.max(LING.min,p.d-46),t:0};g.vx=lado*60;g.vy=-110;g.face=lado}
+function linguar(s,ang){
+ const g=s.cur;if(s.state!=="play"||s.weapon!==GANCHO||!(s.teams[s.turn].ammo[GANCHO]>0)||g.lingua||!isFinite(ang))return false;
+ if(s.lingou){s.events.push({e:"msg",t:"Só uma linguada por vez"});return false}
+ const p=alvoLingua(s,g,ang);
+ if(!p){s.events.push({e:"msg",t:"A língua não alcançou"});return false}
+ if(p.d<LING.min){s.events.push({e:"msg",t:"Perto demais para a língua"});return false}
+ s.teams[s.turn].ammo[GANCHO]--;s.lingou=1;s.weapon=0;prende(g,p);
+ s.events.push({e:"lingo",g:g.id,x:Math.round(g.x),y:Math.round(g.y),x2:Math.round(p.x),y2:Math.round(p.y)});return true}
+/* larga a língua levando o embalo; "pulo" é quando o jogador pede para soltar */
+function solta(s,g,pulo){if(!g.lingua)return false;g.lingua=null;g.grab=true;g.solto=1;
+ if(pulo){g.vx*=1.1;g.vy=g.vy*1.1-60}
+ s.events.push({e:"solta",g:g.id});return true}
+/* pêndulo: a língua é uma corda (puxa, mas não empurra) */
+function stepLingua(s,g,input){
+ const L=g.lingua;L.t+=DT;
+ if(L.t>LING.tempo||!hit(s,L.x,L.y,5)){solta(s,g);return}
+ const ix=input&&Math.abs(input.x)>.25?input.x:0,iy=input&&Math.abs(input.y)>.5?input.y:0;
+ if(iy){L.l=clamp(L.l+iy*130*DT,LING.min,LING.alcance);L.alvo=0}
+ else if(L.alvo){L.l=Math.max(L.alvo,L.l-260*DT);if(L.l===L.alvo)L.alvo=0}
+ g.vx=(g.vx+ix*330*DT)*(1-.12*DT);g.vy=(g.vy+G*s.grav*DT)*(1-.12*DT);
+ let v=Math.hypot(g.vx,g.vy);if(v>LING.max){g.vx*=LING.max/v;g.vy*=LING.max/v;v=LING.max}
+ const n=Math.ceil(v*DT/2)||1;
+ for(let i=0;i<n;i++){
+  let nx=g.x+g.vx*DT/n,ny=g.y+g.vy*DT/n;const dx=nx-L.x,dy=ny-L.y,d=Math.hypot(dx,dy);
+  if(d>L.l){const ux=dx/d,uy=dy/d,fora=g.vx*ux+g.vy*uy;nx=L.x+ux*L.l;ny=L.y+uy*L.l;if(fora>0){g.vx-=fora*ux;g.vy-=fora*uy}}
+  if(!hit(s,nx,ny)){g.x=nx;g.y=ny;continue}
+  const m=normal(s,g.x,g.y)||normal(s,nx,ny)||{x:0,y:-1},into=g.vx*m.x+g.vy*m.y;
+  if(isFloor(m)&&g.vy>=0&&L.t>.6){g.lingua=null;g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false;s.events.push({e:"solta",g:g.id});break}
+  /* raspou numa quina: escorrega pelo lado livre em vez de empacar */
+  if(!hit(s,g.x,ny)&&Math.abs(ny-g.y)>.05){g.y=ny;g.vx*=.6;continue}
+  if(!hit(s,nx,g.y)&&Math.abs(nx-g.x)>.05){g.x=nx;g.vy*=.6;continue}
+  if(into<0){g.vx=(g.vx-1.4*into*m.x)*.75;g.vy=(g.vy-1.4*into*m.y)*.75}
+  break}
+}
 
 /* placar da partida: vale para o resumo do fim e para o ranking */
 function conta(s,g,perdeu){
@@ -392,6 +438,8 @@ function ataque(s){s.atacou=1;s.stats[s.turn].tiros++}
 function spend(s){const a=s.teams[s.turn].ammo;if(a[s.weapon]<99)a[s.weapon]--}
 function fire(s,ang,pow){
  const w=WEAPONS[s.weapon],g=s.cur;
+ if(w.kind==="lingua")return linguar(s,ang);
+ if(g.lingua){if(s.state==="play")s.events.push({e:"msg",t:"Solte a língua primeiro"});return false}
  if(s.state!=="play"||w.kind==="ceu"||w.kind==="tele"||w.kind==="obra"||w.kind==="cipo"||w.kind==="troca"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(ang)||!isFinite(pow))return false;
  if(w.espera&&s.turns<=s.teams.length*w.espera){s.events.push({e:"msg",t:"O especial libera depois de "+w.espera+" rodadas"});return false}
  if(w.kind==="item"){if(s.dupla)return false;spend(s);s.dupla=1;s.weapon=0;s.events.push({e:"msg",t:"Dose dupla: agora escolha a arma"});s.events.push({e:"cura",x:g.x,y:g.y,n:0});return true}
@@ -416,6 +464,8 @@ function fire(s,ang,pow){
 function target(s,x,y){
  const w=WEAPONS[s.weapon],g=s.cur;
  if(s.state!=="play"||!(s.teams[s.turn].ammo[s.weapon]>0)||!isFinite(x)||!isFinite(y))return false;
+ if(w.kind==="lingua")return linguar(s,Math.atan2(y-g.y,x-g.x));
+ if(g.lingua){s.events.push({e:"msg",t:"Solte a língua primeiro"});return false}
  if(w.kind==="cipo"){const a=Math.atan2(y-g.y,x-g.x),dx=Math.cos(a),dy=Math.sin(a);let d=R+4;while(d<560&&!solid(s,g.x+dx*d,g.y+dy*d))d+=3;
   if(d>=560){s.events.push({e:"msg",t:"O cipó não alcançou"});return false}
   while(d>0&&hit(s,g.x+dx*d,g.y+dy*d))d-=2;if(d<12)return false;spend(s);s.weapon=0;
@@ -440,7 +490,7 @@ const canMove=s=>(s.state==="play"||s.state==="retreat")&&!s.cur.dead;
 /* na fuga do raio, pula quem estiver perto e for do bando t */
 function jump(s,t){
  if(s.state==="fuga"){let ok=false;for(const id of s.fugaIds){const g=s.geckos[id];if(g.t===t&&!g.dead&&g.on){salta(s,g);ok=true}}return ok}
- const g=s.cur;if(!canMove(s)||!g.on)return false;return salta(s,g)}
+ const g=s.cur;if(!canMove(s))return false;if(g.lingua)return solta(s,g,true);if(!g.on)return false;return salta(s,g)}
 function salta(s,g){
  const n=g.n;drop(g);g.grab=true;
  if(isFloor(n)){g.vx=g.face*140;g.vy=-240}else{g.vx=n.x*170+g.face*40;g.vy=n.y*170-150}
@@ -472,7 +522,9 @@ function crawl(s,g,j){
 function stepGecko(s,g,input,livre){
  if(g.dead)return;
  const meu=livre||(g===s.cur&&canMove(s));
- if(g.on){
+ if(g.lingua&&!meu)solta(s,g);                                              /* acabou a vez: a língua solta */
+ if(g.lingua)stepLingua(s,g,input);
+ else if(g.on){
   if(!hit(s,g.x,g.y,R+4)){drop(g)}
   else{
    g.vx=g.vy=0;g.n=normal(s,g.x,g.y)||g.n;
@@ -484,17 +536,17 @@ function stepGecko(s,g,input,livre){
    }
   }
  }
- if(!g.on){
+ if(!g.on&&!g.lingua){
   g.vy+=G*s.grav*DT;
   const n=Math.ceil(Math.hypot(g.vx,g.vy)*DT/2)||1;
   for(let i=0;i<n;i++){
    const nx=g.x+g.vx*DT/n,ny=g.y+g.vy*DT/n;
    if(!hit(s,nx,ny)){g.x=nx;g.y=ny;continue}
    const m=normal(s,g.x,g.y)||normal(s,nx,ny)||{x:0,y:-1},v=Math.hypot(g.vx,g.vy),into=g.vx*m.x+g.vy*m.y;
-   if(v>400)damage(s,g,(v-400)/8);
-   if(into<0&&(isFloor(m)||(g.grab&&g.stamina>0))){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false}
+   const lim=g.solto?LING.queda:400;if(v>lim)damage(s,g,(v-lim)/8);
+   if(into<0&&(isFloor(m)||(g.grab&&g.stamina>0))){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false;g.solto=0}
    else{if(into<0){g.vx-=1.3*into*m.x;g.vy-=1.3*into*m.y}g.vx*=.7;g.vy*=.7;
-    if(Math.hypot(g.vx,g.vy)<40){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false}
+    if(Math.hypot(g.vx,g.vy)<40){g.on=true;g.n=m;g.vx=g.vy=0;g.grab=false;g.solto=0}
     else{const px=g.x+m.x,py=g.y+m.y;if(!hit(s,px,py)){g.x=px;g.y=py}}}
    break;
   }
@@ -550,10 +602,11 @@ const PERSONAS=[
   anda:["Vou só ali, ninguém repara","Se perguntarem, não me viu"],cobre:["Aqui tá bom. Bem longe."],cura:["Café pra criar coragem"],escudo:["Seguro morreu de velho"],foge:["Eu nem estava aqui!"]}];
 const persona=g=>{const i=NOMES.indexOf(g.nome);return PERSONAS[i>=0&&i<6?i:g.id%6]};
 /* os três níveis */
+/* "gancho": chance de o robô pensar em usar a língua nesta vez */
 const NIVEL=[null,
- {anda:.45,tempo:50, armas:[0,1],                    angulos:13,forcas:7,refina:0,erro:1.3, peso:0,  foge:0, ruido:40},
- {anda:.9, tempo:120,armas:[0,1,2,10,18],            angulos:19,forcas:8,refina:3,erro:.42, peso:.6, foge:.45,ruido:8},
- {anda:1,  tempo:170,armas:[0,1,2,3,4,10,11,18,21,30],angulos:24,forcas:9,refina:6,erro:.05, peso:1,  foge:1,  ruido:0}];
+ {anda:.45,tempo:50, gancho:.12,armas:[0,1],                    angulos:13,forcas:7,refina:0,erro:1.3, peso:0,  foge:0, ruido:40},
+ {anda:.9, tempo:120,gancho:.55,armas:[0,1,2,10,18],            angulos:19,forcas:8,refina:3,erro:.42, peso:.6, foge:.45,ruido:8},
+ {anda:1,  tempo:170,gancho:.9,armas:[0,1,2,3,4,10,11,18,21,30],angulos:24,forcas:9,refina:6,erro:.05, peso:1,  foge:1,  ruido:0}];
 
 /* caixa de areia: copia a lagartixa e roda a mesma física, sem encostar na partida */
 function ensaio(s,g0){
@@ -582,6 +635,23 @@ function* caminhos(s,me,tempo){
    if(f%8===0)rastro.push([g.x,g.y]);
    if(f>Math.max(n,m.pulo+12)&&g.on){vale(g,m,f+1,rastro);break}
    if(f%20===19)yield;}
+ }
+ return achados;
+}
+/* lugares que dá para alcançar com a língua: ensaia vários ângulos, embalos e momentos de soltar */
+const ANGULOS_LINGUA=[-.3,-.65,-1,-1.35,-1.8,-2.15,-2.5,-2.85],SOLTAS=[24,42,66,96];
+function* linguadas(s,me){
+ const achados=[];let passos=0;
+ for(const ang of ANGULOS_LINGUA){const p=alvoLingua(s,me,ang);if(!p||p.d<70)continue;
+  for(const x of[1,-1]){const base=ensaio(s,me),rastro=[];prende(base.g,p);let f=0,vivo=true;
+   for(const k of SOLTAS){
+    for(;vivo&&f<k&&base.g.lingua;f++){stepGecko(base.b,base.g,{x,y:0});vivo=!base.g.dead&&base.g.hp>=me.hp&&!perigoEm(s,base.g.x,base.g.y);if(f%8===0)rastro.push([base.g.x,base.g.y]);if(++passos%20===0)yield}
+    if(!vivo||!base.g.lingua)break;
+    const{b,g}=ensaio(s,base.g),r2=rastro.slice();g.lingua=Object.assign({},base.g.lingua);solta(b,g,true);
+    for(let q=k;q<k+200;q++){stepGecko(b,g,{x:0,y:0});if(g.dead||g.hp<me.hp||perigoEm(s,g.x,g.y))break;if(q%8===0)r2.push([g.x,g.y]);if(++passos%20===0)yield;
+     if(g.on){if(isFloor(g.n)&&Math.hypot(g.x-me.x,g.y-me.y)>60)achados.push({x:g.x,y:g.y,n:g.n,rastro:r2,m:{total:q+2,x:0,y:0,n:0,pulo:-1,gancho:{ang,x,solta:k}}});break}}
+   }
+  }
  }
  return achados;
 }
@@ -650,13 +720,20 @@ function* pensa(s,pressa){
   while(!(r=g.next()).done){if(pressa.ja)break;yield}
   if(r.done)for(const c of r.value){c.nota=notaLugar(s,me,c.x,c.y,foes,P,N)+(c.m.pulo>=0?(P.pulo-1)*10:0);lugares.push(c);yield}
  }
+ /* língua-gancho: conta como mais um jeito de chegar a um lugar, com um desconto para não gastar à toa */
+ let voo=null;
+ if(!pressa.ja&&me.on&&ammo[GANCHO]>0&&!s.lingou&&s.rand()<N.gancho){
+  const g=linguadas(s,me);let r;while(!(r=g.next()).done){if(pressa.ja)break;yield}
+  if(r.done)for(const c of r.value){c.nota=notaLugar(s,me,c.x,c.y,foes,P,N)+(P.pulo-1)*6-6;if(!voo||c.nota>voo.nota)voo=c;yield}
+  if(voo)lugares.push(voo);
+ }
  aqui.nota=notaLugar(s,me,me.x,me.y,foes,P,N)+(level===1?0:P.id==="gertrudes"?4:-3);
  lugares.sort((a,b)=>b.nota-a.nota);
  let de=aqui,abrigo=lugares[0]&&lugares[0].nota>aqui.nota?lugares[0]:aqui;
  if(level===1){if(lugares.length)de=lugares[s.rand()*lugares.length|0]}
  else if(lugares.length){
   /* os três melhores lugares (e ficar) passam por um teste rápido de tiro */
-  const cand=[aqui];for(const c of lugares){if(cand.length>3)break;if(cand.every(o=>Math.hypot(o.x-c.x,o.y-c.y)>40))cand.push(c)}
+  const cand=[aqui];if(voo&&Math.hypot(voo.x-me.x,voo.y-me.y)>40)cand.push(voo);for(const c of lugares){if(cand.length>3)break;if(cand.every(o=>Math.hypot(o.x-c.x,o.y-c.y)>40))cand.push(c)}
   let melhor=-1e9;
   for(const c of cand){if(pressa.ja)break;const r=yield*busca(s,me,c,[0],11,5,0,N,P,pressa);const n=c.nota+clamp(r.bs,-20,70)*(P.id==="tonho"?1.4:1);if(n>melhor){melhor=n;de=c}}
  }
@@ -684,7 +761,7 @@ function* pensa(s,pressa){
  if(plano.tx!==undefined){fim.tx=plano.tx;fim.ty=plano.ty}
  else{const erro=N.erro;fim.ang=plano.ang+(defesa||plano.w===5?0:(s.rand()-.5)*.3*erro);fim.pow=defesa?1:clamp(plano.pow+(s.rand()-.5)*.24*erro,.1,1)}
  if(de.m)fim.anda=de.m;
- fim.fala=defesa?fala(defesa===16?"cura":"escudo",.9):de.m?fala(de===abrigo&&semVista?"cobre":"anda",.5):undefined;
+ fim.fala=de.m&&de.m.gancho?fala("anda",.3)||(s.rand()<.6?"Olha a língua!":undefined):defesa?fala(defesa===16?"cura":"escudo",.9):de.m?fala(de===abrigo&&semVista?"cobre":"anda",.5):undefined;
  if(level===3&&!defesa&&bs>=55&&ammo[23]>0&&WEAPONS[fim.w].kind==="proj")fim.antes=23;
  /* 4. depois do tiro há 5 s: corre para a cobertura, longe de onde a bomba vai cair */
  if(!defesa&&!pressa.ja&&plano.tx===undefined&&s.rand()<N.foge){
@@ -713,7 +790,11 @@ function botExec(s,plano){
  return{get parte(){return parte},passo(){
   const r={input:null};
   if(s.turns!==vez||g.dead||(s.state!=="play"&&s.state!=="retreat")){r.fim=true;return r}
-  if(parte==="anda"){const m=plano.anda;if(f===m.pulo)jump(s);r.input=comandoDe(m,f);if(++f>=m.total){parte="arma";f=0}}
+  if(parte==="anda"){const m=plano.anda,l=m.gancho;
+   if(l){if(f===0){if(!selectWeapon(s,GANCHO)||!linguar(s,l.ang)){parte="arma";return r}}
+    if(f===l.solta&&g.lingua)solta(s,g,true);r.input={x:f<l.solta?l.x:0,y:0}}
+   else{if(f===m.pulo)jump(s);r.input=comandoDe(m,f)}
+   if(++f>=m.total){parte="arma";f=0}}
   else if(parte==="arma"){
    if(f===0){selectWeapon(s,plano.w);if(plano.ang!==undefined&&!["cura","escudo"].includes(WEAPONS[plano.w].kind))r.mira={ang:plano.ang,pow:plano.pow}}
    if(++f>=54){r.atirou=true;if(!botAct(s,plano))endTurn(s);parte="foge";f=-24;if(!plano.foge||s.state!=="retreat")r.fim=true}
@@ -737,6 +818,6 @@ const pontos=(s,t)=>20+s.stats[t].dano+s.stats[t].quedas*30+(s.winner===t?150:0)
 function remonta(antes,d){const m=Object.assign({},antes,d);if(d.gd){m.g=antes.g.slice();for(const[i,v]of d.gd)m.g[i]=v;delete m.gd}m.ev=d.ev||[];return m}
 /* quem joga na próxima vez deste bando (congelada perde a vez) */
 function proxima(s,t){const q=s.teams[t],mine=s.geckos.filter(g=>g.t===t);for(let k=0;k<mine.length;k++){const g=mine[((q.next||0)+k)%mine.length];if(!g.dead&&!g.gel)return g}return null}
-const api={proxima,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botPensa,botAct,botExec,PERSONAS,persona,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
+const api={proxima,GANCHO,LING,alvoLingua,FUGA,remonta,pontos,DT,FORMATOS,ITENS,validaVeste,G,R,H,MAPAS,DICAS,WEAPONS,BANDOS,create,step,fire,target,jump,selectWeapon,endTurn,botPlan,botPensa,botAct,botExec,PERSONAS,persona,solid,hit,normal,isFloor,carve,launch,shotStep,rect};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.RS=api;
 })(typeof self!=="undefined"?self:this);
