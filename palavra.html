@@ -161,6 +161,8 @@ const WORDS=`abacaxi abelha agulha água águia alface alho almofada ambulância
 const PREFIX='palavrachave-v1-',MAXP=16;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* texto que chega pela rede não pode virar HTML: troca < > " por parecidos inofensivos */
+const limpo=o=>{if(typeof o==='string')return o.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”');if(o&&typeof o==='object'&&!ArrayBuffer.isView(o))for(const k in o)o[k]=limpo(o[k]);return o};
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
@@ -221,7 +223,7 @@ function hostOn(){
  host=true;
  peer.on('connection',c=>{
   c.on('open',()=>{seen.set(c,Date.now());if(!conns.has(c))conns.set(c,null)});
-  c.on('data',m=>{seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
+  c.on('data',m=>{m=limpo(m);seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
   c.on('close',()=>dropConn(c));
   c.on('error',()=>{});
  });
@@ -390,7 +392,7 @@ function connectHost(first){
  conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;lastHost=Date.now();recon(false);clearTimeout(takeT);takeT=0;
   $('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','');ss.set('pc-sala',code);
   conn.send({t:'join',key:myKey,name:me.name})});
- conn.on('data',m=>{if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
+ conn.on('data',m=>{m=limpo(m);if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='closed'){bye('O anfitrião fechou a sala.');return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
  conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;hostLost(false)});
  conn.on('error',()=>{});
 }

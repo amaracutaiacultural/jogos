@@ -206,6 +206,8 @@ const PREFIX='matiz-v1-',MAXP=10,COLS=30,ROWS=16,N=COLS*ROWS,LET='ABCDEFGHIJKLMN
 const PCOL=['#ff6b6b','#ffd24d','#6be38a','#4fc3ff','#9d8cff','#ff8ad8','#ff9f43','#c8f169','#ffffff','#3ce0c8'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* texto que chega pela rede não pode virar HTML: troca < > " por parecidos inofensivos */
+const limpo=o=>{if(typeof o==='string')return o.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”');if(o&&typeof o==='object'&&!ArrayBuffer.isView(o))for(const k in o)o[k]=limpo(o[k]);return o};
 const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 function sset(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
@@ -295,7 +297,7 @@ async function createRoom(){
 function setupConn(c){
  c.on('open',()=>{const o=conns.get(c.peer);conns.set(c.peer,c);if(o&&o!==c)try{o.close()}catch(e){}});
  seen.set(c.peer,Date.now());
- c.on('data',m=>{seen.set(c.peer,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
+ c.on('data',m=>{m=limpo(m);seen.set(c.peer,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
  c.on('close',()=>{if(conns.get(c.peer)!==c)return;conns.delete(c.peer);const k=keyOf.get(c.peer);keyOf.delete(c.peer);if(k&&HS&&HS.players[k]&&![...keyOf.values()].includes(k)){if(HS.phase==='lobby'){delete HS.players[k];HS.order=HS.order.filter(x=>x!==k)}else HS.players[k].online=false;push()}});
 }
 /* caminho reserva: mensagens por um servidor MQTT público (WebSocket), para redes que bloqueiam a conexão direta */
@@ -445,7 +447,7 @@ function guestPeer(){
 }
 function attach(L){
  hostConn=L;lastRx=Date.now();
- L.on('data',m=>{if(hostConn!==L||!m)return;lastRx=Date.now();
+ L.on('data',m=>{m=limpo(m);if(hostConn!==L||!m)return;lastRx=Date.now();
   if(m.t==='ping')return;
   if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}
   if(m.t==='view'){if(!joined){joined=true;$('bJoin').disabled=false;$('bJoin').textContent='Entrar'}lostAt=0;banner('');onView(m.v)}});

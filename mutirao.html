@@ -995,6 +995,10 @@ $('iCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()}
 window.addEventListener('pagehide',()=>{if(code){endS();saveLocal(true);pub({t:'bye'})}});
 document.addEventListener('visibilitychange',()=>{if(code&&!document.hidden){sayHi();helloT=0;hello()}else if(code)saveLocal(true)});
 
+/* o navegador pode descartar os desenhos em segundo plano: refaz a partir dos traços */
+cvP.addEventListener('contextrestored',()=>{if(cfg.kind==='pintura'){bakeReset();replay()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)need3=true});
+
 /* ---------- faixa de abertura pintada pelo próprio motor ---------- */
 function demo(){const c=$('demo'),g=c.getContext('2d'),w0=W,h0=H;W=1200;H=540;g.fillStyle='#ddd2ba';g.fillRect(0,0,W,H);drawTexture(g,SURFS.linho,1);
  const mk=(h,fn,n)=>{const p=[];for(let i=0;i<=n;i++){const q=fn(i/n);p.push(Math.round(q[0]*10),Math.round(q[1]*10),5)}renderStroke(g,c,1,{h,p})};

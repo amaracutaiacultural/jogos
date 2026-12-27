@@ -2347,12 +2347,13 @@ function draw(){
 }
 
 /* ---------- laço ---------- */
-let last=0,acc=0;
+let last=0,acc=0,parado=0;
 function loop(t){
   requestAnimationFrame(loop);
   const dt=Math.min(.1,(t-last)/1000||0);last=t;
   if(mode==='play'&&!paused&&!GQset&&dt>0){fpsA=fpsA*.97+dt*.03;if(++fpsN>200&&fpsA>.027&&GQ>0){GQ--;fpsN=0;SC.bar=null}}
   if(mode==='play'&&!paused){acc+=dt;let n=0;while(acc>=1/60&&n<6){step();acc-=1/60;n++}}else acc=0;
+  if((paused||mode==='title')&&(++parado%3))return; // atrás do menu, 20 quadros por segundo bastam (bateria)
   draw();
 }
 
@@ -2374,7 +2375,8 @@ function togglePause(){
   else{paused=0;hideOv()}
 }
 pz.addEventListener('click',e=>{e.stopPropagation();togglePause();pz.blur()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'&&!paused)togglePause()}
+  else for(const o of [SC,TC])for(const k in o)delete o[k]}); // cenários prontos podem sumir em segundo plano: refaz
 
 function title(){
   mode='title';

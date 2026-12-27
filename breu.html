@@ -462,6 +462,8 @@ const fits=(c,gs,ls)=>gs.includes(c.g)&&ls.includes(c.d);
 const PREFIX='breu-v1-',MAXP=12;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* texto que chega pela rede não pode virar HTML: troca < > " por parecidos inofensivos */
+const limpo=o=>{if(typeof o==='string')return o.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”');if(o&&typeof o==='object'&&!ArrayBuffer.isView(o))for(const k in o)o[k]=limpo(o[k]);return o};
 const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
@@ -542,6 +544,7 @@ function leave(){if(host)for(const c of conns.keys())try{c.open&&c.send({t:'host
 function bye(m){leave();screen('sHome');$('bJoin').disabled=false;$('bCreate').disabled=false;err('err1',m||'')}
 let retryT=0;
 function recon(on,t){$('recon').hidden=!on;if(on)$('reconT').textContent=t||'Conexão caiu. Reconectando…'}
+$('cv').addEventListener('contextrestored',()=>{lastCv='';if(V&&V.phase!=='lobby')renderGame()});
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl&&document.visibilityState==='visible'&&V){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();
  if(peer&&!closing){try{if(peer.disconnected)peer.reconnect()}catch(e){}if(!host&&code&&!hostConn&&!retryT)retry()}}});
@@ -564,7 +567,7 @@ function hostOn(){
  host=true;
  peer.on('connection',c=>{
   c.on('open',()=>{seen.set(c,Date.now());if(!conns.has(c))conns.set(c,null)});
-  c.on('data',m=>{seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
+  c.on('data',m=>{m=limpo(m);seen.set(c,Date.now());if(!m||m.t==='ping')return;if(m.t==='join'){onJoin(c,m);return}const k=conns.get(c);if(k)hostHandle(k,m)});
   c.on('close',()=>dropConn(c));
   c.on('error',()=>{});
  });
@@ -693,7 +696,7 @@ function connectHost(first){
  conn.on('open',()=>{if(done||hostConn){if(conn!==hostConn)try{conn.close()}catch(e){}return}done=true;clearTimeout(to);pendingFail=null;tries=0;hostConn=conn;lastHost=Date.now();recon(false);clearTimeout(takeT);takeT=0;
   $('bJoin').disabled=false;$('bCreate').disabled=false;err('err1','');ss.set('br-sala',code);
   conn.send({t:'join',key:myKey,name:me.name})});
- conn.on('data',m=>{if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
+ conn.on('data',m=>{m=limpo(m);if(!m||conn!==hostConn)return;lastHost=Date.now();if(m.t==='ping')return;if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}if(m.t==='msg'){toast(String(m.m||''));return}if(m.t==='hostleft'){hostConn=null;try{conn.close()}catch(e){}hostLost(true);return}if(m.t==='view')onView(m.v)});
  conn.on('close',()=>{if(closing||!peer||conn!==hostConn)return;hostConn=null;hostLost(false)});
  conn.on('error',()=>{});
 }

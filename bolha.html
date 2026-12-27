@@ -270,7 +270,11 @@ function pulse(){
  if(state==='play')checkEnd();
 }
 function receive(m){
- if(!room||!m||m.id===myId||typeof m.id!=='string')return;
+ if(!room||!m||m.id===myId||typeof m.id!=='string'||!/^[a-z0-9]{1,12}$/.test(m.id))return;
+ // chega de um servidor público: números viram números (vão para a tela) e largada malformada é ignorada
+ for(const k of ['n','j','y','r','s','d','dt','rd'])m[k]=+m[k]||0;
+ m.r=clamp(m.r||19,5,80);m.h=m.h?1:0;if(!m.sv||typeof m.sv!=='object')m.sv={};
+ if(m.go&&!(Array.isArray(m.go.ids)&&(m.go.m==='duelo'||m.go.m==='equipe')&&+m.go.n&&+m.go.seed))m.go=null;
  const old=peers[m.id];
  if(m.bye){delete peers[m.id];if(!ui.hidden)lobby();return}
  if(old&&m.n<=old.n)return; // repetida (chega pelos dois servidores) ou atrasada

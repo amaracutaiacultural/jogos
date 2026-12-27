@@ -555,6 +555,8 @@ const PREFIX='miragem-v3-',HAND=6,MAXP=10,TOTAL=MiragemCards.TOTAL;
 const COLORS=['#ff7a59','#f0c35a','#7bd389','#5ec8e5','#8f8cff','#e98ad8','#ff5b7f','#c5e86c','#f2a65a','#b9b0a8'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* texto que chega pela rede não pode virar HTML: troca < > " por parecidos inofensivos */
+const limpo=o=>{if(typeof o==='string')return o.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”');if(o&&typeof o==='object'&&!ArrayBuffer.isView(o))for(const k in o)o[k]=limpo(o[k]);return o};
 const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 function sset(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
@@ -645,7 +647,7 @@ async function createRoom(){
 function setupHost(p){
  p.on('connection',c=>{
   c.on('open',()=>conns.set(c.peer,c));
-  c.on('data',m=>{lastSeen.set(c.peer,Date.now());if(m&&m.t==='join'){onJoin(c,m);return}if(m&&m.t==='ping')return;const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
+  c.on('data',m=>{m=limpo(m);lastSeen.set(c.peer,Date.now());if(m&&m.t==='join'){onJoin(c,m);return}if(m&&m.t==='ping')return;const k=keyOf.get(c.peer);if(k)hostHandle(k,m)});
   c.on('close',()=>dropConn(c.peer,c));c.on('error',()=>dropConn(c.peer,c));
  });
  p.on('disconnected',()=>{if(!closing&&p===peer)try{p.reconnect()}catch(e){}});
@@ -803,7 +805,7 @@ function connectHost(){
  const conn=peer.connect(PREFIX+code,{reliable:true});pending=conn;
  const to=setTimeout(()=>{if(conn!==pending||conn.open)return;pending=null;try{conn.close()}catch(e){}connFail('timeout')},9000);
  conn.on('open',()=>{clearTimeout(to);if(conn!==pending){try{conn.close()}catch(e){}return}pending=null;hostConn=conn;lastMsg=Date.now();conn.send({t:'join',key:myKey,name:me.name,color:me.color})});
- conn.on('data',m=>{if(conn!==hostConn||!m)return;lastMsg=Date.now();if(lostSince){lostSince=0;setNet('ok')}
+ conn.on('data',m=>{m=limpo(m);if(conn!==hostConn||!m)return;lastMsg=Date.now();if(lostSince){lostSince=0;setNet('ok')}
   if(m.t==='full'){bye('A sala está cheia (máximo '+MAXP+').');return}
   if(m.t==='backup'){backup={s:m.s,rank:m.rank,at:Date.now()};return}
   if(m.t==='view'){if(!joined){joined=true;$('bJoin').disabled=false}keepAwake();setDL(m.tl);onView(m.v)}});

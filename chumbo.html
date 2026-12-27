@@ -653,7 +653,7 @@ function onMsg(m){
  switch(m.t){
  case 'b':if(Array.isArray(m.m))for(const x of m.m)if(x&&typeof x==='object'&&x.t!=='b')onMsg(x);break;
  case 'w':myId=m.id;joined=true;lostSince=0;setNet('');err('err1');$('bJoin').disabled=false;sset('cg-name',me.name);break;
- case 'r':if(m.v<=rosterV&&!host)return;rosterV=m.v;ROSTER=m;renderLobby();break;
+ case 'r':if(m.v<=rosterV&&!host)return;for(const p of m.pl)if(!/^#[0-9a-f]{3,8}$/i.test(p[2]))p[2]='#ccc';rosterV=m.v;ROSTER=m;renderLobby();break;
  case 's':onState(m);break;
  case 'f':{const o=OBJ[m.id];spawnShot(m.id,m.x,m.y,m.a,m.sd,'fx',0,1,!!m.m,m.w);shotFx(m.id,m.x,m.y,m.a,m.w);if(o&&m.w!=='f'){o.flash=.1}break}
  case 'tp':tpFx(m.x0,m.y0,m.x1,m.y1,m.c);break;
@@ -736,8 +736,8 @@ function renderLobby(){if(!ROSTER)return;$('lCode').textContent=ROSTER.solo?'tre
  if(mi>=0){$('mapPrev').hidden=false;$('mapNote').hidden=true;requestAnimationFrame(()=>drawMini($('mapPrev'),mi))}else{$('mapPrev').hidden=true;$('mapNote').hidden=false;$('mapNote').textContent='Cada partida cai num mapa diferente: '+MAPS.map(m=>m.name).join(', ')+'.'}
  $('sGoal').value=String(ROSTER.set.goal);$('sTime').value=String(ROSTER.set.time);$('sBots').value=String(ROSTER.set.bots);$('sDiff').value=String(ROSTER.set.diff);
  $('bStart').hidden=!isHost;$('lWait').hidden=isHost;$('bShare').hidden=!!ROSTER.solo}
-function scoreTable(){if(!ST||!ROSTER)return'';const serie=ST.rn>1,fim=ST.ph==='end';const rows=ST.p.map(r=>({id:r[0],k:r[8],d:r[9],on:r[11],t:(r[19]|0)+(fim?0:r[8]),v:r[20]|0})).sort((a,b)=>b.k-a.k||a.d-b.d);
- return (serie?`<p class="mute">Rodada ${ST.rn} · Vit. = rodadas ganhas, Total = abates somados</p>`:'')+`<table class="sc"><tr><th>Jogador</th><th>Abates</th><th>Mortes</th>${serie?'<th>Vit.</th><th>Total</th>':''}</tr>${rows.map(r=>`<tr class="${r.id===myId?'me':''}"><td><i style="background:${colorOf(r.id)}"></i>${esc(nameOf(r.id))}${RN(r.id)&&RN(r.id)[3]?' <span class="mute">(bot)</span>':''}${r.on?'':' <span class="mute">(caiu)</span>'}</td><td>${r.k}</td><td>${r.d}</td>${serie?`<td>${r.v}</td><td>${r.t}</td>`:''}</tr>`).join('')}</table>`}
+function scoreTable(){if(!ST||!ROSTER)return'';const serie=ST.rn>1,fim=ST.ph==='end';const rows=ST.p.map(r=>({id:r[0],k:r[8]|0,d:r[9]|0,on:r[11],t:(r[19]|0)+(fim?0:r[8]),v:r[20]|0})).sort((a,b)=>b.k-a.k||a.d-b.d);
+ return (serie?`<p class="mute">Rodada ${ST.rn|0} · Vit. = rodadas ganhas, Total = abates somados</p>`:'')+`<table class="sc"><tr><th>Jogador</th><th>Abates</th><th>Mortes</th>${serie?'<th>Vit.</th><th>Total</th>':''}</tr>${rows.map(r=>`<tr class="${r.id===myId?'me':''}"><td><i style="background:${colorOf(r.id)}"></i>${esc(nameOf(r.id))}${RN(r.id)&&RN(r.id)[3]?' <span class="mute">(bot)</span>':''}${r.on?'':' <span class="mute">(caiu)</span>'}</td><td>${r.k}</td><td>${r.d}</td>${serie?`<td>${r.v}</td><td>${r.t}</td>`:''}</tr>`).join('')}</table>`}
 function renderMenu(){$('mScore').innerHTML=scoreTable();$('bSound').textContent=muted?'Ligar som':'Desligar som';$('mHost').hidden=!host||solo}
 let endHtml='',picking=false;
 function renderEnd(){if(!ST)return;const w=ST.w;$('eTitle').textContent=picking?'Escolha o mapa':w===-1?'Empate!':w===myId?'Você venceu!':nameOf(w)+' venceu!';$('eWhy').textContent=ST.why||'';
@@ -856,7 +856,8 @@ function simular(now){let t=(now-simT)/1000;simT=now;if(!host||!HS||!(t>0))retur
 let relogio=null;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(host&&HS&&!solo&&!relogio)try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));relogio=new Worker(u);URL.revokeObjectURL(u);relogio.onmessage=()=>{if(document.hidden)simular(performance.now())}}catch(e){}}
- else if(relogio){relogio.terminate();relogio=null}});
+ else if(relogio){relogio.terminate();relogio=null}
+ if(!document.hidden)vg=null}); // refaz a sombra das bordas: o navegador pode ter descartado a imagem em segundo plano
 function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  simular(performance.now());
  if(!host&&joined){
