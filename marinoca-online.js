@@ -40,7 +40,7 @@ css.textContent = `
 #mo button[aria-pressed=true]{background:#f2cb58;color:#2c1c31;border-color:#ffe18d}
 #mo button:disabled:not([aria-pressed=true]){opacity:.45}
 #mo button:disabled[aria-pressed=true]{opacity:1}
-#moj{position:absolute;inset:0;display:grid;grid-template:"topo" auto "palco" minmax(0,1fr) "pad" auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#moj{position:absolute;inset:0;display:grid;grid-template:"topo" auto "msg" auto "palco" minmax(0,1fr) "pad" auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #moj .topo{grid-area:topo;display:flex;gap:6px;align-items:center;padding:4px 8px;min-width:0}
 #moj .placar{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
 #moj .chip{display:flex;align-items:center;gap:4px;background:#2a1d39;border:1px solid #57416e;border-radius:20px;padding:1px 7px;font-size:12px;white-space:nowrap;max-width:48%;overflow:hidden}
@@ -50,6 +50,14 @@ css.textContent = `
 #moj .topo button{flex:0 0 auto;width:44px;padding:0}
 #moj .palco{grid-area:palco;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
 #moj canvas{display:block;touch-action:none}
+/* em pé, avisos e contagem têm faixa própria: nada escrito por cima do mapa */
+#moj:not(.deitado) .topo{padding:2px 6px}#moj:not(.deitado) .topo button{width:38px;min-height:34px;height:34px}
+#moj:not(.deitado) .pad{padding:2px 16px 6px}
+#moj:not(.deitado) .placar{gap:2px}#moj:not(.deitado) .chip{font-size:10.5px;line-height:14px;padding:0 5px;gap:3px;max-width:34%}#moj:not(.deitado) .chip i{width:8px;height:8px}#moj:not(.deitado) .st{font-size:15px;min-width:46px}#moj:not(.deitado) .dp{--s:var(--dp,150px)}
+#moj .msg{grid-area:msg;height:36px;display:flex;align-items:center;justify-content:center;padding:0 6px;min-width:0;pointer-events:none}
+#moj .msg .faixa,#moj .msg .conta{position:static;transform:none;max-width:100%;max-height:36px;overflow:hidden;font-size:11.5px;line-height:1.15;padding:2px 8px}
+#moj .msg .conta{font-weight:700;color:#f2cb58}#moj .msg .conta:not([hidden])~.faixa{display:none}
+#moj.deitado .msg{grid-area:palco;position:relative;z-index:2;height:auto;align-self:start;padding-top:6px}
 #moj .pad{grid-area:pad;display:flex;justify-content:center;padding:4px 24px 14px;touch-action:none}
 #moj.esq .pad{justify-content:flex-start}#moj.dir .pad{justify-content:flex-end}#moj.sempad .pad{display:none}
 #moj .dp{--s:clamp(138px,calc(var(--h,100vh)*.24),210px);width:var(--s);height:var(--s);position:relative}
@@ -65,7 +73,7 @@ css.textContent = `
 #moj.deitado .dp{--s:clamp(138px,calc(var(--h,100vh)*.46),196px)}
 #moj.deitado.esq{grid-template:"pad palco topo" minmax(0,1fr)/auto minmax(0,1fr) auto}
 #mo .faixa{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:#1a1326ee;border:2px solid #f2cb58;border-radius:12px;padding:8px 14px;font-weight:700;width:max-content;max-width:90%;pointer-events:none;z-index:2}
-#mo .pedidos{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));margin:0 auto;max-width:400px;z-index:4;display:flex;flex-direction:column;gap:6px}
+#mo .pedidos{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));margin:0 auto;max-width:400px;z-index:4;display:flex;flex-direction:column;gap:6px}
 #mo .pedidos>div{background:#1c1933;border:2px solid #35d9ff;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
 #mo .pedidos b{width:100%}
 #mo .fim{position:absolute;inset:0;background:#1a1326e6;display:flex;overflow:auto;padding:16px;z-index:3;touch-action:pan-y}
@@ -82,7 +90,8 @@ const placar = h('div', { class: 'placar' }), st = h('div', { class: 'st' }), cv
 const dp = h('div', { class: 'dp' }, h('i', null, '▲'), h('i', null, '◀'), h('i', null, '▶'), h('i', null, '▼')), pad = h('div', { class: 'pad' }, dp);
 const bSai = h('button', { type: 'button', 'aria-label': 'Sair da partida', onclick: () => confirmaSaida() }, '✕');
 const bSom = h('button', { type: 'button', 'aria-label': 'Som' }, '🔊'); tenta(() => ligaBotaoSom(bSom));
-jogo.append(h('div', { class: 'topo' }, st, placar, bSom, bSai), palco, pad);
+const contaEl = h('div', { class: 'conta', role: 'status' }), msgs = h('div', { class: 'msg' }, contaEl); contaEl.hidden = true;
+jogo.append(h('div', { class: 'topo' }, st, placar, bSom, bSai), msgs, palco, pad);
 jogo.hidden = true;
 mo.append(tl, jogo, faixa, fimEl, pedidos);
 document.body.appendChild(mo);
@@ -124,7 +133,7 @@ function perdeu(msg) { zera(); abre(); entrada('', msg) }
 function sair() { if (sock && sock.connected) sock.emit('leave', {}, () => {}); else if (sock) sock.disconnect(); zera() }
 
 /* ---------- entrada ---------- */
-function tela(el) { jogo.hidden = true; fimEl.hidden = true; tl.hidden = false; document.body.classList.remove('jogando'); cx.textContent = ''; cx.append(...el) }
+function tela(el) { mo.append(faixa); jogo.hidden = true; fimEl.hidden = true; tl.hidden = false; document.body.classList.remove('jogando'); cx.textContent = ''; cx.append(...el) }
 function entrada(codigo, erro) {
   M = null;
   const nome = h('input', { class: 'nick', maxlength: 14, placeholder: 'seu apelido', autocomplete: 'off', 'aria-label': 'Apelido' }); nome.value = meuNome();
@@ -204,8 +213,8 @@ function aoComecar(d) {
   abre(); tl.hidden = true; fimEl.hidden = true; jogo.hidden = false; document.body.classList.add('jogando');
   const o = opcoes(); jogo.className = o.pad === 'esq' ? 'esq' : o.pad === 'dir' ? 'dir' : o.pad === 'nao' ? 'sempad' : '';
   M = { partida: d.partida, cfg: d.cfg, me: d.me, map: d.map, cores: d.cores, s: d.s, k: d.k, em: performance.now(), comeca: performance.now() + d.count, rtt: M ? M.rtt : 150, vis: [], vg: [], efeitos: [], quer: null, mandou: 0, fim: d.fim, ultFala: 0, T: 0 };
-  medida = ''; avisa(''); clearInterval(pingT); pingT = setInterval(ping, 2000); ping();
-  hud(); if (d.fim) painelFim(); else if (nomeFase(d.cfg.fase)) avisa('Fase ' + d.cfg.fase + ' · ' + nomeFase(d.cfg.fase) + (dicas(d.cfg.fase) ? ': ' + dicas(d.cfg.fase) : ''), 3000);
+  medida = ''; msgs.append(faixa); avisa(''); clearInterval(pingT); pingT = setInterval(ping, 2000); ping();
+  hud(); if (d.fim) painelFim(); else if (nomeFase(d.cfg.fase)) avisa('Fase ' + d.cfg.fase + ' · ' + nomeFase(d.cfg.fase) + (dicas(d.cfg.fase) ? ': ' + dicas(d.cfg.fase) : ''), 6000);
 }
 function aoFoto(m) {
   if (!M) return; M.s = m.s; M.k = m.k; M.em = performance.now(); M.fim = m.fim;
@@ -280,14 +289,15 @@ function manda(tela_) {
 }
 const SENSO = { baixa: 24, media: 16, alta: 10 };
 let toque = null, dpId = null;
-palco.addEventListener('pointerdown', e => { toque = { x: e.clientX, y: e.clientY, id: e.pointerId }; tenta(() => palco.setPointerCapture(e.pointerId)) });
-palco.addEventListener('pointermove', e => {
+/* o deslize vale na tela toda, menos nos botões e no direcional */
+jogo.addEventListener('pointerdown', e => { if (e.target.closest('button,.pad')) return; toque = { x: e.clientX, y: e.clientY, id: e.pointerId }; tenta(() => jogo.setPointerCapture(e.pointerId)) });
+jogo.addEventListener('pointermove', e => {
   if (!toque || e.pointerId !== toque.id) return;
   const dx = e.clientX - toque.x, dy = e.clientY - toque.y, ax = Math.abs(dx), ay = Math.abs(dy), lim = SENSO[opcoes().sens] || 16;
   if (Math.max(ax, ay) < lim || Math.max(ax, ay) < Math.min(ax, ay) * 1.25) return;
   toque.x = e.clientX; toque.y = e.clientY; manda(ax > ay ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3));
 });
-['pointerup', 'pointercancel'].forEach(n => palco.addEventListener(n, () => toque = null));
+['pointerup', 'pointercancel'].forEach(n => jogo.addEventListener(n, () => toque = null));
 const acende = d => [...dp.children].forEach((i, n) => i.classList.toggle('on', [3, 2, 0, 1][n] === d));
 function noDp(e) { const r = dp.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) < r.width * .1) return; const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 0 : 2) : (y > 0 ? 1 : 3); acende(d); manda(d) }
 pad.addEventListener('pointerdown', e => { e.preventDefault(); dpId = e.pointerId; tenta(() => pad.setPointerCapture(e.pointerId)); noDp(e) });
@@ -306,8 +316,8 @@ function mede() {
   if (k === medida) return; medida = k;
   deitado = innerWidth > innerHeight; jogo.classList.toggle('deitado', deitado);
   const q = palco.getBoundingClientRect(), c = deitado ? M.map.rows : M.map.cols, l = deitado ? M.map.cols : M.map.rows;
-  TS = Math.max(8, Math.floor(Math.min((q.width - 6) / c, (q.height - 6) / l) * 2) / 2); escala = Math.min(2, window.devicePixelRatio || 1);
-  cv.style.width = c * TS + 'px'; cv.style.height = l * TS + 'px'; cv.width = fundo.width = Math.round(c * TS * escala); cv.height = fundo.height = Math.round(l * TS * escala);
+  const [ts, lw, lh] = encaixa(palco, dp, c, l, deitado); TS = ts; escala = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = lw + 'px'; cv.style.height = lh + 'px'; cv.width = fundo.width = Math.round(c * TS * escala); cv.height = fundo.height = Math.round(l * TS * escala);
   const g = fundo.getContext('2d'), C = cenario(), { cols, rows, m } = M.map; g.setTransform(escala, 0, 0, escala, 0, 0);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const [a, b] = P(x, y); g.fillStyle = (x + y) % 2 ? C.chao : C.chao2; g.fillRect(a - TS / 2, b - TS / 2, TS + .6, TS + .6) }
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
@@ -326,6 +336,7 @@ function marinaDe(c, i, a, b, opt) {
   c.beginPath(); c.moveTo(x, y); c.lineTo(x - r, y - r * .7); c.lineTo(x - r, y + r * .7); c.closePath(); c.moveTo(x, y); c.lineTo(x + r, y - r * .7); c.lineTo(x + r, y + r * .7); c.closePath(); c.fill(); c.stroke();
 }
 function rotulo(c, i, a, b) {
+  if (performance.now() > M.comeca + 2000) return; /* os nomes só na largada; depois o laço e o anel colorido bastam */
   const t = i === M.me ? '▼ você' : M.s.ps[i].n; c.font = `700 ${Math.max(9, TS * .5)}px MTxt,system-ui`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a1326'; c.fillStyle = CORES[M.cores[i]];
   const y = Math.max(TS * .5, b - TS * 1.05); c.strokeText(t, a, y); c.fillText(t, a, y);
 }
@@ -409,7 +420,8 @@ function quadro(agora) {
   /* embaçado só na tela de quem bebeu; o tempo da dancinha não conta */
   if (M.bebado > 0 && !parado && !(s.dancaDe >= 0)) M.bebado -= dt;
   tenta(() => tonta(cv, M.fim ? 0 : M.bebado, M.T));
-  if (conta > 0) { const txt = conta + ''; c.fillStyle = '#1a132699'; c.fillRect(0, 0, cv.width / escala, cv.height / escala); c.fillStyle = '#f2cb58'; c.textAlign = 'center'; c.font = `700 ${TS * 4}px MTit,system-ui`; c.fillText(txt, cv.width / escala / 2, cv.height / escala / 2); c.font = `700 ${TS * .9}px MTxt,system-ui`; c.fillStyle = '#fff'; c.fillText(M.me >= 0 ? 'Você é a Marina ' + NOMES_COR[M.cores[M.me]] : '', cv.width / escala / 2, cv.height / escala / 2 + TS * 2) }
+  const txt = conta > 0 ? 'Começa em ' + conta + (M.me >= 0 ? ' · você é a Marina ' + NOMES_COR[M.cores[M.me]] : '') : '';
+  if (contaEl.textContent !== txt) { contaEl.textContent = txt; contaEl.hidden = !txt }
 }
 
 /* ---------- botão no menu, número da sala e convites ---------- */
