@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="salao" content="off">
-<title>Entrar no app — Salão de Jogos</title>
+<title>Entrar no app — Pisca Games</title>
 <style>body{margin:0;min-height:100dvh;background:#1a1326}</style></head><body>
 <script src="comum.js"></script>
 <script>
@@ -14,7 +14,7 @@ go.disabled=true;porta.frase('Entre com a sua conta Google para jogar no app.');
 const state=(new URLSearchParams(location.search).get('state')||'').replace(/[^\w-]/g,'').slice(0,64);
 /* só apps conhecidos recebem os tokens */
 const app_=(new URLSearchParams(location.search).get('app')||'')==='tycoon'?{esquema:'maracutaiatycoon',pacote:'br.maracutaia.tycoon'}:{esquema:'salaojogos',pacote:'br.maracutaia.salao'};
-if(!state){go.hidden=true;return txt('Abra o app do Salão de Jogos e toque em "Entrar com Google".')}
+if(!state){go.hidden=true;return txt('Abra o app do Pisca Games (ícone “Salão de Jogos”) e toque em "Entrar com Google".')}
 SALAO.firebase().then(async()=>{
  const app=firebase.initializeApp(SALAO.cfg,'app-entrar'),auth=app.auth();auth.useDeviceLanguage();
  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);

@@ -18,7 +18,7 @@ function abrir(jogo){
  ['keydown','keyup','keypress','pointerdown','pointerup','touchstart','touchend','mousedown','click'].forEach(n=>f.addEventListener(n,e=>e.stopPropagation()));
  x.onclick=()=>f.remove();
  c.onsubmit=async e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){m.textContent='Escreva um pouco mais.';return}ok.disabled=true;m.textContent='Enviando…';
-  try{await enviar(jogo,v);m.textContent='Recebido. Obrigado!';t.value='';setTimeout(()=>f.remove(),1400)}catch(e){m.textContent='Não foi. Entre pelo Salão de Jogos e tente de novo.'}ok.disabled=false};
+  try{await enviar(jogo,v);m.textContent='Recebido. Obrigado!';t.value='';setTimeout(()=>f.remove(),1400)}catch(e){m.textContent='Não foi. Entre pelo Pisca Games e tente de novo.'}ok.disabled=false};
  t.focus();
 }
 window.salaoIdeia=abrir;

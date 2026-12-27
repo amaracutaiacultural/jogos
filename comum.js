@@ -67,8 +67,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #35d9ff;outline-offset:3p
 @media (max-height:600px) and (orientation:portrait){.mosaico div+div{display:none}}
 @media (prefers-reduced-motion:reduce){.mosaico div{animation:none}}`;
  const tela=e('div','tela'),cx=e('main','cx'),lado=e('div','lado');
- const marca=e('div','marca'),ico=e('i'),nm=e('div');ico.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h5m-2.5-2.5v5M16 10h.01M19 13h.01"/><path d="M6 6h12a4 4 0 0 1 3.9 3.2l1.1 6a3 3 0 0 1-5 2.7L15.5 15h-7L6 17.9a3 3 0 0 1-5-2.7l1.1-6A4 4 0 0 1 6 6z"/></svg>';
- nm.append('maracutaia.',e('small','','SALÃO DE JOGOS'));marca.append(ico,nm);
+ const marca=e('div','marca'),ico=e('i'),nm=e('div');ico.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#302039" stroke-width="1.5" stroke-linecap="round" d="M1.5 5.2C4 9 8 9.6 12 8.6S20 6 22.5 4.6"/><g fill="#302039"><rect x="4.1" y="7.8" width="3" height="2.6" rx=".6"/><rect x="10.5" y="8.7" width="3" height="2.6" rx=".6"/><rect x="16.9" y="6.9" width="3" height="2.6" rx=".6"/></g><g stroke="#302039" stroke-width=".9"><ellipse cx="5.6" cy="14" rx="2.7" ry="3.8" fill="#ff5da2"/><ellipse cx="12" cy="15.4" rx="2.9" ry="4.2" fill="#35d9ff"/><ellipse cx="18.4" cy="13.1" rx="2.7" ry="3.8" fill="#6ee07f"/></g><g fill="#fff"><circle cx="4.8" cy="12.6" r=".8"/><circle cx="11.1" cy="13.8" r=".8"/><circle cx="17.6" cy="11.7" r=".8"/></g></svg>';
+ nm.append('pisca.',e('small','','GAMES'));marca.append(ico,nm);
  const mosaico=e('div','mosaico');mosaico.setAttribute('aria-hidden','true');mosaico.append(e('div'),e('div'));
  const h=e('h1');h.append('Bora jogar com ',e('b','','a turma?'));
  const frase=e('p','',interno?'Para entrar, abra este link no Chrome ou no Safari.':jogo?'Entre para jogar '+jogo+'. É de graça e leva um toque.':'Mais de uma dúzia de jogos. É de graça e você entra com um toque.');
@@ -78,7 +78,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #35d9ff;outline-offset:3p
  const copia=e('button','amarelo','Copiar o link');copia.type='button';copia.hidden=!interno||!navigator.clipboard;copia.onclick=()=>navigator.clipboard.writeText(location.href).then(()=>copia.textContent='Link copiado ✓',()=>{});
  const msg=e('p','msg');msg.setAttribute('role','status');
  const nota=e('p','nota','Os outros jogadores veem seu apelido ou primeiro nome, nunca seu e-mail.');
- lado.append(h,frase,vant,botao,copia,msg,nota);if(voltar){const a=e('a','volta','← Salão de Jogos');a.href=voltar;lado.append(a)}
+ lado.append(h,frase,vant,botao,copia,msg,nota);if(voltar){const a=e('a','volta','← Pisca Games');a.href=voltar;lado.append(a)}
  cx.append(marca,mosaico,lado);tela.append(cx);raiz.append(css,tela);
  ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>host.addEventListener(n,v=>v.stopPropagation()));
  return{host,botao,lado,diz:t=>msg.textContent=t||'',frase:t=>frase.textContent=t}};
@@ -168,7 +168,7 @@ window.SALAO.salaAtual=()=>{try{if(typeof window.SALA_ATUAL==='function'){const 
  const n=typeof code==='string'?code:((document.getElementById('lCode')||{}).textContent||'');return/^\d{4}$/.test(n)&&n!=='0000'?n:''}catch(e){return''}};
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
  if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
-  .then(r=>r.showNotification('Salão de Jogos',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
+  .then(r=>r.showNotification('Pisca Games',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
 const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */

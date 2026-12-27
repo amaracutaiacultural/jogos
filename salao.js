@@ -79,7 +79,7 @@ function acoesDe(g){
  const f=el('div',{className:'rk'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),corpo=el('div',{className:'corpo pessoa-acoes'}),eu=g.id===user.uid,aberta=/ \+$/.test(g.jogo||''),jg=(g.jogo||'').replace(/ \+$/,'');
  x.setAttribute('aria-label','Fechar');x.onclick=()=>f.remove();f.onclick=e=>{if(e.target===f)f.remove()};
  topo.append(el('strong',null,g.nome+(eu?' (você)':'')),x);c.append(topo,corpo);f.append(c);document.body.append(f);
- corpo.append(el('div',{className:'dica'},jg?(aberta?'Numa sala de ':'Jogando ')+jg:'No Salão'));
+ corpo.append(el('div',{className:'dica'},jg?(aberta?'Numa sala de ':'Jogando ')+jg:'No Pisca Games'));
  const op=(t,fn,cls)=>{const b=el('button',{type:'button',className:cls||''},t);b.onclick=()=>{f.remove();fn()};corpo.append(b);return b};
  if(!eu){
   if(g.aceita===false)corpo.append(el('div',{className:'dica'},'Não recebe convites.'));
@@ -201,7 +201,7 @@ async function perfil(uid,nomeDe,alvo){
   arq.onchange=async()=>{if(!arq.files[0])return;try{nova=await encolhe(arq.files[0]);foto.textContent='';foto.style.background=`center/cover url("${nova}")`;m.textContent='Toque em Salvar para confirmar.'}catch(e){m.textContent='Não consegui abrir essa imagem.'}};
   form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;const d={foto:nova,bio:bio.value.trim().slice(0,80)};
    try{await db.collection('salao_perfis').doc(uid).set({...d,em:agora()});perfis.set(uid,d);quadro();verChat();verTira();perfil(uid,quem)}catch(x){salvar.disabled=false;m.textContent='Não salvou. Tente de novo.'}};
-  form.append(arq,trocar,tirar,bio,salvar,el('small',null,'Quem entra no Salão vê sua foto e sua frase.'),m);corpo.append(form)}
+  form.append(arq,trocar,tirar,bio,salvar,el('small',null,'Quem entra no Pisca Games vê sua foto e sua frase.'),m);corpo.append(form)}
  const meus=dados.filter(d=>d.uid===uid&&d.jogo!=='perfil'),t=soma(meus),pos=lugar(dados.filter(d=>d.jogo!=='perfil'),uid),numeros=el('div',{className:'numeros'});
  [[pos?pos+'º':'–','no geral'],[t.p+2*t.v,t.p+2*t.v===1?'ponto':'pontos'],[t.p,t.p===1?'partida':'partidas'],[t.v,t.v===1?'vitória':'vitórias']].forEach(([n,r])=>{const d=el('div');d.append(el('b',null,n),el('small',null,r));numeros.append(d)});corpo.append(numeros);
  const meuTempo=tempos.filter(d=>d.uid===uid&&d.min>0),jogados=porJogo(meuTempo),total=jogados.reduce((a,x)=>a+x[1],0);
@@ -383,7 +383,7 @@ function sugerir(){const ate=texto.value.slice(0,texto.selectionStart),m=ate.mat
 texto.addEventListener('input',sugerir);
 /* menu de baixo: Jogos, Chat e Ranking (o Perfil abre pelo círculo do topo) */
 const abas=el('nav',{className:'abas',hidden:true}),botoes={},novo=el('i',{hidden:true});
-abas.setAttribute('aria-label','Menu do Salão');
+abas.setAttribute('aria-label','Menu do Pisca Games');
 [['jogos','<path d="M6 12h5m-2.5-2.5v5M16 10h.01M19 13h.01"/><path d="M6 6h12a4 4 0 0 1 3.9 3.2l1.1 6a3 3 0 0 1-5 2.7L15.5 15h-7L6 17.9a3 3 0 0 1-5-2.7l1.1-6A4 4 0 0 1 6 6z"/>','Jogos'],['chat','<path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3.5-.7L4 20l1.2-4A8 8 0 1 1 20 11.5z"/>','Chat'],['ranking','<path d="M6 3h12v6a6 6 0 0 1-12 0V3zM6 5H3v3c0 3 2 4 4 4M18 5h3v3c0 3-2 4-4 4M12 15v5M8 21h8"/>','Ranking']].forEach(([k,i,t])=>{const b=el('button',{type:'button'});const s=el('span');s.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+i+'</svg>';b.append(s,el('small',null,t));b.onclick=()=>ir(k);botoes[k]=b;abas.append(b)});
 botoes.chat.append(novo);botoes.chat.hidden=true;document.body.append(abas);
 const pgRanking=el('section',{className:'pg pg-ranking'}),pgPerfil=el('section',{className:'pg pg-perfil'}),miolo=el('div'),acoes=el('div',{className:'conta acoes'});
