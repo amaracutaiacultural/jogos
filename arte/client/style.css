@@ -71,8 +71,8 @@ h1{color:#2b2230;text-shadow:none;transform:none}h1 span{color:#8c3326}h1 em{col
 /* menu em celular deitado com as barras do navegador: tudo à vista, JOGAR sempre alcançável */
 @media (orientation:landscape) and (max-height:430px){
  #menu{gap:5px;padding-top:6px;padding-bottom:6px}
- #menu h1{font-size:24px;margin-bottom:0}
- #menu .card canvas{max-width:38px}
+ #menu h1{font-size:24px;margin-bottom:0;line-height:34px} /* altura dos botões dos cantos: os cartões começam abaixo */
+ #menu .card canvas{max-width:34px}
  #menu .card{padding-top:2px;padding-bottom:2px}
  #menu .card b,#menu .card strong{font-size:13px}
  #menu .mapa{padding-top:4px;padding-bottom:4px}
