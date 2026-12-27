@@ -119,7 +119,7 @@ const varre = setInterval(() => {
 
 function bucket(rate, burst) { let n = burst, t = Date.now(); return () => { const now = Date.now(); n = Math.min(burst, n + (now - t) / 1000 * rate); t = now; if (n < 1) return false; n--; return true } }
 const ipHits = new Map();
-const ipOk = s => { const f = s.handshake.headers['x-forwarded-for'], ip = f ? String(f).split(',')[0].trim() : s.handshake.address; let b = ipHits.get(ip); if (!b) { b = bucket(env('MF_IP_RATE', .5), env('MF_IP_BURST', 30)); ipHits.set(ip, b); if (ipHits.size > 5000) ipHits.clear() } return b() };
+const ipOk = s => { const f = s.handshake.headers['cf-connecting-ip'] || s.handshake.headers['x-forwarded-for'], ip = f ? String(f).split(',')[0].trim() : s.handshake.address; let b = ipHits.get(ip); if (!b) { b = bucket(env('MF_IP_RATE', .5), env('MF_IP_BURST', 30)); ipHits.set(ip, b); if (ipHits.size > 5000) ipHits.clear() } return b() };
 
 io.on('connection', sock => {
   const rapido = bucket(30, 60), lento = bucket(8, 24); let faltas = 0;
@@ -134,7 +134,7 @@ io.on('connection', sock => {
   on('create', lento, (d, ack) => {
     if (!ipOk(sock)) return ack({ erro: 'Muitas tentativas. Espere um minuto.' });
     if (rooms.size >= MAX_ROOMS) return ack({ erro: 'Servidor cheio. Tente daqui a pouco.' });
-    sai(); const code = newCode(d.want), modo = N.MODOS[d.modo] ? d.modo : 'juntas';
+    sai(); const code = newCode(d.want), modo = typeof d.modo === 'string' && Object.prototype.hasOwnProperty.call(N.MODOS, d.modo) ? d.modo : 'juntas';
     const r = { code, members: new Map(), nextId: 1, host: 1, phase: 'lobby', cfg: { modo, fase: 1, dif: 1, bots: 0 }, G: null, cores: [], active: Date.now() };
     rooms.set(code, r); const m = novo(r, d); ack({ code, token: m.token }); lobby(r);
   });
