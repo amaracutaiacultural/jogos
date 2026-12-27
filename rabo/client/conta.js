@@ -6,6 +6,8 @@
 const APP=/RaboApp/.test(navigator.userAgent); // no app o Google não deixa a janela de login: entra pelo navegador do aparelho
 if(APP&&!(window.Android&&Android.entrar))return;
 const SALAO_ON=!APP;
+/* dentro do Pisca Pisca não há login */
+try{if(window.self!==window.top&&(sessionStorage.getItem("salao_embutido")||/[?&]de=pisca(&|$)/.test(location.search)))return}catch(e){}
 if(!window.FIREBASE_TESTE&&!/(^|\.)github\.io$/.test(location.hostname))return; // o Google só libera o login no endereço do jogo
 const CFG={apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",storageBucket:"rabo-solto.firebasestorage.app",messagingSenderId:"59503350812",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"};
 const $=id=>document.getElementById(id);
@@ -16,7 +18,7 @@ const gravaLocal=PERFIL.grava.bind(PERFIL);
 let auth=null,db=null,uid="",user=null,pronto=null,espera=0,sincronizado=false,aviso="";
 
 const botao=document.createElement("button");botao.className="conta";$("menu").appendChild(botao);
-function rotulo(){botao.innerHTML="";botao.append(aviso||(user?"✔ "+(le("rabo_rank")||"Conta Google"):"Entrar com Google"));
+function rotulo(){botao.innerHTML="";botao.append(aviso||(user?"✔ "+(le("rabo_rank")||"Minha conta"):APP?"Entrar com Google":"Entrar ou criar conta"));
  const s=document.createElement("small");s.textContent=aviso?"":user?(sincronizado?"pontos salvos · tocar para sair":"salvando…"):"salva pontos e loja";if(s.textContent)botao.appendChild(s)}
 function avisa(t){aviso=t;rotulo();setTimeout(()=>{aviso="";rotulo()},6000)}
 
@@ -59,7 +61,8 @@ PERFIL.grava=p=>{p.em=Date.now();gravaLocal(p);clearTimeout(espera);espera=setTi
 
 botao.onclick=()=>{
  if(window.ART&&ART.unlock)ART.unlock();
- if(user){if(confirm("Sair da conta Google neste aparelho?")){sobe();auth.signOut()}return}
+ if(user){if(confirm(APP?"Sair da conta Google neste aparelho?":"Sair da conta neste aparelho?")){sobe();auth.signOut()}return}
+ if(SALAO_ON&&window.SALAO&&SALAO.abrirConta){SALAO.abrirConta();return}
  if(APP){const e=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");grava("rabo_estado",e);avisa("Abrindo o navegador…");Android.entrar(e);return}
  if(/FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent))return avisa("Abra o jogo no Chrome ou Safari para entrar");
  if(!auth){avisa("Carregando… toque de novo");lib().catch(()=>avisa("Sem internet agora"));return}
