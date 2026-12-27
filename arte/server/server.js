@@ -12,7 +12,7 @@ require(path.join(ROOT,'shared/eventos.js'));
 const PORT=+process.env.PORT||3000;
 const env=(k,d)=>process.env[k]!==undefined?+process.env[k]:d; /* os testes encurtam os tempos */
 const WINS=env('AC_WINS',3),COUNT=env('AC_COUNT',3000),BETWEEN=env('AC_BETWEEN',7000),GRACE=env('AC_GRACE',30000),EMPTY_TTL=env('AC_EMPTY_TTL',5*60000),
- IDLE_TTL=30*60000,HOST_GRACE=env('AC_HOST_GRACE',5000),ROUND_TIME=env('AC_TIME',0),MAX_ROOMS=300,MAX=8,SNAP=3,HIST_MAX=30000;
+ IDLE_TTL=30*60000,HOST_GRACE=env('AC_HOST_GRACE',5000),ROUND_TIME=env('AC_TIME',0),AWAY=env('AC_AWAY',60000),MAX_ROOMS=300,MAX=8,SNAP=3,HIST_MAX=30000;
 const FALAS=['Bora!','Boa!','Que obra!','Ops...','Peraí','Vem que tem','Sem chance','Kkkkk','Mais uma?','Valeu!'];
 
 /* ---------- arquivos estáticos: só o que o jogo precisa ---------- */
@@ -86,7 +86,7 @@ function newRound(r){r.round++;r.phase='playing';r.overAt=0;r.hist=[];r.evq=[];r
  for(const m of r.members.values()){m.since=0;m.seq=0;m.inp={dir:-1,bomb:false,power:false,cat:false,brush:0,tint:0};}
  drain(r);r.base=null;delta(r); /* base = o que vai no estado completo; eventos da criação seguem no 1º snapshot */
  for(const m of online(r))if(m.idx>=0)sendFull(r,m);
- r.acc=0;r.sinceSnap=0;lobby(r);}
+ r.acc=0;r.away=0;r.sinceSnap=0;lobby(r);}
 
 const r3=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const json=v=>JSON.stringify(v,r3);
@@ -128,13 +128,16 @@ function stepRoom(r){const G=r.G,now=Date.now(),inputs=[];
 function afterRound(r){broadcast(r);
  if(r.champ<0&&online(r).some(m=>m.idx>=0))return newRound(r);
  endMatch(r);}
-function endMatch(r){r.phase='lobby';r.G=null;r.hist=[];r.evq=[];for(const m of r.members.values()){m.ready=false;m.idx=-1;if(m.sock)m.sock.leave('m:'+r.code);}pickHost(r);lobby(r);}
+function endMatch(r){r.phase='lobby';r.G=null;r.hist=[];r.evq=[];for(const m of r.members.values()){m.ready=false;m.idx=-1;if(!m.sock)m.gone=Date.now();if(m.sock)m.sock.leave('m:'+r.code);}pickHost(r);lobby(r);}
 
 let last=process.hrtime.bigint();
 const loop=setInterval(()=>{const t=process.hrtime.bigint(),dt=Math.min(.25,Number(t-last)/1e9);last=t;
  for(const r of rooms.values()){if(r.phase!=='playing'||!r.G)continue;
+  /* ninguém da partida conectado (caiu a internet ou bloqueou a tela): o jogo espera a volta em vez de acabar */
+  const jogando=humans(r).filter(m=>m.idx>=0);
+  if(!jogando.some(m=>m.sock)){if(!r.away)r.away=Date.now();if(!jogando.length||Date.now()-r.away>=AWAY){r.away=0;endMatch(r);}continue;}
+  if(r.away){if(r.overAt)r.overAt+=Date.now()-r.away;r.away=0;r.acc=0;}
   try{r.acc+=dt;let n=0;while(r.acc>=AC.DT&&n++<15&&r.phase==='playing'){r.acc-=AC.DT;stepRoom(r);if(r.overAt&&Date.now()-r.overAt>=BETWEEN){afterRound(r);break;}}
-   if(!online(r).length)endMatch(r);
   }catch(err){console.error('sala',r.code,err);io.to(r.code).emit('toast','A partida falhou no servidor.');endMatch(r);}}},1000/60);
 const sweep=setInterval(()=>{const now=Date.now();
  for(const r of rooms.values()){
@@ -169,7 +172,7 @@ io.on('connection',sock=>{
    if(r.members.size>=MAX)return ack({erro:'A sala está cheia.'});m=addMember(r,sock,d);}
   else attach(r,m,sock);
   pickHost(r);ack({code,token:m.token});
-  if(r.phase==='playing'&&m.idx>=0&&r.G){const p=r.G.players[m.idx];p.bot=false;p.tx=Math.round(p.x);p.ty=Math.round(p.y);m.seq=0;m.since=0;m.inp.dir=-1;
+  if(r.phase==='playing'&&m.idx>=0&&r.G){const p=r.G.players[m.idx];p.bot=false;p.tx=Math.round(p.x);p.ty=Math.round(p.y);if(p.alive)p.inv=Math.max(p.inv,2);m.seq=0;m.since=0;m.inp.dir=-1;
    broadcast(r);sock.join('m:'+r.code);sendFull(r,m);}
   lobby(r);});
  on('set',cmdLimit,d=>{const c=ctx();if(!c)return;const[r,m]=c;touch(r);
