@@ -286,7 +286,7 @@ ler();setInterval(ler,60000);document.addEventListener('visibilitychange',()=>{i
 const TIPOS={'Ação e aventura':['Edgar Aventureiro','Capivara','Rabo Solto','Chumbo Grosso','Bolha','Arte & Caos','Marinoca Fome Fome'],'Tabuleiro e mistério':['Mar Compartilhado','Breu','Palavra-Chave','Empilha'],'Arte e criação':['Maracutaia Tycoon','Mutirão','Miragem','Matiz']};
 /* Favoritos (nesta ordem) e jogos com modo online. */
 let FAVORITOS;try{FAVORITOS=JSON.parse(localStorage.getItem('salao-fav'))}catch(e){}if(!Array.isArray(FAVORITOS))FAVORITOS=['Mutirão','Rabo Solto','Edgar Aventureiro','Breu'];
-const ONLINE=['Arte & Caos','Bolha','Rabo Solto','Mar Compartilhado','Chumbo Grosso','Breu','Palavra-Chave','Miragem','Matiz','Mutirão','Edgar Aventureiro'];
+const ONLINE=['Arte & Caos','Bolha','Rabo Solto','Mar Compartilhado','Chumbo Grosso','Breu','Palavra-Chave','Miragem','Matiz','Mutirão','Edgar Aventureiro','Marinoca Fome Fome'];
 const NS='https://abacus.jasoncameron.dev/', KEY='maracutaia-salao';
 const main=document.querySelector('main'),head=main.querySelector('header');
 const bar=document.createElement('nav'),view=document.createElement('div');

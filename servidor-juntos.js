@@ -17,6 +17,8 @@ const porta = http.createServer((req, res) => {
   const d = destino(req); d.emit("request", req, res);
 });
 porta.on("upgrade", (req, socket, head) => { const d = destino(req); d.emit("upgrade", req, socket, head); });
+/* se a Marinoca falhar ao carregar, os outros jogos seguem no ar */
+try { JOGOS["/marinoca"] = require("./marinoca-servidor.js").server; } catch (e) { console.error("Marinoca fora do ar:", e); }
 /* o Mar é TypeScript: carrega pelo tsx e só então abre a porta */
 JOGOS["/mar"] = require("./mar/node_modules/tsx/dist/cjs/api/index.cjs").require("./mar/server/index.ts", __filename).http;
 porta.listen(process.env.PORT || 3000, () => console.log("Jogos na porta " + porta.address().port));
