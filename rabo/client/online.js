@@ -13,7 +13,7 @@ function conecta(){
   if(so)return so;
   so=io(SERVIDOR,{reconnectionDelayMax:3000});
   let cheio=null;
-  so.on("connect",()=>{aviso("");if(sala)so.emit("entrar",{code:sala.code,token:sala.token},r=>{if(r.erro){G.say(r.erro);volta(r.erro)}})});
+  so.on("connect",()=>{aviso("");if(sala)so.emit("entrar",{code:sala.code,token:sala.token,g:1},r=>{if(r.erro){G.say(r.erro);volta(r.erro)}})});
   so.on("connect_error",()=>aviso("Acordando o servidor… pode levar até 1 minuto."));
   so.on("disconnect",()=>{aviso("Conexão caiu. Reconectando…");if(sala)G.say("Reconectando…")});
   so.on("pedido",pedido_);
@@ -68,8 +68,8 @@ function pinta(){
  $("onespera").textContent=info.anfitriao?(sozinho?"Convide um amigo ou coloque um robô.":""):"Esperando o anfitrião começar…";
 }
 $("onlinebtn").onclick=()=>{ART.unlock();G.tela("online");pinta();aviso("");fetch(SERVIDOR+"/ok").catch(()=>{});biblioteca().catch(()=>{})};
-$("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n,veste:PERFIL.le().veste})};
-$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c,veste:PERFIL.le().veste,aceite:true})};
+$("oncriar").onclick=()=>{const n=nome();if(n)pede("criar",{nome:n,veste:PERFIL.le().veste,g:1})};
+$("onentrar").onclick=()=>{const n=nome(),c=$("codigo").value.trim().toUpperCase();if(!n)return;if(c.length!==4){aviso("O código tem 4 letras.");return}pede("entrar",{nome:n,code:c,veste:PERFIL.le().veste,aceite:true,g:1})};
 $("oncomecar").onclick=()=>so&&so.emit("comecar");
 $("onconvidar").onclick=()=>{const url=location.origin+location.pathname+"?sala="+info.code,texto="Bora jogar Rabo Solto! Sala "+info.code;
  const copia=()=>navigator.clipboard.writeText(url).then(()=>aviso("Link copiado. Cole no grupo!"),()=>aviso(url));
@@ -84,7 +84,7 @@ const convite=(new URLSearchParams(location.search).get("sala")||"").toUpperCase
 function salva(){try{return JSON.parse(le("rabo_sala"))}catch(e){return null}}
 function botaoVolta(){const v=salva();$("onretorna").hidden=!v||!!sala;if(v)$("onretorna").textContent="Voltar à sala "+v.code}
 $("onretorna").onclick=()=>{const v=salva();if(!v)return;aviso("Conectando…");
- conecta().then(so_=>so_.emit("entrar",{code:v.code,token:v.token},r=>{if(r.erro){esquece();botaoVolta();aviso("A sala "+v.code+" já fechou. Crie outra ou digite um código.")}else{entrou(r);pinta()}})).catch(()=>aviso("Sem conexão. Tente de novo."))};
+ conecta().then(so_=>so_.emit("entrar",{code:v.code,token:v.token,g:1},r=>{if(r.erro){esquece();botaoVolta();aviso("A sala "+v.code+" já fechou. Crie outra ou digite um código.")}else{entrou(r);pinta()}})).catch(()=>aviso("Sem conexão. Tente de novo."))};
 window.SALA_ATUAL=()=>sala?sala.code:'';
 /* convite do Salão: ?criar= abre a sala e ?entrar=LETRAS entra nela (o número do ?criar= não vale aqui: o servidor sorteia 4 letras) */
 const pedido=new URLSearchParams(location.search),criar=pedido.get("criar"),entrar=(pedido.get("entrar")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);

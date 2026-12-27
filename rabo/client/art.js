@@ -6,8 +6,8 @@ const CORES=["#ff5d73","#2fd3bd","#b06cff","#ffc43d","#ff8a3d","#c4915e"];
 const TINTA=[[350,1.05,1],[172,1,1],[272,.95,1],[45,1.25,1.08],[22,1.2,1.02],[28,.6,.74]];
 const img={},buf={};
 const lista={reboco:"terrain/reboco.webp",urbCeu:"backgrounds/urbano_ceu.webp",urbMeio:"backgrounds/urbano_meio.webp",ceu:"backgrounds/ceu.webp",meio:"backgrounds/meio.webp",frente:"backgrounds/frente.webp",tijolo:"terrain/tijolo.webp",terra:"terrain/terra.webp",madeira:"terrain/madeira.webp",explosao:"vfx/explosao.webp",fumaca:"vfx/fumaca.webp",poeira:"vfx/poeira.webp",clarao:"vfx/clarao.webp",faisca:"vfx/faisca.webp",marca:"vfx/marca.webp",logo:"ui/logo.webp"};
-CHARS.forEach(c=>lista[c]="characters/"+c+".webp?v=29");for(let i=0;i<31;i++)lista["w"+i]="weapons/"+i+".webp";
-const sons=["explosao","impacto","quica","tijolo","ceramica","pulo","tiro","lingua","chinelo","sumico","selecao","vitoria","agua","explosao2","explosao3","impacto2","impacto3","impacto4","tijolo2","agua2","quica2"].map(n=>["s_"+n,"audio/"+n+".mp3"]);
+CHARS.forEach(c=>lista[c]="characters/"+c+".webp?v=29");for(let i=0;i<32;i++)lista["w"+i]="weapons/"+i+".webp";
+const sons=["explosao","impacto","quica","tijolo","ceramica","pulo","tiro","lingua","chinelo","sumico","selecao","vitoria","agua","explosao2","explosao3","impacto2","impacto3","impacto4","tijolo2","agua2","quica2","gancho","solta"].map(n=>["s_"+n,"audio/"+n+".mp3"]);
 /* sons que se repetem muito ganham variações, sorteadas a cada vez */
 const VAR={s_explosao:["s_explosao2","s_explosao3"],s_impacto:["s_impacto2","s_impacto3","s_impacto4"],s_tijolo:["s_tijolo2"],s_agua:["s_agua2"],s_quica:["s_quica2"]};
 for(const c of CHARS)for(const k of["ataque0","ataque1","ataque2","ataque3","dano0","dano1","dano2","dano3","rabo","agua","vitoria"])sons.push([c+"_"+k,"voices/"+c+"_"+k+".mp3"]);
