@@ -281,7 +281,7 @@ ler();setInterval(ler,60000);document.addEventListener('visibilitychange',()=>{i
 </script>
 
 <script>
-/* Abas: Todos, Mais jogados, Recentes e Tipos. Para um jogo novo entrar num tipo, acrescente o nome em TIPOS. */
+/* Abas: Todos (abre nela), Favoritos, Mais jogados, Recentes e Tipos. Para um jogo novo entrar num tipo, acrescente o nome em TIPOS. */
 (()=>{
 const TIPOS={'Ação e aventura':['Edgar Aventureiro','Capivara','Rabo Solto','Chumbo Grosso','Bolha','Arte & Caos','Marinoca Fome Fome'],'Tabuleiro e mistério':['Mar Compartilhado','Breu','Palavra-Chave','Empilha'],'Arte e criação':['Maracutaia Tycoon','Mutirão','Miragem','Matiz']};
 /* Favoritos (nesta ordem) e jogos com modo online. */
@@ -291,12 +291,12 @@ const NS='https://abacus.jasoncameron.dev/', KEY='maracutaia-salao';
 const main=document.querySelector('main'),head=main.querySelector('header');
 const bar=document.createElement('nav'),view=document.createElement('div');
 bar.className='tabs';view.id='view';
-bar.innerHTML=[['fav','Favoritos'],['todos','Todos'],['online','Online'],['rec','Recentes'],['top','Mais acessados'],['tipo','Tipos']].map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
+bar.innerHTML=[['todos','Todos'],['fav','Favoritos'],['online','Online'],['rec','Recentes'],['top','Mais acessados'],['tipo','Tipos']].map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
 head.after(bar,view);
 const nome=li=>li.querySelector('.info b').textContent.trim();
 const chave=li=>nome(li).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const json=async u=>{const r=await fetch(u);if(r.status==404)return null;if(!r.ok)throw 0;return r.json()};
-let atual='fav',casa=[],vez=0;
+let atual='todos',casa=[],vez=0;
 const volta=()=>{casa.forEach(([li,ul])=>ul.append(li));casa=[];view.textContent='';main.classList.remove('v');document.querySelectorAll('.hits').forEach(e=>e.remove())};
 const bloco=(titulo,lis)=>{if(!lis.length)return;const h=document.createElement('h2'),s=document.createElement('span'),ul=document.createElement('ul');s.textContent=titulo;h.append(s);ul.append(...lis);view.append(h,ul);return h};
 const aviso=t=>{const p=document.createElement('p');p.textContent=t;view.append(p)};
@@ -317,7 +317,8 @@ new MutationObserver(estrelas).observe(main,{childList:true,subtree:true});estre
 async function mostra(v){
  const eu=++vez;atual=v;volta();if(v!='busca')busca.value='';
  bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
- if(v=='todos')return;
+ /* Todos: uma lista só, com os lançamentos (selo NOVO) primeiro, do mais novo para o mais antigo */
+ if(v=='todos'){const l=[...main.querySelectorAll(':scope>ul>li')],novos=l.filter(li=>li.classList.contains('novo')).sort((a,b)=>b.dataset.lanc-a.dataset.lanc);casa=l.map(li=>[li,li.parentNode]);main.classList.add('v');bloco('Todos os jogos',[...novos,...l.filter(li=>!novos.includes(li))]);return}
  if(v=='busca'){const q=limpa(busca.value),l=[...main.querySelectorAll(':scope>ul>li')],r=l.filter(li=>limpa(nome(li)).includes(q));casa=l.map(li=>[li,li.parentNode]);main.classList.add('v');
   r.length?bloco('Resultados da busca',r):aviso('Nenhum jogo encontrado.');return}
  const lis=[...main.querySelectorAll(':scope>ul>li')];
@@ -343,12 +344,13 @@ async function mostra(v){
  }else bloco('Atualizados há pouco',ord.map(x=>x[0]))
 }
 const busca=document.getElementById('busca'),limpa=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-let antes='fav';
+let antes='todos';
 busca.addEventListener('input',()=>{if(limpa(busca.value)){if(atual!='busca')antes=atual;mostra('busca')}else if(atual=='busca')mostra(antes)});
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostra(b.dataset.v)});
 main.addEventListener('click',e=>{const a=e.target.closest('li a:not(.dl)');if(a)fetch(NS+'hit/'+KEY+'/'+chave(a.closest('li')),{keepalive:true}).catch(()=>{})});
-new MutationObserver(m=>{if(atual!='todos'&&m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))mostra(atual)}).observe(main,{childList:true});
-mostra('fav');
+new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))mostra(atual)}).observe(main,{childList:true});
+addEventListener('salao-novos',()=>{if(atual=='todos')mostra('todos')});
+mostra('todos');
 })();
 </script>
 
@@ -356,7 +358,7 @@ mostra('fav');
 /* Selo NOVO: nos 4 jogos que entraram por último. Jogo novo entra sozinho (a data vem do GitHub). */
 (()=>{
 const QUANTOS=4;
-const CRIADO={'Marinoca Fome Fome':'2026-12-26T12:00Z','Capivara':'2026-12-26T01:30Z','Maracutaia Tycoon':'2026-12-26T00:35Z','Arte & Caos':'2026-12-25T20:07Z','Bolha':'2026-12-25T19:41Z','Rabo Solto':'2026-12-24T02:00Z','Mar Compartilhado':'2026-12-23T12:00Z','Breu':'2026-12-22T01:14Z','Mutirão':'2026-12-21T03:48Z','Edgar Aventureiro':'2026-12-21T02:45Z','Chumbo Grosso':'2026-12-21T01:12Z','Matiz':'2026-12-21T01:12Z','Palavra-Chave':'2026-12-21T00:38Z','Miragem':'2026-12-21T00:08Z','Empilha':'2026-12-20T23:36Z'};
+const CRIADO={'Marinoca Fome Fome':'2026-12-26T12:00Z','Orixá.DLL':'2026-12-26T00:23Z','Capivara':'2026-12-26T01:30Z','Maracutaia Tycoon':'2026-12-26T00:35Z','Arte & Caos':'2026-12-25T20:07Z','Bolha':'2026-12-25T19:41Z','Rabo Solto':'2026-12-24T02:00Z','Mar Compartilhado':'2026-12-23T12:00Z','Breu':'2026-12-22T01:14Z','Mutirão':'2026-12-21T03:48Z','Edgar Aventureiro':'2026-12-21T02:45Z','Chumbo Grosso':'2026-12-21T01:12Z','Matiz':'2026-12-21T01:12Z','Palavra-Chave':'2026-12-21T00:38Z','Miragem':'2026-12-21T00:08Z','Empilha':'2026-12-20T23:36Z'};
 const main=document.querySelector('main');
 const nome=li=>li.querySelector('.info b').textContent.trim();
 async function criado(li){const n=nome(li);if(CRIADO[n])return Date.parse(CRIADO[n]);
@@ -367,7 +369,8 @@ async function criado(li){const n=nome(li);if(CRIADO[n])return Date.parse(CRIADO
 let vez=0;
 async function monta(){const eu=++vez,lis=[...document.querySelectorAll('li:has(.info)')],datas=await Promise.all(lis.map(criado));if(eu!=vez)return;
  const novos=lis.map((li,i)=>[li,datas[i]]).sort((a,b)=>b[1]-a[1]).slice(0,QUANTOS).map(x=>x[0]);
- lis.forEach(li=>li.classList.toggle('novo',novos.includes(li)));
+ lis.forEach((li,i)=>{li.dataset.lanc=datas[i];li.classList.toggle('novo',novos.includes(li))});
+ dispatchEvent(new Event('salao-novos'));
 }
 new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.tagName=='UL')))monta()}).observe(main,{childList:true});
 monta();
