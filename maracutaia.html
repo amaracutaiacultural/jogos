@@ -14,7 +14,7 @@ button.go{background:#2f7d6d;border-color:#46d5c5;font-weight:700}
 button:disabled{opacity:.45}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:#171d31e8;border-bottom:2px solid #50324d}
 #stats{display:flex;gap:4px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:700}
-#cmdf{display:flex;gap:6px}#cmdi{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:9px;border-radius:8px;border:2px solid #50324d;background:#141a30;color:#fff;user-select:text;-webkit-user-select:text}.cmdl{display:block;width:100%;text-align:left;margin:4px 0}.cmdl small{display:block;opacity:.8}#cmdr{font-weight:700;min-height:1.2em}#speed{display:flex;gap:4px;margin-top:5px}#speed button{flex:1;max-width:64px;min-width:0;min-height:34px;padding:2px}
+#cmdf{display:flex;gap:6px}#cmdi{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:9px;border-radius:8px;border:2px solid #50324d;background:#141a30;color:#fff;user-select:text;-webkit-user-select:text}.cmdl{display:block;width:100%;text-align:left;margin:4px 0}.cmdl small{display:block;opacity:.8}#cmdr{font-weight:700;min-height:1.2em}#speed{display:flex;gap:4px;margin-top:5px}#speed .bvisitar{flex:2.3;max-width:96px;font-size:12px;font-weight:700}#speed button{flex:1;max-width:64px;min-width:0;min-height:34px;padding:2px}
 #alert{font-size:13px;color:#f6bd69;margin-top:4px;min-height:17px}
 #bottom{position:fixed;left:0;right:0;bottom:0;background:#171d31;border-top:2px solid #50324d;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;max-height:56%}
 #panel{overflow:auto;padding:8px;display:none;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -581,6 +581,9 @@ function demand(S){
 // ---------- empréstimo: juros de 5% uma vez, pago com 30% do lucro de cada noite, limite de R$ 5.000
 const JUROS=.05, LIMITE_EMP=500000, FOLGA=30000, PARTE_LUCRO=.3;
 const dividaDe=S=>S.divida||0;
+const EQUIPE_MAX=7;
+const maxEquipe=S=>Math.min(EQUIPE_MAX,3+lotsBonus(S)+(S.items.some(i=>Z(i)>0)?1:0)+(count(S,'counter')>=6?1:0));
+const comoCrescer=S=>maxEquipe(S)<EQUIPE_MAX?'A equipe cresce com a casa: compre terreno, faça um andar ou tenha 6 módulos de balcão.':'A equipe está no máximo.';
 const comJuros=v=>Math.round(v*(1+JUROS));
 function empresta(S,v){S.cash+=v;S.divida=dividaDe(S)+comJuros(v);S.ledger.push({d:S.day,k:'empréstimo',c:v})}
 // pelo Caixa: até R$ 1.000 por vez, dentro do limite (sem balcão ou banheiro, libera o que falta)
@@ -627,10 +630,10 @@ function openNight(S){
   E.arrivals.sort((a,b)=>a-b);
   Object.defineProperty(S,'_nav',{value:navBuild(S),writable:true,configurable:true,enumerable:false});
   let w=0; const wk=(role,look,x,y,z=0)=>E.workers.push({id:'w'+(w++),role,look,x,y,z,px:x,py:y,pz:z,path:[],job:null,pose:'idle'});
-  for(let i=0;i<S.staff.porta;i++) wk('porta',21,10+i,14);
+  for(let i=0;i<S.staff.porta;i++) wk('porta',21,i<3?10+i:4+i,14);
   const cs=S.items.filter(i=>i.t==='counter'&&alc(i)); const nb=Math.min(S.staff.bar,cs.length); for(let i=0;i<nb;i++){const c=cs[Math.floor((i+.5)*cs.length/nb)],d=DIR[c.rot||0];wk('bar',20,c.x-d[0],c.y-d[1],Z(c));const w=E.workers.at(-1);w.c=c;w.face=-(c.rot||0)*Math.PI/2;
     w.slots=tilesFrom(S,c.x+d[0],c.y+d[1],30,Z(c));}
-  for(let i=0;i<S.staff.limpeza;i++) wk('limpeza',23,13,3+i);
+  for(let i=0;i<S.staff.limpeza;i++) wk('limpeza',23,i<3?13:12,3+i%3+(i>=6?1:0));
   const booth=S.items.find(i=>i.t==='djbooth'); if(booth&&S.dj>0){const d=DIR[booth.rot||0];wk('dj',22,booth.x-d[0]*.6,booth.y-d[1]*.6,Z(booth));E.workers.at(-1).face=-(booth.rot||0)*Math.PI/2;}
   E.pets=petsOf(S).map((i,k)=>({id:'p'+k,kind:CAT[i.t].pet,x:i.x,y:i.y,z:Z(i),px:i.x,py:i.y,pz:Z(i),path:[],wait:E.t+rnd()*20,home:i}));
   showsOpen(S,E);
@@ -873,14 +876,14 @@ function closeNight(S,E){
   S.rep=Math.round(S.rep*.6+sat*.4);
   const top=Object.entries(E.counts).map(([k,s])=>({k,n:s.size})).sort((a,b)=>b.n-a.n);
   const tips=[]; const has=k=>top.find(t=>t.k===k&&t.n>=4);
-  if(E.give.bar>3) tips.push(`${E.give.bar} desistiram da fila do balcão: ${S.staff.bar<3?'contrate mais um atendente ou compre outra geladeira':S.items.filter(i=>i.t==='counter').length<3?'a equipe está completa (3): ponha mais um módulo de balcão para todos atenderem':'a equipe está completa (3): compre outra geladeira'}.`);
+  if(E.give.bar>3) tips.push(`${E.give.bar} desistiram da fila do balcão: ${S.staff.bar<maxEquipe(S)?'contrate mais um atendente ou compre outra geladeira':S.items.filter(i=>i.t==='counter').length<S.staff.bar?'a equipe está completa ('+S.staff.bar+'): ponha mais um módulo de balcão para todos atenderem':'a equipe está completa ('+S.staff.bar+'): compre outra geladeira'}.`);
   if(E.give.banheiro>2||has('banheiro')) tips.push('Fila no banheiro: instale mais um.');
-  if(E.give.entrada>3) tips.push(`${E.give.entrada} desistiram na entrada: ${S.staff.porta<3?'ponha mais uma pessoa na portaria':'a portaria está completa (3): um preço de entrada maior encurta a fila'}.`);
+  if(E.give.entrada>3) tips.push(`${E.give.entrada} desistiram na entrada: ${S.staff.porta<maxEquipe(S)?'ponha mais uma pessoa na portaria':'a portaria está completa ('+S.staff.porta+'): um preço de entrada maior encurta a fila'}.`);
   if(E.give.caro>5) tips.push('Muita gente achou caro: baixe a entrada ou as bebidas.');
   if(Object.keys(E.soldout).length) tips.push('Esgotou '+Object.keys(E.soldout).map(p=>PROD[p].n.toLowerCase()).join(' e ')+': compre mais antes de abrir.');
   if(E.give.chuva||has('chuva')) tips.push('A chuva espantou gente: um toldo sobre a cabine do DJ e outro no quintal ajudam.');
   if(has('alto')) tips.push('Som alto demais: abaixe o volume das caixas.'); if(has('baixo')) tips.push('Pista reclamou do som baixo: suba o volume.');
-  if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push(S.staff.limpeza<3?'Casa suja: contrate limpeza e ponha lixeiras.':'Casa suja: a limpeza está completa (3), ponha mais lixeiras.');
+  if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push(S.staff.limpeza<maxEquipe(S)?'Casa suja: contrate limpeza e ponha lixeiras.':'Casa suja: a limpeza está completa ('+S.staff.limpeza+'), ponha mais lixeiras.');
   if(has('cerveja')&&!count(S,'freezer')) tips.push('O público quer cerveja: toque em Comprar freezer, em Estoque.');
   S.publico=E.peak;
   const sb=sarueStatus(S), ideal=sb.min+' a '+sb.max, praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
@@ -2881,7 +2884,7 @@ function showMaps(){const cards=MAPS.list.filter(m=>mapTab==='lisos'?m.blank:!m.
     if(mapDes&&!sv&&DES.mapaEstrela(m)>famaMax())return `<div class="map"><img src="${preview(m)}" alt="" style="filter:grayscale(1) brightness(.6)"><div><b>${m.name}</b><small>${m.desc}</small><small>🔒 Libera quando uma casa sua chegar a ${DES.mapaEstrela(m)} estrelas</small></div></div>`;
     const fama=mapDes&&sv&&sv.des?`<small style="color:#ffd34d">fama ${DES.desenhoEstrelas(DES.estrelas(sv))}</small>`:'';
     return `<div class="map"><img src="${preview(m)}" alt=""><div><b>${m.name}</b><small>${m.desc}</small><small>${'★'.repeat(stars)}${'☆'.repeat(m.goals.length-stars)} ${sv?`· noite ${sv.day} · ${money(sv.cash)}`:''}</small>${fama}<span>${btn('map:'+m.id,sv?'Continuar':'Jogar','go')}${sv?btn('redo:'+m.id,'Do zero'):''}</span></div></div>`}).join('');
-  modal(`<h3>Escolha o mapa</h3><p>${btn('visitar','👀 Visitar maracutaias')}</p><div class="seg">${btn('mm:livre','Livre',mapDes?'':'on')}${btn('mm:desafio','⭐ Desafio',mapDes?'on':'')}</div><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
+  modal(`<h3>Escolha o mapa</h3><p>${btn('visitar','Visitar maracutaias')}</p><div class="seg">${btn('mm:livre','Livre',mapDes?'':'on')}${btn('mm:desafio','⭐ Desafio',mapDes?'on':'')}</div><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
 let flashT=0; function flash(m){$('alert').textContent=m;flashT=performance.now()+3500}
 // ---------- câmera e toque
 // celular deitado: o painel vai para o lado, senão não sobra casa
@@ -3125,7 +3128,7 @@ function panel(){
       step_('ticket','Entrada',money(S.ticket))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo])+bichoRow()+`<h3>Diário</h3>`+(E.msgs.slice(-6).reverse().map(m=>`<div class="row"><span>${m.m}</span><small>${hhmm(m.t)}</small></div>`).join('')||'<small>Tudo tranquilo.</small>')+`<p>${btn('skip','Pular para o fim da noite')}</p>`;
     const cost=nightCost(S);
     return `<h3>Preparar a noite ${S.day}${S.des?' · desafio':''}</h3>`+(S.des?famaCard():'')+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n+(S.des&&S.dj<3&&DES.DJ_ESTRELA[S.dj+1]>DES.liberadas(S)?` · próximo com ${DES.DJ_ESTRELA[S.dj+1]}★`:''))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+step_('ticket','Entrada',money(S.ticket))+
-     step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+
+     step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+`<p><small>Até ${maxEquipe(S)} por função. ${comoCrescer(S)}</small></p>`+
      step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite${S.des?`<br><small>mais ${money(DES.N.consumo)} por pessoa que entrar</small>`:''}</span><b>${money(cost)}</b></div>`+(S.des&&S.cash<cost?'<p class="news">Sem caixa para a noite: a casa abre no básico, fiado (playlist, 1 na portaria, 1 no balcão, sem limpeza).</p>':'')+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
      (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`+(S.des?'':`<p>${btn('desafio','⭐ Modo desafio')}</p>`)})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
      `<h3>Missões · ${MAPS.get(S.map.id).name}</h3>`+MAPS.get(S.map.id).goals.map((g,i)=>`<div class="row"><span>${S.done.includes(i)?'★':'☆'} ${goalText(g)}</span></div>`).join('')+
@@ -3246,7 +3249,7 @@ function ui(){
   const p=$('panel'),st=p.scrollTop,h=panel(); if(p._h!==h){p.innerHTML=h;p._h=h;p.scrollTop=st;} p.style.display=h?'block':'none'; SHEET.vestir();
   put($('tabs'),[['noite','🎉 Noite'],['obra','🔨 Obra'],['estoque','🥤 Estoque'],['povo','💬 Povo'],['caixa','💰 Caixa']].map(([k,l])=>btn('tab:'+k,l,tab===k?'on':'')).join(''));
   buildBar();pintaRadio();
-  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':parou()?'▶':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('visitar','👀')+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
+  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':parou()?'▶':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('visitar','Visitar','bvisitar')+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
   hud();
 }
 function hud(){if(visita)return;$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(S.des?`<span style="color:${S.des.vermelho?'#ff8a70':'#ffd34d'}">${'★'.repeat(DES.estrelas(S))}${'☆'.repeat(5-DES.estrelas(S))} · contas ${DES.faltam(S)}n${S.des.vermelho?' ⚠':''}</span>`:'')+(((S.pragas||[]).length||count(S,'sarue')||fruteiras(S).length)?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${E?E.pets.filter(p=>p.kind==='sarue').length:sarueStatus(S).n} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
@@ -3344,8 +3347,8 @@ function dicasAntes(){const l=[],add=d=>d&&l.push(d),motivo=impede(S),pub=demand
   const banh=S.items.filter(i=>CAT[i.t].wc).length;
   if(banh&&banh<Math.ceil(pub/70))add({p:4,t:`${banh} banheiro${banh>1?'s':''} para cerca de ${pub} pessoas vai dar fila.`,l:'🚻 Montar mais um',f:()=>montar('toilet')});
   const r=report&&report.day===S.day-1?report:null;
-  if(r){if(r.give.entrada>3&&S.staff.porta<3)add({p:4,t:`Na última noite ${r.give.entrada} desistiram na entrada.`,l:'+1 na portaria',f:()=>{S.staff.porta++;save();irPara('noite')}});
-    if(r.give.bar>3&&S.staff.bar<3)add({p:4,t:`Na última noite ${r.give.bar} desistiram da fila do balcão.`,l:'+1 atendente',f:()=>{S.staff.bar++;save();irPara('noite')}});
+  if(r){if(r.give.entrada>3&&S.staff.porta<maxEquipe(S))add({p:4,t:`Na última noite ${r.give.entrada} desistiram na entrada.`,l:'+1 na portaria',f:()=>{S.staff.porta++;save();irPara('noite')}});
+    if(r.give.bar>3&&S.staff.bar<maxEquipe(S))add({p:4,t:`Na última noite ${r.give.bar} desistiram da fila do balcão.`,l:'+1 atendente',f:()=>{S.staff.bar++;save();irPara('noite')}});
     if(r.give.caro>5&&S.ticket)add({p:4,t:`${r.give.caro} pessoas acharam caro na última noite.`,l:'Baixar a entrada em R$ 2',f:()=>{S.ticket=Math.max(0,S.ticket-200);save();irPara('noite')}})}
   const sb=sarueStatus(S),npr=(S.pragas||[]).length;
   if(sarueSobra(S))add({p:3,t:`Saruê demais (${count(S,'sarue')}; o ideal é até ${sb.max}): espanta o público. Venda um.`,l:'🦝 Escolher um saruê',f:()=>{const i=S.items.find(i=>i.t==='sarue');irPara('ver');pick={item:i}}});
@@ -3361,9 +3364,9 @@ function dicasFesta(){const l=[],add=d=>d&&l.push(d),n=k=>E.counts[k]?E.counts[k
     else add({p:1,t:booth?'A cabine já está coberta: o som volta em instantes.':'A festa está sem som: depois dela, monte uma caixa de som ou a cabine.'})}
   for(const p of Object.keys(PROD).filter(p=>vende(p)&&S.stock[p]<8).slice(0,2)){const vindo=E.orders.some(o=>o.p===p);
     add(vindo?{p:6,t:`${PROD[p].n}: o pedido já está a caminho.`}:cabeCompra(p)&&E.t<CLOSE-60?{p:S.stock[p]?3:2,t:`${PROD[p].n}: ${S.stock[p]?'acabando ('+S.stock[p]+')':'esgotou'}. A entrega leva 45 minutos.`,...compra(p)}:{p:5,t:`${PROD[p].n}: ${S.stock[p]?'acabando':'esgotou'} e agora não dá para repor (dinheiro, espaço ou horário).`})}
-  if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. ${S.staff.bar<3?'Na próxima noite, mais um atendente ou balcão.':'Na próxima noite, mais um balcão ou geladeira (atendentes já no máximo).'}`,l:'💬 Ver o povo',f:()=>irPara('povo')});
+  if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. ${S.staff.bar<maxEquipe(S)?'Na próxima noite, mais um atendente ou balcão.':'Na próxima noite, mais um balcão ou geladeira (atendentes já no máximo).'}`,l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.wcQ.length>4||n('banheiro')>=4)add({p:4,t:`Fila no banheiro (${E.wcQ.length}). Depois da festa, monte mais um.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
-  if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. ${S.staff.porta<3?'Na próxima, ponha mais gente na portaria.':'A portaria já está no máximo (3).'}`});
+  if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. ${S.staff.porta<maxEquipe(S)?'Na próxima, ponha mais gente na portaria.':'A portaria já está no máximo ('+S.staff.porta+').'}`});
   if(n('semban')>=2||semAcesso(S).length)add({p:3,t:'Tem gente sem conseguir chegar onde quer (andar sem escada ou caminho fechado). Ajuste depois da festa.',l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.raining&&n('chuva')>=3){const at=lugarToldoChuva();add({p:3,t:`${n('chuva')} pessoas reclamaram da chuva.`,...(at&&(S.free||S.cash>=CAT.awning.c)?{l:'⛱ Montar toldo · '+(S.free?'livre':money(CAT.awning.c)),f:()=>montar('awning',at)}:{})})}
   const cx=S.items.find(i=>i.t==='speaker'),cp=S.att.find(a=>CAT[a.t].som);
@@ -3494,7 +3497,7 @@ function act(a){
   else if(k==='ritmo'){const n=SND.styles.length+1;S.ritmo=((S.ritmo??-1)+1+d+n)%n-1;previewUntil=performance.now()+4500}
   else if(k==='ticket')S.ticket=cl(S.ticket+d*100,0,4000);
   else if(k==='mkt')S.mkt=cl(S.mkt+d*5000,0,40000);
-  else if(k==='porta'||k==='bar'||k==='limpeza')S.staff[k]=cl(S.staff[k]+d,k==='porta'?1:0,3);
+  else if(k==='porta'||k==='bar'||k==='limpeza')S.staff[k]=cl(S.staff[k]+d,k==='porta'?1:0,Math.max(S.staff[k],maxEquipe(S)));
   else if(k==='arte'){const A=ARTE.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!ARTE.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esse material')}}
   else if(k.startsWith('pa_')){const id=k.slice(3);ARTE.de(S).p[id]=cl(ARTE.preco(S,id)+d*100,500,8000)}
   else if(k==='drk'){const A=DRINK.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!DRINK.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esses ingredientes')}}
@@ -3664,7 +3667,7 @@ function perfilHtml(){const ap=vls('mt-apelido')||apelidoOk(vls('salao_apelido')
 function abreVisitas(){
   if(visita)return;if(E){flash('Espere a sua festa acabar para visitar');return}
   if(TUT.active()){flash('Termine ou saia do tutorial para visitar');return}
-  modal(`<h3>👀 Visitar maracutaias</h3><div id="vlst"><p>Carregando…</p></div><h3>Minha casa</h3>${perfilHtml()}<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`);
+  modal(`<h3>Visitar maracutaias</h3><div id="vlst"><p>Carregando…</p></div><h3>Minha casa</h3>${perfilHtml()}<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`);
   carrega()}
 async function carrega(){
   try{const st=await publicar().catch(e=>{if(e==='login')throw e});
@@ -3776,7 +3779,7 @@ const HELP=[
  ['⭐ Missões e mapas','Cada mapa tem missões com prêmio em dinheiro. Nos mapas lisos você começa do zero e pode ligar o <b>dinheiro livre</b> no painel Noite.'],
  ['🆘 Travou?','<b>Fila na bebida:</b> mais atendente e balcão. <b>Banheiro:</b> instale outro. <b>Achou caro:</b> baixe os preços. <b>Sem lugar:</b> cadeiras e sofás. <b>Sujo:</b> limpeza e lixeiras. <b>Prejuízo:</b> DJ mais barato ou playlist grátis.'],
 ];
-function help(){if(!HELP.some(h=>h[0]==='Visitar maracutaias'))HELP.push(['Visitar maracutaias','O botão 👀 mostra as casas de outras pessoas. Dá para andar pela casa, girar, mudar de andar e curtir, sem mexer em nada. Para a sua aparecer lá, escolha um apelido na mesma tela. Desmarque <b>Deixar visitarem minha casa</b> para tirar a sua da lista.']);helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
+function help(){if(!HELP.some(h=>h[0]==='Visitar maracutaias'))HELP.push(['Visitar maracutaias','O botão <b>Visitar</b> mostra as casas de outras pessoas. Dá para andar pela casa, girar, mudar de andar e curtir, sem mexer em nada. Para a sua aparecer lá, escolha um apelido na mesma tela. Desmarque <b>Deixar visitarem minha casa</b> para tirar a sua da lista.']);helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
 function start(){$('modal').style.display='none';
  if(E){speed=helpSpeed||1;ui();go(9);return}
  if(S.map.blank||!store.get(LAST))enter('casa',false);
