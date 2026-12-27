@@ -8,6 +8,11 @@ const CORES = ['#ff3d8b', '#35d9ff', '#ffd23c', '#3df5a6', '#ff8a3d', '#b57bff',
 const NOMES_COR = ['rosa', 'azul', 'amarela', 'verde', 'laranja', 'lilás', 'vermelha', 'anil'];
 const MODOS = { juntas: 'Labirinto: juntas', disputa: 'Labirinto: disputa', cada: 'Cobrinha: cada uma por si', times: 'Cobrinha: times' };
 const DIFS = [{ nome: 'Calma', vel: 3.6, cac: .74, n: 2, forca: 9, passo: 270, erro: .45 }, { nome: 'Normal', vel: 4.2, cac: .84, n: 3, forca: 7, passo: 225, erro: .25 }, { nome: 'Intensa', vel: 4.7, cac: .93, n: 4, forca: 5, passo: 185, erro: .1 }];
+/* juntas: o que aperta a partida em cada dificuldade (ajustado por simulação) */
+const JUNTAS = [
+  { extra: 1, resgate: 0, prats: 2, pp: .5, cac: .84, erro: .7, max: 8 },
+  { extra: 2, resgate: 7, prats: 3, pp: .6, cac: .95, erro: .4, max: 8 },
+  { extra: 3, resgate: 5, prats: 4, pp: .8, cac: 1, erro: .15, max: 10 }];
 const MAXFASE = 30, TEMPO = { disputa: 120, cada: 150, times: 150 };
 const ehLab = m => m === 'juntas' || m === 'disputa';
 /* novidades de cada fase (as mesmas do jogo sozinho). Porta, espelho, holofote, comida fujona e terremoto ainda não valem on-line */
@@ -164,9 +169,11 @@ function cria(cfg, lista, rnd) {
     for (const [x, y] of map.portais) G.dots[y * C + x] = 0;
     G.total = G.dots.filter(v => v).length; G.cheio = G.dots.slice();
     /* juntas: quanto mais Marinas, mais prateleiras da despensa para encher */
-    G.prat = 1; G.prats = G.modo === 'juntas' ? 1 + Math.floor((lista.length - 1) / 3) : 0;
-    const n = Math.min(4, D.n + (lista.length >= 5 ? 1 : 0));
-    for (let i = 0; i < n; i++) { const casa = [[6, 7], [5, 7], [7, 7], [6, 8]][i]; G.ghosts.push({ tipo: i, casa, x: casa[0], y: casa[1], d: 2, tp: 0, mov: false, espera: 2 + i * 2.2, susto: false }) }
+    const J = JUNTAS[cfg.dif], juntas = G.modo === 'juntas';
+    G.prat = 1; G.prats = juntas ? J.prats + Math.floor((lista.length - 1) / 4) : 0;
+    /* juntas: quanto mais Marinas (e mais adiante a fase), mais perseguidores */
+    const n = juntas ? Math.min(J.max, D.n + J.extra + Math.floor((lista.length - 1) * J.pp) + Math.floor((cfg.fase - 1) / 10)) : Math.min(4, D.n + (lista.length >= 5 ? 1 : 0));
+    for (let i = 0; i < n; i++) { const casa = [[6, 7], [5, 7], [7, 7], [6, 8]][i % 4]; G.ghosts.push({ tipo: i % 4, casa, x: casa[0], y: casa[1], d: 2, tp: 0, mov: false, espera: 2 + i * (juntas ? 1.5 : 2.2), susto: false }) }
     if (map.mecs.includes('chefe') && G.ghosts.length) { const c = G.ghosts[(Math.floor(cfg.fase / 10) - 1) % G.ghosts.length]; c.chefe = true; c.hp = c.max = 3 + Math.floor(cfg.fase / 10) - 1 }
     for (let i = 0; i < 5; i++) poeComida(G);
   } else for (let i = 0; i < Math.max(3, Math.ceil(lista.length * .75) + 1); i++) poeComida(G);
@@ -233,7 +240,7 @@ function decide(G, c) {
   const vivas = G.players.filter(p => p.vivo && !p.fora);
   const perto = vivas.slice().sort((a, b) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y) - Math.abs(b.x - c.x) - Math.abs(b.y - c.y));
   const a = perto[c.tipo % 2 && perto.length > 1 ? 1 : 0];
-  if (!a || G.rnd() < Math.max(.03, D.erro + (c.tipo === 2 ? .25 : c.tipo === 3 ? .15 : 0) - G.fase * .006) || c.susto && G.rnd() < .3) return op[Math.floor(G.rnd() * op.length)];
+  if (!a || G.rnd() < Math.max(.03, D.erro * (G.modo === 'juntas' ? JUNTAS[G.dif].erro ?? 1 : 1) + (c.tipo === 2 ? .25 : c.tipo === 3 ? .15 : 0) - G.fase * .006) || c.susto && G.rnd() < .3) return op[Math.floor(G.rnd() * op.length)];
   const v = dists(map, a.x, a.y); let melhor = op[0], nota = null;
   for (const d of op) { const n = v[(c.y + DY[d]) * map.cols + (c.x + DX[d] + map.cols) % map.cols]; if (nota === null || (c.susto ? n > nota : n < nota)) { nota = n; melhor = d } }
   return melhor;
@@ -242,7 +249,7 @@ function derruba(G, p, por) {
   if (p.inv > 0 || !p.vivo) return;
   if (p.escudo) { p.escudo = 0; p.inv = 1.5; G.ev.push({ t: 'escudo', i: p.i }); return }
   p.vivo = false; p.turbo = p.forte = p.ima = 0; p.quer = null; p.mov = false; p.tp = 0;
-  p.espera = G.modo === 'juntas' ? 12 : 3;
+  p.espera = G.modo === 'juntas' ? JUNTAS[G.dif].resgate || 12 : 3;
   if (G.modo === 'disputa') { const perde = Math.min(p.pts, 80); p.pts -= perde; if (por != null) { G.players[por].pts += perde + 100; G.players[por].derrubou++ } }
   G.ev.push({ t: 'caiu', i: p.i, por });
 }
@@ -254,7 +261,12 @@ function passoLab(G, dt) {
       if (G.modo === 'juntas') {
         const quem = G.players.find(o => o.vivo && !o.fora && Math.hypot(...[pos(o)[0] - p.x, pos(o)[1] - p.y]) < .7);
         if (quem) { p.vivo = true; p.inv = 2.5; quem.salvou++; soma(G, quem, 150); G.ev.push({ t: 'salva', i: quem.i, j: p.i }); continue }
-        p.espera -= dt; if (p.espera <= 0) nasce(G, p);
+        p.espera -= dt;
+        if (p.espera <= 0) {
+          /* ninguém chegou a tempo: a volta custa uma vida do time (na Calma é de graça) */
+          if (JUNTAS[G.dif].resgate) { G.vidas--; G.ev.push({ t: 'vida', i: p.i }); if (G.vidas <= 0) return termina(G, false) }
+          nasce(G, p);
+        }
       } else { p.espera -= dt; if (p.espera <= 0) nasce(G, p) }
       continue;
     }
@@ -274,7 +286,7 @@ function passoLab(G, dt) {
     if (G.gelo <= 0 && !G.parado) {
       if (c.espera > 0) { c.espera -= dt; continue }
       const perdido = c.x <= 0 || c.x >= C - 1;
-      anda(map, c, D.vel * D.cac * (c.susto ? .6 : perdido ? .7 : 1) * (G.lentoDe >= 0 ? .6 : 1) * (1 + (G.fase - 1) * .006) * chao(map, G.vento, G.pocas, c.x, c.y, c.d) * dt, () => decide(G, c));
+      anda(map, c, D.vel * (G.modo === 'juntas' ? JUNTAS[G.dif].cac + (G.fase - 1) * .001 : D.cac) * (c.susto ? .6 : perdido ? .7 : 1) * (G.lentoDe >= 0 ? .6 : 1) * (G.modo === 'juntas' ? 1 : 1 + (G.fase - 1) * .006) * chao(map, G.vento, G.pocas, c.x, c.y, c.d) * dt, () => decide(G, c));
     } else if (c.espera > 0) continue;
     const [x, y] = pos(c);
     for (const p of G.players) {
@@ -293,7 +305,7 @@ function passoLab(G, dt) {
     if (no.length && no.every(p => !p.vivo)) {
       G.vidas--; G.ev.push({ t: 'vida' });
       if (G.vidas <= 0) return termina(G, false);
-      no.forEach(p => nasce(G, p)); G.ghosts.forEach((c, i) => { volta(c); if (!c.fora) c.espera = 2 + i * 2 });
+      no.forEach(p => nasce(G, p)); G.ghosts.forEach((c, i) => { volta(c); if (!c.fora) c.espera = 2 + i * 1.5 });
     }
   }
   const resta = G.dots.reduce((n, v) => n + (v ? 1 : 0), 0);

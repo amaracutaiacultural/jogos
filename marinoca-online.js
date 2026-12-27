@@ -193,7 +193,7 @@ function sala() {
   const difs = h('div', { class: 'linha' }, ...N.DIFS.map((d, i) => h('button', { type: 'button', 'aria-pressed': c.dif === i, ...dis, onclick: () => poe({ dif: i }) }, d.nome)));
   const passo = (rot, menos, mais, pm, pM) => h('div', { class: 'passo' }, h('button', { type: 'button', 'aria-label': 'Menos', ...(host && pm ? {} : { disabled: '' }), onclick: menos }, '‹'), h('div', null, h('b', null, rot)), h('button', { type: 'button', 'aria-label': 'Mais', ...(host && pM ? {} : { disabled: '' }), onclick: mais }, '›'));
   const msg = h('p', { class: 'aviso' });
-  const regra = { juntas: 'Todas enchem a despensa juntas (quanto mais gente, mais prateleiras). Quem cai espera uma amiga passar por cima para levantar.', disputa: 'Quem come mais ganha. A pimenta transforma quem comeu em perseguidora: ela derruba as outras.', cada: 'Faça as outras baterem no seu cortejo. O de quem cai vira comida.', times: 'Dois times. Bata só no outro: o cortejo das amigas não machuca.' }[c.modo];
+  const regra = { juntas: 'Todas enchem a despensa juntas (quanto mais gente, mais prateleiras). Quem cai precisa de uma amiga passando por cima antes do contador zerar, senão o time perde uma vida (na Calma ela volta de graça).', disputa: 'Quem come mais ganha. A pimenta transforma quem comeu em perseguidora: ela derruba as outras.', cada: 'Faça as outras baterem no seu cortejo. O de quem cai vira comida.', times: 'Dois times. Bata só no outro: o cortejo das amigas não machuca.' }[c.modo];
   tela([h('div', null, h('small', null, 'CÓDIGO DA SALA'), h('strong', { class: 'cod' }, room.code)),
     h('button', { type: 'button', onclick: () => compartilha(msg) }, 'Convidar pelo link'), lista,
     modos, h('p', null, regra),
@@ -235,7 +235,7 @@ function evento(e) {
   else if (e.t === 'escudo') { efeito('escudo'); flutua('escudo!', p) }
   else if (e.t === 'caiu') { efeito('dano'); if (meu) { treme(150); falaAs('to-passada'); avisa(M.cfg.modo === 'juntas' ? 'Caiu! Uma amiga pode te levantar.' : 'Caiu! Já já você volta.', 2200) } else flutua('ops!', e.x != null ? e : p) }
   else if (e.t === 'salva') { efeito('escudo'); const q = s.ps[e.j]; flutua('de pé!', q); if (e.j === M.me) { avisa((p && p.n || 'Uma amiga') + ' te levantou!', 1600); falaAs('babado') } else if (meu) falaAs('e-aceita') }
-  else if (e.t === 'vida') { avisa('Todas caíram: menos uma vida!', 1800) }
+  else if (e.t === 'vida') { if (e.i == null) avisa('Todas caíram: menos uma vida!', 1800); else avisa((e.i === M.me ? 'Ninguém chegou até você' : 'Ninguém levantou ' + ((p && p.n) || 'a amiga')) + ' a tempo: menos uma vida!', 2200) }
   else if (e.t === 'peruca') { efeito('peruca'); if (meu) { avisa('Peruca roxa! Pontos em dobro.', 2000); falaAs('babado') } else flutua('peruca!', p) }
   else if (e.t === 'fim') { M.fim = M.fim || null; anota(); setTimeout(painelFim, 500) }
 }
