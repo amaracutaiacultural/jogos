@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id),cv=$("c"),cx=cv.getContext("2d");
-const CORES=ART.CORES,CHARS=ART.CHARS,IMG=ART.img,SIMBOLOS=["●","▲","■","◆","★","✚"];
+const CORES=ART.CORES,CHARS=ART.CHARS,IMG=ART.img;
 const terr=document.createElement("canvas");
 let s=null,demo=null,VW=0,VH=0,DPR=1,cam={x:0,y:0,z:1,free:false},parts=[],shake=0,flash=0,paused=true,bot=null,aim=null,msgT=0,balao=null,mini=null,miniDirty=true,cfg=null,anim=[],clock=0;
 const cfgv={qual:2,calm:false,mao:0,impacto:true,clarao:true};try{Object.assign(cfgv,JSON.parse(localStorage.getItem("rabo_cfg")||"{}"))}catch(e){}
@@ -89,7 +89,7 @@ function events(){
   else if(e.e==="lingo"){const g=s.geckos[e.g];A(g).lingo=.14;ART.play("s_gancho","efeitos",1,rnd(.95,1.08));
    if(!cfgv.calm)for(let i=0;i<9;i++)add({x:e.x2,y:e.y2,vx:rnd(-90,90),vy:rnd(-130,20),t:rnd(.3,.6),g:1,c:Math.random()<.5?"#ffb3c9":"#e9fbff",r:rnd(1.5,3.5),gota:1});
    add({ring:14,x:e.x2,y:e.y2,t:.28});if(Math.random()<.5)fala(g,Math.random()*4|0);
-   if(!paused&&(net?g.t===net.team:!s.teams[g.t].bot)){const el=$("armadica");el.firstChild.textContent="Língua presa!";el.lastChild.textContent="◀ ▶ embala · ▲ ▼ puxa e estica · SOLTAR se lança";dicaArma=4.5;msgT=0;cam.free=false}
+   if(!paused&&(net?g.t===net.team:!s.teams[g.t].bot)){cam.free=false;if(presas<2){presas++;try{localStorage.setItem("rabo_presas",presas)}catch(_){}const el=$("armadica");el.firstChild.textContent="Língua presa!";el.lastChild.textContent="◀ ▶ embala · ▲ ▼ puxa e estica · SOLTAR se lança";dicaArma=2.5;msgT=0}}
    if(navigator.vibrate)try{navigator.vibrate(20)}catch(_){}}
   else if(e.e==="solta"){const g=s.geckos[e.g];ART.play("s_solta","efeitos",.7,rnd(.95,1.1));A(g).flip=Math.hypot(g.vx,g.vy)>200?.55:0;dicaArma=0}
   else if(e.e==="cipo"){add({cipo:e,x:0,y:0,t:.45,forte:1});ART.play("s_lingua","efeitos",1,.8)}
@@ -223,9 +223,10 @@ function rotulo(g,t){
  const z=clamp(cam.z,.8,1.4),ativo=g===s.cur&&s.state!=="over";
  cx.save();cx.translate(g.x,g.y-43);cx.scale(1/z,1/z);
  cx.font="12px Lilita, sans-serif";cx.textAlign="center";cx.textBaseline="middle";
- const txt=SIMBOLOS[g.t]+" "+g.nome,w=cx.measureText(txt).width+12;
- cx.fillStyle="#1d1630b8";round(-w/2,-9,w,16,8);cx.fill();cx.fillStyle="#fff";cx.fillText(txt,0,0);
- cx.fillStyle="#1d1630";round(-19,8,38,6,3);cx.fill();cx.fillStyle=CORES[g.t];round(-18,9,Math.max(2,36*g.hp/100),4,2);cx.fill();
+ const txt=g.nome,w=cx.measureText(txt).width+27;
+ cx.fillStyle="#1d1630c8";round(-w/2,-8,w,16,8);cx.fill();cx.fillStyle=CORES[g.t];cx.beginPath();cx.arc(-w/2+9,0,7,0,7);cx.fill();
+ cx.fillStyle="#1d1630";forma(g.t,-w/2+9,0);cx.fillStyle="#fff";cx.fillText(txt,7.5,.5);
+ cx.fillStyle="#1d1630";round(-19,10,38,6,3);cx.fill();cx.fillStyle=CORES[g.t];round(-18,11,Math.max(2,36*g.hp/100),4,2);cx.fill();
  if(ativo){const b=Math.sin(t*6)*3;cx.fillStyle="#ffd23f";cx.strokeStyle="#1d1630";cx.lineWidth=2.5;cx.beginPath();cx.moveTo(0,-13+b);cx.lineTo(-9,-25+b);cx.lineTo(9,-25+b);cx.closePath();cx.lineWidth=4;cx.stroke();cx.fill()}
  else if(s.state!=="over"&&RS.proxima(s,g.t)===g){cx.font="10px Lilita,sans-serif";const l=cx.measureText("PRÓXIMA").width+12;cx.fillStyle=CORES[g.t];cx.strokeStyle="#1d1630";cx.lineWidth=2;round(-l/2,-25,l,13,6);cx.fill();cx.stroke();cx.fillStyle="#1d1630";cx.fillText("PRÓXIMA",0,-18)}
  cx.restore();
@@ -408,9 +409,10 @@ function aviso_raio(t){
 /* uma faixa só para os avisos. Prioridade: fugir do raio, de quem é a vez, mensagem, raio marcado, dica da arma.
    O relógio de cada aviso só corre enquanto ele está na tela. */
 let vezDe="",vezT=0,dicaArma=0,faixaT=0;
+let presas=0;try{presas=+localStorage.getItem("rabo_presas")||0}catch(e){}
 function faixas(){
  const al=$("alerta"),vz=$("vez"),mg=$("msg"),da=$("armadica"),agora=performance.now(),dt=Math.min(.1,(agora-faixaT)/1000)||0;faixaT=agora;
- if(!s||s.state==="over"||paused){al.hidden=vz.hidden=mg.hidden=da.hidden=true;$("stick").classList.remove("corre");return}
+ if(!s||s.state==="over"||paused){al.hidden=vz.hidden=mg.hidden=da.hidden=true;segurando=null;$("stick").classList.remove("corre");return}
  const chave=s.turns+":"+s.cur.id;
  if(chave!==vezDe){vezDe=chave;const g=s.cur,bot=s.teams[g.t].bot,meu=net?g.t===net.team:!bot;
   vz.style.setProperty("--c",CORES[g.t]);vz.textContent=(net&&meu?"SUA VEZ, ":"VEZ DE ")+g.nome.toUpperCase();vezT=1.3;
@@ -424,10 +426,14 @@ function faixas(){
  }
  al.className=fuga&&txt?"fuga"+(txt[0]==="✔"?" salvo":""):"";
  if(txt&&al.dataset.k!==txt+sub_){al.dataset.k=txt+sub_;al.innerHTML="";const b=document.createElement("b"),sm=document.createElement("small");b.textContent=txt;sm.textContent=sub_;al.append(b,sm)}
- const qual=fuga&&txt?al:vezT>0?vz:msgT>0?mg:txt?al:dicaArma>0?da:null;
+ /* primeira partida: uma linha de como atirar, até a pessoa mirar */
+ const w=RS.WEAPONS[s.weapon],novato=ensina>0&&segurando===null&&dicaArma<=0&&humano()&&s.state==="play"&&!noMapa(w)&&!botao(w);
+ if(ensina>0&&(aim&&humano()||s.state==="over"))aprendeu();
+ if(novato){da.firstChild.textContent="";da.lastChild.textContent="Toque na lagartixa, puxe para trás e solte"}
+ const qual=fuga&&txt?al:segurando!==null?da:vezT>0?vz:msgT>0?mg:txt?al:dicaArma>0||novato&&ensina>0?da:null;
  for(const el of[al,vz,mg,da])el.hidden=el!==qual;
  if(vezT>0)vezT-=dt;
- if(qual===mg)msgT-=dt;else if(qual===da)dicaArma-=dt;
+ if(qual===mg)msgT-=dt;else if(qual===da&&segurando===null){if(novato){ensina-=dt;if(ensina<=0)aprendeu()}else dicaArma-=dt}
  $("stick").classList.toggle("corre",fuga&&fugindo());
 }
 function limpaAvisos(){msgT=vezT=dicaArma=0;vezDe="";for(const k of["alerta","vez","msg","armadica"])$(k).hidden=true;$("mais").hidden=true}
@@ -461,14 +467,38 @@ function minimap(){
 const caras={};
 function cara(t){const g=s.geckos.find(q=>q.t===t);if(!g)return"";const k=idx(g)+":"+t;if(caras[k])return caras[k];const at=ART.atlas(idx(g),t);if(!at)return"";
  const c=document.createElement("canvas"),e=ART.ponto(idx(g),0).olho;c.width=c.height=72;c.getContext("2d").drawImage(at,e[0]-62,e[1]-58,104,104,0,0,72,72);return caras[k]=c.toDataURL()}
+/* relógio da vez: anel que esvazia, com os segundos no meio. O total é o primeiro valor visto em cada fase. */
+let relFase="",relTotal=1;
+function relogio(){
+ const el=$("time");if(!el.firstChild)el.innerHTML="<b></b><small></small>";   /* página antiga em cache */
+ const conta=s.state==="play"?s.timer:s.state==="retreat"?s.retreat:s.state==="fuga"?s.fuga:null,fase=s.turns+s.state;
+ if(fase!==relFase){relFase=fase;relTotal=s.state==="play"?30:Math.max(1,conta||1)}
+ if(conta>relTotal)relTotal=conta;
+ const seg=conta===null?"…":""+Math.ceil(conta),rot=s.state==="retreat"?"fuja":s.state==="fuga"?"raio":"",frac=conta===null?0:Math.round(conta/relTotal*200)/200,k=seg+rot+frac;
+ if(el.dataset.k===k)return;el.dataset.k=k;
+ el.firstChild.textContent=seg;el.lastChild.textContent=rot;el.style.setProperty("--f",Math.max(0,frac));
+ el.classList.toggle("pressa",!!rot||conta!==null&&conta<8);el.setAttribute("aria-label",conta===null?"esperando":seg+" segundos"+(rot?" ("+rot+")":""));
+}
+/* vento: biruta que levanta conforme a força e até quatro setas no sentido em que sopra */
+function vento(){
+ const el=$("wind"),k=s.wind+":"+!!cfgv.calm;if(el.dataset.k===k)return;el.dataset.k=k;
+ const v=Math.abs(s.wind),nivel=!v?0:v<4?1:v<7?2:v<11?3:4,cor=["#cfd6de","#8ee85a","#ffd23f","#ff9a3c","#ff5d73"][nivel];
+ el.style.setProperty("--v",cor);el.style.setProperty("--queda",[78,42,24,10,0][nivel]+"deg");el.style.setProperty("--ritmo",[1,1,.75,.5,.32][nivel]+"s");
+ el.className=(s.wind<0?"esq":"")+(cfgv.calm?" calmo":"")+" n"+nivel;
+ el.setAttribute("aria-label",v?"vento "+["","fraco","médio","forte","de tempestade"][nivel]+" para a "+(s.wind>0?"direita":"esquerda"):"sem vento");
+ el.innerHTML=`<svg viewBox="0 0 32 30" aria-hidden="true"><path class="mastro" d="M4 3v25"/><g class="cai"><g class="abana"><path fill="#ff7a2f" d="M5 3l7 1v10l-7 1z"/><path fill="#fff" d="M12 4l6 1v8l-6 1z"/><path fill="#ff7a2f" d="M18 5l6 1v6l-6 1z"/><path fill="#fff" d="M24 6l5 .8v4.4l-5 .8z"/></g></g></svg><span>${v?`<span class="setas">${[1,2,3,4].map(q=>`<i class="${q<=nivel?"on":""}" style="animation-delay:${q*.1}s"></i>`).join("")}</span>`:""}<small>${v?"vento":"sem vento"}</small></span>`;
+}
+/* símbolo de cada bando desenhado (não é letra da fonte, para ficar sempre centrado) */
+const FORMAS=['<circle cx="5" cy="5" r="3.8"/>','<path d="M5 .9 9.4 8.6H.6Z"/>','<path d="M1.5 1.5h7v7h-7z"/>','<path d="M5 .4 9.6 5 5 9.6.4 5Z"/>','<path d="M5 .3 6.4 3.4l3.3.3-2.5 2.3.7 3.4L5 7.6 2.1 9.4l.7-3.4L.3 3.7l3.3-.3Z"/>','<path d="M3.4.8h3.2v2.6h2.6v3.2H6.6v2.6H3.4V6.6H.8V3.4h2.6Z"/>'];
+function forma(i,x,y){
+ const P=[null,[[0,-4.6],[4.6,3.6],[-4.6,3.6]],[[-3.5,-3.5],[3.5,-3.5],[3.5,3.5],[-3.5,3.5]],[[0,-4.8],[4.8,0],[0,4.8],[-4.8,0]],Array.from({length:10},(_,k)=>{const a=k*Math.PI/5-Math.PI/2,q=k%2?2.2:5;return[Math.cos(a)*q,Math.sin(a)*q]}),[[-1.6,-4.3],[1.6,-4.3],[1.6,-1.6],[4.3,-1.6],[4.3,1.6],[1.6,1.6],[1.6,4.3],[-1.6,4.3],[-1.6,1.6],[-4.3,1.6],[-4.3,-1.6],[-1.6,-1.6]]][i];
+ cx.beginPath();if(P)P.forEach(([a,b],k)=>cx[k?"lineTo":"moveTo"](x+a,y+b));else cx.arc(x,y,3.8,0,7);cx.closePath();cx.fill();
+}
 let usarAntes=false;
 function hud(){
  const key=s.teams.map((t,i)=>{const gs=s.geckos.filter(g=>g.t===i);return Math.round(gs.reduce((a,g)=>a+g.hp,0)/gs.length)}).join()+"|"+s.turn+"|"+s.teams.map((q,i)=>{const p=RS.proxima(s,i);return p?p.nome:""}).join();
- if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").dataset.n=s.teams.length;$("teams").classList.toggle("muitos",s.teams.length>2);requestAnimationFrame(medidas);$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><img class="cara" src="${cara(i)}" alt=""><p><span>${SIMBOLOS[i]} ${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
- const tm=s.state==="play"?""+Math.ceil(s.timer):s.state==="retreat"?"FUJA "+Math.ceil(s.retreat):s.state==="fuga"?"RAIO "+Math.ceil(s.fuga):"…";if($("time").textContent!==tm){$("time").textContent=tm;$("time").classList.toggle("pressa",s.state==="retreat"||s.state==="fuga"||s.timer<8)}
- const vv=String(s.wind);if($("wind").dataset.k!==vv){$("wind").dataset.k=vv;const v=Math.abs(s.wind),nivel=!v?0:v<4?1:v<7?2:v<11?3:4,cor=["#cfd6de","#8ee85a","#ffd23f","#ff9a3c","#ff5d73"][nivel],n=Math.ceil(v/4);
-  $("wind").style.setProperty("--v",cor);$("wind").className=(s.wind<0?"esq":"")+" n"+nivel;
-  $("wind").innerHTML=v?`<span class="setas">${[1,2,3].map(q=>`<i class="${q<=Math.ceil(v/6)?"on":""}" style="animation-delay:${q*.1}s"></i>`).join("")}</span><b>${v}</b>`:"<b>sem vento</b>"}
+ if($("teams").dataset.k!==key){$("teams").dataset.k=key;$("teams").dataset.n=s.teams.length;$("teams").classList.toggle("muitos",s.teams.length>2);requestAnimationFrame(medidas);$("teams").innerHTML=key.split("|")[0].split(",").map((v,i)=>`<div class="team${i===s.turn?" vez":""}" style="--c:${CORES[i]}"><img class="cara" src="${cara(i)}" alt=""><i class="simb" aria-hidden="true"><svg viewBox="0 0 10 10">${FORMAS[i]}</svg></i><p><span>${s.teams[i].nome.slice(5)}${s.teams[i].bot?" <em>robô</em>":""}</span><small>${RS.proxima(s,i)?"» "+RS.proxima(s,i).nome:"fora"}</small></p><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}
+ relogio();vento();
  const meu=meuBando(),minha=meu===s.turn,i=minha||meu<0?s.weapon:(jeito[meu]||0),dono=meu<0?s.turn:meu;
  const w=RS.WEAPONS[i],n=s.teams[dono].ammo[i],key2=i+":"+n+":"+minha;
  if($("wbtn").dataset.k!==key2){$("wbtn").dataset.k=key2;$("wbtn").innerHTML=`<i class="ico"><img src="assets/weapons/${i}.webp" alt=""><em>${n<99?n:"∞"}</em></i><span>${w.nome}<small>${minha||meu<0?"⇄ tocar para trocar":"no jeito p/ sua vez"}</small></span>`}
@@ -491,22 +521,11 @@ const noMapa=w=>["ceu","tele","obra","cipo","troca","lingua"].includes(w.kind);
 const botao=w=>["cura","item","escudo","mina","tremor"].includes(w.kind);
 /* qual bando escolhe arma neste aparelho: o seu; no mesmo celular, o próximo de pessoa */
 function meuBando(){if(!s)return-1;if(net)return net.team;const n=s.teams.length;for(let k=0;k<n;k++){const t=(Math.max(0,s.turn)+k)%n;if(!s.teams[t].bot&&s.geckos.some(g=>g.t===t&&!g.dead))return t}return-1}
-/* dica na primeira vez de cada arma */
-let vistas=[];try{vistas=JSON.parse(localStorage.getItem("rabo_dicas"))||[]}catch(e){}
-function dica(i){
- const w=RS.WEAPONS[i];if(vistas.includes(w.id)||$("dica").classList.contains("show"))return;vistas.push(w.id);try{localStorage.setItem("rabo_dicas",JSON.stringify(vistas))}catch(e){}
- $("dicaimg").src="assets/weapons/"+i+".webp";$("dicanome").textContent=(w.kind==="lingua"?"Novo: ":"")+w.nome;$("dicatxt").textContent=RS.DICAS[w.id];
- $("dicacomo").textContent="Como usar: "+comoUsar(w)+".";
- paused=!net;aim=null;fireDrag=null;joyEnd();$("dica").classList.add("show");
-}
-$("dicaok").onclick=()=>{$("dica").classList.remove("show");if(!document.querySelector(".screen.show"))paused=false;else if($("dica").dataset.volta){delete $("dica").dataset.volta}};
 /* arma escolhida com antecedência entra sozinha quando a vez começa */
 const jeito={};let posta=-1;
 function prepara(){
  if(!humano()||s.state!=="play"||posta===s.turns)return;posta=s.turns;const t=s.turn,i=jeito[t]||0;
  if(i&&s.teams[t].ammo[i]>0)act("wpn",i);else{jeito[t]=0;if(net&&s.weapon)act("wpn",0)}
- dica(i&&s.teams[t].ammo[i]>0?i:0);
- if(s.teams[t].ammo[RS.GANCHO]>0)dica(RS.GANCHO);                 /* apresenta a novidade uma vez */
 }
 const fb=$("fire");
 fb.addEventListener("pointerdown",e=>{e.preventDefault();unlock();if(!humano()||s.state!=="play")return;const w=RS.WEAPONS[s.weapon];if(noMapa(w)){say("Toque no lugar do mapa");return}if(botao(w)){act("fire",0,1);return}fb.setPointerCapture(e.pointerId);fireDrag={id:e.pointerId,x:e.clientX,y:e.clientY};say("Arraste para onde quer atirar")});
@@ -536,25 +555,36 @@ const TIPO={item:"ajuda",escudo:"defesa",cipo:"movimento",lingua:"movimento",cav
 function escolhe(i){
  if(!s||s.state==="over")return;const meu=meuBando();if(meu<0||s.teams[meu].ammo[i]<=0)return;const agora=meu===s.turn&&s.state==="play"&&humano(),w=RS.WEAPONS[i];
  jeito[meu]=i;ART.play("s_selecao","efeitos",.7);aim=null;close();$("wbtn").dataset.k="";$("slots").dataset.k="";
- if(agora){act("wpn",i);posta=s.turns;dica(i)}else{say(w.nome+" no jeito!");dica(i)}
+ if(agora){act("wpn",i);posta=s.turns}else nomeRapido(w.nome+" no jeito")
 }
 /* ordem das armas escolhida pela pessoa (guardada por nome, para sobreviver a armas novas) */
 let minhaOrdem=[];try{minhaOrdem=JSON.parse(localStorage.getItem("rabo_ordem"))||[]}catch(e){}
 function ordem(){const l=minhaOrdem.map(id=>RS.WEAPONS.findIndex(w=>w.id===id)).filter((n,k,v)=>n>=0&&v.indexOf(n)===k);RS.WEAPONS.forEach((w,n)=>{if(!l.includes(n))l.push(n)});if(!minhaOrdem.length){l.splice(l.indexOf(RS.GANCHO),1);l.splice(1,0,RS.GANCHO)}return l}
 function guardaOrdem(l){minhaOrdem=l?l.map(n=>RS.WEAPONS[n].id):[];try{localStorage.setItem("rabo_ordem",JSON.stringify(minhaOrdem))}catch(e){}$("slots").dataset.k="";$("slots").scrollLeft=0}
-/* mini instrução em cima da barra: abre ao trocar de arma e encolhe sozinha */
 const comoUsar=w=>w.kind==="lingua"?"toque onde a língua deve grudar":noMapa(w)?"toque no lugar do mapa":botao(w)?"toque em "+(w.kind==="cura"?"TOMAR":"USAR"):"toque na lagartixa, puxe para trás e solte";
-function mini_(n,ms){const w=RS.WEAPONS[n],el=$("armadica");el.firstChild.textContent=w.nome;el.lastChild.textContent=w.desc+" · "+comoUsar(w);dicaArma=(ms||5000)/1000;msgT=0}
+/* a explicação da arma só existe enquanto o dedo (ou o mouse) está nela */
+let segurando=null;
+function explica(n){const w=RS.WEAPONS[n],el=$("armadica");el.firstChild.textContent=w.nome;el.lastChild.textContent=w.desc+" · "+comoUsar(w);segurando=n}
+function largou(){if(segurando===null)return;segurando=null;$("armadica").hidden=true}
+for(const n of["pointerup","pointercancel","blur"])addEventListener(n,largou);
+/* ao trocar de arma, só o nome, por um segundo */
+let nomeFim=0;
+function nomeRapido(txt){const el=$("armanome");el.textContent=txt;el.classList.add("vis");clearTimeout(nomeFim);nomeFim=setTimeout(()=>el.classList.remove("vis"),1000)}
+/* como atirar: só na primeira partida de quem nunca jogou, e some assim que começa a mirar */
+let ensina=0;try{ensina=localStorage.getItem("rabo_primeira")||localStorage.getItem("rabo_dicas")?0:6}catch(e){}
+function aprendeu(){ensina=0;try{localStorage.setItem("rabo_primeira","1")}catch(e){}}
 /* barra de armas: as que ainda têm munição, a escolhida em destaque */
 function barra(i,dono){
  const am=s.teams[dono].ammo,k=dono+":"+i+":"+am.join();if($("slots").dataset.k===k)return;const mudou=$("slots").dataset.i!==String(i);$("slots").dataset.k=k;$("slots").dataset.i=i;
- const x=$("slots").scrollLeft;$("slots").innerHTML="";$("armanome").textContent=RS.WEAPONS[i].nome;$("armanome").dataset.n=i;
+ const x=$("slots").scrollLeft;$("slots").innerHTML="";
  for(const n of ordem()){const w=RS.WEAPONS[n];if(!(am[n]>0))continue;const b=document.createElement("button");b.title=w.nome;if(n===i)b.className="on";b.innerHTML=`<img src="assets/weapons/${n}.webp" alt="${w.nome}" draggable="false"><em>${am[n]<99?am[n]:"∞"}</em>`;
-  /* segurar o quadro mostra a instrução sem trocar de arma */
+  /* segurar o quadro mostra a explicação sem trocar de arma; soltar esconde */
   let seg=0,longo=false;const solta=()=>clearTimeout(seg);
-  b.onpointerdown=()=>{longo=false;seg=setTimeout(()=>{longo=true;mini_(n,4000)},450)};b.onpointerup=b.onpointerleave=b.onpointercancel=solta;b.oncontextmenu=e=>e.preventDefault();
-  b.onclick=()=>{solta();if(longo){longo=false;return}escolhe(n);mini_(n)};$("slots").appendChild(b)}
- $("slots").scrollLeft=x;if(mudou&&!s.cur.lingua)mini_(i);   /* pendurada: fica a dica da língua */const on=$("slots").querySelector(".on");if(mudou&&on){const l=on.offsetLeft-$("slots").offsetLeft;if(l<$("slots").scrollLeft||l+on.offsetWidth>$("slots").scrollLeft+$("slots").clientWidth)$("slots").scrollLeft=l-$("slots").clientWidth/2+on.offsetWidth/2}
+  b.onpointerdown=()=>{longo=false;seg=setTimeout(()=>{longo=true;explica(n)},350)};
+  b.onpointerup=b.onpointercancel=()=>{solta();largou()};b.onpointerleave=()=>{solta();largou()};
+  b.onpointerenter=e=>{if(e.pointerType==="mouse")explica(n)};b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=e=>{solta();if(longo){longo=false;return}escolhe(n)};$("slots").appendChild(b)}
+ $("slots").scrollLeft=x;if(mudou)nomeRapido(RS.WEAPONS[i].nome);const on=$("slots").querySelector(".on");if(mudou&&on){const l=on.offsetLeft-$("slots").offsetLeft;if(l<$("slots").scrollLeft||l+on.offsetWidth>$("slots").scrollLeft+$("slots").clientWidth)$("slots").scrollLeft=l-$("slots").clientWidth/2+on.offsetWidth/2}
 }
 /* organizar: toque numa arma e depois no lugar onde ela deve ficar */
 let pegou=-1,organizando=false;
@@ -573,7 +603,7 @@ function arsenal(){
  ordem().forEach(i=>{if(i===RS.GANCHO&&!s.gancho)return;const w=RS.WEAPONS[i],b=document.createElement("button"),n=s.teams[meu].ammo[i];b.disabled=n<=0;if(i===(agora?s.weapon:jeito[meu]||0))b.className="on";
   b.innerHTML=`<img src="assets/weapons/${i}.webp" alt=""><span><b>${w.nome}</b><i>${TIPO[w.kind]} · ${n<99?"×"+n:"à vontade"}${w.dano?" · dano "+w.dano:""}</i><small>${w.desc}</small></span>`;
   b.onclick=()=>{jeito[meu]=i;ART.play("s_selecao","efeitos",.7);aim=null;close();$("wbtn").dataset.k="";
-   if(agora&&humano()&&s.turn===meu){act("wpn",i);posta=s.turns;dica(i)}else{say(w.nome+" no jeito!");dica(i)}};box.appendChild(b)});
+   if(agora&&humano()&&s.turn===meu){act("wpn",i);posta=s.turns}else nomeRapido(w.nome+" no jeito")};box.appendChild(b)});
  paused=!net;$("arsenal").classList.add("show");
 }
 const fecha=()=>document.querySelectorAll(".screen").forEach(e=>e.classList.remove("show"));
@@ -581,7 +611,7 @@ function close(){paused=false;fecha()}
 function cheia(){if(matchMedia("(pointer:coarse)").matches)tela_cheia(true)}
 function tela(id){fecha();$(id).classList.add("show");ART.play("s_selecao","efeitos",.5)}
 function pause(){if(!s||s.state==="over")return;paused=true;aim=null;joyEnd();keys={};$("paused").classList.add("show")}
-$("wbtn").onclick=$("todas").onclick=arsenal;$("orgbt").onclick=()=>{organizando?arsenal():organiza()};$("orgzera").onclick=()=>{guardaOrdem(null);pegou=-1;organiza()};$("armanome").onclick=()=>{const n=+$("armanome").dataset.n;if(RS.WEAPONS[n])mini_(n)};$("ant").onclick=()=>$("slots").scrollBy({left:-$("slots").clientWidth*.8,behavior:"smooth"});$("prox").onclick=()=>$("slots").scrollBy({left:$("slots").clientWidth*.8,behavior:"smooth"});$("wclose").onclick=$("resume").onclick=$("pxis").onclick=close;$("pause").onclick=pause;
+$("wbtn").onclick=$("todas").onclick=arsenal;$("orgbt").onclick=()=>{organizando?arsenal():organiza()};$("orgzera").onclick=()=>{guardaOrdem(null);pegou=-1;organiza()};$("ant").onclick=()=>$("slots").scrollBy({left:-$("slots").clientWidth*.8,behavior:"smooth"});$("prox").onclick=()=>$("slots").scrollBy({left:$("slots").clientWidth*.8,behavior:"smooth"});$("wclose").onclick=$("resume").onclick=$("pxis").onclick=close;$("pause").onclick=pause;
 const SONS={musica:"Música",vozes:"Vozes",efeitos:"Efeitos"};
 function sons(){for(const b of document.querySelectorAll("[data-som]")){const k=b.dataset.som,v=ART.on[k];b.textContent=SONS[k]+": "+(v?(k==="efeitos"?"ligados":"ligada"+(k==="vozes"?"s":"")):(k==="efeitos"?"desligados":"desligada"+(k==="vozes"?"s":"")));b.classList.toggle("on",v);b.setAttribute("aria-pressed",v)}
  $("snd").classList.toggle("off",!ART.on.musica&&!ART.on.vozes&&!ART.on.efeitos)}
@@ -649,7 +679,6 @@ function ajustes(){
 }
 document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{cfgv.qual=+b.dataset.q;ajustes();resize()});
 $("mao").onclick=()=>{cfgv.mao^=1;ajustes()};$("calm").onclick=()=>{cfgv.calm=!cfgv.calm;ajustes()};$("clarao").onclick=()=>{cfgv.clarao=!cfgv.clarao;flash=0;ajustes()};$("impacto").onclick=()=>{cfgv.impacto=!cfgv.impacto;trava=lenta=0;ajustes()};
-$("dicasde").onclick=()=>{vistas=[];try{localStorage.removeItem("rabo_dicas")}catch(e){}$("dicasde").textContent="Pronto: as dicas vão aparecer de novo"};
 function zera(){abriu=false;zAntes=zQuer=0;for(const k in jeito)delete jeito[k];posta=-1;raio=null;parts=[];anim=[];bot=null;aim=null;balao=null;papos={};window.CONVERSA&&CONVERSA.limpa();turno=-1;shake=flash=0;trava=lenta=0;golpeFinal=null;lastShots=[];limpaAvisos()}
 function fundoMenu(){demo=RS.create({seed:11,per:2,teams:[{},{},{}]});demo.events.length=0;zera();ART.paint(terr,demo);miniDirty=true}
 /* pontos: só valem para uma pessoa por aparelho (sozinho ou online) */
