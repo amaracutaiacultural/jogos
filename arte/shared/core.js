@@ -143,7 +143,18 @@ function move(G,p,d,dist){const[dx,dy]=DIRS[d];p.dir=d;p.anim+=dist*2.6;
  p.x=tx;p.y=ty;}
 const speed=(G,p)=>{const M=map(G);return p.spd*(p.cat===3?1.2:1)*(p.dash>0?1.8:1)*(p.stuck>0?.12:1)*(p.slow>0?.6:1)*(p.curse>0&&p.curseK==='tinta'?.65:1)*(M.speed?M.speed(G,p,Math.round(p.x),Math.round(p.y)):1);};
 
-/* ---------- bots ---------- */
+/* ---------- bots ----------
+ * Sem vantagem: andam na mesma velocidade ou mais devagar que gente, só percebem uma bomba alheia depois do
+ * tempo de reação do nível e não sabem o que há dentro das caixas. Cada artista joga com um temperamento. */
+/* 0 provocador (vai pra cima) · 1 cauteloso · 2 colecionador · 3 estrategista (arma cerco) */
+const JEITO=[3,3,2,0,1,0,0,2,3,1,0,1];
+const PERFIL=[{rival:1.6,caixa:.8,item:.8,folga:0,perto:.55},{rival:.8,caixa:1,item:1,folga:.22,perto:.12},
+ {rival:.9,caixa:1.4,item:2,folga:.08,perto:.22},{rival:1.3,caixa:1,item:1,folga:.1,perto:.38}];
+const NIVEL=[{reage:.65,pensa:.25,erro:.2,mira:.3,cerco:0,vel:.75},{reage:.4,pensa:.12,erro:.08,mira:.65,cerco:.35,vel:.88},{reage:.24,pensa:.06,erro:.02,mira:1,cerco:.95,vel:1}];
+/* memória dos bots fica fora de G: não vai pela rede nem para o desenho */
+const vista=new WeakMap(),mente=new WeakMap();
+const cabeca=p=>{let m=mente.get(p);if(!m)mente.set(p,m={goal:-1,ghost:0});return m;};
+function percebe(G){for(const b of G.bombs)if(!vista.has(b))vista.set(b,G.tick);}
 function dangerMap(G,extra){use(G);const d=Array.from({length:ROWS},()=>Array(COLS).fill(99));
  for(const f of G.fires)d[f.y][f.x]=0;
  const list=G.bombs.map(b=>({x:Math.round(b.fly?b.tx:b.x),y:Math.round(b.fly?b.ty:b.y),t:b.t,r:b.r}));if(extra)list.push(extra);
@@ -155,37 +166,77 @@ function dangerMap(G,extra){use(G);const d=Array.from({length:ROWS},()=>Array(CO
  if(G.time<30)for(let k=G.si;k<Math.min(G.si+6,G.spiral.length);k++){const[x,y]=G.spiral[k];d[y][x]=Math.min(d[y][x],(k-G.si)*.4+.2);}
  const M=map(G);if(M.danger)M.danger(G,d);
  return d;}
-function bfs(G,p,danger,goal,strict){const sx=Math.round(p.x),sy=Math.round(p.y),q=[[sx,sy,0,null]],seen=new Set([sx+sy*COLS]);
- for(let i=0;i<q.length;i++){const[x,y,n,first]=q[i];if(goal(x,y,n))return{first:first||[x,y],n};
-  for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy,k=nx+ny*COLS;if(seen.has(k)||!canEnter(G,p,nx,ny))continue;const when=(n+1)/p.spd;
-   if(danger[ny][nx]<99&&(strict||Math.abs(danger[ny][nx]-when)<.55||danger[ny][nx]===0))continue;seen.add(k);q.push([nx,ny,n+1,first||[nx,ny]]);}}
- return null;}
-function think(G,p){const lv=G.level,danger=dangerMap(G),x=Math.round(p.x),y=Math.round(p.y);
- const go=r=>{if(r){p.tx=r.first[0];p.ty=r.first[1];}else{p.tx=x;p.ty=y;}};
- if(danger[y][x]<99){if(lv===0&&rnd(G)<.25)return;go(bfs(G,p,danger,(a,b)=>danger[b][a]===99,false));return;}
- const foes=G.players.filter(q=>q!==p&&q.alive);
- const worth=(a,b)=>{let v=0;for(const[dx,dy]of DIRS)for(let k=1;k<=p.range;k++){const c=cell(G,a+dx*k,b+dy*k);if(foes.some(q=>Math.round(q.x)===a+dx*k&&Math.round(q.y)===b+dy*k))v+=3;if(c){if(c.s===2)v+=1;break;}}return v;};
- const safeAfter=()=>{const d2=dangerMap(G,{x,y,t:2.5,r:p.range});return bfs(G,p,d2,(a,b)=>d2[b][a]===99,false);};
- if(worth(x,y)>0&&own(G,p.i)<p.max&&rnd(G)<[.25,.6,.95][lv]){const esc=safeAfter();if(esc&&placeBomb(G,p)){go(esc);return;}}
- let r=bfs(G,p,danger,(a,b)=>G.items.some(i=>i.x===a&&i.y===b&&!(ITEMS[i.k]||{}).bad),true);
- if(!r||r.n>7){const hunt=lv===2&&rnd(G)<.5;r=bfs(G,p,danger,(a,b,n)=>n>0&&(hunt?worth(a,b)>=3:worth(a,b)>0),true)||bfs(G,p,danger,(a,b,n)=>n>0&&foes.some(q=>Math.abs(q.x-a)+Math.abs(q.y-b)<2),true);}
- if(!r){const o=DIRS.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>canEnter(G,p,a,b)&&danger[b][a]===99);if(o.length){const c=o[irnd(G,o.length)];p.tx=c[0];p.ty=c[1];}return;}
- go(r);}
+/* o mapa de perigo como ESTE bot o enxerga */
+function olhar(G,p){const all=G.bombs,n=NIVEL[G.level].reage/DT;G.bombs=all.filter(b=>b.o===p.i||G.tick-(vista.has(b)?vista.get(b):G.tick-n)>=n);
+ const d=dangerMap(G);G.bombs=all;return d;}
+/* busca em largura; devolve as casas alcançáveis com o 1º passo. fuga=true atravessa área marcada se der tempo */
+function alcance(G,p,d,fuga,folga,max){const sx=Math.round(p.x),sy=Math.round(p.y),q=[{x:sx,y:sy,n:0,fx:sx,fy:sy}],seen=new Set([sx+sy*COLS]),v=Math.max(.5,speed(G,p)*NIVEL[G.level].vel);
+ /* camas elásticas e portais jogam longe: não servem de rota de fuga */
+ if(fuga)for(const f of G.feat)if(f.t==='mola'||f.t==='portal')seen.add(f.x+f.y*COLS);
+ for(let i=0;i<q.length;i++){const c=q[i];if(c.n>=max)continue;
+  for(let k=0;k<4;k++){const nx=c.x+DIRS[k][0],ny=c.y+DIRS[k][1],key=nx+ny*COLS;if(seen.has(key)||!canEnter(G,p,nx,ny))continue;const t=(c.n+1)/v,dn=d[ny][nx];
+   if(dn<99&&(!fuga||(t>dn-.3-folga&&t<dn+.65)))continue;seen.add(key);q.push({x:nx,y:ny,n:c.n+1,fx:c.n?c.fx:nx,fy:c.n?c.fy:ny});}}
+ return q;}
+const refugio=(G,p,d,folga)=>alcance(G,p,d,true,folga,14).find(c=>d[c.y][c.x]===99)||(folga?alcance(G,p,d,true,0,14).find(c=>d[c.y][c.x]===99):null);
+/* finge a bomba no chão (ela também fecha o caminho) e confere fuga e cerco */
+function ensaio(G,p,x,y,foes,folga){const b={id:-9,x,y,o:p.i,t:2.5,r:p.range,pass:G.players.filter(q=>q.alive&&Math.abs(q.x-x)<.8&&Math.abs(q.y-y)<.8).map(q=>q.i),vx:0,vy:0,type:p.bombType};
+ G.bombs.push(b);vista.set(b,-1e9);const d=olhar(G,p),sai=refugio(G,p,d,folga);let pega=0,cerca=0;
+ if(sai)for(const q of foes){const a=Math.round(q.x),c=Math.round(q.y);if(d[c][a]>2.5)continue;pega++;if(!refugio(G,q,d,0))cerca++;}
+ G.bombs.splice(G.bombs.indexOf(b),1);return{sai,pega,cerca};}
+function think(G,p){const N=NIVEL[G.level],J=PERFIL[JEITO[p.a]||0],m=cabeca(p),d=olhar(G,p),x=Math.round(p.x),y=Math.round(p.y);
+ const vai=c=>{p.tx=c?c.fx:x;p.ty=c?c.fy:y;};
+ if(d[y][x]<99){m.goal=-1;const c=refugio(G,p,d,J.folga);if(c)return vai(c);
+  /* sem saída certa: corre para onde o fogo demora mais */
+  let best=null,bv=d[y][x];for(const[dx,dy]of DIRS)if(canEnter(G,p,x+dx,y+dy)&&d[y+dy][x+dx]>bv){bv=d[y+dy][x+dx];best={fx:x+dx,fy:y+dy};}return vai(best);}
+ if(rnd(G)<N.erro){ /* distração: hesita */ p.think=.18+rnd(G)*.3;return vai(null);}
+ const foes=G.players.filter(q=>q!==p&&q.alive),cells=alcance(G,p,d,false,0,16),pode=own(G,p.i)<p.max&&!(p.curse>0&&p.curseK==='bloqueio');
+ /* quanto menos tempo, mais vontade de decidir a partida */
+ const pressa=1+Math.max(0,120-G.time)/40,rival=J.rival*N.mira*pressa;
+ /* o que uma bomba nesta casa alcançaria */
+ const alvo=(a,b)=>{let v=0,r=0;for(const[dx,dy]of DIRS)for(let k=1;k<=p.range;k++){const X=a+dx*k,Y=b+dy*k,c=cell(G,X,Y);if(c){if(c.s===2)v+=2*J.caixa/pressa;break;}if(!inside(X,Y))break;
+   if(foes.some(q=>Math.round(q.x)===X&&Math.round(q.y)===Y))r+=3*rival;}
+  if(foes.some(q=>Math.round(q.x)===a&&Math.round(q.y)===b))r+=3*rival;return v+r;};
+ /* cerco: bomba agora que não deixa o rival sair */
+ if(pode&&N.cerco&&foes.some(q=>Math.abs(q.x-x)+Math.abs(q.y-y)<=p.range+1.5)&&rnd(G)<N.cerco){const e=ensaio(G,p,x,y,foes,J.folga);
+  if(e.sai&&e.cerca&&placeBomb(G,p)){p.think=0;return vai(e.sai);}}
+ let best=null,bv=-1e9;const reach=new Map(cells.map(c=>[c.x+c.y*COLS,c]));
+ /* distância até o rival mais próximo, contornando paredes e contando caixas como caminho a abrir */
+ const longe=new Map(),fila=foes.map(q=>{const a=Math.round(q.x),b=Math.round(q.y);longe.set(a+b*COLS,0);return[a,b,0];});
+ for(let i=0;i<fila.length;i++){const[a,b,n]=fila[i];for(const[dx,dy]of DIRS){const X=a+dx,Y=b+dy,k=X+Y*COLS,c=cell(G,X,Y);if(!inside(X,Y)||(c&&c.s===1)||longe.has(k))continue;longe.set(k,n+1);fila.push([X,Y,n+1]);}}
+ const fim=G.time<45?new Map(G.spiral.map(([a,b],i)=>[a+b*COLS,i])):null;
+ for(const c of cells){const k=c.x+c.y*COLS,it=G.items.find(i=>i.x===c.x&&i.y===c.y);let v=0;
+  if(it)v+=(ITEMS[it.k]||{}).bad?-6:7*J.item*(/^gato/.test(it.k)?1.4:1);
+  const bomba=pode?alvo(c.x,c.y):0;v+=bomba;
+  v-=c.n*(.55+.1*G.level);v-=Math.min(30,longe.has(k)?longe.get(k):30)*J.perto*pressa*N.mira;
+  if(fim&&fim.has(k)&&fim.get(k)>=G.si)v-=Math.max(0,30-(fim.get(k)-G.si))*.5;
+  if(m.goal===k)v+=1.2;v+=rnd(G)*(2.4-.9*G.level);
+  if(v>bv){bv=v;best=c;best.bomba=bomba;}}
+ if(!best)return vai(null);
+ m.goal=best.x+best.y*COLS;
+ if(best.n===0&&pode&&best.bomba>1.2){const e=ensaio(G,p,x,y,foes,J.folga);
+  if((e.sai||rnd(G)<N.erro*.15)&&placeBomb(G,p)){m.goal=-1;p.think=0;return vai(e.sai);}}
+ /* parado sem ter o que fazer: passeia */
+ if(best.n===0){const o=cells.filter(c=>c.n===1);if(o.length){m.goal=-1;return vai(o[irnd(G,o.length)]);}}
+ vai(reach.get(m.goal));}
 function botMove(G,p,dt){p.think-=dt;const at=Math.abs(p.x-p.tx)<.02&&Math.abs(p.y-p.ty)<.02;
- if(at){p.x=p.tx;p.y=p.ty;if(p.think<=0){think(G,p);p.think=[.3,.1,0][G.level];}}
+ if(at){p.x=p.tx;p.y=p.ty;if(p.think<=0){p.think=NIVEL[G.level].pensa;think(G,p);}}
  const dx=p.tx-p.x,dy=p.ty-p.y;if(Math.abs(dx)<.02&&Math.abs(dy)<.02){p.anim=0;return;}
- const d=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0),st=speed(G,p)*[.75,.9,1][G.level]*dt,bx=p.x,by=p.y;
+ const d=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0),st=speed(G,p)*NIVEL[G.level].vel*dt,bx=p.x,by=p.y;
  move(G,p,d,Math.min(st,Math.max(Math.abs(dx),Math.abs(dy))));
  if(p.x===bx&&p.y===by){p.tx=Math.round(p.x);p.ty=Math.round(p.y);}}
-function botPower(G,p){const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<r,d=dangerMap(G),x=Math.round(p.x),y=Math.round(p.y),b=remoteBomb(G,p);
- if(b){const hit=q=>(Math.round(q.x)===b.x&&Math.abs(q.y-b.y)<=b.r)||(Math.round(q.y)===b.y&&Math.abs(q.x-b.x)<=b.r);if(!hit(p)&&G.players.some(q=>q!==p&&q.alive&&hit(q)))usePower(G,p);return;}
+function botPower(G,p){const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<r,x=Math.round(p.x),y=Math.round(p.y),b=remoteBomb(G,p);
+ if(!b&&!(p.cat>0&&!(p.catCd>0))&&p.insp<100)return;const d=olhar(G,p);
+ if(b){const hit=q=>(Math.round(q.x)===b.x&&Math.abs(q.y-b.y)<=b.r)||(Math.round(q.y)===b.y&&Math.abs(q.x-b.x)<=b.r);if(!hit(p)&&G.players.some(q=>q!==p&&q.alive&&hit(q))&&rnd(G)<NIVEL[G.level].mira*.2)usePower(G,p);return;}
  if(p.cat>0&&!(p.catCd>0)){const c=catCan(G,p),perigo=d[y][x]<99;
   if(c&&((c.jump&&d[c.jump[1]][c.jump[0]]===99&&(perigo||rnd(G)<.004))||(c.kick&&c.kick.t>.3)||(c.paw&&!perigo&&rnd(G)<.02)||(c.dash&&(perigo||rnd(G)<.002))))useCat(G,p);}
  if(p.insp<100)return;const foe=G.players.some(q=>q!==p&&q.alive&&near(q,2.4)),bomb=G.bombs.some(q=>near(q,2.4));
- if((p.k===0&&bomb&&d[y][x]<99)||(p.k===2&&d[y][x]<.8)||(p.k===3&&(foe||d[y][x]<99))||(p.k===1&&foe&&d[y][x]===99)){usePower(G,p);if(p.k===1){p.think=0;p.tx=x;p.ty=y;}}}
-function botGhost(G,p,dt){const t=G.players.find(q=>q.alive);if(!t)return;const goal=ringOf(t.x,t.y);const diff=((goal-p.s)%RING+RING*1.5)%RING-RING/2;
+ if((p.k===0&&bomb&&d[y][x]<99)||(p.k===2&&d[y][x]<.8)||(p.k===3&&(foe||d[y][x]<99))||(p.k===1&&foe&&d[y][x]===99&&ensaio(G,p,x,y,[],.2).sai)){usePower(G,p);if(p.k===1){p.think=0;p.tx=x;p.ty=y;}}}
+/* fora da arena: persegue o rival mais perto (não sempre o mesmo) e demora a mirar conforme o nível */
+function botGhost(G,p,dt){const m=cabeca(p),N=NIVEL[G.level];let t=null,diff=0;
+ for(const q of G.players){if(!q.alive)continue;const df=((ringOf(q.x,q.y)-p.s)%RING+RING*1.5)%RING-RING/2;if(!t||Math.abs(df)<Math.abs(diff)){t=q;diff=df;}}
+ if(!t)return;
  p.s+=Math.sign(diff)*Math.min(Math.abs(diff),dt*3.5);[p.x,p.y]=ringPos(Math.round(p.s*10)/10);
- if(p.cd<=0&&Math.abs(diff)<.6&&rnd(G)<[.3,.6,.9][G.level])ghostThrow(G,p);}
+ if(p.cd<=0&&Math.abs(diff)<.6){m.ghost+=dt;if(m.ghost>=N.reage){ghostThrow(G,p);m.ghost=0;}}else m.ghost=0;}
 
 /* ---------- um passo de 1/60 s. inputs[i]={dir:-1..3,bomb,power,brush,tint} ---------- */
 function step(G,inputs){
@@ -195,6 +246,7 @@ function step(G,inputs){
  for(const i of G.items)i.age+=dt;
  if(!G.over){const before=Math.ceil(G.time);G.time=Math.max(0,G.time-dt);if(G.time<=33&&G.time>30&&Math.ceil(G.time)!==before)ev(G,'warn');}
  if(M.tick&&!G.over)M.tick(G,api,dt);
+ percebe(G);
  for(const h of AC.HOOKS||[])h(G,api,dt);
  for(const p of G.players){const inp=inputs[p.i]||{dir:-1};p.inv-=dt;p.cd-=dt;p.curse=Math.max(0,p.curse-dt);p.slow=Math.max(0,p.slow-dt);p.stuck=Math.max(0,(p.stuck||0)-dt);p.catCd=Math.max(0,(p.catCd||0)-dt);p.dash=Math.max(0,(p.dash||0)-dt);
   if(p.ghostwalk>0){p.ghostwalk-=dt;if(p.ghostwalk<=0&&G.grid[Math.round(p.y)][Math.round(p.x)]){p.x=p.lx;p.y=p.ly;p.tx=p.x;p.ty=p.y;}}
@@ -222,7 +274,9 @@ function step(G,inputs){
  G.fires=G.fires.filter(f=>f.t>0);
  if(G.time<30&&!G.over){G.fall-=dt;if(G.fall<=0&&G.si<G.spiral.length){G.fall=29/G.spiral.length;const[x,y]=G.spiral[G.si++];G.grid[y][x]={s:1,w:'moldura'};G.items=G.items.filter(i=>i.x!==x||i.y!==y);G.feat=G.feat.filter(f=>f.x!==x||f.y!==y);G.bombs=G.bombs.filter(b=>b.fly||Math.round(b.x)!==x||Math.round(b.y)!==y);for(const p of G.players)if(p.alive&&Math.round(p.x)===x&&Math.round(p.y)===y){p.inv=0;p.shield=false;p.cat=0;kill(G,p,-1);}ev(G,'frame',{x,y});}}
  const alive=G.players.filter(p=>p.alive);
- if(!G.over&&(alive.length<=1||G.time<=0)){G.over=true;G.winner=alive.length===1?alive[0].i:-1;ev(G,'over',{winner:G.winner});}
+ if(!G.over&&(alive.length<=1||G.time<=0)){G.over=true;G.winner=alive.length===1?alive[0].i:-1;
+  /* tempo esgotado com mais de um de pé: vence quem pintou mais chão (empate só se pintaram igual) */
+  if(alive.length>1){const n=p=>Object.keys(p.cells).length,o=[...alive].sort((a,b)=>n(b)-n(a));if(n(o[0])>n(o[1]))G.winner=o[0].i;}ev(G,'over',{winner:G.winner});}
 }
 const api={rnd,irnd,ev,cell,inside,bombAt,free,canEnter,gain,kill,addBomb,fireCell,breakSoft,line,explode,placeBomb,ringPos,inward,DIRS,COLS,ROWS,use};
 const AC={SIZES,onSize,use,COLS,ROWS,DT,DIRS,START,RING,PODER,KIND,MAPS,ITEMS,BOMBS,api,createGame,step,dangerMap,usePower,useCat,CATCD,catCan,remoteBomb,ringPos,inward};
