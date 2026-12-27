@@ -13,18 +13,28 @@ const web=http.createServer((req,res)=>{
   let p;try{p=decodeURIComponent(req.url.split("?")[0])}catch(e){res.writeHead(400);return res.end()}
   if(p==="/ok"){res.writeHead(200,{"content-type":"text/plain","access-control-allow-origin":"*"});return res.end("ok "+salas.size)}
   if(p==="/")p="/index.html";
-  const f=path.join(ROOT,path.normalize(p));
+  if(p.includes("\0")){res.writeHead(400);return res.end()}
+  /* confere o caminho já resolvido: /client/../x não passa */
+  p=path.posix.normalize(p);
+  const f=path.join(ROOT,p);
   if(!/^\/(index\.html$|manifest\.webmanifest$|versao\.json$|client\/|shared\/|assets\/)/.test(p)||!f.startsWith(ROOT+path.sep)){res.writeHead(404);return res.end()}
   fs.readFile(f,(err,d)=>{if(err){res.writeHead(404);return res.end()}res.writeHead(200,{"content-type":TIPOS[path.extname(f)]||"application/octet-stream"});res.end(d)});
 });
 const io=new Server(web,{cors:{origin:ORIGENS},maxHttpBufferSize:140000,pingInterval:10000,pingTimeout:12000});
 
 const inteiro=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
-const apelido=v=>String(v||"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
+const apelido=v=>(typeof v==="string"?v:"").replace(/[<>&"'`\u0000-\u001f]/g,"").trim().slice(0,12)||"Lagarto";
 function codigo(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let c;do{c=Array.from({length:4},()=>L[crypto.randomInt(L.length)]).join("")}while(salas.has(c));return c}
 const mapaOk=m=>m==="sorteio"||RS.MAPAS.some(q=>q.id===m);
 function ajusta(cfg,d){
   if(d&&(d.formato==="sorteio"||RS.FORMATOS.some(f=>f.id===d.formato)))cfg.formato=d.formato;d=d||{};if(mapaOk(d.mapa))cfg.mapa=d.mapa;cfg.per=inteiro(d.per,1,5,cfg.per);cfg.robos=inteiro(d.robos,0,5,cfg.robos);cfg.nivel=inteiro(d.nivel,1,3,cfg.nivel);if(["nunca","asvezes","sempre"].includes(d.clima))cfg.clima=d.clima}
+
+/* limite por endereço para criar sala e tentar código (turma no mesmo wi-fi divide o limite) */
+const ipHits=new Map();
+function ipOk(so){const h=so.handshake.headers,ip=String(h["cf-connecting-ip"]||h["x-forwarded-for"]||so.handshake.address).split(",")[0].trim(),t=Date.now();
+  if(ipHits.size>5000)ipHits.clear();const b=ipHits.get(ip)||{n:30,t};b.n=Math.min(30,b.n+(t-b.t)/2000);b.t=t;ipHits.set(ip,b);if(b.n<1)return false;b.n--;return true}
+/* cada partida guarda o mapa na memória (até 5 MB): teto para não estourar o servidor */
+const MAX_PARTIDAS=50,CHEIO="Muitas tentativas. Espere um minuto.";
 
 /* anfitrião: o primeiro da lista que está conectado */
 const chefe=sala=>sala.jogadores.find(j=>j.sid);
@@ -109,13 +119,13 @@ const relogio=setInterval(()=>{
   const agora=process.hrtime.bigint();sobra=Math.min(.25,sobra+Number(agora-antes)/1e9);antes=agora;
   while(sobra>=RS.DT){sobra-=RS.DT;quadros++;
     for(const sala of salas.values()){
-      if(!sala.s)continue;
+      if(!sala.s||!sala.jogadores.some(j=>j.sid))continue; /* ninguém ligado: a partida espera */
       try{passo(sala)}catch(e){console.error("erro na sala",sala.code,e);sala.s=null;lobby(sala);continue}
       if(quadros%3===0){
         const acabou=sala.s.state==="over";
         if(acabou&&sala.fimEm)continue;
         if(acabou)sala.fimEm=Date.now();
-        const m=mudou(sala);if(m)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("estado",m);
+        try{const m=mudou(sala);if(m)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit("estado",m)}catch(e){console.error("erro na sala",sala.code,e);sala.s=null;lobby(sala)}
       }
     }
   }
@@ -126,6 +136,8 @@ io.on("connection",so=>{
   let sala=null,eu=null,n=0,janela=Date.now(),pedindo=null;
   so.use((_,next)=>{const t=Date.now();if(t-janela>1000){janela=t;n=0}if(++n<=80)next()});
   const ack=f=>typeof f==="function"?f:()=>{};
+  /* mensagem malformada não pode derrubar o servidor dos quatro jogos */
+  const on=(ev,fn)=>so.on(ev,(...a)=>{try{fn(...a)}catch(e){console.error(ev,e.message)}});
   function sai(){
     if(!sala)return;const i=sala.jogadores.indexOf(eu);
     if(i>=0){if(sala.s&&eu.equipe!==undefined)eu.sid=null,eu.token=null;else sala.jogadores.splice(i,1)}
@@ -134,10 +146,11 @@ io.on("connection",so=>{
   }
   function desiste(){if(!pedindo)return;clearTimeout(pedindo.fim);pedindo.sala.pedidos.delete(so.id);pedindo=null}
   function assume(s_,j){sala=s_;eu=j;j.sid=so.id;sala.vazia=0}
-  so.on("criar",(d,f)=>{d=d||{};sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
+  on("criar",(d,f)=>{d=d||{};if(!ipOk(so))return ack(f)({erro:CHEIO});sai();if(salas.size>=200)return ack(f)({erro:"Servidor cheio. Tente daqui a pouco."});
     const s_={code:codigo(),jogadores:[],cfg:{mapa:"quintal",per:3,robos:0,nivel:2,clima:"asvezes",formato:"original"},s:null};ajusta(s_.cfg,d.cfg);
     const j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j);salas.set(s_.code,s_);assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_)});
-  so.on("entrar",(d,f)=>{d=d||{};const s_=salas.get(String(d.code||"").toUpperCase());
+  on("entrar",(d,f)=>{d=d||{};const s_=salas.get((typeof d.code==="string"?d.code:"").toUpperCase());
+    if(!(s_&&d.token&&s_.jogadores.some(o=>o.token===d.token))&&!ipOk(so))return ack(f)({erro:CHEIO});
     if(!s_)return ack(f)({erro:"Não achei essa sala. Confira o código."});
     let j=d.token&&s_.jogadores.find(o=>o.token===d.token);
     if(!j){const rolando=s_.s&&s_.s.state!=="over";
@@ -159,12 +172,14 @@ io.on("connection",so=>{
       sai();j={nome:apelido(d.nome),veste:RS.validaVeste(d.veste),token:crypto.randomUUID()};s_.jogadores.push(j)}
     else if(sala!==s_)sai();
     desiste();assume(s_,j);ack(f)({code:s_.code,token:j.token});lobby(s_);if(s_.s&&(j.equipe!==undefined||s_.s.state!=="over"))inicio(s_,j)});
-  so.on("responder",d=>{if(!d||!sala||chefe(sala)!==eu||!sala.pedidos)return;const p=sala.pedidos.get(d.id);if(p)p.responde(!!d.sim)});
-  so.on("ajustar",d=>{if(!sala||chefe(sala)!==eu)return;ajusta(sala.cfg,d);lobby(sala)});
-  so.on("comecar",()=>{if(!sala||chefe(sala)!==eu||(sala.s&&sala.s.state!=="over"))return;
-    sala.jogadores=sala.jogadores.filter(j=>j.sid);comeca(sala)});
+  on("responder",d=>{if(!d||!sala||chefe(sala)!==eu||!sala.pedidos)return;const p=sala.pedidos.get(d.id);if(p)p.responde(!!d.sim)});
+  on("ajustar",d=>{if(!sala||chefe(sala)!==eu)return;ajusta(sala.cfg,d);lobby(sala)});
+  on("comecar",()=>{if(!sala||chefe(sala)!==eu||(sala.s&&sala.s.state!=="over"))return;
+    if(Date.now()-(sala.comecou||0)<2000)return;
+    if([...salas.values()].filter(q=>q!==sala&&q.s).length>=MAX_PARTIDAS)return so.emit("recusado",{erro:"Servidor cheio. Tente daqui a pouco."});
+    sala.comecou=Date.now();sala.jogadores=sala.jogadores.filter(j=>j.sid);comeca(sala)});
   const minhaVez=()=>sala&&sala.s&&eu.equipe===sala.s.turn&&!sala.s.teams[sala.s.turn].bot&&sala.s.state!=="over";
-  so.on("cmd",d=>{if(!d)return;const num=Number.isFinite;
+  on("cmd",d=>{if(!d)return;const num=Number.isFinite;
     if(sala&&sala.s&&sala.s.state==="fuga"){const t=eu.equipe;if(t===undefined)return;
       if(d.t==="move"&&num(d.x)&&num(d.y))(sala.fugas||(sala.fugas={}))[t]={x:Math.max(-1,Math.min(1,d.x)),y:Math.max(-1,Math.min(1,d.y)),ate:Date.now()+600};
       else if(d.t==="jump"){RS.jump(sala.s,t);junta(sala)}
@@ -176,18 +191,18 @@ io.on("connection",so=>{
     else if(d.t==="fire"){if(num(d.ang)&&num(d.pow))RS.fire(s,d.ang,d.pow)}
     else if(d.t==="target"){if(num(d.x)&&num(d.y))RS.target(s,d.x,d.y)}
     junta(sala)});
-  so.on("mira",d=>{if(!minhaVez())return;const a=d&&Number.isFinite(d.ang)&&Number.isFinite(d.pow)?{ang:d.ang,pow:d.pow}:null;
+  on("mira",d=>{if(!minhaVez())return;const a=d&&Number.isFinite(d.ang)&&Number.isFinite(d.pow)?{ang:d.ang,pow:d.pow}:null;
     for(const j of sala.jogadores)if(j!==eu&&j.sid)io.to(j.sid).emit("mira",a)});
   /* conversa: frase pronta, emoji, texto curto ou recado de voz */
   let falou=0,gravou=0;
   const colegas=f=>{if(sala&&eu&&sala.s&&eu.equipe!==undefined)for(const j of sala.jogadores)j.sid&&io.to(j.sid).emit(...f)};
-  so.on("chat",d=>{const t=Date.now();if(!d||t-falou<1200)return;let m=null;
+  on("chat",d=>{const t=Date.now();if(!d||t-falou<1200)return;let m=null;
     if(Number.isInteger(d.p)&&d.p>=0&&d.p<40)m={p:d.p};
     else if(typeof d.e==="string"&&d.e.length<=8)m={e:d.e};
     else if(typeof d.x==="string"){const x=d.x.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,60);if(x)m={x}}
     if(!m)return;falou=t;colegas(["chat",{t:eu&&eu.equipe,nome:eu&&eu.nome,m}])});
-  so.on("voz",a=>{const t=Date.now();if(!Buffer.isBuffer(a)||!a.length||a.length>120000||t-gravou<4000)return;gravou=t;colegas(["voz",{t:eu&&eu.equipe,nome:eu&&eu.nome,a}])});
-  so.on("sair",()=>{desiste();sai()});
+  on("voz",a=>{const t=Date.now();if(!Buffer.isBuffer(a)||!a.length||a.length>120000||t-gravou<4000)return;gravou=t;colegas(["voz",{t:eu&&eu.equipe,nome:eu&&eu.nome,a}])});
+  on("sair",()=>{desiste();sai()});
   so.on("disconnect",()=>{desiste();if(!sala||eu.sid!==so.id)return;eu.sid=null;lobby(sala)});
 });
 if(require.main===module)web.listen(PORT,()=>console.log("Rabo Solto na porta "+PORT));
