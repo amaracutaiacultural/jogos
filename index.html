@@ -206,8 +206,15 @@ body.com-abas{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .conta.acoes>button{margin:0;background:#3a2a4e;border-color:#775e94;color:#e8daf9;box-shadow:0 2px 0 #140c20}
 .acoes .aceita input{accent-color:#f2cb58}
 .chat{max-width:520px;margin:14px auto 0;background:#2d203d;border:1px solid #5e4975;border-radius:11px;box-shadow:0 3px 0 #130b1f;font:14px/1.4 var(--font)}
-main[data-aba=chat]{padding-bottom:0}
-main[data-aba=chat] .chat{height:calc(100vh - 182px);height:calc(100dvh - 182px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:380px}
+/* chat: ocupa o que sobra entre o topo (com o botão de avisos, quando houver) e a barra de abas; nada fica atrás dela */
+body.com-abas:has(main[data-aba=chat]),body:has(main[data-aba=chat]){padding-bottom:0;min-height:0}
+body main[data-aba=chat]{display:flex;flex-direction:column;padding-bottom:6px;height:calc(100vh - 70px);height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+main[data-aba=chat]>.topo{flex:0 0 auto}
+body main[data-aba=chat] .chat{flex:1 1 0;width:100%;height:auto;min-height:0;margin:8px auto 0}
+body main[data-aba=chat] .chat .msgs{min-height:40px}
+@media(min-width:700px){body main[data-aba=chat]{height:calc(100vh - 86px);height:calc(100dvh - 86px)}}
+/* tela baixa (celular deitado): só mensagens e campo */
+@media(max-height:500px){body main[data-aba=chat]>.topo,body main[data-aba=chat] .chat>strong,body main[data-aba=chat] .chat .faixa{display:none}}
 body:has(main[data-aba=chat]) footer{display:none}
 .chat .msg .av1{color:#241a33}.chat .msg>div{background:#3a2a4e}.chat .msg.eu>div{background:#f2cb5826}
 .chat input{background:#23162f;border:1px solid #71558b;border-radius:8px;font:16px var(--font)}
