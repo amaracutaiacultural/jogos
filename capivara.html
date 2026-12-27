@@ -13,6 +13,8 @@ canvas{position:fixed;inset:0;margin:auto;image-rendering:pixelated}
 .b{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:3px solid #fff8;background:#0005;color:#fff;font:bold 22px monospace;touch-action:none;padding:0}
 #l{left:calc(12px + env(safe-area-inset-left))}#r{left:calc(92px + env(safe-area-inset-left))}
 #j{right:calc(12px + env(safe-area-inset-right))}#f{right:calc(92px + env(safe-area-inset-right))}
+/* na tela de início os botões não cobrem as instruções; ◀ só aparece se houver fase salva */
+body.inicio #r,body.inicio #f,body.inicio #j,body.inicio.novo #l{visibility:hidden}
 </style>
 </head>
 <body>
@@ -22,7 +24,11 @@ canvas{position:fixed;inset:0;margin:auto;image-rendering:pixelated}
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const W=480,H=270,GY=232;
-function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+// folga: quanto o HUD recua para a pausa não cobrir a energia; inicio: recuo da câmera para os botões não cobrirem a capivara
+let folga=0,inicio=0;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px';
+ const lado=(innerWidth-W*s)/2,cima=(innerHeight-H*s)/2;folga=cima<52?Math.max(0,Math.ceil((60-lado)/s)):0;
+ inicio=cima<50&&lado<170?-130:0}
 addEventListener('resize',fit);fit();
 const key={};
 const map={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyX:'f',KeyK:'f',ArrowDown:'d',KeyS:'d'};
@@ -110,7 +116,8 @@ function load(i,keep){
    foes.push({x:x+260,y:GY,a:x+215,b:x+300,v:(L.gap?1.3:.8),t:'sapo',ph:k*37});
    if(L.gap&&k%2)foes.push({x:x+160,y:GY-95,a:x+60,b:x+300,v:1.4,t:'abelha',ph:k*19});
   }}
-  if(checkpoint){P.x=checkpoint;cam=Math.max(0,P.x-160)}
+  if(checkpoint)P.x=checkpoint;
+  cam=Math.max(inicio,Math.min(len-W,P.x-170));
   movs.forEach(mexe);rato=P.x-260;
  }
  msgT=L.h?170:110;state='play';
@@ -150,7 +157,7 @@ function step(){
   if(P.y>H+40){P.inv=0;hurt(3);if(state!=='play')return;const h=holes.filter(h=>h[0]<P.x+30).pop();P.x=chaoFirme(h?h[0]-40:40);P.y=80;P.vy=0;P.vx=0;P.jumps=1;P.pl=null;for(const m of movs){m.t0=0;m.gone=false}rato=Math.min(rato,P.x-230)}
   perigos(L);if(state!=='play')return;
   if(key.f&&!cool){cool=18;shots.push({x:P.x+P.dir*16,y:P.y-18,vx:P.dir*6,vy:0,l:45});beep(700,.07,'square',.03,300)}
-  cam=Math.max(0,Math.min(len-W,P.x-170));
+  cam=Math.max(inicio,Math.min(len-W,P.x-170));
   if(Math.floor(P.x/850)>0){const m=Math.floor(P.x/850)*850,c=chaoFirme(m);if(m<len-200&&(!checkpoint||c>checkpoint)){checkpoint=c;energy=Math.min(12,energy+3);pop(c,GY-70,'SALVO!');beep(880,.25,'triangle',.08)}}
   if(P.x>len-90){score+=energy*100;beep(660,.4,'triangle',.1,1320);end('next');return}
   for(const f of foes){f.x+=f.v;if(f.x>f.b||f.x<f.a)f.v*=-1;
@@ -234,7 +241,7 @@ function drawRun(){
  for(let i=0;i<6;i++)cloud(((i*137-cam*.2)%640+640)%640-60,24+(i*53)%95);
  for(let i=0;i<5;i++)hill(((i*190-cam*.45)%950+950)%950-150,70+(i%2)*40,L.hill?L.hill[0]:L.gap?'#6d2f3a':'#7b3b1c',L.hill?L.hill[1]:L.gap?'#8e4050':'#9a5128');
  g.save();g.translate(-(cam|0),0);
- let x=0;for(const [a,b] of [...holes,[len+100,len+100]]){R(x,GY,a-x,H-GY,gr[0]);R(x,GY,a-x,9,gr[1]);for(let i=x+8;i<a-6;i+=23)if(i>cam-30&&i<cam+W){R(i,GY+4,7,5,'#178a1f');R(i+9,GY+20,4,3,'#5a3a22')}x=b}
+ let x=-200;for(const [a,b] of [...holes,[len+100,len+100]]){R(x,GY,a-x,H-GY,gr[0]);R(x,GY,a-x,9,gr[1]);for(let i=x+8;i<a-6;i+=23)if(i>cam-30&&i<cam+W){R(i,GY+4,7,5,'#178a1f');R(i+9,GY+20,4,3,'#5a3a22')}x=b}
  if(L.rain)for(const [a,b] of holes){R(a,GY+18,b-a,H-GY,'#2a8fb8');for(let i=a+6;i<b-10;i+=30)R(i+Math.sin(T/20)*4,GY+22,12,2,'#bdf')}
  novidades();
  for(const [px,py,w] of plats){R(px,py,w,10,'#c0262c');for(let i=4;i<w-5;i+=12)R(px+i,py+3,5,5,'#fff')}
@@ -278,8 +285,8 @@ function draw(){
   text(salva?'TOQUE PARA CONTINUAR · FASE '+(salva+1):'TOQUE PARA JOGAR',240,204,15,T%60<40?'#fff':'#ffd96b');if(salva)text('◀ começa do início',240,216,10,'#ffd96b');text('◀ ▶ andar · ▲ pular (2x) · ✦ atirar paçoca',240,228,10);text('no voo: ▲ sobe, solte para descer',240,242,10);
   if(best)text('RECORDE '+best,240,18,11);if(innerHeight>innerWidth)text('deite o celular para jogar melhor',240,258,11,'#ffd96b');return}
  LEVELS[level].type==='run'?drawRun():drawSpace();
- text('PONTOS '+score,10,18,13,'#ffb52a','left');text('ENERGIA',372,18,13,'#ffb52a','right');
- for(let i=0;i<12;i++)R(378+i*8,8,6,12,i<energy?(energy<5?'#f33':'#2fd34a'):'#0006');
+ text('PONTOS '+score,10,18,13,'#ffb52a','left');text('ENERGIA',372-folga,18,13,'#ffb52a','right');
+ for(let i=0;i<12;i++)R(378-folga+i*8,8,6,12,i<energy?(energy<5?'#f33':'#2fd34a'):'#0006');
  if(LEVELS[level].type==='fly'&&state==='play'){R(180,10,110,6,'#fff3');R(180,10,110*Math.min(1,T/(LEVELS[level].dur*60)),6,'#ffd96b')}
  if(msgT&&state==='play'){text(LEVELS[level].n,240,100,15);if(LEVELS[level].h)text(LEVELS[level].h,240,120,11,'#ffd96b')}
  if(state!=='play'){R(0,0,W,H,'#000a');
@@ -287,7 +294,7 @@ function draw(){
   text(m[0],240,116,22,'#ffd96b');text('PONTOS '+score,240,144,14);text(m[1],240,176,12)}
 }
 let last=0,acc=0,parado=false;
-function loop(t){if(!parado)acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
+function loop(t){if(!parado)acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}document.body.classList.toggle('inicio',state==='title');document.body.classList.toggle('novo',!salva);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
 <script src="pausa.js"></script>
