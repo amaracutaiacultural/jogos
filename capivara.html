@@ -6,11 +6,13 @@
 <title>Capivara e o Pão de Queijo</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="claude:search" content="Jogo de plataforma e nave em pixel art: uma capivara corre, pula, voa num tucano e enfrenta um rato espacial para recuperar o pão de queijo. Funciona com toque ou teclado.">
+<meta name="claude:search" content="Jogo de plataforma e nave em desenho animado: uma capivara corre, pula, voa num tucano e enfrenta um rato espacial para recuperar o pão de queijo. Funciona com toque ou teclado.">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-monospace,Menlo,Consolas,monospace}
-canvas{position:fixed;inset:0;margin:auto;image-rendering:pixelated}
-.b{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:3px solid #fff8;background:#0005;color:#fff;font:bold 22px monospace;touch-action:none;padding:0}
+canvas{position:fixed;inset:0;margin:auto}
+.b{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:3px solid #3b1f14;background:#fff0cfb8;color:#3b1f14;font:bold 24px/1 system-ui,sans-serif;touch-action:none;padding:0;box-shadow:0 4px 0 #3b1f14aa,inset 0 0 0 3px #fff8;-webkit-tap-highlight-color:transparent}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 #3b1f14aa;background:#ffd96be0}
+#j{background:#ffd96bcc}#f{background:#f3b57acc}
 #l{left:calc(12px + env(safe-area-inset-left))}#r{left:calc(92px + env(safe-area-inset-left))}
 #j{right:calc(12px + env(safe-area-inset-right))}#f{right:calc(92px + env(safe-area-inset-right))}
 /* na tela de início os botões não cobrem as instruções; ◀ só aparece se houver fase salva */
@@ -21,6 +23,7 @@ body.inicio #r,body.inicio #f,body.inicio #j,body.inicio.novo #l{visibility:hidd
 <canvas id="c" width="480" height="270"></canvas><i id="sat" style="position:fixed;visibility:hidden;height:env(safe-area-inset-top)"></i><i id="sab" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom)"></i>
 <button class="b" id="l" aria-label="esquerda">◀</button><button class="b" id="r" aria-label="direita">▶</button>
 <button class="b" id="f" aria-label="atirar">✦</button><button class="b" id="j" aria-label="pular">▲</button>
+<script src="capivara-arte.js?v=1"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 // H e GY são do mundo (a física não muda). W é a largura visível; VH a altura da tela em unidades do jogo;
@@ -39,7 +42,9 @@ function fit(){
  else{W=480;VH=270;OY=0;ESC=Math.min(iw/W,ih/H);cv.style.width=W*ESC+'px';cv.style.height=H*ESC+'px';
   const lado=(iw-W*ESC)/2,cima=(ih-H*ESC)/2;folga=cima<52?Math.max(0,Math.ceil((60-lado)/ESC)):0;
   inicio=cima<50&&lado<170?-130:0}
- cv.width=W;cv.height=VH;
+ const dp=Math.min(devicePixelRatio||1,2,3/ESC),q=ESC*Math.max(1,dp);
+ cv.width=Math.round(W*q);cv.height=Math.round(VH*q);if(Math.abs(q-K)>.01){K=q;folhas={}}
+ fundos={};
 }
 const key={};
 const map={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyX:'f',KeyK:'f',ArrowDown:'d',KeyS:'d'};
@@ -217,117 +222,6 @@ function step(){
  pops=pops.filter(p=>--p.l>0);
 }
 
-const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
-function text(t,x,y,s=12,c='#fff',a='center'){g.font='bold '+s+'px ui-monospace,Menlo,Consolas,monospace';
- if(a==='center'){const l=g.measureText(t).width;if(l>W-10){s=s*(W-10)/l;g.font='bold '+s+'px ui-monospace,Menlo,Consolas,monospace'}}g.textAlign=a;g.fillStyle='#000';g.fillText(t,x+2,y+2);g.fillStyle=c;g.fillText(t,x,y)}
-function capi(x,y,d,walk){
- g.save();g.translate(x|0,y|0);g.scale(d,1);
- const s=walk?Math.sin(T/3)*3:0;
- R(-13,-8+s/2,6,8-s/2,'#6b3f22');R(5,-8-s/2,6,8+s/2,'#6b3f22');
- R(-18,-24,32,18,'#b5743c');R(-14,-27,22,4,'#b5743c');R(-14,-10,26,4,'#d99b5f');
- R(4,-38,20,18,'#b5743c');R(18,-33,10,13,'#8d582f');R(25,-31,3,3,'#2a160a');
- R(6,-42,5,5,'#8d582f');R(15,-34,4,4,'#fff');R(17,-33,2,3,'#000');
- R(3,-21,14,4,'#e8303a');R(3,-18,5,8,'#e8303a');
- g.restore();
-}
-function pao(x,y){const b=Math.sin(T/10+x)*2;y+=b;R(x-7,y-5,14,10,'#e8a93a');R(x-5,y-7,10,14,'#e8a93a');R(x-4,y-5,7,6,'#ffd96b');R(x-2,y-3,3,2,'#fff3c0');R(x+2,y+2,3,2,'#b9721f')}
-function toucan(x,y){const w=Math.sin(T/5)*9;
- R(x-30,y+2,12,6,'#111');R(x-20,y-2,34,18,'#111');R(x+8,y-12,16,18,'#111');R(x+10,y-2,12,9,'#fff');R(x+22,y-10,20,8,'#ff9a1f');R(x+36,y-8,8,8,'#e8303a');R(x+16,y-8,4,4,'#3cf');R(x-12,y+1-Math.max(0,w),18,6+Math.abs(w),'#333')}
-function cloud(x,y){R(x,y+6,46,10,'#fff');R(x+8,y,22,8,'#fff');R(x+26,y+3,12,5,'#fff');R(x+4,y+16,36,3,'#cfe4ff')}
-function hill(x,h,c,c2){for(let i=0;i<h;i+=6){const w=20+i*1.7;R(x-w/2,GY-h+i,w,6,i<h*.35?c2:c)}}
-function novidades(){
- for(const [a,b,v] of esteiras){R(a,GY,b-a,10,'#111');for(let i=0;i<b-a;i+=16)R(a+((i-T)%(b-a)+(b-a))%(b-a),GY+3,7,4,'#ffd21f')}
- for(const x of molas){R(x-16,GY-8,32,4,'#e8303a');for(let i=0;i<2;i++)R(x-11,GY-4+i*3,22,2,'#eee')}
- for(const [a,b] of esp)for(let x=a;x<b-3;x+=9){R(x+3,GY-13,2,5,'#fff');R(x+2,GY-9,4,4,'#cfd8e8');R(x,GY-5,8,5,'#8a93a8')}
- for(const m of movs){if(m.gone)continue;const sh=m.t0?Math.sin(T*2)*2:0,y=m.cy;if(m.cr){R(m.cx+sh,y,m.w,8,'#a9682f');for(let i=6;i<m.w;i+=15)R(m.cx+sh+i,y,2,8,'#5a3a22')}else if(m.dy){R(m.cx,y,m.w,9,'#c7ccd8');R(m.cx+4,y+9,m.w-8,3,'#5a5f78');R(m.cx+m.w/2-2,y+12,4,VH-OY-y,'#5a5f7888')}else{R(m.cx,y,m.w,7,'#27b35a');R(m.cx+6,y+7,m.w-12,4,'#157a3a');R(m.cx+m.w-18,y-4,7,4,'#ff8ad0')}}
- for(const q of prensas){const y=pePrensa(q);R(q.x-6,-OY,12,y-30+OY,'#777d92');R(q.x-q.w/2,y-30,q.w,30,'#9aa0b4');R(q.x-q.w/2,y-6,q.w,6,'#e8303a');for(let i=0;i<q.w-8;i+=12)R(q.x-q.w/2+i+3,y-24,6,10,'#ffd21f')}
- for(const e of estal){if(e.y>=GY)continue;const sh=e.f&&T-e.f<=16?Math.sin(T*3)*2:0;R(e.x-9+sh,e.y-6,18,10,'#8d7fb0');R(e.x-6+sh,e.y+4,12,8,'#a898c8');R(e.x-2+sh,e.y+12,4,9,'#d8ccf0')}
-}
-function ratazana(){const x=rato,b=Math.sin(T/3)*2;R(x-90,GY-70+b,80,56,'#8a8fa8');R(x-40,GY-96+b,44,34,'#9a9aa8');R(x-42,GY-110+b,16,18,'#f4a6b8');R(x-8,GY-110+b,16,18,'#f4a6b8');R(x-22,GY-86+b,8,7,'#c00');R(x-4,GY-86+b,8,7,'#c00');R(x-16,GY-70+b,6,8,'#fff');R(x-6,GY-70+b,6,8,'#fff');R(x-6,GY-52,22,40,'#c0262c');for(let i=0;i<5;i++)R(x+12,GY-52+i*8,6+(T+i)%3*3,4,'#ddd');for(const d of [-86,-44]){R(x+d,GY-20,34,20,'#222');R(x+d+12,GY-12,10,6,'#666')}}
-function clima(L){
- if(L.rain)for(let i=0,n=VH/4.5|0;i<n;i++){const y=((i*61+T*7)%VH)-OY;R(((i*89-T*2)%W+W)%W,y,1,9,'#cdeaffaa')}
- if(L.wind&&T%300>140)for(let i=0;i<9;i++){const x=W-((T*(T%300>170?9:3)+i*173)%(W+80));R(x,40+i*21,T%300>170?34:12,2,'#fff9')}
- if(L.wind&&T%300>140&&T%300<=170)text('◀ LÁ VEM O VENTO',W/2,60,12,'#ffd96b');
- if(L.dark){const x=P.x-cam,y=P.y-22,r=g.createRadialGradient(x,y,50,x,y,190);r.addColorStop(0,'rgba(5,2,14,0)');r.addColorStop(1,'rgba(5,2,14,.9)');g.fillStyle=r;g.fillRect(0,-OY,W,VH);for(const f of foes)if(f.t==='morcego'){const fx=f.x-cam,fy=(f.yy||f.y)-13;R(fx-5,fy,3,3,'#f55');R(fx+3,fy,3,3,'#f55')}for(const e of estal)if(e.y<GY)R(e.x-cam-1,e.y+16,3,3,'#d8ccf0')}
-}
-function drawRun(){
- const L=LEVELS[level],gr=L.gr||['#3b2416','#22b32a'];R(0,-OY,W,VH,L.sky);
- if(L.gap){R(W-120,40-OY*.6,44,44,'#ffd96b')}
- for(let i=0,n=emPe?10:6;i<n;i++)cloud(((i*137-cam*.2)%640+640)%640-60,24+(i*53)%95-(emPe?OY*.8*(i%3)/2:0));
- for(let i=0;i<5;i++)hill(((i*190-cam*.45)%950+950)%950-150,70+(i%2)*40,L.hill?L.hill[0]:L.gap?'#6d2f3a':'#7b3b1c',L.hill?L.hill[1]:L.gap?'#8e4050':'#9a5128');
- g.save();g.translate(-(cam|0),0);
- let x=-200;for(const [a,b] of [...holes,[len+100,len+100]]){R(x,GY,a-x,VH-OY-GY,gr[0]);R(x,GY,a-x,9,gr[1]);for(let i=x+8;i<a-6;i+=23)if(i>cam-30&&i<cam+W){R(i,GY+4,7,5,'#178a1f');R(i+9,GY+20,4,3,'#5a3a22')}x=b}
- if(L.rain)for(const [a,b] of holes){R(a,GY+18,b-a,VH-OY-GY,'#2a8fb8');for(let i=a+6;i<b-10;i+=30)R(i+Math.sin(T/20)*4,GY+22,12,2,'#bdf')}
- novidades();
- for(const [px,py,w] of plats){R(px,py,w,10,'#c0262c');for(let i=4;i<w-5;i+=12)R(px+i,py+3,5,5,'#fff')}
- for(let m=850;m<len-200;m+=850){const c=chaoFirme(m);R(c,GY-60,3,60,'#eee');R(c+3,GY-60,22,14,checkpoint>=c?'#2fd34a':'#e8303a')}
- const fx=len-60;R(fx-26,GY-70,66,70,'#f4d9a0');R(fx-32,GY-86,78,18,'#c0262c');R(fx-4,GY-34,22,34,'#5a3a22');text('PADARIA',fx+7,GY-73,10);
- for(const i of items)pao(i.x,i.y);
- for(const f of foes){const y=f.yy||f.y;if(f.t==='sapo'){R(f.x-12,y-14,24,14,'#1f9d55');R(f.x-10,y-20,7,7,'#1f9d55');R(f.x+3,y-20,7,7,'#1f9d55');R(f.x-8,y-18,3,3,'#000');R(f.x+5,y-18,3,3,'#000');R(f.x-8,y-7,16,3,'#e9f7a0')}
-  else if(f.t==='morcego'){const w=Math.sin(T/3)*5;R(f.x-6,y-18,12,11,'#4b2a63');R(f.x-18,y-18+w,12,6,'#6d3f8f');R(f.x+6,y-18+w,12,6,'#6d3f8f');R(f.x-6,y-22,3,4,'#4b2a63');R(f.x+3,y-22,3,4,'#4b2a63');R(f.x-4,y-14,3,3,'#f55');R(f.x+2,y-14,3,3,'#f55')}
-  else{const w=Math.sin(T/2)*3;R(f.x-10,y-16,20,12,'#ffd21f');R(f.x-4,y-16,4,12,'#111');R(f.x+4,y-16,4,12,'#111');R(f.x-6,y-24+w,9,8,'#dff');R(f.x+3,y-24-w,9,8,'#dff')}}
- for(const s of shots){R(s.x-4,s.y-3,8,6,'#8b4a1b');R(s.x-2,s.y-2,3,2,'#d99b5f')}
- if(P.inv%10<5)capi(P.x,P.y,P.dir,P.on&&P.vx);
- if(L.chase)ratazana();
- for(const p of pops)text(p.t,p.x,p.y-(40-p.l)/2,11);
- g.restore();
- clima(L);
- // tela estreita: avisa quando a ratazana está perto mas fora do quadro
- if(L.chase&&rato+18<cam&&T%24<16){text('⚠ '+Math.max(1,Math.round((P.x-rato)/10))+'m',6,GY-60,13,'#ff6b6b','left')}
-}
-function drawSpace(){
- const L=LEVELS[level];
- if(L.river){R(0,-OY,W,VH,'#0e6f7f');R(0,-OY,W,30+OY,'#5fc3d8');for(let i=0;i<14;i++)R(((i*83-T*1.2)%W+W)%W,30+Math.sin(T/18+i)*3,26,3,'#d8fbff');for(let i=0;i<18;i++){const x=((i*61-T*1.6)%(W+40)+W+40)%(W+40)-20;R(x,H-22-(i%3)*9,5,30+(i%3)*9,'#14804a');R(((i*131-T*.8)%W+W)%W,(H-((T*.9+i*47)%H)),3,3,'#bff6ff')}R(0,H-10,W,VH-OY-H+10,'#7a5a30')}
- else{R(0,-OY,W,VH,L.storm?'#232a45':'#05030f');
- if(L.storm){for(let i=0;i<6;i++){const x=((i*137-T*1.1)%640+640)%640-60;R(x,28+(i*13)%22,70,16,'#525c80');R(x+12,20+(i*13)%22,36,10,'#646f96')}for(let i=0,n=VH/4.5|0;i<n;i++)R(((i*89-T*4)%W+W)%W,(i*61+T*8)%VH-OY,1,9,'#9fc0ff88')}
- else for(let i=0,n=VH/3.8|0;i<n;i++){const s=1+i%3;R(((i*97-T*s*.7)%W+W)%W,(i*61)%VH-OY,s>2?2:1,s>2?2:1,['#fff','#9cf','#fc9'][i%3])}}
- for(const r of raios){const t=T-r.t;if(t<=55){if(T%10<6){R(r.x-22,44-OY,3,VH-44,'#ffd21f99');R(r.x+19,44-OY,3,VH-44,'#ffd21f99');text('!',r.x,58,20,'#ffd21f')}}else{let x=r.x;for(let y=30-OY;y<VH-OY;y+=22){const n=r.x+(Math.round((y+OY)/22)%2?-10:10);R(Math.min(x,n),y,Math.abs(n-x)+5,5,'#fff');R(n,y,6,24,'#fff8a0');x=n}R(r.x-24,30-OY,48,VH,'#ffffff22')}}
- for(const t of troncos){R(t.x-38,t.y-9,76,18,'#8a5a2b');R(t.x-38,t.y-9,8,18,'#c99a5b');R(t.x-36,t.y-4,4,8,'#8a5a2b');for(let i=-20;i<32;i+=18)R(t.x+i,t.y-3,10,3,'#5a3a22')}
- for(const i of items)pao(i.x,i.y);
- for(const f of foes){const y=f.yy||f.y;if(L.river){const w=Math.sin(T/3+f.ph)*3;R(f.x-12,y-8,24,16,'#7f8fa8');R(f.x-12,y+1,20,7,'#e8503a');R(f.x+12,y-6+w,8,12,'#7f8fa8');R(f.x-10,y-4,4,4,'#fff');R(f.x-10,y-3,2,2,'#000');R(f.x-12,y+4,8,2,'#fff');continue}R(f.x-14,y-4,28,10,'#c0262c');R(f.x-8,y-10,16,7,'#ff8a2a');R(f.x-2,y-17,4,7,'#ffd21f');R(f.x-14,y+6,4,8,'#ddd');R(f.x+10,y+6,4,8,'#ddd');R(f.x-3,y-2,6,5,'#ffd21f')}
- if(boss){const {x,y,hp}=boss,h=T%8<4&&shots.some(s=>s.x>x-60);
-  R(x-52,y+14,104,18,'#8a8fa8');R(x-36,y+32,72,8,'#5a5f78');for(let i=0;i<5;i++)R(x-44+i*20,y+20,8,6,(T/8+i|0)%2?'#ff0':'#f33');
-  R(x-24,y-20,48,36,h?'#d8d8e0':'#9a9aa8');R(x-38,y-40,22,22,'#9a9aa8');R(x+16,y-40,22,22,'#9a9aa8');R(x-32,y-34,10,10,'#f4a6b8');R(x+22,y-34,10,10,'#f4a6b8');
-  R(x-16,y-10,9,8,'#fff');R(x+5,y-10,9,8,'#fff');R(x-13,y-8,5,5,'#c00');R(x+5,y-8,5,5,'#c00');R(x-5,y+4,10,7,'#f4a6b8');R(x-6,y+11,5,6,'#fff');R(x+1,y+11,5,6,'#fff');pao(x+44,y+4);
-  const bw=Math.min(200,W-60),by=emPe?topo()+44-OY:30;R((W-bw)/2,by,bw,8,'#400');R((W-bw)/2,by,bw*hp/60,8,'#f33');text('RATÃO',W/2,by+20,10)}
- for(const s of shots){R(s.x-9,s.y-1,14,3,'#ffd21f');R(s.x+3,s.y-3,5,7,'#ff8a2a')}
- for(const b of bad){R(b.x-5,b.y-5,10,10,'#f36');R(b.x-2,b.y-2,4,4,'#fff')}
- if(P.inv%10<5){if(L.river){capi(P.x,P.y+14,1,true);R(P.x-24,P.y+10,50,6,'#bff6ff66')}else{toucan(P.x,P.y+6);capi(P.x-4,P.y+6,1,false)}}
- for(const p of pops)text(p.t,p.x,p.y-(40-p.l)/2,11);
-}
-function topo(){return document.getElementById('sat').offsetHeight/ESC}
-function capa(){
- R(0,0,W,VH,'#3a1d05');const cy=VH/2,m=W/2;
- for(let i=0;i<24;i++){g.save();g.translate(m,cy-15);g.rotate(i/24*6.283+T/400);R(20,-5,Math.max(330,VH),10,'#4d2908');g.restore()}
- const o=emPe?cy-140:0;
- text('CAPIVARA',m,o+62,34,'#ffd96b');text('e o PÃO DE QUEIJO',m,o+90,20,'#ffd96b');
- g.save();g.translate(m-14,o+168);g.scale(1.8,1.8);capi(0,0,1,false);g.restore();g.save();g.translate(m+70,o+140);g.scale(2,2);pao(0,0);g.restore();
- const c=T%60<40?'#fff':'#ffd96b';
- if(emPe){text(salva?'TOQUE PARA CONTINUAR':'TOQUE PARA JOGAR',m,o+208,17,c);if(salva){text('FASE '+(salva+1),m,o+226,13,c);text('◀ começa do início',m,o+244,11,'#ffd96b')}
-  text('◀ ▶ andar · ▲ pular (2x)',m,o+268,12);text('✦ atirar paçoca',m,o+284,12);text('no voo: ▲ sobe, solte para descer',m,o+300,11)}
- else{text(salva?'TOQUE PARA CONTINUAR · FASE '+(salva+1):'TOQUE PARA JOGAR',m,204,15,c);if(salva)text('◀ começa do início',m,216,10,'#ffd96b');text('◀ ▶ andar · ▲ pular (2x) · ✦ atirar paçoca',m,228,10);text('no voo: ▲ sobe, solte para descer',m,242,10)}
- if(best)text('RECORDE '+best,m,topo()+18,11);
-}
-function hud(){
- const L=LEVELS[level];
- const barra=(x,y)=>{for(let i=0;i<12;i++)R(x+i*8,y,6,12,i<energy?(energy<5?'#f33':'#2fd34a'):'#0006')};
- const voo=L.type==='fly'&&state==='play'?Math.min(1,T/(L.dur*60)):-1;
- if(emPe){const t=topo();text('PONTOS '+score,10,t+20,14,'#ffb52a','left');text('ENERGIA',10,t+36,11,'#ffb52a','left');barra(62,t+26);
-  if(voo>=0){R(10,t+44,148,5,'#fff3');R(10,t+44,148*voo,5,'#ffd96b')}}
- else{text('PONTOS '+score,10,18,13,'#ffb52a','left');text('ENERGIA',372-folga,18,13,'#ffb52a','right');barra(378-folga,8);
-  if(voo>=0){R(180,10,110,6,'#fff3');R(180,10,110*voo,6,'#ffd96b')}}
-}
-function draw(){
- fit();
- if(state==='title'){capa();return}
- g.save();g.translate(0,OY);LEVELS[level].type==='run'?drawRun():drawSpace();g.restore();
- hud();
- const m=W/2,cy=emPe?VH*.4:135;
- if(msgT&&state==='play'){const n=LEVELS[level].n;if(emPe){const [a,b]=n.split(' · ');text(a,m,cy-52,13);text(b,m,cy-32,17)}else text(n,240,100,15);if(LEVELS[level].h)text(LEVELS[level].h,m,emPe?cy-10:120,11,'#ffd96b')}
- if(state!=='play'){R(0,0,W,VH,'#000a');
-  const t={over:['ACABOU A ENERGIA','toque para tentar de novo'],next:['FASE COMPLETA!','toque para continuar'],win:['O PÃO DE QUEIJO É SEU!','toque para voltar ao início']}[state];
-  text(t[0],m,cy-19,22,'#ffd96b');text('PONTOS '+score,m,cy+9,14);text(t[1],m,cy+41,12)}
-}
 let last=0,acc=0,parado=false;
 function loop(t){if(!parado)acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}document.body.classList.toggle('inicio',state==='title');document.body.classList.toggle('novo',!salva);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
@@ -339,7 +233,8 @@ window.Pausa&&Pausa({
  pausar:()=>{parado=true;for(const k in key)key[k]=0;ac&&ac.suspend()},
  continuar:()=>{parado=false;acc=0;ac&&ac.resume()},
  reiniciar:()=>{energy=12;load(level)},
- sair:()=>{state='title'}
+ sair:()=>{state='title'},
+ extras:[{rotulo:()=>'Efeitos: '+(leve?'leves':'completos'),fn:()=>{leve=!leve;try{localStorage.setItem('capi_leve',leve?1:0)}catch(_){}draw()}}]
 });
 </script>
 <script src="ideias.js" data-jogo="Capivara" defer></script>
