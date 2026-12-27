@@ -15,7 +15,7 @@ button:disabled{opacity:.45}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:#171d31e8;border-bottom:2px solid #50324d}
 #stats{display:flex;gap:4px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:700}
 #cmdf{display:flex;gap:6px}#cmdi{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:9px;border-radius:8px;border:2px solid #50324d;background:#141a30;color:#fff;user-select:text;-webkit-user-select:text}.cmdl{display:block;width:100%;text-align:left;margin:4px 0}.cmdl small{display:block;opacity:.8}#cmdr{font-weight:700;min-height:1.2em}#speed{display:flex;gap:4px;margin-top:5px}#speed .bvisitar{flex:2.3;max-width:96px;font-size:12px;font-weight:700}#speed button{flex:1;max-width:64px;min-width:0;min-height:34px;padding:2px}
-#alert{font-size:13px;color:#f6bd69;margin-top:4px;min-height:17px}
+#alert{font-size:13px;color:#f6bd69;margin-top:4px;min-height:17px}#alert:empty{display:none}
 #bottom{position:fixed;left:0;right:0;bottom:0;background:#171d31;border-top:2px solid #50324d;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;max-height:56%}
 #panel{overflow:auto;padding:8px;display:none;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #alca{display:none;flex:none;height:26px;align-items:center;justify-content:center;touch-action:none;cursor:grab}#alca i{width:48px;height:5px;border-radius:3px;background:#c8b38e;pointer-events:none}#bottom.solto #panel,#bottom.puxando #panel{flex:1 1 0}
@@ -111,7 +111,7 @@ const CAT={
  easel:{n:'Cavalete com tela',c:15000,solid:1,art:1,d:'Arte para apreciar'},
  sculpt:{n:'Escultura',c:30000,solid:1,art:1,d:'Arte para apreciar'},
  bench:{n:'Bancada de oficina',c:25000,solid:1,work:1,d:'Oficina paga (R$ 15 por pessoa)'},
- estacao_drinks:{n:'Estação de drinks',c:45000,solid:1,d:'Coqueteleira, garrafas e copos. Com ela e um balcão, a casa serve os sete drinks (receitas de jogo, fictícias)'},
+ estacao_drinks:{n:'Estação de drinks',c:45000,cat:'Mesas e balcão',solid:1,d:'Coqueteleira, garrafas e copos. Com ela e um balcão, a casa serve os sete drinks (receitas de jogo, fictícias)'},
  mesa_arte:{n:'Mesa de arte',c:35000,solid:1,artk:1,d:'Bancada com quatro banquinhos. O povo compra o kit de uma das 19 artes no balcão, senta, cria e leva a obra pra casa'},
  tenda_gazebo:{n:'Tenda gazebo 3x3',c:80000,cover:1,tenda:'gazebo',tam:[3,3],d:'Protege da chuva. Pode montar durante a festa'},
  tenda_arabe:{n:'Tenda árabe 4x4',c:150000,cover:1,tenda:'arabe',tam:[4,4],d:'Protege da chuva. Pode montar durante a festa'},
@@ -1631,7 +1631,7 @@ function extraAtt2(a,M,s,g,H){const {G,T,tex,panel,b,disc,textTex}=H,t=a.t,MT='#
 </script><script>/* items3d.js */
 // Modelos 3D dos itens novos (frente = +z)
 function extraModels(G,leafy,rnd,MODELS){
-const MT='#3a2c38',WD='#8a5a38',CR='#f0e6d2',PK='#e85a9c',TQ='#46d5c5',OR='#f6bd69',RD='#d9534a',GR='#35765b',VI='#8179ea',BL='#2f5d9b',BK='#231a22';
+const MT='#3a2c38',WD='#8a5a38',CR='#f0e6d2',PK='#e85a9c',TQ='#46d5c5',OR='#f6bd69',RD='#d9534a',GR='#35765b',VI='#8179ea',BL='#2f5d9b',BK='#231a22',YE='#f2c83c';
 const C=[PK,TQ,OR,VI,RD,CR];
 const legs=(M,w,d,h,c=MT,r=.025)=>{for(const a of [-1,1])for(const b of [-1,1])M.p(G.cyl(r,r,h,6),c,a*w/2,h/2,b*d/2)};
 const box=(M,c,w,h,d,x=0,y=0,z=0,ry=0,rx=0,rz=0)=>M.p(G.box(w,h,d),c,x,y,z,rx,ry,rz);
@@ -1748,7 +1748,7 @@ Object.assign(MODELS,{
  tower:M=>{for(let i=0;i<4;i++){box(M,'#24202c',.62-i*.04,.5,.5,0,.26+i*.5);M.p(G.tor(.16-i*.025,.025),i%2?TQ:VI,0,.26+i*.5,.26);cyl(M,'#111016',.14-i*.025,.03,0,.26+i*.5,.25,.08,16,1.57)}},
  subwoofer:M=>{box(M,'#1d1a24',.9,.7,.7,0,.36);M.p(G.tor(.26,.045),OR,0,.36,.36);cyl(M,'#111016',.23,.05,0,.36,.34,.14,20,1.57);sph(M,'#8d8a9a',.08,0,.36,.36,1,1,.5)},
  radiola:M=>{box(M,'#8a5a38',.8,.42,.4,0,.5);legs(M,.66,.3,.3,'#5a3424');box(M,'#d6be96',.3,.26,.02,-.2,.5,.21);cyl(M,BK,.15,.025,.17,.73);cyl(M,OR,.045,.01,.17,.75);for(let i=0;i<3;i++)sph(M,CR,.022,.06+i*.1,.45,.21)},
- discoball:M=>{MODELS.discoball_pe(M);globoBola(M,0,1.9,0)},
+ discoball:M=>{MODELS.discoball_pe(M);MODELS.globo_bola(M,0,1.9,0)},
  discoball_pe:M=>{cyl(M,MT,.025,2.3,.3,1.15);box(M,MT,.34,.03,.03,.15,2.28);cyl(M,MT,.16,.04,.3,.02);cyl(M,MT,.006,.2,0,2.18)},
  discoball_teto:M=>{box(M,MT,.3,.04,.3,0,2.6);cyl(M,MT,.008,.5,0,2.34)},
  torch:M=>{cyl(M,WD,.03,1.3,0,.65,0,.02,6);cyl(M,'#9f523c',.09,.16,0,1.36,0,.06);M.e(G.cone(.08,.26,8),'#ff8a30',0,1.57,0);M.e(G.cone(.05,.16,6),'#ffd23c',0,1.53,.02)},
@@ -2486,6 +2486,7 @@ const yz=(x,z,f)=>f?f*WH:yAt(x,z);
 // ---------- globo de discoteca: a bola gira e os reflexos correm pelo chão e pelas paredes (nada disso recebe toque)
 function globoBola(M,x,y,z){let q=9;const a_=()=>(q=(q*16807)%2147483647)/2147483647;M.p(G.sph(.2,12),'#8890a0',x,y,z);
  for(let i=0;i<120;i++){const a=a_()*6.28,b=Math.acos(2*a_()-1);M.e(G.box(.065,.065,.015),['#e8ecf4','#b8c0d0','#ffffff','#c8b8e8','#a8e0e8'][i%5],x+.21*Math.sin(b)*Math.cos(a),y+.21*Math.cos(b),z+.21*Math.sin(b)*Math.sin(a),b-1.57,1.57-a,0)}}
+MODELS.globo_bola=globoBola; // o modelo do item (items3d) não enxerga as funções daqui
 let globosG=null,globos=[],bolaProto=null;
 const reflexosOn=()=>{try{return localStorage.getItem('maracutaia-reflexos')!=='0'}catch(e){return true}};
 const calmo=()=>{try{if(sessionStorage.getItem('maracutaia-leve'))return true}catch(e){}return matchMedia('(prefers-reduced-motion: reduce)').matches};
