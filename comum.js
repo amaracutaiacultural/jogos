@@ -3,7 +3,9 @@
 (()=>{
 "use strict";
 if(window.SALAO)return;
-const eu=document.currentScript,base=new URL('.',eu.src).href,jogo=eu.dataset.jogo||'',titulo=jogo||eu.dataset.trava||'';
+const eu=document.currentScript,base=new URL('.',eu.src).href,titulo=eu.dataset.jogo||eu.dataset.trava||'',
+ /* o Rabo Solto às vezes carrega este arquivo pela conta dele, sem data-jogo */
+ jogo=eu.dataset.jogo||(/\/rabo\/(index\.html)?$/.test(location.pathname)?'Rabo Solto':'');
 const cfg={apiKey:'AIzaSyCeeirfLG-ofSp2uHe5y14iWBeJJ15e154',authDomain:'arte-e-caos.firebaseapp.com',projectId:'arte-e-caos',appId:'1:566310820406:web:6e7f3c5118ce82e4c91697'};
 function script(n){const tem=()=>window.firebase&&window.firebase[n];if(tem())return Promise.resolve();
  return new Promise((ok,no)=>{let s=document.querySelector('script[src*="firebase-'+n+'-compat"]');
@@ -122,9 +124,6 @@ const PROPRIOS=window.SALAO.PROPRIOS=['Arte & Caos','Bolha','Edgar Aventureiro',
 window.SALAO.SALAS=['Breu','Chumbo Grosso','Matiz','Miragem','Palavra-Chave','Mutirão',...PROPRIOS];
 window.SALAO.ler=t=>{const m=/^(nao:|pede:|sim:|novo:|vou:|fim:)?(.*?)(?:#([A-Za-z0-9]{4,6}))?$/.exec(t||''),tipo=(m[1]||'').slice(0,-1);return{tipo,nao:tipo==='nao',jogo:m[2],sala:m[3]||''}};
 window.SALAO.frase=v=>{const c=window.SALAO.ler(v.jogo);return v.nome+({nao:' não pode jogar '+c.jogo+' agora',pede:' quer entrar na sua sala de '+c.jogo,sim:' liberou sua entrada em '+c.jogo}[c.tipo]||' te chamou para jogar '+c.jogo)+(c.sala&&c.tipo!=='nao'&&!(c.tipo==='novo'&&SEMNUM.includes(c.jogo))?' · sala '+c.sala:'')};
-/* quem eu chamei e estou esperando aceitar (vale 10 minutos, neste aparelho) */
-window.SALAO.chamei={ler:()=>{try{const c=JSON.parse(localStorage.getItem('salao_chamei'));return c&&Date.now()-c.em<600000?c:null}catch(e){return null}},
- guarda:c=>{try{c?localStorage.setItem('salao_chamei',JSON.stringify({em:Date.now(),...c})):localStorage.removeItem('salao_chamei')}catch(e){}}};
 /* tela de "estou indo": aparece no mesmo instante do toque (tela(null) tira) */
 let cortina=null;
 const tela=window.SALAO.tela=(texto,botoes=[])=>{if(cortina){cortina.remove();cortina=null}if(!texto)return;
@@ -139,16 +138,80 @@ window.SALAO.ir=url=>{try{['br-host','br-sala','pc-host','pc-sala'].forEach(k=>s
  /* o Mar não vê o login do Salão: o apelido vai no endereço */
  if(/onrender\.com/.test(url)&&!url.includes('#')){let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}url+='#jogador='+encodeURIComponent(n||'Jogador')}
  location.href=url};
-/* a pessoa aceitou: se já estou na sala, libero; se não, abro a sala e libero quando ela existir */
-window.SALAO.vou=async(de,x,manda,apaga)=>{const c=window.SALAO.chamei.ler();
- const meu=c&&c.uid===de&&c.jogo===x.jogo;if(meu)window.SALAO.chamei.guarda(null);const some=apaga();if(!meu){await some;return false}
- tela((c.nome||'Seu amigo')+' aceitou! Abrindo '+x.jogo+'…');
- const libera=s=>manda(de,'sim:'+x.jogo+(s?'#'+s:'')).catch(()=>{}),aqui=x.jogo===jogo&&window.SALAO.salaAtual();
- if(aqui){await libera(aqui);tela(null);return true}
- const url=window.SALAO.destino({jogo:x.jogo,sala:''});
- if(window.SALAO.SALAS.includes(x.jogo)&&c.sala)window.SALAO.ir(url+'?criar='+c.sala+'&para='+encodeURIComponent(de));
- else{await libera('');window.SALAO.ir(url)}
- return true};
+/* sala em espera: os convites continuam valendo enquanto quem chamou joga outra coisa (guardado neste aparelho).
+   A sala do jogo só é aberta quando ele aceita quem topou. Estados de cada convidado:
+   chamado -> topou -> liberar (aceito, sala abrindo) -> dentro; ou fora */
+window.SALAO.chamei={ler:()=>null,guarda(){}}; /* só para uma página antiga ainda em cache */
+const S=window.SALAO.espera=(()=>{
+ const F='salao_chamei',VALE=900000,PEND=['chamado','topou','liberar'];
+ /* gente por sala, contando o dono (os mesmos limites de cada jogo) */
+ const LIMITE={'Breu':12,'Chumbo Grosso':12,'Matiz':10,'Miragem':10,'Palavra-Chave':16,'Bolha':8,'Rabo Solto':6,'Arte & Caos':8,'Mar Compartilhado':8,'Marinoca Fome Fome':8};
+ const ls=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+ const le=()=>{try{const c=JSON.parse(ls(F));return c&&c.gente&&Date.now()-c.em<VALE?c:null}catch(e){return null}};
+ const grava=c=>{try{c&&c.gente.some(g=>PEND.includes(g.st))?localStorage.setItem(F,JSON.stringify(c)):localStorage.removeItem(F)}catch(e){}pinta()};
+ const muda=(uid,de,para)=>{const c=le(),g=c&&c.gente.find(g=>g.uid===uid&&de.includes(g.st));if(g){g.st=para;grava(c)}};
+ const eu_=async()=>{const fb=await firebaseDoSalao(),a=fb.auth();return{fb,u:a.currentUser||await new Promise(ok=>{const p=a.onAuthStateChanged(x=>{if(x){setTimeout(()=>p());ok(x)}})})}};
+ /* apaga a resposta antiga dessa pessoa, para um "não" de antes não valer no convite novo */
+ const limpa=async de=>{try{const{fb,u}=await eu_();await fb.firestore().collection('salao_convites').doc(u.uid+'_'+de).delete()}catch(e){}};
+ const manda=async(para,texto)=>{const{fb,u}=await eu_();
+  return fb.firestore().collection('salao_convites').doc(para+'_'+u.uid).set({de:u.uid,para,nome:(ls('salao_apelido')||ls('salao_nome')||'Jogador').slice(0,24),jogo:texto.slice(0,40),em:fb.firestore.FieldValue.serverTimestamp()})};
+ const naMinha=c=>c.jogo===jogo&&window.SALAO.salaAtual();
+ const nomes=l=>l.map(g=>g.nome).join(', ').replace(/, ([^,]*)$/,' e $1');
+ let painel=null,aba=null,cartao=null,visto='',aberto=false,recado='';
+ const cancela=()=>{const c=le();if(c)c.gente.forEach(g=>{if(PEND.includes(g.st))manda(g.uid,'fim:'+c.jogo).catch(()=>{})});aberto=false;grava(null)};
+ const abre=async(j,pessoas)=>{await Promise.race([Promise.all(pessoas.map(p=>limpa(p.uid))),new Promise(ok=>setTimeout(ok,1500))]);let c=le();if(c&&c.jogo!==j){cancela();c=null}
+  if(!c)c={jogo:j,sala:window.SALAO.SALAS.includes(j)?String(Math.floor(1000+Math.random()*9000)):'',gente:[]};
+  c.em=Date.now();c.depois=false;aberto=true;recado='';
+  pessoas.forEach(p=>{c.gente=c.gente.filter(g=>g.uid!==p.uid);c.gente.push({uid:p.uid,nome:p.nome,st:'chamado'})});grava(c);
+  pessoas.forEach(p=>manda(p.uid,'novo:'+j+(c.sala?'#'+c.sala:'')).catch(()=>{recado='Não deu para enviar o convite para '+p.nome+'.';muda(p.uid,['chamado'],'fora');pinta()}))};
+ const vou=(de,x)=>{const c=le(),g=c&&c.jogo===x.jogo&&c.gente.find(g=>g.uid===de&&g.st==='chamado');if(!g)return;
+  g.st='topou';c.depois=false;c.em=Math.max(c.em,Date.now()-VALE+600000);grava(c);toca();sistema('topou-'+de,g.nome+' topou jogar '+c.jogo+'. Toque para aceitar.')};
+ const nao=de=>muda(de,PEND,'fora');
+ const recusar=()=>{const c=le();if(!c)return;c.gente.forEach(g=>{if(g.st==='topou'){g.st='fora';manda(g.uid,'nao:'+c.jogo).catch(()=>{})}});grava(c)};
+ /* manda quem foi aceito entrar na sala que está aberta aqui */
+ const libera=sala=>{const c=le();if(!c||c.jogo!==jogo)return;const l=c.gente.filter(g=>g.st==='liberar');if(!l.length)return;
+  l.forEach(g=>{g.st='dentro'});grava(c);l.forEach(g=>manda(g.uid,'sim:'+jogo+'#'+sala).catch(()=>muda(g.uid,['dentro'],'liberar')))};
+ const aceitar=async()=>{const c=le();if(!c)return;const lim=LIMITE[c.jogo];let vagas=lim?lim-1-c.gente.filter(g=>g.st==='dentro'||g.st==='liberar').length:99;
+  c.gente.forEach(g=>{if(g.st!=='topou')return;if(vagas>0){g.st='liberar';vagas--}else{g.st='fora';recado='A sala de '+c.jogo+' já está cheia para '+g.nome+'.';manda(g.uid,'nao:'+c.jogo).catch(()=>{})}});
+  const url=window.SALAO.destino({jogo:c.jogo,sala:''}),salas=window.SALAO.SALAS.includes(c.jogo),sala=naMinha(c);
+  if(sala){grava(c);return libera(sala)}
+  if(!salas){const l=c.gente.filter(g=>g.st==='liberar');l.forEach(g=>{g.st='dentro'});grava(c);tela('Abrindo '+c.jogo+'…');
+   await Promise.all(l.map(g=>manda(g.uid,'sim:'+c.jogo).catch(()=>{})));return c.jogo===jogo?tela(null):window.SALAO.ir(url)}
+  grava(c);if(c.gente.some(g=>g.st==='liberar')){tela('Abrindo a sala de '+c.jogo+'…');window.SALAO.ir(url+'?criar='+c.sala)}};
+ /* aparência: aba discreta na borda direita, painel da sala e o aviso de quem topou */
+ const CX='position:fixed;left:12px;right:12px;max-width:380px;margin:0 auto;padding:14px;border-radius:16px;border:2px solid #35d9ff;background:#1c1933;color:#fff;font:700 15px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px #0008;max-height:70vh;overflow:auto;';
+ const caixa=(tag,cls,css)=>{const t=document.createElement(tag);t.className=cls;t.style.cssText=css;['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown'].forEach(n=>t.addEventListener(n,e=>e.stopPropagation()));document.body.appendChild(t);return t};
+ const linha=(pai,texto,css)=>{const d=document.createElement('div');d.textContent=texto;if(css)d.style.cssText=css;pai.appendChild(d);return d};
+ const botao=(pai,texto,f,forte)=>{const b=document.createElement('button');b.type='button';b.textContent=texto;b.style.cssText='margin:8px 4px 0;min-height:44px;padding:0 14px;border:0;border-radius:12px;font:700 15px system-ui,sans-serif;cursor:pointer;'+(forte?'background:#ffe14d;color:#141021':'background:#ffffff22;color:#fff');b.onclick=()=>f(b);pai.appendChild(b);return b};
+ function pinta(){if(!document.body||!ls('salao_nome')||location.origin!==new URL(base).origin)return;const c=le();
+  const topou=c?c.gente.filter(g=>g.st==='topou'):[],dentro=c?naMinha(c):'',mostra=!!c&&topou.length>0&&!c.depois;
+  const k=mostra?topou.map(g=>g.uid).join()+'|'+!!dentro:'';
+  if(k!==visto){visto=k;if(cartao){cartao.remove();cartao=null}
+   if(mostra){const nasceu=Date.now(),toque=f=>()=>{if(Date.now()-nasceu>600)f()}; /* não vale toque dado sem querer quando o aviso surge */
+    cartao=caixa('div','salao-convite salao-topou',CX+'top:calc(10px + env(safe-area-inset-top));z-index:2147483250');
+    linha(cartao,nomes(topou)+(topou.length>1?' toparam':' topou')+' jogar '+c.jogo+'!');
+    if(!dentro&&jogo&&jogo!==c.jogo)linha(cartao,'Aceitando, você sai de '+jogo+'.','font-weight:400;font-size:13px;opacity:.8');
+    botao(cartao,dentro?'✔ Deixar entrar':'✔ Aceitar e jogar',toque(aceitar),true);
+    botao(cartao,'Depois',toque(()=>{const n=le();if(n){n.depois=true;grava(n)}}));botao(cartao,'Recusar',toque(recusar))}}
+  if(!c){aberto=false;if(aba){aba.remove();aba=null}if(painel){painel.remove();painel=null}return}
+  if(!aba||!aba.isConnected){aba=caixa('button','salao-aba','position:fixed;right:0;top:24%;z-index:2147482400;writing-mode:vertical-rl;min-width:24px;min-height:96px;padding:8px 3px;border:1px solid #35d9ff;border-right:0;border-radius:10px 0 0 10px;background:#1c1933d9;color:#fff;font:700 11px system-ui,sans-serif;cursor:pointer');aba.type='button';aba.onclick=()=>{aberto=!aberto;pinta()}}
+  aba.textContent=topou.length?'● '+topou.length+' esperando você':'● sala aberta';aba.style.color=topou.length?'#ffe14d':'#fff';
+  const p=JSON.stringify([aberto,c.jogo,c.sala,c.gente,!!dentro,recado]);if(painel&&painel.dataset.p===p)return;
+  if(painel){painel.remove();painel=null}if(!aberto||mostra)return;
+  painel=caixa('div','salao-sala',CX+'bottom:calc(76px + env(safe-area-inset-bottom));z-index:2147483200');painel.dataset.p=p;
+  linha(painel,'Sala aberta · '+c.jogo);
+  c.gente.forEach(g=>linha(painel,g.nome+': '+{chamado:'ainda não respondeu',topou:'topou ✔',liberar:'entrando…',dentro:'entrou',fora:'não vem'}[g.st],'font-weight:400'));
+  linha(painel,recado||'Pode jogar outra coisa: quando alguém topar, aviso aqui. Vale por 15 minutos, com o Pisca Games aberto.','font-weight:400;font-size:13px;opacity:.8;margin-top:6px');
+  if(topou.length)botao(painel,'✔ Aceitar quem topou',aceitar,true);
+  if(c.sala&&!window.SALAO.SEMNUM.includes(c.jogo)){const n=dentro||c.sala,url=window.SALAO.destino({jogo:c.jogo,sala:''}),t='Entre na minha sala de '+c.jogo+' (número '+n+'): '+url+(/onrender/.test(url)?'?sala=':'?entrar=')+n;
+   linha(painel,'Número da sala: '+n,'margin-top:8px;letter-spacing:1px');
+   botao(painel,'📤 Compartilhar',()=>navigator.share?navigator.share({text:t}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener'));
+   if(!dentro)botao(painel,'🚪 Abrir a sala já',()=>window.SALAO.ir(url+'?criar='+c.sala))}
+  botao(painel,'✖ Cancelar sala',cancela);botao(painel,'Fechar',()=>{aberto=false;pinta()})}
+ addEventListener('storage',e=>{if(e.key===F)pinta()});addEventListener('DOMContentLoaded',pinta);setTimeout(pinta);setInterval(pinta,2000);
+ return{abre,vou,nao,libera,cancela,pinta,pendente:()=>{const c=le();return!!c&&c.jogo===jogo&&c.gente.some(g=>g.st==='liberar')}};
+})();
+window.SALAO.vou=(de,x,manda,apaga)=>{S.vou(de,x);return Promise.resolve(apaga())};
 /* aceitei um convite "novo": aviso quem chamou e já vou para o jogo; a tela de lá espera a sala abrir.
    Quem convidou é sempre o dono da sala (?criar=); quem aceitou só entra (?entrar=) */
 window.SALAO.aceito=async(v,x,manda,apaga,url)=>{tela('Aceito! Indo para '+x.jogo+'…');window.SALAO.pedi(v.de);
@@ -161,14 +224,14 @@ window.SALAO.aceito=async(v,x,manda,apaga,url)=>{tela('Aceito! Indo para '+x.jog
 window.SALAO.cancelou=v=>{if(!window.SALAO.pedido(v.de))return;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])};
 /* pedido de entrada: guarda quem eu pedi, para só entrar sozinho na sala que eu mesmo pedi */
 window.SALAO.pedi=uid=>{try{localStorage.setItem('salao_pedi',JSON.stringify({uid,em:Date.now()}))}catch(e){}};
-window.SALAO.pedido=uid=>{try{const p=JSON.parse(localStorage.getItem('salao_pedi'));return!!p&&p.uid===uid&&Date.now()-p.em<180000}catch(e){return false}};
+window.SALAO.pedido=uid=>{try{const p=JSON.parse(localStorage.getItem('salao_pedi'));return!!p&&p.uid===uid&&Date.now()-p.em<900000}catch(e){return false}};
 window.SALAO.esquece=()=>{try{localStorage.removeItem('salao_pedi');sessionStorage.removeItem('salao_espero')}catch(e){}};
 /* código da sala em que este jogo está agora ('' = na tela inicial ou sozinho). "code" é a variável dos próprios jogos */
 window.SALAO.salaAtual=()=>{try{if(typeof window.SALA_ATUAL==='function'){const c=String(window.SALA_ATUAL()||'');return/^[A-Za-z0-9]{4,6}$/.test(c)?c:''}if(!window.SALAO.SALAS.includes(jogo))return'';const b=document.getElementById('bCreate');if(b&&b.offsetParent)return'';/* Breu e Palavra-Chave guardam o código dentro de um bloco: aí vale o que o saguão mostra */
  const n=typeof code==='string'?code:((document.getElementById('lCode')||{}).textContent||'');return/^\d{4}$/.test(n)&&n!=='0000'?n:''}catch(e){return''}};
-window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();
- if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
-  .then(r=>r.showNotification('Pisca Games',{body:window.SALAO.frase(v),tag:'convite-'+id,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})};
+function sistema(tag,texto){if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
+  .then(r=>r.showNotification('Pisca Games',{body:texto,tag,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})}
+window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();sistema('convite-'+id,window.SALAO.frase(v))};
 const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
@@ -180,18 +243,19 @@ function naSala(sala,criar){let n=0;
   if(!nm.value.trim()){let v='';try{v=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}poe(nm,(v||'Jogador').slice(0,nm.maxLength>0?nm.maxLength:12))}
   if(criar)window.SALAO_SALA=sala;else poe(cod,sala);
   tela(null);b.click()},100)}
+const logadoNome=()=>{try{return localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){return''}};
 /* entra na sala que o dono acabou de abrir */
 const entra=sala=>PROPRIOS.includes(jogo)?location.replace(window.SALAO.destino({jogo,sala})):naSala(sala);
 (()=>{const q=new URLSearchParams(location.search),criar=q.get('criar'),sala=criar||q.get('entrar'),proprio=PROPRIOS.includes(jogo);
  let e=null;try{e=JSON.parse(sessionStorage.getItem('salao_espero'));sessionStorage.removeItem('salao_espero')}catch(x){}
  const para=q.get('para');if(criar&&para)try{sessionStorage.setItem('salao_avisar',JSON.stringify({para,em:Date.now()}))}catch(x){}
  try{anfitriao=!!sessionStorage.getItem('salao_avisar')}catch(x){}
- const vale=!!e&&e.jogo===jogo&&Date.now()-e.em<180000;
+ const vale=!!e&&e.jogo===jogo&&Date.now()-e.em<900000;
  if(proprio){if(sala||!vale)return}
  else{if(!/^\d{4}$/.test(sala||''))return;history.replaceState(null,'',location.pathname);if(criar||!vale||e.sala!==sala)return naSala(sala,!!criar)}
- espero=e;const sair=()=>{espero=null;window.SALAO.esquece();tela(null)},quem=e.nome||'seu amigo';
+ espero=e;const sair=()=>{espero=null;window.SALAO.esquece();tela(null);firebaseDoSalao().then(fb=>{const u=fb.auth().currentUser;if(u)return fb.firestore().collection('salao_convites').doc(e.de+'_'+u.uid).set({de:u.uid,para:e.de,nome:(logadoNome()||'Jogador').slice(0,24),jogo:('nao:'+jogo).slice(0,40),em:fb.firestore.FieldValue.serverTimestamp()})}).catch(()=>{})},quem=e.nome||'seu amigo';
  tela('Entrando na sala de '+quem+'…',[['Cancelar',sair]]);
- setTimeout(()=>{if(espero)tela(quem+' ainda não abriu a sala.',[...(SEMNUM.includes(jogo)?[]:[['Tentar entrar',()=>{espero=null;tela(null);entra(e.sala)}]]),['Cancelar',sair]])},20000)})();
+ setTimeout(()=>{if(espero)tela('Avisei '+quem+'. Assim que aceitar, a sala abre e você entra sozinho.',[...(SEMNUM.includes(jogo)?[]:[['Tentar entrar',()=>{espero=null;tela(null);entra(e.sala)}]]),['Cancelar',sair]])},20000)})();
 /* botão para autorizar, só no Salão */
 if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=document.createElement('button');b.type='button';b.textContent='🔔 Ativar avisos de convite';
  b.style.cssText='margin-right:auto;min-height:44px;font:bold 14px system-ui;padding:10px 14px;border:0;border-radius:10px;background:#3ee0ff;color:#12072a';
@@ -253,8 +317,12 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
    if(Date.now()-quando>900000||(!x.tipo||x.tipo==='pede'||x.tipo==='novo')&&!window.SALAO.aceita())return;
    const ref=fb.firestore().collection('salao_convites').doc(d.id),apaga=()=>ref.delete().catch(()=>{});
    if(x.tipo==='sim'){if(espero&&espero.de===v.de&&x.jogo===jogo){const sala=x.sala||espero.sala;espero=null;window.SALAO.esquece();apaga();tela('Entrando na sala '+sala+'…');entra(sala);return}
-    if(window.SALAO.pedido(v.de)){window.SALAO.esquece();if(!x.sala&&x.jogo===jogo)return void apaga();tela('Entrando em '+x.jogo+'…');apaga().then(()=>window.SALAO.ir(window.SALAO.destino(x)))}return}
-   if(x.tipo==='vou'){if(Date.now()-quando<180000)window.SALAO.vou(v.de,x,manda,apaga);return}
+    if(window.SALAO.pedido(v.de)){window.SALAO.esquece();if(!x.sala&&x.jogo===jogo)return void apaga();
+     const vai=()=>{tela('Entrando em '+x.jogo+'…');apaga().then(()=>window.SALAO.ir(window.SALAO.destino(x)))};
+     /* se entretanto fui jogar outra coisa, pergunta antes de me tirar de lá */
+     if(jogo===x.jogo)vai();else{toca();tela(v.nome+' abriu a sala de '+x.jogo+'. Entrando, você sai de '+jogo+'.',[['Entrar agora',vai],['Agora não',()=>{tela(null);apaga()}]])}}return}
+   if(x.tipo==='vou'){window.SALAO.vou(v.de,x,manda,apaga);return}
+   if(x.nao){S.nao(v.de);if(espero&&espero.de===v.de){espero=null;window.SALAO.esquece();tela(v.nome+' não pode jogar agora.',[['Ok',()=>tela(null)]]);apaga();return}}
    if(x.tipo==='fim'){if(espero&&espero.de===v.de){espero=null;window.SALAO.esquece();tela(v.nome+' cancelou o convite.',[['Ok',()=>tela(null)]])}else window.SALAO.cancelou(v);document.querySelectorAll('.salao-convite').forEach(t=>{if(t.dataset.de===v.de)t.remove()});apaga();return}
    if(x.tipo==='pede'&&(x.jogo!==jogo||!window.SALAO.salaAtual()))return;
    const k='aviso_'+d.id+'_'+(v.em&&v.em.seconds||'');let ja='';try{ja=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}if(ja)return;
@@ -282,7 +350,7 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
   if(estado()!==antes){avisa();ouve()}
   /* o Salão (em outra aba) precisa saber o número para aceitar pedidos; quem chamei só entra quando a sala existe */
   try{if(sala){localStorage.setItem('salao_sala',JSON.stringify({jogo,sala,em:Date.now()}));const a=JSON.parse(sessionStorage.getItem('salao_avisar'));
-     if(a){sessionStorage.removeItem('salao_avisar');anfitriao=false;if(Date.now()-a.em<300000)manda(a.para,'sim:'+jogo+'#'+sala).catch(()=>{})}}
+     if(a){sessionStorage.removeItem('salao_avisar');anfitriao=false;if(Date.now()-a.em<300000)manda(a.para,'sim:'+jogo+'#'+sala).catch(()=>{})}S.libera(sala)}
    else if((JSON.parse(localStorage.getItem('salao_sala'))||{}).jogo===jogo)localStorage.removeItem('salao_sala')}catch(e){}
   const visivel=!!sala&&[...document.querySelectorAll('div,span,b,strong,p,h1,h2,h3')].find(e=>!e.childElementCount&&e.getClientRects().length&&e.textContent.trim()===sala);
   if(chamar&&!chamar.isConnected)chamar=null;
@@ -295,6 +363,6 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
    else{let a=visivel;while(a.parentElement&&a.parentElement!==document.body){const p=getComputedStyle(a.parentElement);if(getComputedStyle(a).display!=='inline'&&!(/flex/.test(p.display)&&/row/.test(p.flexDirection))&&!/grid/.test(p.display))break;a=a.parentElement}a.after(chamar)}}
   if(!mostra&&chamar){chamar.remove();chamar=null}if(!sala&&folha){folha.remove();folha=null}};
  /* dono de sala por convite: olha a cada 0,2 s para chamar o convidado assim que a sala abre */
- let pressa=0;const ja=()=>{clearInterval(pressa);let n=0;pressa=setInterval(()=>{if(!anfitriao||++n>150)return clearInterval(pressa);if(window.SALAO.salaAtual())olha()},200)};
- auth.onAuthStateChanged(x=>{u=x;avisa();ouve();if(u&&anfitriao)ja()});setInterval(olha,2000);setInterval(avisa,60000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),anfitriao||espero?0:700);
+ let pressa=0;const ja=()=>{clearInterval(pressa);let n=0;pressa=setInterval(()=>{if(!(anfitriao||S.pendente())||++n>150)return clearInterval(pressa);if(window.SALAO.salaAtual())olha()},200)};
+ auth.onAuthStateChanged(x=>{u=x;avisa();ouve();if(u&&(anfitriao||S.pendente()))ja()});setInterval(olha,2000);setInterval(avisa,60000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),anfitriao||espero||S.pendente()?0:700);
 })();
