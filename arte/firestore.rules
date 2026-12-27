@@ -1,9 +1,4 @@
 rules_version = '2';
-// Arte & Caos. Coleção artistas/{uid}: {nome, vitorias, partidas, obras, em}.
-// Sem e-mail, foto ou nome do Google: o que está aqui é público (ranking).
-// Limite honesto: o placar é informado pelo próprio aparelho. As regras seguram o ritmo
-// (+1 por vez, no máximo a cada 5 s), mas não provam que a partida aconteceu. Para isso,
-// só o servidor do jogo online gravando os pontos.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /artistas/{uid} {
@@ -25,9 +20,8 @@ service cloud.firestore {
         && request.resource.data.vitorias == 0 && request.resource.data.partidas == 0
         && request.resource.data.obras == 0 && request.resource.data.em == request.time;
       allow update: if dono() && formato(request.resource.data) && (
-        // só o apelido
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome'])
-        || // só a pontuação
+        ||
         (request.resource.data.nome == resource.data.nome
           && request.resource.data.em == request.time
           && request.time > resource.data.em + duration.value(5, 's')
@@ -35,48 +29,10 @@ service cloud.firestore {
       );
       allow delete: if dono();
     }
-
-    // Salão de Jogos: notas, presença e caixa de ideias
-    match /salao_notas/{id} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null
-        && id == request.resource.data.jogo + '_' + request.auth.uid
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['jogo','uid','nome','nota','texto','em'])
-        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.nota is int && request.resource.data.nota >= 1 && request.resource.data.nota <= 5
-        && request.resource.data.texto is string && request.resource.data.texto.size() <= 280
-        && request.resource.data.em == request.time;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
-    }
-    match /salao_online/{uid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nome','em','jogo'])
-        && request.resource.data.get('jogo','').size() <= 40
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.em == request.time;
-      allow delete: if request.auth != null && request.auth.uid == uid;
-    }
-    // ideias: qualquer um envia; só o dono lê, no console do Firebase
-    match /salao_ideias/{id} {
-      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['jogo','texto','nome','em'])
-        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
-        && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.em == request.time;
-    }
-    match /salao_convites/{id} {
-      allow read, delete: if request.auth != null && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
-      allow create, update: if request.auth != null
-        && id == request.resource.data.para + '_' + request.auth.uid
-        && request.resource.data.de == request.auth.uid
-        && request.resource.data.keys().hasOnly(['de','para','nome','jogo','em'])
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
-        && request.resource.data.em == request.time;
-    }
+    match /salao_notas/{id} { allow read: if request.auth != null; allow create, update: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['jogo','uid','nome','nota','texto','em']) && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.nota is int && request.resource.data.nota >= 1 && request.resource.data.nota <= 5 && request.resource.data.texto is string && request.resource.data.texto.size() <= 280 && request.resource.data.em == request.time; allow delete: if request.auth != null && resource.data.uid == request.auth.uid; }
+    match /salao_online/{uid} { allow read: if request.auth != null; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['nome','em','jogo','aceita']) && request.resource.data.get('aceita',true) is bool && request.resource.data.get('jogo','').size() <= 40 && request.resource.data.get('jogo','') is string && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.em == request.time; allow delete: if request.auth != null && request.auth.uid == uid; }
+    match /salao_ideias/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['jogo','texto','nome','em']) && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600 && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.em == request.time; }
+    match /salao_convites/{id} { allow read, delete: if request.auth != null && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid); allow create, update: if request.auth != null && id == request.resource.data.para + '_' + request.auth.uid && request.resource.data.de == request.auth.uid && request.resource.data.keys().hasOnly(['de','para','nome','jogo','em']) && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.em == request.time; }
     // pontos e skins da loja: cada pessoa só lê e grava o próprio documento
     match /lojas/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
@@ -86,46 +42,8 @@ service cloud.firestore {
         && request.resource.data.em == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
-    match /salao_pontos/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['jogo','uid','nome','partidas','vitorias','em'])
-        && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.partidas is int && request.resource.data.vitorias is int
-        && request.resource.data.partidas >= 0 && request.resource.data.partidas <= 20
-        && request.resource.data.vitorias >= 0 && request.resource.data.vitorias <= request.resource.data.partidas
-        && request.resource.data.em == request.time;
-      allow update: if request.auth != null && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','partidas','vitorias','em'])
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
-        && request.resource.data.partidas is int && request.resource.data.vitorias is int
-        && request.resource.data.partidas >= resource.data.partidas && request.resource.data.partidas <= resource.data.partidas + 20
-        && request.resource.data.vitorias >= resource.data.vitorias && request.resource.data.vitorias <= request.resource.data.partidas
-        && request.resource.data.em == request.time;
-    }
-    // Rabo Solto (site): pontos e loja de cada conta
-    match /rabo_jogadores/{uid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nome','comprados','veste','em','pontos','total','vitorias','partidas','quedas','dano','acertos','tiros','maior'])
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 12
-        && request.resource.data.get('comprados',[]) is list && request.resource.data.get('comprados',[]).size() <= 200
-        && request.resource.data.get('veste',{}) is map && request.resource.data.get('veste',{}).size() <= 20
-        && request.resource.data.get('pontos',0) is int && request.resource.data.get('pontos',0) >= 0 && request.resource.data.get('pontos',0) <= 100000000
-        && request.resource.data.get('total',0) is int && request.resource.data.get('total',0) >= 0 && request.resource.data.get('total',0) <= 100000000
-        && request.resource.data.get('vitorias',0) is int && request.resource.data.get('vitorias',0) >= 0 && request.resource.data.get('vitorias',0) <= 100000000
-        && request.resource.data.get('partidas',0) is int && request.resource.data.get('partidas',0) >= 0 && request.resource.data.get('partidas',0) <= 100000000
-        && request.resource.data.get('quedas',0) is int && request.resource.data.get('quedas',0) >= 0 && request.resource.data.get('quedas',0) <= 100000000
-        && request.resource.data.get('dano',0) is int && request.resource.data.get('dano',0) >= 0 && request.resource.data.get('dano',0) <= 100000000
-        && request.resource.data.get('acertos',0) is int && request.resource.data.get('acertos',0) >= 0 && request.resource.data.get('acertos',0) <= 100000000
-        && request.resource.data.get('tiros',0) is int && request.resource.data.get('tiros',0) >= 0 && request.resource.data.get('tiros',0) <= 100000000
-        && request.resource.data.get('maior',0) is int && request.resource.data.get('maior',0) >= 0 && request.resource.data.get('maior',0) <= 100000000;
-      match /historico/{h} {
-        allow read, create: if request.auth != null && request.auth.uid == uid;
-      }
-    }
+    match /salao_pontos/{id} { allow read: if request.auth != null; allow create: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['jogo','uid','nome','partidas','vitorias','em']) && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.partidas is int && request.resource.data.vitorias is int && request.resource.data.partidas >= 0 && request.resource.data.partidas <= 20 && request.resource.data.vitorias >= 0 && request.resource.data.vitorias <= request.resource.data.partidas && request.resource.data.em == request.time && request.resource.data.jogo.matches('perfil|(tempo:(@[0-9]{6}:)?)?(orixa-dll|arte-caos|bolha|rabo-solto|mar-compartilhado|chumbo-grosso|breu|palavra-chave|miragem|matiz|mutirao|maracutaia-tycoon|edgar-aventureiro|marinoca-fome-fome|capivara|empilha)'); allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','partidas','vitorias','em']) && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.partidas is int && request.resource.data.vitorias is int && request.resource.data.partidas >= resource.data.partidas && request.resource.data.partidas <= resource.data.partidas + 20 && request.resource.data.vitorias >= resource.data.vitorias && request.resource.data.vitorias <= request.resource.data.partidas && request.resource.data.em == request.time && (request.resource.data.partidas == resource.data.partidas || request.time > resource.data.em + duration.value(30, 's')); }
+    match /rabo_jogadores/{uid} { allow read: if request.auth != null; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['nome','comprados','veste','em','pontos','total','vitorias','partidas','quedas','dano','acertos','tiros','maior']) && request.resource.data.nome is string && request.resource.data.nome.size() <= 12 && request.resource.data.get('comprados',[]).size() <= 200 && request.resource.data.get('veste',{}).size() <= 20 && request.resource.data.total is int && request.resource.data.total >= 0 && request.resource.data.total <= 100000000 && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 100000000 && request.resource.data.vitorias is int && request.resource.data.vitorias >= 0 && request.resource.data.vitorias <= 100000000 && request.resource.data.partidas is int && request.resource.data.partidas >= 0 && request.resource.data.partidas <= 100000000 && request.resource.data.get('comprados',[]) is list && request.resource.data.get('veste',{}) is map && request.resource.data.get('quedas',0) is int && request.resource.data.get('dano',0) is int && request.resource.data.get('acertos',0) is int && request.resource.data.get('tiros',0) is int && request.resource.data.get('maior',0) is int; match /historico/{h} { allow read, create: if request.auth != null && request.auth.uid == uid; } }
     // Maracutaia Tycoon: recordes (cada um grava só o próprio)
     match /salao_recordes/{id} {
       allow read: if request.auth != null;
@@ -142,6 +60,33 @@ service cloud.firestore {
         && request.resource.data.noites is int && request.resource.data.noites >= 0 && request.resource.data.noites <= 100000
         && request.resource.data.em == request.time;
     }
-    // todo o resto: negado
+    match /salao_chat/{id} { allow list: if request.auth != null && request.query.limit <= 100; allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid','nome','texto','em']) && request.resource.data.uid == request.auth.uid && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.texto is string && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 200 && request.resource.data.em == request.time; allow delete: if request.auth != null && resource.data.uid == request.auth.uid; }
+    match /salao_perfis/{uid} { allow get: if request.auth != null; allow list: if request.auth != null && request.query.limit <= 200; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['foto','bio','em']) && request.resource.data.foto is string && request.resource.data.foto.size() <= 40000 && (request.resource.data.foto == '' || request.resource.data.foto.matches('data:image/jpeg;base64,.*')) && request.resource.data.bio is string && request.resource.data.bio.size() <= 80 && request.resource.data.em == request.time; allow delete: if request.auth != null && request.auth.uid == uid; }
+
+    // Tycoon: retrato da casa para visitas (cada um grava e apaga só o próprio)
+    match /salao_casas/{uid} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 50;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome','casa','fama','tam','noites','truque','dados','em'])
+        && request.resource.data.keys().hasAll(['nome','casa','fama','tam','noites','truque','dados','em'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() >= 1 && request.resource.data.nome.size() <= 24
+        && request.resource.data.casa is string && request.resource.data.casa.size() <= 40
+        && request.resource.data.fama is int && request.resource.data.fama >= 0 && request.resource.data.fama <= 100
+        && request.resource.data.tam is int && request.resource.data.tam >= 0 && request.resource.data.tam <= 100000
+        && request.resource.data.noites is int && request.resource.data.noites >= 0 && request.resource.data.noites <= 100000
+        && request.resource.data.truque is bool
+        && request.resource.data.dados is string && request.resource.data.dados.size() <= 60000
+        && request.resource.data.em == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+
+      match /curtidas/{quem} {
+        allow read: if request.auth != null && (request.method == 'get' || request.query.limit <= 100);
+        allow create: if request.auth != null && request.auth.uid == quem && quem != uid
+          && request.resource.data.keys().hasOnly(['em'])
+          && request.resource.data.em == request.time;
+        allow delete: if request.auth != null && request.auth.uid == quem;
+      }
+    }
   }
 }
