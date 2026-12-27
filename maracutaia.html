@@ -49,6 +49,11 @@ body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style){
 .tutmark{outline:3px solid #fff!important;outline-offset:1px;animation:tp .8s ease-in-out infinite alternate}@keyframes tp{from{box-shadow:0 0 0 2px #f6bd69}to{box-shadow:0 0 0 9px #f6bd6955}}
 details{border-bottom:1px solid #ffffff20}summary{padding:10px 0;font-weight:700;cursor:pointer}details p{margin:0 0 10px}
 @media(max-width:380px){#speed button{font-size:12px}}
+#visbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:#171d31f2;border-top:2px solid #50324d;text-align:center;overflow-wrap:anywhere}#visbar .vb{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+body.visita #visbar{display:block}body.visita :is(#hud,#bottom,#bbar,#tut,#bdica,#zoom [data-a=foto],#alca,.ij-b){display:none!important}
+body.visita #andar{top:calc(env(safe-area-inset-top) + 10px)!important;margin-top:0!important}body.visita #zoom{top:calc(env(safe-area-inset-top) + 10px)!important;bottom:auto!important;margin-top:0!important;right:8px!important}
+.vis{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ffffff18;text-align:left}.vis>div{min-width:0;overflow-wrap:anywhere}.vis small{display:block}
+.vform input[type=text]{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;padding:9px;margin:3px 0;border-radius:8px;border:2px solid #50324d;background:#141a30;color:#fff;user-select:text;-webkit-user-select:text}
 @media(max-height:500px){#zoom{top:auto;bottom:calc(env(safe-area-inset-bottom) + 62px);margin:0;display:grid;grid-template-columns:repeat(4,44px)}#zoom button{min-height:38px}}
 @media(max-height:500px) and (min-width:800px){#zoom{bottom:10px}}
 #erro{position:fixed;left:12px;right:12px;top:38%;max-width:360px;margin:0 auto;display:none;z-index:50;background:#232b47;border:2px solid #f6bd69;border-radius:12px;padding:14px;text-align:center}#erro button{margin:4px}
@@ -58,7 +63,7 @@ details{border-bottom:1px solid #ffffff20}summary{padding:10px 0;font-weight:700
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
-<div id="bbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button><button id="bcheia" data-a="cheia" title="Tela cheia" aria-label="Tela cheia">⛶<small>cheia</small></button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
+<div id="bbar"></div><div id="visbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button><button id="bcheia" data-a="cheia" title="Tela cheia" aria-label="Tela cheia">⛶<small>cheia</small></button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
 <div id="bottom"><div id="alca" role="button" aria-label="Arraste para subir ou descer o painel"><i></i></div><div id="panel"></div><div id="tabs"></div></div>
 <div id="fotobar"><button data-r="-1" aria-label="Girar a casa">⟲</button><button data-r="1" aria-label="Girar a casa">⟳</button><button data-z="0.77" aria-label="Afastar">－</button><button data-z="1.3" aria-label="Aproximar">＋</button><button class="go" data-a="ftirar">📷 Tirar</button><button data-a="fsair" aria-label="Sair do modo foto">✕</button></div>
 <div id="modal"><div id="mbox"></div></div>
@@ -2041,11 +2046,11 @@ const $=id=>document.getElementById(id), cv=$('c');
 const KEY='maracutaia-tycoon-1', LAST='maracutaia-ultimo', slot=id=>id==='casa'?KEY:'maracutaia-mapa-'+id;
 let cat='Assentos', undos=[], mapTab='feitos';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let S, E=null, speed=1, tab=null, build=null, pick=null, follow=false, hi=null, report=null;
+let S, E=null, speed=1, tab=null, build=null, pick=null, follow=false, hi=null, report=null, visita=null;
 const money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const hhmm=t=>{const m=Math.floor(t)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 let dirtyW=true,isNight=false;
-function save(){ if(E||!S)return; store.set(slot(S.map.id),S); store.set(LAST,S.map.id); }
+function save(){ if(visita||E||!S)return; store.set(slot(S.map.id),S); store.set(LAST,S.map.id); }
 // atualiza jogos salvos de versões anteriores
 function upgrade(d){ if(!d||!Array.isArray(d.items))return null;
   if(!Array.isArray(d.pragas))d.pragas=[];
@@ -2071,13 +2076,13 @@ function preview(m){ if(previews[m.id])return previews[m.id]; const st=makeState
   return previews[m.id]=c.toDataURL()}
 function showMaps(){const cards=MAPS.list.filter(m=>mapTab==='lisos'?m.blank:!m.blank).map(m=>{const sv=store.get(slot(m.id));const stars=sv&&sv.done?sv.done.length:0;
     return `<div class="map"><img src="${preview(m)}" alt=""><div><b>${m.name}</b><small>${m.desc}</small><small>${'★'.repeat(stars)}${'☆'.repeat(m.goals.length-stars)} ${sv?`· noite ${sv.day} · ${money(sv.cash)}`:''}</small><span>${btn('map:'+m.id,sv?'Continuar':'Jogar','go')}${sv?btn('redo:'+m.id,'Do zero'):''}</span></div></div>`}).join('');
-  modal(`<h3>Escolha o mapa</h3><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
+  modal(`<h3>Escolha o mapa</h3><p>${btn('visitar','👀 Visitar maracutaias')}</p><div class="seg">${btn('mt:feitos','Já começados',mapTab==='feitos'?'on':'')}${btn('mt:lisos','Mapas lisos',mapTab==='lisos'?'on':'')}</div>${cards}<p>${S?btn('close','Voltar ao jogo'):''}</p>`)}
 let flashT=0; function flash(m){$('alert').textContent=m;flashT=performance.now()+3500}
 // ---------- câmera e toque
 // celular deitado: o painel vai para o lado, senão não sobra casa
 const deitado=()=>innerHeight<=500&&innerWidth>innerHeight;
 const painelLado=()=>innerWidth>=800?360:deitado()&&$('panel').style.display==='block'?300:0;
-function area(cheia){if(modoFoto)return{w:innerWidth,h:innerHeight-70,cx:innerWidth/2,cy:(innerHeight-70)/2};const top=$('hud').offsetHeight,lado=cheia&&innerWidth<800?0:painelLado(),wide=lado>0,bh=wide?0:cheia?$('tabs').offsetHeight+6:$('bottom').offsetHeight+4;return{w:innerWidth-lado,h:Math.max(60,innerHeight-top-bh),cx:(innerWidth-lado)/2,cy:top+Math.max(60,innerHeight-top-bh)/2}}
+function area(cheia){if(visita){const h=innerHeight-$('visbar').offsetHeight;return{w:innerWidth,h,cx:innerWidth/2,cy:h/2}}if(modoFoto)return{w:innerWidth,h:innerHeight-70,cx:innerWidth/2,cy:(innerHeight-70)/2};const top=$('hud').offsetHeight,lado=cheia&&innerWidth<800?0:painelLado(),wide=lado>0,bh=wide?0:cheia?$('tabs').offsetHeight+6:$('bottom').offsetHeight+4;return{w:innerWidth-lado,h:Math.max(60,innerHeight-top-bh),cx:(innerWidth-lado)/2,cy:top+Math.max(60,innerHeight-top-bh)/2}}
 const fit=()=>{W3.fit(area(true));W3.setArea(area())};
 const ptr=new Map(); let moved=0,pinch=0;
 // ---------- arrastar o que já está colocado: segure o dedo (ou use o modo ✋ Arrastar)
@@ -2122,7 +2127,7 @@ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catc
   if(ptr.size===1){moved=0;meio=null;lote=null;dragCancel();
     if(obraPool&&!e.button)poolDesce(e.clientX,e.clientY);
     else if(build&&!e.button&&(lote=comecaLote(e.clientX,e.clientY))){}
-    else if(!build&&!e.button&&!modoFoto){const r=pickCena(e.clientX,e.clientY,null);
+    else if(!build&&!e.button&&!modoFoto&&!visita){const r=pickCena(e.clientX,e.clientY,null);
       if(draggable(r)){drag={ref:r,x0:e.clientX,y0:e.clientY,xy:[e.clientX,e.clientY],off:[0,0],now:moveMode&&!(r.item&&(CAT[r.item.t].floor||CAT[r.item.t].slab))};holdT=setTimeout(dragStart,450)}}}
   else{moved=99;pinch=0;meio=null;dragCancel();if(obraPool)obraPool.down=null;if(lote){const a=lote.ativo;lote=null;if(a){flash('Cancelado');ui()}}}});
 cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId); if(!o)return; const n=[e.clientX,e.clientY];ptr.set(e.pointerId,n);
@@ -2139,7 +2144,7 @@ const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);clearTimeou
   if(obraPool){if(e.type==='pointerup'&&ptr.size===0&&obraPool.down)poolSolta(moved<=10,e.clientX,e.clientY);else obraPool.down=null;return}
   if(drag&&drag.live){if(e.type==='pointerup')dragDrop();else drag=null;return}
   const parado=drag?Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<=9:moved<=8;drag=null;
-  if(e.type==='pointerup'&&parado&&moved<99&&ptr.size===0&&!modoFoto)tap(e.clientX,e.clientY)};
+  if(e.type==='pointerup'&&parado&&moved<99&&ptr.size===0&&!modoFoto&&!visita)tap(e.clientX,e.clientY)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 // com o objeto na mão perto da borda, o mapa anda junto
@@ -2377,15 +2382,16 @@ const SHEET=(()=>{const bot=$('bottom'),al=$('alca'),p=$('panel');let pos='meio'
 })();
 function put(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
 function ui(){
+  if(visita)return;
   const p=$('panel'),st=p.scrollTop,h=panel(); if(p._h!==h){p.innerHTML=h;p._h=h;p.scrollTop=st;} p.style.display=h?'block':'none'; SHEET.vestir();
   put($('tabs'),[['noite','🎉 Noite'],['obra','🔨 Obra'],['estoque','🥤 Estoque'],['povo','💬 Povo'],['caixa','💰 Caixa']].map(([k,l])=>btn('tab:'+k,l,tab===k?'on':'')).join(''));
   buildBar();
-  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
+  put($('speed'),[0,1,2,4,8].map(s=>btn('sp:'+s,s?s+'x':'⏸',speed===s?'on':'')).join('')+btn('maps','🗺','',!!E)+btn('visitar','👀')+btn('rec','🏆')+btn('snd',SND.on?'🔊':'🔇')+btn('cmd','⌨️')+btn('help','❓'));
   hud();
 }
-function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
+function hud(){if(visita)return;$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</span><span>👥 ${E?E.vis.filter(v=>v.paid&&v.st!=='leave').length:0}/${capOf(S)}</span><span>Noite ${S.day} ${E?hhmm(E.t):'· antes de abrir'}</span>${S.divida?`<span>💳 deve ${money(S.divida)}</span>`:''}<span>${E&&E.raining?'🌧 chovendo':'chuva '+S.forecast+'%'}</span>`+(((S.pragas||[]).length||count(S,'sarue'))?`<span style="color:${sarueStatus(S).cor}">🐛 ${(S.pragas||[]).length} 🦝 ${count(S,'sarue')} (${sarueIdeal(S).min}–${sarueIdeal(S).max})</span>`:'');
   if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(sarueSobra(S))a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>pragaMax(S)/2)a='⚠ Muita praga: um saruê ajuda (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
-function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
+function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',arte:'Kits de arte',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
@@ -2548,6 +2554,12 @@ function tiraFoto(){let c;try{const m=S.map;c=W3.foto(m.sky||(isNight?['#171d31'
 function act(a){
   const [k,v,w2]=a.split(':'),d=+v,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   if(k!=='snd')SND.wake();
+  if(k==='visitar'){abreVisitas();return}
+  if(k==='ver'){entraVisita(v);return}
+  if(k==='vsair'){saiVisita();return}
+  if(k==='vlike'){curtir();return}
+  if(k==='vsalvar'){salvaPerfil();return}
+  if(visita&&!['fl','girar','cheia','close','snd'].includes(k))return;
   if(['tab','b','drag','land','open','maps','fl','pclose'].includes(k))obraPool=null;
   if(k==='cmd'){abreComandos();return}
   if(k==='cmdx'){fechaComandos();return ui()}
@@ -2567,7 +2579,7 @@ function act(a){
   if(k==='redook'){enter(v,true);return}
   if(k==='help'){TUT.help();return}
   if(k==='rec'){REC.abrir(v);return}
-  if(k==='snd'){SND.toggle();return ui()}
+  if(k==='snd'){SND.toggle();if(visita)barraVisita();return ui()}
   if(k==='undo'){undo();return ui()}
   if(k==='tab'){tab=tab===v?null:v;build=null;hi=null}
   else if(k==='sp')speed=d;
@@ -2639,7 +2651,7 @@ function act(a){
   ui();
 }
 document.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z){const f=+z.dataset.z;f?W3.zoomBy(f):fit();return}const rr=e.target.closest('[data-r]');if(rr){W3.rotate(+rr.dataset.r);return}const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(modoFoto){if(e.key==='Escape')act('fsair');return}if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(visita){if(e.key==='Escape')saiVisita();if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);return}if(modoFoto){if(e.key==='Escape')act('fsair');return}if(e.code==='Space'){e.preventDefault();speed=speed?0:1;ui()}if(e.key==='r'&&build&&build.rot!=null){build.rot=(build.rot+1)%4;ui()}if(e.key==='q')W3.rotate(-1);if(e.key==='e')W3.rotate(1);if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();ui()}if(e.key==='Escape'){build=null;tab=null;ui()}
   const d={ArrowLeft:[1,0],a:[1,0],ArrowRight:[-1,0],d:[-1,0],ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1]}[e.key];if(d)W3.pan(d[0]*40,d[1]*40)});
 addEventListener('resize',fit);
 let last=0,acc=0,uiT=0,holding=false,previewUntil=0;
@@ -2647,7 +2659,7 @@ addEventListener('pointerdown',()=>holding=true,true);['pointerup','pointercance
 let anT=0;function anuncio(m){let el=$('anuncio');if(!el){el=document.createElement('div');el.id='anuncio';el.style.cssText='position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;background:linear-gradient(135deg,#5a12a8,#b03cf0);color:#ffe27a;font:800 22px/1.35 system-ui,sans-serif;text-align:center;padding:16px 22px;border:3px solid #ffe27a;border-radius:18px;box-shadow:0 0 34px #b060ff;max-width:86vw';document.body.appendChild(el)}
   el.textContent=m;el.style.display='block';SND.fx('win');clearTimeout(anT);anT=setTimeout(()=>el.style.display='none',3800)}
 function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(E&&speed){acc+=dt*1.5*speed;let n=0;while(acc>=.25&&E&&n++<60){acc-=.25;if(step(S,E,.25))finish();}}
+  if(E&&speed){acc+=dt*1.5*speed;let n=0;while(acc>=.25&&E&&n++<60){acc-=.25;if(step(S,E,.25)){if(visita){festaVisita();break}finish();}}}
   if(dirtyW){dirtyW=false;W3.sync(S)}
   if(E&&E.anuncio){anuncio(E.anuncio);E.anuncio=null}
   dragPan(); W3.setArea(area()); W3.ghost(drag&&drag.live?drag.g:lote&&lote.plano?fantasmaLote():obraPool?fantasmaPool():pick?.fixo&&!E&&!VF?fantasmaFixo():ghostCached()); W3.building(!!build&&build.t!=='remove'||!!obraPool); if(follow&&pick?.v&&E&&E.vis.includes(pick.v)){const [x,y]=W3.toScreen(pick.v.px+.5,(pick.v.pz||0)*2.7,pick.v.py+.5),ar=area();W3.pan((ar.cx-x)*.15,(ar.cy-y)*.15)}
@@ -2674,13 +2686,134 @@ document.addEventListener('visibilitychange',voltei);addEventListener('pageshow'
 function frame(now){requestAnimationFrame(frame);
   if(W3.lost()){last=now;glLost();return} if(lostT)glBack();
   try{if(W3.stale()){fit()}tick(now)}
-  catch(err){console.error(err);if(!broken){broken=true;notice('Deu um erro ao desenhar a casa. Seu jogo salvo não foi apagado.<br><small>'+String(err&&err.message||err).replace(/[<>&]/g,'').slice(0,120)+'</small>',RELOAD+'<button onclick="document.getElementById(\'erro\').style.display=\'none\'">Fechar aviso</button>')}}}
+  catch(err){console.error(err);if(visita){saiVisita('Não deu para abrir essa casa.');return}if(!broken){broken=true;notice('Deu um erro ao desenhar a casa. Seu jogo salvo não foi apagado.<br><small>'+String(err&&err.message||err).replace(/[<>&]/g,'').slice(0,120)+'</small>',RELOAD+'<button onclick="document.getElementById(\'erro\').style.display=\'none\'">Fechar aviso</button>')}}}
 function start(d){load(d&&d.S);if(!window.THREE){$('alert').textContent='Não consegui carregar os gráficos. Verifique a internet e recarregue.';return} try{W3.init(cv)}catch(err){console.error(err);ui();notice('O navegador não liberou os gráficos 3D. Seu jogo salvo está guardado. Feche todas as abas e o Chrome, abra de novo (ou reinicie o celular).',RELOAD);return} sky(); Promise.resolve().then(()=>{tab=innerWidth>=800?'noite':null;ui();fit();
   if(!(d&&d.S)){const first=!store.get(LAST)&&!store.get(KEY),learn=first||!TUT.seen();modal(`<h3>Maracutaia Tycoon</h3><p><b>Arte, Liberdade e Amor.</b></p><p>Monte sua casa cultural, abra a festa à noite e use o dinheiro para crescer.</p>${learn?'<p>Primeira vez? O tutorial ensina jogando.</p>':''}<div class="tb"><button data-t="start" class="${learn?'go':''}">🎓 ${learn?'Aprender a jogar':'Rever tutorial'}</button>${btn('maps','🗺 Escolher mapa',learn?'':'go')}${first?'':btn('close','Continuar de onde parei')}</div>`)}
   acesso=semAcesso(S);requestAnimationFrame(t=>{last=t;frame(t)});});}
 
 </script><script>/* tutorial.js */
 // Tutorial passo a passo e tela de ajuda
+// ---------- visitar maracutaias: cada dono publica um retrato compacto da casa; quem visita só olha
+const VIS_COL='salao_casas';
+const vesc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return ''}};
+const vtxt=(v,n,alt)=>typeof v==='string'&&v?v.slice(0,n):alt, vnum=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.round(v))):0;
+const apelidoOk=a=>{a=(typeof a==='string'?a:'').replace(/\s+/g,' ').trim();return a&&a.length<=24&&!a.includes('@')?a:''};
+const visitasLigadas=()=>vls('mt-visitas')!=='0';
+async function vbanco(){if(!window.SALAO||!vls('salao_nome'))throw'login';
+  const fb=await SALAO.firebase(),auth=fb.auth();
+  await new Promise(ok=>{let p;p=auth.onAuthStateChanged(()=>{setTimeout(()=>p&&p(),0);ok()})});
+  if(!auth.currentUser)throw'login';
+  return{col:fb.firestore().collection(VIS_COL),uid:auth.currentUser.uid,agora:fb.firestore.FieldValue.serverTimestamp}}
+const vprazo=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no('rede'),12000))]);
+const vmsg=e=>e==='login'?'Visitar maracutaias funciona no Pisca Games, com o login Google.':'Sem conexão com as visitas agora. Tente de novo daqui a pouco.';
+function retrato(S){const c={m:S.map.id,t:terr(S),lo:S.lots||0,
+  i:S.items.map(i=>[i.t,i.x,i.y,i.z||0,i.rot||0,i.vol??-1,i.luz?[i.luz.k,i.luz.c]:0]),
+  w:S.walls.map(w=>[w.x,w.y,w.side,w.mat,w.z||0]),
+  a:S.att.map(a=>[a.t,S.walls.findIndex(w=>w.id===a.wall),a.face,a.style||0,a.h,a.vol??-1]),
+  f:S.fixos||0,l:(S.luzes||[]).map(l=>[l.t,l.c,l.a.x,l.a.y,l.b.x,l.b.y,l.z||0,l.h||0]),
+  p:S.piscina||0,g:S.agua===false?0:1,lp:S.ledPiscina?[S.ledPiscina.k,S.ledPiscina.c]:0,ev:S.ev,dj:S.dj,r:S.ritmo??-1};
+  return JSON.stringify(c)}
+// o que vem de outra pessoa passa por aqui: só peças que existem, números dentro dos limites, nada de texto livre
+function montaVisita(txt){
+  if(typeof txt!=='string'||txt.length>60000)return null;let c;try{c=JSON.parse(txt)}catch(e){return null}
+  if(!c||typeof c!=='object')return null;const m=MAPS.list.find(m=>m.id===c.m);if(!m)return null;
+  const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b, num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b, arr=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+  const tem=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+  const t=c.t||{};if(!int(t.x0,-120,0)||!int(t.x1,18,140)||!int(t.y0,-120,0))return null;
+  const S=newState(1), dentro=(x,y)=>int(x,t.x0-1,t.x1+1)&&int(y,t.y0-1,17);
+  const luz=v=>Array.isArray(v)&&(v[0]==='led'||v[0]==='pisca')&&int(v[1],0,LUZ_CORES.length-1)?{k:v[0],c:v[1]}:null;
+  let id=1;const items=[],walls=[],att=[];
+  for(const r of arr(c.i,5000)){if(!Array.isArray(r))continue;const [k,x,y,z,rot,vol,l]=r;if(!tem(CAT,k))continue;const d=CAT[k];
+    if(d.wall||d.att||d.luz||!dentro(x,y)||!int(z,0,2))continue;const i={id:id++,t:k,x,y,rot:int(rot,0,3)?rot:0};if(z)i.z=z;if(int(vol,0,10))i.vol=vol;const L=luz(l);if(L)i.luz=L;items.push(i)}
+  const porIdx=[];
+  arr(c.w,2500).forEach((r,n)=>{if(!Array.isArray(r))return;const [x,y,side,mat,z]=r;if(!dentro(x,y)||(side!=='N'&&side!=='W')||!int(z,0,2)||!tem(CAT,'w_'+mat))return;
+    const w={id:id++,x,y,side,mat};if(z)w.z=z;walls.push(w);porIdx[n]=w});
+  for(const r of arr(c.a,1500)){if(!Array.isArray(r))continue;const [k,n,face,style,h,vol]=r;if(!tem(CAT,k)||!CAT[k].att||!int(n,0,2499)||!porIdx[n])continue;
+    const a={id:id++,t:k,wall:porIdx[n].id,face:face?1:0,style:int(style,0,(CAT[k].styles||1)-1)?style:0,h:int(h,0,2)?h:1};if(int(vol,0,10))a.vol=vol;att.push(a)}
+  const luzes=[];
+  for(const r of arr(c.l,200)){if(!Array.isArray(r))continue;const [k,cor,ax,ay,bx,by,z,h]=r;
+    if(!tem(CAT,k)||CAT[k].luz!=='varal'||!int(cor,0,LUZ_CORES.length-1)||![ax,bx].every(v=>num(v,t.x0-1,t.x1+1))||![ay,by].every(v=>num(v,t.y0-1,17))||!int(z,0,2)||Math.hypot(ax-bx,ay-by)>VARAL_MAX+1)continue;
+    const l={id:id++,t:k,c:cor,a:{x:ax,y:ay},b:{x:bx,y:by},v:0};if(z)l.z=z;if(int(h,0,VARAL_H.length-1)&&h)l.h=h;luzes.push(l)}
+  Object.assign(S,{map:mapInfo(m),items,walls,att,luzes,nextId:id,terr:{x0:t.x0,x1:t.x1,y0:t.y0},lots:int(c.lo,0,500)?c.lo:0,
+    ev:int(c.ev,0,EVENTS.length-1)?c.ev:0,dj:int(c.dj,0,DJS.length-1)?c.dj:0,ritmo:int(c.r,-1,SND.styles.length-1)?c.r:-1,free:true,cheated:true,done:[],forecast:0,ticket:0,mkt:40000,
+    staff:{porta:2,bar:3,limpeza:3},stock:{water:999,soda:999,snack:999,beer:999},beer:items.some(i=>i.t==='freezer')});
+  if(Array.isArray(c.p))S.piscina=c.p.slice(0,6000).filter(k=>typeof k==='string'&&/^-?\d{1,3},-?\d{1,3}$/.test(k));
+  S.agua=!!c.g;const LP=luz(c.lp);if(LP)S.ledPiscina=LP;
+  if(Array.isArray(c.f)){const p3=p=>Array.isArray(p)&&p.length===3&&p.every(v=>num(v,-130,150));
+    S.fixos=c.f.slice(0,120).map((f,n)=>{if(!f||!tem(FIXOS,f.k))return null;
+      if(f.k==='fio')return p3(f.a)&&p3(f.b)&&num(f.sag,0,2)&&int(f.n,2,80)&&num(f.dx,-160,160)&&num(f.dy,-160,160)?{id:'v'+n,k:'fio',a:[...f.a],b:[...f.b],sag:f.sag,n:f.n,dx:f.dx,dy:f.dy}:null;
+      return num(f.x,-121,141)&&num(f.y,-121,17)&&int(f.w,1,30)&&int(f.h,1,30)?{id:'v'+n,k:f.k,x:f.x,y:f.y,w:f.w,h:f.h}:null}).filter(Boolean)}
+  if(!count(S,'djbooth'))S.dj=0;
+  return S}
+// ---- publicar / retirar a minha
+let vpubT=0;
+async function retirar(){vls('mt-apagar','1');const b=await vbanco();await vprazo(b.col.doc(b.uid).delete());vls('mt-apagar',null);vls('mt-pub',null)}
+async function publicar(forca){
+  if(!visitasLigadas()){if(vls('mt-apagar'))await retirar();return 'desligado'}
+  const ap=apelidoOk(vls('mt-apelido'));if(!ap)return 'apelido';if(visita||!S)return;
+  const x={nome:ap,casa:(vls('mt-casa').trim()||('Casa de '+ap)).slice(0,40),fama:Math.max(0,Math.min(100,Math.round(S.rep)||0)),
+    tam:Math.max(0,Math.min(100000,Math.round(areaCasas(S)))),noites:Math.max(0,Math.min(100000,(S.day|0)-1)),truque:!!(S.cheated||S.free),dados:retrato(S)};
+  if(x.dados.length>60000)return 'grande';
+  if(!forca&&Date.now()-vpubT<120000)return;
+  const b=await vbanco(),h=b.uid+JSON.stringify(x);if(!forca&&h===vls('mt-pub'))return;x.em=b.agora();await vprazo(b.col.doc(b.uid).set(x));vpubT=Date.now();vls('mt-pub',h);return 'ok'}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!visita&&!E)publicar().catch(()=>{})});
+addEventListener('online',()=>publicar().catch(()=>{}));
+setTimeout(()=>{if(vls('mt-apagar'))publicar().catch(()=>{})},6000);
+// ---- tela da lista
+let vlista=[],vmeu='';
+function perfilHtml(){const ap=vls('mt-apelido')||apelidoOk(vls('salao_apelido'));
+  return `<div class="vform"><label class="row"><span>Deixar visitarem minha casa</span><input type="checkbox" id="vliga" ${visitasLigadas()?'checked':''}></label>
+  <input type="text" id="vapel" maxlength="24" autocomplete="off" placeholder="Seu apelido no jogo (obrigatório)" value="${vesc(ap)}">
+  <input type="text" id="vcasa" maxlength="40" autocomplete="off" placeholder="Nome da casa (opcional)" value="${vesc(vls('mt-casa'))}">
+  <small>Só o apelido e o nome da casa aparecem para os outros. Não use seu nome completo.</small>
+  <p>${btn('vsalvar',apelidoOk(vls('mt-apelido'))?'Salvar':'Salvar e publicar minha casa','go')}</p><p id="vaviso"></p></div>`}
+function abreVisitas(){
+  if(visita)return;if(E){flash('Espere a sua festa acabar para visitar');return}
+  if(TUT.active()){flash('Termine ou saia do tutorial para visitar');return}
+  modal(`<h3>👀 Visitar maracutaias</h3><div id="vlst"><p>Carregando…</p></div><h3>Minha casa</h3>${perfilHtml()}<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`);
+  carrega()}
+async function carrega(){
+  try{const st=await publicar().catch(e=>{if(e==='login')throw e});
+    if(st==='grande')aviso('Sua casa ficou grande demais para publicar.');
+    const b=await vbanco();vmeu=b.uid;const q=await vprazo(b.col.orderBy('em','desc').limit(30).get());
+    vlista=q.docs.map(d=>({uid:d.id,d:d.data()||{}})).filter(o=>apelidoOk(o.d.nome)&&typeof o.d.dados==='string');
+    const e=$('vlst');if(!e)return;
+    e.innerHTML=vlista.length?vlista.map((o,k)=>`<div class="vis"><div><b>${vesc(vtxt(o.d.casa,40,'Maracutaia'))}</b><small>${vesc(apelidoOk(o.d.nome))}${o.uid===vmeu?' (você)':''} · fama ${vnum(o.d.fama,100)} · ${vnum(o.d.tam,100000)} casas · ${vnum(o.d.noites,100000)} noite(s)${o.d.truque?' · ⌨️ usou comandos':''}</small></div>${btn('ver:'+k,'Visitar','go')}</div>`).join(''):'<p><small>Ninguém publicou uma casa ainda. Publique a sua!</small></p>'}
+  catch(err){const e=$('vlst');if(e)e.innerHTML=`<p>${vmsg(err)}</p>`}}
+function aviso(m){const e=$('vaviso');if(e)e.textContent=m}
+async function salvaPerfil(){
+  const liga=$('vliga').checked,bruto=$('vapel').value,ap=apelidoOk(bruto);
+  if(bruto.trim()&&!ap)return aviso('O apelido não pode ter @ (nada de e-mail).');
+  if(liga&&!ap)return aviso('Escolha um apelido para publicar a casa.');
+  vls('mt-visitas',liga?'1':'0');if(ap)vls('mt-apelido',ap);vls('mt-casa',$('vcasa').value.replace(/\s+/g,' ').trim().slice(0,40));
+  aviso('Salvando…');
+  try{if(!liga){await retirar();abreVisitas();aviso('Pronto: sua casa saiu da lista.')}
+    else{vls('mt-apagar',null);await publicar(true);abreVisitas();aviso('Pronto: sua casa está na lista.')}}
+  catch(e){aviso(vmsg(e)+(liga?'':' A casa será retirada quando a conexão voltar.'))}}
+// ---- dentro da casa de outra pessoa
+function festaVisita(){const r=openNight(S);if(typeof r==='string'){E=null;return}E=r;speed=1;for(let n=0;n<240;n++)if(step(S,E,.5)){E=null;break}}
+function barraVisita(){const v=visita;if(!v)return;
+  $('visbar').innerHTML=`<b>${vesc(v.casa)}</b><br><small>de ${vesc(v.nome)} · só olhando${v.truque?' · ⌨️ usou comandos':''}</small><div class="vb">${v.uid===v.meu?`<span>♥ ${v.n??'…'}</span>`:btn('vlike',(v.gostei?'♥ Curtida':'♡ Curtir')+(v.n!=null?' · '+v.n:''),v.gostei?'on':'',v.n==null)}${btn('snd',SND.on?'🔊':'🔇')}${btn('vsair','← Voltar pra minha casa','go')}</div>`;
+  document.body.style.setProperty('--visbar',$('visbar').offsetHeight+'px')}
+function entraVisita(k){const o=vlista[+k];if(!o||visita||E)return;const casa=montaVisita(o.d.dados);
+  if(!casa){aviso('Não deu para abrir essa casa.');flash('Não deu para abrir essa casa');return}
+  save();const meu={S,speed,tab,follow,undos,report,acesso};
+  visita={meu:vmeu,uid:o.uid,nome:apelidoOk(o.d.nome),casa:vtxt(o.d.casa,40,'Maracutaia'),truque:!!o.d.truque,n:null,gostei:false,volta:meu};
+  S=casa;S.rep=Math.max(30,vnum(o.d.fama,100));E=null;build=null;pick=null;hi=null;follow=false;moveMode=false;obraPool=null;drag=null;lote=null;report=null;tab=null;
+  try{$('modal').style.display='none';document.body.classList.add('visita');barraVisita();sky();W3.reset();andar(0);acesso=semAcesso(S);W3.sync(S);fit();festaVisita();dirtyW=true}
+  catch(e){console.error(e);saiVisita('Não deu para abrir essa casa.');return}
+  contaCurtidas(visita)}
+function saiVisita(msg){if(!visita)return;const v=visita.volta;visita=null;document.body.classList.remove('visita');$('modal').style.display='none';
+  S=v.S;E=null;speed=v.speed;tab=v.tab;follow=false;undos=v.undos;report=v.report;acesso=v.acesso;pick=null;hi=null;build=null;
+  sky();W3.reset();andar(0);dirtyW=true;ui();fit();if(msg)flash(msg)}
+async function contaCurtidas(v){try{const b=await vbanco(),q=await vprazo(b.col.doc(v.uid).collection('curtidas').limit(100).get());
+  v.n=q.docs.length;v.gostei=q.docs.some(d=>d.id===b.uid);if(visita===v)barraVisita()}catch(e){}}
+async function curtir(){const v=visita;if(!v||v.n==null||v.uid===v.meu||v.indo)return;v.indo=true;
+  try{const b=await vbanco(),ref=b.col.doc(v.uid).collection('curtidas').doc(b.uid);
+    if(v.gostei){await vprazo(ref.delete());v.gostei=false;v.n=Math.max(0,v.n-1)}else{await vprazo(ref.set({em:b.agora()}));v.gostei=true;v.n++}}catch(e){}
+  v.indo=false;if(visita===v)barraVisita()}
+addEventListener('resize',()=>{if(visita)barraVisita()});
 const TUT=(()=>{
 const DONE='maracutaia-tutorial';
 let i=-1,base=0,rot=false,helpSpeed=1,shown=null;
@@ -2709,7 +2842,7 @@ function blankList(){if(!S||!S.map.blank||S.history.length||E||S.semLista||tab)r
  const dj=S.dj>0&&!S.items.some(x=>x.t==='djbooth');
  return `<div class="th"><b>Antes da 1ª noite</b><button data-t="fecha" aria-label="Fechar" style="min-width:40px;min-height:36px">✕</button></div>`+l.map(([n,c,ok])=>`<div>${ok?'✅':'⬜'} ${n} <small>(Obra › ${c})</small></div>`).join('')+(dj?'<div>⬜ cabine do DJ, ou escolha a playlist em Noite › Som</div>':'')+(l.every(x=>x[2])&&!dj?'<div><b>Pronto! Pode abrir a casa.</b></div>':'')}
 function draw(){
- if(!S)return;const hidden=$('modal').style.display==='flex';let h=null;
+ if(!S||visita)return;const hidden=$('modal').style.display==='flex';let h=null;
  if(i>=0){const s=STEPS[i];if(!hidden&&s.done&&s.done()){go(i+1);return}
   h=`<div class="th"><b>${s.t}</b><small>${i+1}/${STEPS.length}</small></div><p>${s.h}</p><div class="tb">${s.last?'<button data-t="end" class="go">Terminar</button>':`<button data-t="end">Sair do tutorial</button><button data-t="next" class="${s.done?'':'go'}">${s.done?'Pular passo':'Próximo'}</button>`}</div>`;
   mark(hidden?null:s.target?s.target():null)}
@@ -2746,7 +2879,7 @@ const HELP=[
  ['⭐ Missões e mapas','Cada mapa tem missões com prêmio em dinheiro. Nos mapas lisos você começa do zero e pode ligar o <b>dinheiro livre</b> no painel Noite.'],
  ['🆘 Travou?','<b>Fila na bebida:</b> mais atendente e balcão. <b>Banheiro:</b> instale outro. <b>Achou caro:</b> baixe os preços. <b>Sem lugar:</b> cadeiras e sofás. <b>Sujo:</b> limpeza e lixeiras. <b>Prejuízo:</b> DJ mais barato ou playlist grátis.'],
 ];
-function help(){helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
+function help(){if(!HELP.some(h=>h[0]==='Visitar maracutaias'))HELP.push(['Visitar maracutaias','O botão 👀 mostra as casas de outras pessoas. Dá para andar pela casa, girar, mudar de andar e curtir, sem mexer em nada. Para a sua aparecer lá, escolha um apelido na mesma tela. Desmarque <b>Deixar visitarem minha casa</b> para tirar a sua da lista.']);helpSpeed=speed;speed=0;modal(`<h3>Ajuda</h3>${HELP.map(([t,h],k)=>`<details${k?'':' open'}><summary>${t}</summary><p>${h}</p></details>`).join('')}<div class="tb"><button data-t="start">Fazer o tutorial</button><button data-t="close" class="go">Voltar ao jogo</button></div>`)}
 function start(){$('modal').style.display='none';
  if(E){speed=helpSpeed||1;ui();go(9);return}
  if(S.map.blank||!store.get(LAST))enter('casa',false);
