@@ -295,7 +295,7 @@ if(eu.dataset.trava&&temAviso()&&Notification.permission==='default'){const b=do
   const x=le(),s=Math.min(passou,x.t?Math.max(0,agora-x.t):passou)/1000;x.t=agora;grava(x);if(s>0){soma('f',uid,slug,s);soma('d',uid,dia()+':'+slug.slice(0,26),s)}};
  const manda=()=>{let n='';try{n=localStorage.getItem('salao_nome')||''}catch(e){}if(db&&uid)envia(db,uid,n).catch(()=>{})};
  setTimeout(()=>firebaseDoSalao().then(fb=>{fb.auth().onAuthStateChanged(u=>{uid=u?u.uid:'';db=u?fb.firestore():null;antes=Date.now();manda()})}).catch(()=>{}),1500);
- setInterval(conta,5000);setInterval(manda,60000);
+ setInterval(conta,5000);setInterval(manda,180000); /* o que falta fica guardado no aparelho e também vai quando a tela é escondida */
  document.addEventListener('visibilitychange',()=>{if(document.hidden){conta();manda()}else antes=Date.now()});
 })();
 /* dentro de um jogo: quem entrou pelo Salão aparece lá como "jogando <jogo>" */
@@ -341,7 +341,7 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
   const cop=botao(passa,'📋 Copiar número',()=>{navigator.clipboard&&navigator.clipboard.writeText(sala).then(()=>cop.textContent='Copiado ✓')});
   botao(passa,'📤 Compartilhar',()=>{const t='Entre na minha sala de '+jogo+' (número '+sala+'): '+window.SALAO.destino({jogo,sala});navigator.share?navigator.share({text:t}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')});const l=document.createElement('div');l.textContent='Procurando…';folha.appendChild(l);botao(folha,'Fechar',()=>{folha.remove();folha=null});document.body.appendChild(folha);
   try{const q=await fb.firestore().collection('salao_online').orderBy('em','desc').limit(50).get();
-   const g=q.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.id!==u.uid&&p.aceita!==false&&(!p.em||!p.em.toMillis||Date.now()-p.em.toMillis()<180000));
+   const g=q.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.id!==u.uid&&p.aceita!==false&&(!p.em||!p.em.toMillis||Date.now()-p.em.toMillis()<300000));
    l.textContent=g.length?'':'Ninguém on-line agora para chamar.';
    g.forEach(p=>{const linha=document.createElement('div');linha.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left';const n=document.createElement('span');n.textContent=p.nome;linha.appendChild(n);
     const b=botao(linha,'Chamar',()=>{b.disabled=true;b.textContent='Chamando…';manda(p.id,jogo+'#'+sala).then(()=>b.textContent='Chamado ✓',()=>{b.disabled=false;b.textContent='Tentar de novo'})},true);l.appendChild(linha)})}
@@ -364,5 +364,5 @@ setTimeout(()=>firebaseDoSalao().then(fb=>{const auth=fb.auth();let u=null,antes
   if(!mostra&&chamar){chamar.remove();chamar=null}if(!sala&&folha){folha.remove();folha=null}};
  /* dono de sala por convite: olha a cada 0,2 s para chamar o convidado assim que a sala abre */
  let pressa=0;const ja=()=>{clearInterval(pressa);let n=0;pressa=setInterval(()=>{if(!(anfitriao||S.pendente())||++n>150)return clearInterval(pressa);if(window.SALAO.salaAtual())olha()},200)};
- auth.onAuthStateChanged(x=>{u=x;avisa();ouve();if(u&&(anfitriao||S.pendente()))ja()});setInterval(olha,2000);setInterval(avisa,60000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),anfitriao||espero||S.pendente()?0:700);
+ auth.onAuthStateChanged(x=>{u=x;avisa();ouve();if(u&&(anfitriao||S.pendente()))ja()});setInterval(olha,2000);setInterval(avisa,120000);document.addEventListener('visibilitychange',avisa)}).catch(()=>{}),anfitriao||espero||S.pendente()?0:700);
 })();

@@ -60,9 +60,9 @@ let esperando='';
 async function pedir(g,jg){esperando=g.id;window.SALAO.pedi(g.id);quadro();const c=cartao('Pedido enviado. Esperando '+g.nome+' liberar…');setTimeout(()=>c.remove(),8000);
  try{await manda(g.id,'pede:'+jg)}catch(e){esperando='';quadro();return cartao('Não deu para pedir agora. Tente de novo.')}
  setTimeout(()=>{if(esperando===g.id){esperando='';quadro()}},60000)}
-/* quadro "Online agora": atualiza na hora; some quem passou 3 minutos sem dar sinal */
+/* quadro "Online agora": atualiza na hora; some quem passou 5 minutos sem dar sinal */
 let gente=[],ouveGente=null;
-const vivos=()=>gente.filter(g=>!g.em||Date.now()-g.em<180000).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid)||a.nome.localeCompare(b.nome));
+const vivos=()=>gente.filter(g=>!g.em||Date.now()-g.em<300000).sort((a,b)=>(b.id===user.uid)-(a.id===user.uid)||a.nome.localeCompare(b.nome));
 function quadro(){if(!user)return;
  const v=vivos();
  [online,onlineChat].forEach(alvo=>{const fila=el('div',{className:'fila'});
@@ -91,7 +91,7 @@ function acoesDe(g){
 function verGente(){if(ouveGente){ouveGente();ouveGente=null}gente=[];if(!user){online.textContent=onlineChat.textContent='';return}
  online.textContent=onlineChat.textContent='Procurando quem está online…';
  ouveGente=db.collection('salao_online').orderBy('em','desc').limit(50).onSnapshot(s=>{
-  gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:x.jogo,aceita:x.aceita!==false,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
+  gente=s.docs.map(d=>{const x=d.data();return{id:d.id,nome:x.nome,jogo:typeof x.jogo==='string'?x.jogo:'',aceita:x.aceita!==false,em:x.em&&x.em.toMillis?x.em.toMillis():0}});quadro()},
   ()=>{online.textContent='Não deu para ver quem está online. Recarregue a página.'})}
 setInterval(quadro,30000);
 /* convites: o link vem sempre dos cartões desta página, nunca do convite recebido */
@@ -133,14 +133,14 @@ async function descarregar(){
  try{let f={};try{f=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
   for(const [jogo,x] of Object.entries(f)){const ref=db.collection('salao_pontos').doc(jogo+'_'+user.uid),d=await ref.get(),a=d.exists?d.data():{partidas:0,vitorias:0};
    const p=Math.min(20,x.p),v=Math.min(p,x.v);
-   await ref.set({jogo,uid:user.uid,nome:meu(),partidas:a.partidas+p,vitorias:a.vitorias+v,em:agora()});
+   await ref.set({jogo,uid:user.uid,nome:meu(),partidas:a.partidas+p,vitorias:a.vitorias+v,em:agora()});guardado=null;
    let n={};try{n=JSON.parse(localStorage.getItem('salao_fila'))||{}}catch(e){}
-   if(n[jogo]){n[jogo].p-=x.p;n[jogo].v-=x.v;if(n[jogo].p<=0)delete n[jogo]}
+   if(n[jogo]){n[jogo].p-=p;n[jogo].v-=v;if(n[jogo].p<=0)delete n[jogo]}
    try{localStorage.setItem('salao_fila',JSON.stringify(n))}catch(e){}}
  }catch(e){}enviando=false;
 }
 /* o apelido acompanha a conta, em qualquer aparelho */
-async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()})}catch(e){}}
+async function gravaNome(){if(!user)return;try{await db.collection('salao_pontos').doc('perfil_'+user.uid).set({jogo:'perfil',uid:user.uid,nome:meu(),partidas:0,vitorias:0,em:agora()});guardado=null}catch(e){}}
 async function buscaNome(){try{const d=await db.collection('salao_pontos').doc('perfil_'+user.uid).get();if(d.exists){try{localStorage.setItem('salao_apelido',d.data().nome)}catch(e){}rotulo();presenca()}}catch(e){}}
 /* tempo jogado: documentos "tempo:<jogo>", com os minutos em "partidas" (ver comum.js) */
 const COMECO='26/12/2026';
@@ -156,12 +156,18 @@ function inicios(){const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America
  return{hoje:ymd(hoje),semana:ymd(seg),mes:ymd(hoje).slice(0,4)+'01'}}
 async function lerPeriodo(periodo){const i=inicios();
  return(await db.collection('salao_pontos').where('jogo','>=','tempo:@'+i[periodo]).where('jogo','<','tempo:@'+i.hoje+';').limit(5000).get()).docs.map(d=>doDoc(d.data()))}
-async function lerPontos(){
+/* a leitura do placar é a mais cara do Salão: vale por 1 minuto entre Ranking e Perfil */
+let guardado=null;
+function lerPontos(){if(!guardado||Date.now()-guardado.q>60000){const p=buscarPontos();guardado={q:Date.now(),p};p.catch(()=>{guardado=null})}return guardado.p}
+async function buscarPontos(){
  const c=db.collection('salao_pontos'),partes=await Promise.all([c.where('jogo','<','tempo:@').limit(2000).get(),c.where('jogo','>=','tempo:A').limit(2000).get()]);
  const tudo=partes.flatMap(p=>p.docs.map(d=>d.data())),eTempo=d=>String(d.jogo).startsWith('tempo:');
  const dados=tudo.filter(d=>!eTempo(d)),tempos=tudo.filter(eTempo).map(doDoc);
  try{(await db.collection('artistas').orderBy('vitorias','desc').limit(50).get()).docs.forEach(d=>{const a=d.data();if(a.partidas)dados.push({jogo:'arte-caos',uid:d.id,nome:a.nome,partidas:a.partidas,vitorias:a.vitorias})})}catch(e){}
- const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});return{dados,apelidos,tempos}}
+ const apelidos={};dados.forEach(d=>{if(d.jogo==='perfil')apelidos[d.uid]=d.nome});
+ /* só conta jogo que existe no Salão: documento com nome de jogo inventado não entra no ranking */
+ const existe=new Set(['perfil','arte-caos',...[...main.querySelectorAll('li .info b')].map(b=>slug(b.textContent.trim()))]);
+ return{dados:dados.filter(d=>existe.has(d.jogo)),apelidos,tempos:tempos.filter(d=>existe.has(d.jogo))}}
 /* perfil: foto, frase, posição no geral e o que a pessoa fez em cada jogo */
 const perfis=new Map();
 const fotoOk=f=>typeof f==='string'&&f.length<=40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -423,7 +429,7 @@ function verChat(){if(ouveChat){ouveChat();ouveChat=null}chat.hidden=botoes.chat
   acomoda()},()=>{chat.hidden=botoes.chat.hidden=true;if(atual==='chat')ir('jogos')});
 }
 addEventListener('storage',e=>{if(e.key==='salao_fila')descarregar()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)descarregar()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){descarregar();presenca()}});
 let parar=null;
 function cartao(texto,url,rotuloIr,botoes=[],semFechar=false,aoFechar){
  const a=el('div',{className:'av'});a.append(el('div',null,texto),...botoes);
@@ -478,8 +484,8 @@ new MutationObserver(cartoes).observe(main,{childList:true,subtree:true});cartoe
 (async()=>{try{
  await window.SALAO.firebase(); /* um carregamento só, em comum.js */
  auth=firebase.auth();db=firebase.firestore();auth.useDeviceLanguage();pronto=true;
- auth.onAuthStateChanged(u=>{user=u;clearInterval(relogio);verGente();verChat();abas.hidden=!u;document.body.classList.toggle('com-abas',!!u);if(u){acoes.replaceChildren(chaveConvite(),entrar,baixar)}else{barra.prepend(entrar);ir('jogos');}if(u)lerPerfis();aviso.hidden=!!u;
+ auth.onAuthStateChanged(u=>{user=u;guardado=null;clearInterval(relogio);verGente();verChat();abas.hidden=!u;document.body.classList.toggle('com-abas',!!u);if(u){acoes.replaceChildren(chaveConvite(),entrar,baixar)}else{barra.prepend(entrar);ir('jogos');}if(u)lerPerfis();aviso.hidden=!!u;
   rotulo();verTira();
-  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,60000)}});
+  ouvir();if(!u){try{localStorage.removeItem('salao_fila')}catch(e){}}if(u){lerNotas();buscaNome().then(descarregar);presenca();relogio=setInterval(presenca,120000)}});
 }catch(e){entrar.hidden=true;aviso.hidden=true}})();
 })();
