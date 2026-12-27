@@ -27,7 +27,10 @@ sons.forEach(([k,u])=>fetch("assets/"+u).then(r=>r.ok?r.arrayBuffer():null).then
 function decode(k){const b=raw[k];if(!b)return;delete raw[k];ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})}
 function unlock(){try{
  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();for(const k in vol){gains[k]=ac.createGain();gains[k].gain.value=nivel(k);gains[k].connect(ac.destination)}Object.keys(raw).forEach(decode);tema(quer.mapa,quer.tensa,true)}
- if(ac.state!=="running")ac.resume()}catch(e){}}
+ if(ac.state!=="running"&&!congelado)ac.resume()}catch(e){}}
+/* pausa no aparelho: música, ambiente e efeitos param juntos */
+let congelado=false;
+function congela(v){if(v===congelado)return;congelado=v;if(ac)(v?ac.suspend():ac.resume()).catch(()=>{})}
 /* trilha e ambiente de cada mapa; a versão tensa entra no fim da partida. Só baixa o que o mapa usa. */
 const TRILHA={quintal:["baiao","ambiente"],telhados:["urbano","amb_cidade"],muralhas:["noite","amb_noite"],poco:["bossa","ambiente"],praia:["bossa","amb_praia"],cozinha:["choro","amb_cozinha"],arraia:["quadrilha","amb_noite"],caverna:["caverna","amb_caverna"],neve:["serra","amb_vento"],cidade:["urbano","amb_cidade"],sertao:["viola","amb_sertao"],lua:["lua","amb_lua"]};
 let quer={mapa:"quintal",tensa:false};
@@ -511,5 +514,5 @@ function passo(){
  if(!ac)return;if(!buf.s_passo){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
   for(let i=0;i<n;i++){const u=i/n,env=Math.min(1,i/60)*Math.pow(1-u,4);v+=((Math.random()*2-1)-v)*.22;d[i]=v*env*1.6}buf.s_passo=b}
  play("s_passo","efeitos",.3,.85+Math.random()*.4)}
-window.ART={fundo,FOTO,Q,ponto,desenha,tema,passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,pinta,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
+window.ART={fundo,FOTO,Q,ponto,desenha,tema,passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,pinta,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga,congela};
 })();
