@@ -13,6 +13,9 @@
 <meta property="og:description" content="Um só oceano. Até 8 capitães.">
 <meta property="og:image" content="https://amaracutaiacultural.github.io/jogos/capa-mar.webp">
 <title>Mar Compartilhado</title>
+<style>/* o botão de menu da partida é o de pausa: 44 px e ícone de pausa */
+#ui #top #menu{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}#ui #top #menu svg{display:none}
+#ui #top #menu::before{content:"";width:14px;height:16px;box-sizing:border-box;border-left:5px solid currentColor;border-right:5px solid currentColor}</style>
 <style>html,body{background:#06131f}#aviso{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:24px;color:#fff;font:700 16px/1.5 system-ui,sans-serif;z-index:5}</style>
 <script>
 /* o servidor do jogo entrega o programa, as imagens e os sons; a página, o login e os convites são do Salão */
@@ -32,6 +35,14 @@ function semServidor(){document.getElementById('aviso').style.display='grid'}
 <div id="ui"></div>
 <div id="overlay"></div>
 <div id="toasts" aria-live="polite"></div>
+<script>
+/* no menu da partida, avisa que on-line não pausa e oferece voltar ao jogo */
+new MutationObserver(function(){var m=document.getElementById('menu');if(m&&m.getAttribute('aria-label')!=='Pausar')m.setAttribute('aria-label','Pausar');
+ var q=document.querySelector('#overlay #q');if(!q||document.getElementById('volta-jogo'))return;
+ var p=document.createElement('p');p.textContent='A partida continua enquanto este menu está aberto: o relógio do servidor não para.';
+ var b=document.createElement('button');b.id='volta-jogo';b.className='primary';b.textContent='Voltar ao jogo';b.onclick=function(){document.querySelector('#overlay .x').click()};
+ q.parentNode.insertBefore(p,q.parentNode.querySelector('#s'));q.parentNode.insertBefore(b,p.nextSibling)}).observe(document.body,{childList:true,subtree:true});
+</script>
 <div id="aviso">O Mar está sem resposta agora.<br>Confira a internet e <a href="" style="color:#ffd34d">tente de novo</a>.<br><a href="../" style="color:#ffd34d">Voltar ao Pisca Games</a></div>
 </body>
 </html>
