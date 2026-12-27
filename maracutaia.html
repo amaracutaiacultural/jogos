@@ -92,6 +92,7 @@ body.visita #andar{top:calc(env(safe-area-inset-top) + 10px)!important;margin-to
 </script><script>/* sim.js */
 // Simulação (sem tela): dinheiro em centavos, tempo em minutos de jogo
 const N=18, OPEN=19*60, CLOSE=25*60, CAP=80;
+const abreE=E=>E?.open??OPEN, fimE=E=>E?.close??CLOSE;
 const CAT={
  table:{n:'Mesa coletiva',c:12000,solid:1,d:'Apoio para quem está sentado perto'},
  chair:{n:'Cadeira vermelha',c:4000,seat:1,d:'Um lugar para descansar'},
@@ -436,10 +437,10 @@ function canMoveAtt(S,a,wall,face,h,E){if(E)return 'Mexa nele com a casa fechada
   return canAtt({...S,att:S.att.filter(o=>o!==a),cash:1e12},a.t,wall,face,h);}
 // ---------- artistas: fazem sessões durante a festa; o povo para, assiste, aplaude e põe dinheiro no chapéu
 Object.assign(TH,{show:['Que performance incrível!',1],marina:['A Marina é maravilhosa!',1],luzinha:['Que luzinhas lindas!',1]});
-function showsOpen(S,E){let k=0;E.shows=S.items.filter(i=>CAT[i.t].perf).map(i=>({i,n:0,on:false,ate:0,next:CAT[i.t].uma?OPEN+120:OPEN+25+(k++)*11}));E.palmas=0}
+function showsOpen(S,E){let k=0;E.shows=S.items.filter(i=>CAT[i.t].perf).map(i=>({i,n:0,on:false,ate:0,next:CAT[i.t].uma?abreE(E)+120:abreE(E)+25+(k++)*11}));E.palmas=0}
 function showsStep(S,E){for(const h of E.shows||[]){const c=CAT[h.i.t];
     if(h.on){if(E.t>=h.ate){h.on=false;h.next=E.t+(c.uma?40:22)}continue}
-    if(E.t<h.next||E.t>CLOSE-20)continue;
+    if(E.t<h.next||E.t>fimE(E)-20)continue;
     h.on=true;h.n++;h.ate=E.t+(c.uma?45:30);
     if(c.uma){E.anuncio='✨ Com vocês... MARINA! ✨';E.log('Marina entrou em cena!')}else E.log(c.n+' começou uma apresentação');
     for(const v of E.vis)if(v.paid&&v.st==='do'&&v.doing!=='show'&&v.doing!=='work'&&v.doing!=='pintar'&&rnd()<(c.uma?.85:.3))v.end=E.t+rnd()*3}}
@@ -513,12 +514,12 @@ function sarueStatus(S){const n=count(S,'sarue')+visitaMax(S),p=(S.pragas||[]).l
     cor:est==='demais'||p>m/2?'#ff8a70':est==='poucos'||p>m/4?'#ffd34d':'#8fe39a',icone:est==='demais'?'🚫':est==='poucos'?'⚠️':'✅'};}
 function bichos(S,E,dt){
   S.pragas=S.pragas||[];
-  if(E.t<CLOSE&&E.t>=E.pragaT){E.pragaT=E.t+11/(1+(areaF(S)-1)*.6);spawnPraga(S);
+  if(E.t<fimE(E)&&E.t>=E.pragaT){E.pragaT=E.t+11/(1+(areaF(S)-1)*.6);spawnPraga(S);
     // mais gente na casa, mais fruta e resto pelo chão
     if(rnd()<Math.min(.6,E.vis.filter(v=>v.paid).length/160))spawnPraga(S,1,'fruta')}
   // os pés de fruta atraem saruês durante a noite: mais pés, mais chance
-  if(E.t<CLOSE&&E.t>=(E.visT||0)){E.visT=E.t+12;
-    if(E.pets.filter(p=>p.visita).length<visitaMax(S)&&rnd()<Math.min(.9,.25*fruteiras(S).length)*(E.t<OPEN+60?.5:1))chegaSarue(S,E)}
+  if(E.t<fimE(E)&&E.t>=(E.visT||0)){E.visT=E.t+12;
+    if(E.pets.filter(p=>p.visita).length<visitaMax(S)&&rnd()<Math.min(.9,.25*fruteiras(S).length)*(E.t<abreE(E)+60?.5:1))chegaSarue(S,E)}
   const longe=dist, T_=terr(S);
   const passeia=p=>{if(E.t>p.wait){p.wait=E.t+8+rnd()*25;const and=[0,...[1,2].filter(z=>S.items.some(i=>Z(i)===z&&CAT[i.t].slab))],z=and[Math.floor(rnd()*and.length)],l=z?S.items.filter(i=>Z(i)===z&&CAT[i.t].slab):null,a=l&&l[Math.floor(rnd()*l.length)];
     const t=tilesFrom(S,a?a.x:ri(T_.x0,T_.x1-1),a?a.y:ri(T_.y0,14),1,z)[0];if(!t[2]&&poolFull(S)&&inPool(S,t[0],t[1]))return;goTile(S,p,t[0],t[1],t[2]);}};
@@ -580,7 +581,7 @@ function lugarFreezer(S){const T_=terr(S),b=S.items.filter(i=>i.t==='counter'&&!
 
 const nightCost=S=>DJS[S.dj].c+S.staff.porta*WAGE.porta+S.staff.bar*WAGE.bar+S.staff.limpeza*WAGE.limpeza+S.mkt+4000;
 function demand(S){
-  const price=Math.max(.12,1.35-S.ticket/100*0.033), mkt=1+Math.sqrt(S.mkt/100)*0.13, rep=.55+S.rep/100*.9;
+  const price=Math.max(.12,1.35-EVM.efetivo(S)/100*0.033), mkt=1+Math.sqrt(S.mkt/100)*0.13, rep=.55+S.rep/100*.9;
   const beauty=1+Math.min(.2,[...S.items,...S.att].reduce((a,i)=>a+(CAT[i.t].beauty||0),0)/250);
   const variety=1+Math.min(.45,new Set(S.items.filter(i=>CAT[i.t].food||CAT[i.t].fun).map(i=>i.t)).size*.05);
   const hype=Math.min(.3,[...new Set(S.items.filter(i=>CAT[i.t].perf).map(i=>i.t))].reduce((a,t)=>a+CAT[t].hype,0));
@@ -624,18 +625,19 @@ function openNight(S){
   const R_=flood(S), alc=i=>R_.some(([x,y,z])=>z===Z(i)&&Math.abs(x-i.x)+Math.abs(y-i.y)===1);
   if(S.free) S.cash=Math.max(S.cash,nightCost(S));
   rs=(S.seed+S.day*7919)%2147483647||1;
-  const E={wish:typeof wishOk==='function'&&wishOk(S),t:OPEN,vis:[],n:0,total:0,arrivals:[],gateQ:[],barQ:[],wcQ:[],thoughts:[],trash:[],orders:[],workers:[],msgs:[],
-    rain:rnd()*100<S.forecast?{from:OPEN+ri(60,200),len:ri(60,150)}:null,raining:false,music:true,soak:0,dirt:0,
+  const C=EVM.cfg(S),E={wish:typeof wishOk==='function'&&wishOk(S),open:C.ini,close:C.ini+C.dur,modo:C.m,t:C.ini,vis:[],n:0,total:0,arrivals:[],gateQ:[],barQ:[],wcQ:[],thoughts:[],trash:[],orders:[],workers:[],msgs:[],
+    rain:rnd()*100<S.forecast?{from:C.ini+ri(60,200),len:ri(60,150)}:null,raining:false,music:true,soak:0,dirt:0,
     sales:{},rev:{entrada:0,water:0,soda:0,snack:0,beer:0,oficina:0,arte:0,drink:0,comida:0,diversao:0,show:0},food:S.items.some(i=>CAT[i.t].food),fun:S.items.some(i=>CAT[i.t].fun),seen:{},costs:{cache:DJS[S.dj].c,equipe:nightCost(S)-DJS[S.dj].c-S.mkt-4000,divulgacao:S.mkt,energia:4000,mercadoria:0},
     give:{entrada:0,bar:0,banheiro:0,caro:0,chuva:0},peak:0,satSum:0,satN:0,soldout:{},cashStart:S.cash,counts:{}};
   E.log=m=>{E.msgs.push({t:E.t,m});if(E.msgs.length>30)E.msgs.shift()};
   const pre=nightCost(S); S.cash-=pre; S.ledger.push({d:S.day,k:'custos da noite',c:-pre});
   const total=S.lotado?200+20*lotsBonus(S):Math.min(200+20*lotsBonus(S),Math.max(8,Math.round(demand(S)*(.9+rnd()*.2)*(S.news?.demand||1))));
-  if(S.news?.rain!=null) E.rain=S.news.rain?{from:OPEN+90,len:110}:null;
-  if(S.tempo) E.rain=S.tempo==='chuva'?{from:OPEN+60,len:120}:null;
+  if(S.news?.rain!=null) E.rain=S.news.rain?{from:C.ini+90,len:110}:null;
+  if(S.tempo) E.rain=S.tempo==='chuva'?{from:C.ini+60,len:120}:null;
   delete S.tempo; delete S.lotado;
-  for(let i=0;i<total;i++) E.arrivals.push(OPEN+Math.floor((rnd()+rnd()+rnd())/3*270));
+  for(let i=0;i<total;i++) E.arrivals.push(C.ini+Math.floor((rnd()+rnd()+rnd())/3*(C.dur-90)));
   E.arrivals.sort((a,b)=>a-b);
+  if(C.m==='antecipada'){const n=Math.round(total*.35),v=n*EVM.precoAntes(S);E.antN=n;S.cash+=v;E.rev.entrada+=v;E.log(`Antecipados: ${n} ingressos a R$ ${EVM.precoAntes(S)/100}`)}
   Object.defineProperty(S,'_nav',{value:navBuild(S),writable:true,configurable:true,enumerable:false});
   let w=0; const wk=(role,look,x,y,z=0)=>E.workers.push({id:'w'+(w++),role,look,x,y,z,px:x,py:y,pz:z,path:[],job:null,pose:'idle'});
   for(let i=0;i<S.staff.porta;i++) wk('porta',21,i<3?10+i:4+i,14);
@@ -708,7 +710,7 @@ function venderKit(S,E,v){v.querKit=false;
   if(v.kit&&!irMesa(S,E,v))think(E,v,'semmesa')}
 function decide(S,E,v){
   v.pose='idle';
-  if(E.t>v.until||E.t>=CLOSE||v.sat<18) return leave(S,E,v);
+  if(E.t>v.until||E.t>=fimE(E)||v.sat<18) return leave(S,E,v);
   const wet=E.raining&&!covered(S,v.x,v.y,Z(v));
   if(wet){think(E,v,'chuva');
     if(spot(S,E,v,(x,y,z)=>covered(S,x,y,z))){v.st='walk';v.next='shelter';v.act='Buscando cobertura';return;}
@@ -801,6 +803,7 @@ function step(S,E,dt){
     const look=ri(0,19); const v={id:++E.n,name:NAMES[ri(0,NAMES.length-1)],look,x:0,y:16,z:0,px:0,py:16,pz:0,path:[],st:'queue',q:'gate',since:E.t,act:'Na fila da entrada',pose:'idle',
       money:ri(2500,12000),spent:0,tol:1.05+rnd()*.7,maxTicket:ri(8,32)*100+DJS[S.dj].q*300,thirst:ri(20,70),bladder:ri(0,30),energy:ri(55,100),hunger:rnd(),
       dance:rnd(),art:rnd(),likesBeer:rnd()*.8,vol:8+rnd()*5,sat:68,plays:0,cool:{},thoughts:[],until:E.t+ri(110,230),barCool:0,paid:false};
+    if(E.antN>0){E.antN--;v.ant=true}if(E.modo==='doacao')v.food=rnd()<.5;
     if(S.des){v.maxTicket+=(DES.estrelas(S)-2)*200;DES.chegou(S,E,v)}
     E.vis.push(v);E.gateQ.push(v);}
   // portaria
@@ -808,8 +811,8 @@ function step(S,E,dt){
   for(const w of doors){ const v=E.gateQ.find(v=>!v.atDoor&&!v.path.length&&v.x===9&&v.y===16)||null;
     if(!w.job){ const head=E.gateQ.find(v=>!v.claim); if(head&&Math.abs(head.px-9)<1.6){w.job=head;head.claim=true;w.end=E.t+1.6;} }
     else if(E.t>=w.end){const v=w.job;w.job=null; if(v.st!=='queue') continue; E.gateQ.splice(E.gateQ.indexOf(v),1);
-      if(S.ticket>v.maxTicket||S.ticket>v.money){think(E,v,'caro');E.give.caro++;leave(S,E,v,'Achou a entrada cara');}
-      else{if(E.wish&&rnd()<.35)think(E,v,'tema');v.paid=true;v.money-=S.ticket;S.cash+=S.ticket;E.rev.entrada+=S.ticket;E.total++;v.st='walk';v.next='chat';v.act='Entrando';if(!spot(S,E,v,(x,y)=>y>=12&&y<15&&x>5&&x<14))goTile(S,v,9,15);}
+      const pr=EVM.porta(S,E,v);if(pr&&(pr>v.maxTicket||pr>v.money)){think(E,v,'caro');E.give.caro++;leave(S,E,v,'Achou a entrada cara');}
+      else{if(E.wish&&rnd()<.35)think(E,v,'tema');v.paid=true;v.money-=pr;S.cash+=pr;E.rev.entrada+=pr;E.total++;if(E.modo==='doacao'){if(v.food)E.kg=(E.kg||0)+1;else E.doado=(E.doado||0)+pr}v.st='walk';v.next='chat';v.act='Entrando';if(!spot(S,E,v,(x,y)=>y>=12&&y<15&&x>5&&x<14))goTile(S,v,9,15);}
     }}
   E.gateQ.forEach((v,i)=>{const [x,y]=GATE_SLOT(i);if(!v.path.length&&(v.x!==x||v.y!==y))goTile(S,v,x,y);
     if(E.t-v.since>14)think(E,v,'entrada'); if(E.t-v.since>35){E.give.entrada++;leave(S,E,v,'Desistiu da entrada');}});
@@ -855,7 +858,7 @@ function step(S,E,dt){
       if(E.t>=v.end&&there){if(v.doing==='show')aplaude(S,E,v);
         else if(v.doing==='pintar'){v.doing='mostra';v.pose='mostra';v.end=E.t+7;const a=ARTE.get(v.kit),f=ARTE.de(S).f;v.leva=a.id;f[a.id]=(f[a.id]||0)+1;v.act='Mostrando a obra: '+a.n;v.kit=false;v.pintou=true;v.sat=Math.min(100,v.sat+14);E.pinturas=(E.pinturas||0)+1;think(E,v,'pintura')}else{v.doing=null;v.look_at=null;decide(S,E,v);}}
     }
-    if(E.t>=CLOSE) leave(S,E,v,'A casa fechou');
+    if(E.t>=fimE(E)) leave(S,E,v,'A casa fechou');
   }
   E.peak=Math.max(E.peak,E.vis.filter(v=>v.paid&&v.st!=='leave').length);
   if(E.peak>(S.publico||0))S.publico=E.peak;
@@ -871,7 +874,7 @@ function step(S,E,dt){
     w.pose=w.job&&there?'paint':there?'idle':'walk';
   }
   E.thoughts=E.thoughts.filter(t=>E.t-t.t<60);
-  return E.t>=CLOSE+40 || (E.t>=CLOSE&&!E.vis.length);
+  return E.t>=fimE(E)+40 || (E.t>=fimE(E)&&!E.vis.length);
 }
 function closeNight(S,E){
   if(S.des)DES.antes(S,E);
@@ -1190,9 +1193,9 @@ function textoCusto(S,o){const p=[];
 
 function abre(S,E){
   const vem=[];S.des.freg.forEach((f,i)=>{if(rnd()<.22+f.c*.2)vem.push(i)});
-  const n=2+(rnd()<.5?1:0),dur=330;const quando=[];for(let k=0;k<n;k++)quando.push(Math.round(OPEN+30+(k+rnd()*.7)*dur/n));
+  const n=2+(rnd()<.5?1:0),dur=Math.min(330,fimE(E)-abreE(E)-30);const quando=[];for(let k=0;k<n;k++)quando.push(Math.round(abreE(E)+30+(k+rnd()*.7)*dur/n));
   E.des={quando,usadas:[],pend:null,fama:0,sat:0,fila:vem.slice(),vieram:[],log:[],passo:0};
-  for(let i=amigos(S);i>0;i--)E.arrivals.push(OPEN+ri(10,240));E.arrivals.sort((a,b)=>a-b)}
+  for(let i=amigos(S);i>0;i--)E.arrivals.push(abreE(E)+ri(10,240));E.arrivals.sort((a,b)=>a-b)}
 // nome do freguês fixo vai para alguém que chega (um a cada três)
 function chegou(S,E,v){const d=E.des;if(!d.fila.length||v.id%3)return;const i=d.fila.shift();v.name=FREGUESES[i].n;v.fixo=i;d.vieram.push({i,v})}
 function passo(S,E){const d=E.des;if(d.pend||!d.quando.length||E.t<d.quando[0])return;d.quando.shift();
@@ -1276,6 +1279,7 @@ const ARTE=(()=>{
   function escolhe(S,v,sorte){const of=ofertadas(S);if(!of.length)return {por:'nada'};
     const com=of.filter(a=>tem(S,a.id));if(!com.length)return {por:'material'};
     const pode=com.filter(a=>preco(S,a.id)<=v.money&&preco(S,a.id)/a.preco<=v.tol);if(!pode.length)return {por:'caro'};
+    const d=globalThis.EVM&&EVM.destaque(S);if(d&&sorte<.35&&pode.some(a=>a.id===d.id))return {a:get(d.id)};
     return {a:pode[Math.floor(sorte*pode.length)%pode.length]}}
   // uma venda: sai um kit do estoque (ou é comprado na hora) e entra o dinheiro, uma vez só
   function vende(S,v,id){const A=de(S),a=get(id),p=preco(S,a.id);if(p>v.money||!tem(S,a.id))return null;
@@ -1349,6 +1353,49 @@ const DRINK=(()=>{
     g.fillStyle='#8fd06a';g.beginPath();g.arc(16,12,8,0,7);g.fill();return c.toDataURL()})());
   return {get,de,preco,tem,ofertados,escolhe,vende,compra,icone,PACK}})();
 globalThis.DRINKS=DRINKS;globalThis.DRINK=DRINK;
+</script><script>/* eventos.js */
+// Modelos de festa. Horários, tipos de entrada e valores são do jogo (editáveis). Os nomes novos entram no FIM da lista: S.ev é um índice.
+const EVM=(()=>{
+  const MODOS=['fixa','gratis','antecipada','progressiva','doacao'];
+  const NOMES={fixa:'Preço único',gratis:'Entrada livre',antecipada:'Antecipado e porta',progressiva:'Porta progressiva',doacao:'Alimento ou dinheiro'};
+  const EXPLICA={fixa:'Todo mundo paga o valor base na porta.',gratis:'Ninguém paga para entrar: vem mais gente e o dinheiro sai do balcão e das artes.',antecipada:'Cerca de um terço compra antes, R$ 2 mais barato; o resto paga o valor base na porta.',progressiva:'Começa R$ 3 abaixo do valor base e sobe R$ 5 por hora (até 3 aumentos).',doacao:'Vale 1 alimento ou o valor base em dinheiro (mínimo R$ 5). Alimento conta em quilos, nunca como dinheiro.'};
+  const tem=(S,...k)=>S.items.some(i=>k.includes(i.t))||S.att.some(a=>k.includes(a.t));
+  const novos=[ // nome, começa (h), dura (h), entrada, o que é, pedido, confere
+    ['Sexta Livre',20,6,'gratis','Cada um escolhe o que criar. Vinil na vitrola.','mesa de arte',S=>tem(S,'mesa_arte')],
+    ['Quinta dos Infernos',19,6,'fixa','Filme e karaokê, com um preço só.','telão ou TV e um microfone',S=>tem(S,'cinema','a_tv')&&tem(S,'mic','stage')],
+    ['Rádio Libertadora',18,6,'gratis','Megafone aberto e jogos antigos.','microfone e uma diversão',S=>tem(S,'mic','stage')&&S.items.some(i=>CAT[i.t].fun)],
+    ['Sub Fluxo',21,6,'fixa','Pop e groove.','pista neon ou 2 caixas de som',S=>tem(S,'f_neonpista')||S.items.filter(i=>i.t==='speaker').length>=2],
+    ['Bug do Milênio',21,6,'progressiva','Festa dos anos 2000.','telão ou TV',S=>tem(S,'cinema','a_tv')],
+    ['Diversões Eletrônicas',22,6,'progressiva','Noite de sintetizador. Só para maiores.','3 neons ou pista neon',S=>tem(S,'f_neonpista','neonstand')||S.att.filter(a=>['a_neon','a_ritmo','a_coracao'].includes(a.t)).length>=3],
+    ['A Todo Vapor',19,6,'antecipada','Só música brasileira.','atabaques, alfaia, pandeiro ou violão',S=>tem(S,'atabaque','alfaia','a_pandeiro','violao')],
+    ['Vira-Vira',19,6,'doacao','Festa e conversa sobre democracia.','microfone, estante ou sebo',S=>tem(S,'mic','bookshop','bookshelf','poetry')],
+    ['Acende o Farol',19,6,'fixa','Programação variada.','3 pontos de luz decorativa',S=>luzCount(S)>=3],
+    ['Baile Fantástico',21,6,'antecipada','Baile à fantasia.','boneco gigante, sombrinha ou bandeirinha',S=>tem(S,'olinda','a_sombrinha','a_bandeirinha')],
+    ['Bi-Festinha',20,6,'antecipada','Festa LGBTQIAPN+.','coração neon, letreiro AMOR ou pista neon',S=>tem(S,'a_coracao','amor','f_neonpista')],
+    ['Exxxquenta',22,6,'progressiva','O baile do fogo.','uma fogueira',S=>tem(S,'bonfire','firepit')],
+    ['Lançamento Hellbs',20,6,'progressiva','Festa de lançamento.','coração neon ou letreiro AMOR',S=>tem(S,'a_coracao','amor')]];
+  const base={0:[19,6,'fixa','Proposta de arte especial a cada edição, com vinil.'],1:[17,6,'fixa','Domingo de MPB, mais cedo.']};
+  const MOD=[];
+  for(let i=0;i<EVENTS.length;i++){const b=base[i]||[19,6,'fixa',''];MOD[i]={ini:b[0]*60,dur:b[1]*60,m:b[2],d:b[3]}}
+  for(const [n,h,d,m,txt,pedido,ok] of novos){const i=EVENTS.push(n)-1;MOD[i]={ini:h*60,dur:d*60,m,d:txt};WISH[i]=[pedido,ok]}
+  const cfg=(S,i=S.ev)=>({...(MOD[i]||MOD[0]),...(S.evc&&S.evc[i])});
+  function muda(S,campo,d){const c=cfg(S),i=S.ev,all=S.evc=S.evc||{},o=all[i]=all[i]||{};
+    if(campo==='ini')o.ini=Math.max(16*60,Math.min(22*60,c.ini+d*60));
+    else if(campo==='dur')o.dur=Math.max(4*60,Math.min(8*60,c.dur+d*60));
+    else o.m=MODOS[(MODOS.indexOf(c.m)+d+MODOS.length)%MODOS.length]}
+  // preço que pesa na procura
+  function efetivo(S){const m=cfg(S).m,t=S.ticket;return m==='gratis'?0:m==='antecipada'?Math.max(0,t-100):m==='progressiva'?t+200:m==='doacao'?Math.max(500,t)/2:t}
+  const precoAntes=S=>Math.max(0,S.ticket-200);
+  function porta(S,E,v){switch(E.modo){
+    case 'gratis':return 0;
+    case 'antecipada':return v.ant?0:S.ticket;
+    case 'progressiva':return Math.max(0,S.ticket-300)+Math.min(1500,500*Math.max(0,Math.floor((E.t-E.open)/60)));
+    case 'doacao':return v.food?0:Math.max(500,S.ticket);
+    default:return S.ticket}}
+  // Sexta Básica: a cada edição uma arte em destaque, que sai mais
+  const destaque=S=>S.ev===0?ARTES[(S.day||1)%ARTES.length]:null;
+  return {MODOS,NOMES,EXPLICA,MOD,cfg,muda,efetivo,precoAntes,porta,destaque}})();
+globalThis.EVM=EVM;
 </script><script>/* more3d.js */
 // Modelos 3D, pisos, paredes e enfeites da segunda leva (frente = +z)
 const PAL=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#f0e6d2'];
@@ -3135,7 +3182,7 @@ function panel(){
     if(E)return (S.des?`<p class="fama">${DES.desenhoEstrelas(DES.estrelas(S))} · desafio · contas em ${DES.faltam(S)} noite${DES.faltam(S)>1?'s':''}</p>`:'')+`<h3>${EVENTS[S.ev]} · ${hhmm(E.t)}</h3><div class="row"><span>Público que entrou</span><b>${E.total}</b></div><div class="row"><span>Recebido</span><b>${money(Object.values(E.rev).reduce((a,b)=>a+b,0))}</b></div>`+
       step_('ticket','Entrada',money(S.ticket))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo])+bichoRow()+`<h3>Diário</h3>`+(E.msgs.slice(-6).reverse().map(m=>`<div class="row"><span>${m.m}</span><small>${hhmm(m.t)}</small></div>`).join('')||'<small>Tudo tranquilo.</small>')+`<p>${btn('skip','Pular para o fim da noite')}</p>`;
     const cost=nightCost(S);
-    return `<h3>Preparar a noite ${S.day}${S.des?' · desafio':''}</h3>`+(S.des?famaCard():'')+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n+(S.des&&S.dj<3&&DES.DJ_ESTRELA[S.dj+1]>DES.liberadas(S)?` · próximo com ${DES.DJ_ESTRELA[S.dj+1]}★`:''))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+step_('ticket','Entrada',money(S.ticket))+
+    return `<h3>Preparar a noite ${S.day}${S.des?' · desafio':''}</h3>`+(S.des?famaCard():'')+step_('ev','Festa',EVENTS[S.ev])+(WISH[S.ev]?`<div class="row"><small>${wishOk(S)?'✅':'💡'} Pedido da festa: ${WISH[S.ev][0]}${wishOk(S)?' · +15% de público':''}</small></div>`:'')+step_('dj','Som',money(DJS[S.dj].c),DJS[S.dj].n+(S.des&&S.dj<3&&DES.DJ_ESTRELA[S.dj+1]>DES.liberadas(S)?` · próximo com ${DES.DJ_ESTRELA[S.dj+1]}★`:''))+step_('ritmo','Ritmo',(S.ritmo??-1)<0?'Auto':SND.styles[S.ritmo],SND.estacao==='casa'?'toque para ouvir':SND.estacao==='off'?'música desligada: toque para ouvir':'a rádio está no ar: aqui toca só a prévia')+eventoHTML()+
      step_('porta','Portaria',S.staff.porta,'R$ 80 cada')+step_('bar','Atendentes',S.staff.bar,'R$ 90 cada, um por módulo de balcão')+step_('limpeza','Limpeza',S.staff.limpeza,'R$ 70 cada')+`<p><small>Até ${maxEquipe(S)} por função. ${comoCrescer(S)}</small></p>`+
      step_('mkt','Divulgação',money(S.mkt))+`<div class="row"><span>Chance de chuva</span><b>${S.forecast}%</b></div><div class="row"><span>Público esperado<br><small>estimativa</small></span><b>~${demand(S)}</b></div><div class="row"><span>Custo fixo da noite${S.des?`<br><small>mais ${money(DES.N.consumo)} por pessoa que entrar</small>`:''}</span><b>${money(cost)}</b></div>`+(S.des&&S.cash<cost?'<p class="news">Sem caixa para a noite: a casa abre no básico, fiado (playlist, 1 na portaria, 1 no balcão, sem limpeza).</p>':'')+bichoRow()+(avisoAcesso()?`<p class="news">${avisoAcesso()}</p>`:'')+
      (()=>{const e=planoEmprestimo(S);return(e?`<p class="news">Falta dinheiro para a noite (${money(cost)}). ${e.eco?'Limite do empréstimo atingido: a casa abre com playlist e equipe mínima. ':''}${e.v?`Empréstimo de ${money(e.v)}: você devolve ${money(comJuros(e.v))} aos poucos, com 30% do lucro.`:''}</p>`:'')+`<p>${btn('open',e?(e.v?'💳 Pegar empréstimo e abrir':'Abrir no modo econômico'):'Abrir a casa','go')} ${btn('maps','🗺 Mapas')}</p>`+(S.des?'':`<p>${btn('desafio','⭐ Modo desafio')}</p>`)})()+(S.news?`<p class="news">📣 ${S.news.text}</p>`:'')+
@@ -3250,6 +3297,8 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 addEventListener('click',()=>{if(SND.estacao!=='casa'&&!document.hidden)SND.wake()},true);
 function drinksHTML(){const A=DRINK.de(S);return `<h3>Drinks da casa</h3><small>Receitas de jogo, fictícias: não são as receitas da casa. Preços e ingredientes são valores do jogo. Com álcool, só para maiores de 18.</small><p>${btn('drk:auto',A.auto?'Comprar ingrediente na hora: ligado':'Comprar ingrediente na hora: desligado',A.auto?'on':'')}</p>`+
   DRINKS.map(a=>{const off=A.off[a.id];return `<div class="row drk"><img src="${DRINK.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>${a.alcool?'com álcool':'sem álcool'} · ${a.receita} (fictícia)<br>estoque ${A.e[a.id]||0} · servidos ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pd_'+a.id+':-1','−')}<b>${money(DRINK.preco(S,a.id))}</b>${btn('pd_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('drk:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('drk:buy:'+a.id,'+'+DRINK.PACK+' doses · '+(S.free?'livre':money(a.custo*DRINK.PACK)))}</div>`}).join('')}
+function eventoHTML(){const c=EVM.cfg(S),d=EVM.destaque(S);
+  return (c.d?`<div class="row"><small>${c.d}${d&&count(S,'mesa_arte')?` Destaque desta edição: <b>${d.n}</b>.`:''}</small></div>`:'')+step_('evh','Começa',hhmm(c.ini))+step_('evd','Duração',c.dur/60+' h','até '+hhmm(c.ini+c.dur))+step_('evm','Tipo de entrada',EVM.NOMES[c.m],EVM.EXPLICA[c.m])+(c.m==='gratis'?'':step_('ticket',c.m==='fixa'?'Entrada':'Valor base da entrada',money(S.ticket)))}
 function arteHTML(){const A=ARTE.de(S);return `<h3>Cardápio de arte</h3><small>Escolha, crie e leve sua obra pra casa. O kit é vendido no balcão. Preços e materiais são valores do jogo.</small><p>${btn('arte:auto',A.auto?'Comprar material na hora da venda: ligado':'Comprar material na hora da venda: desligado',A.auto?'on':'')}</p>`+
   ARTES.map(a=>{const off=A.off[a.id];return `<div class="row arte"><img src="${ARTE.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>estoque ${A.e[a.id]||0} · feitas ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pa_'+a.id+':-1','−')}<b>${money(ARTE.preco(S,a.id))}</b>${btn('pa_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('arte:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('arte:buy:'+a.id,'+'+ARTE.PACK+' kits · '+(S.free?'livre':money(a.custo*ARTE.PACK)))}</div>`}).join('')}
 function ui(){
@@ -3300,8 +3349,8 @@ function comando(txt){
     let cabe=storage(S)-Object.values(S.stock).reduce((a,b)=>a+b,0)-(E?E.orders.reduce((a,o)=>a+PROD[o.p].pack,0):0);
     if(cabe<=0)r=nao('O estoque já está cheio.');else{l.forEach((p,i)=>{const q=Math.ceil(cabe/(l.length-i));S.stock[p]+=q;cabe-=q});r=sim('Estoque cheio.'+(count(S,'freezer')?'':' Cerveja só com freezer.'))}}
   else if(t==='publico cheio'||t==='lotar'){if(!E){S.lotado=true;r=sim('A próxima festa vai lotar.')}
-    else if(E.t>CLOSE-60)r=nao('A casa já está fechando: use antes da próxima festa.');
-    else{for(let i=0;i<50;i++)E.arrivals.push(E.t+rnd()*Math.min(90,CLOSE-30-E.t));E.arrivals.sort((a,b)=>a-b);r=sim('Vem gente chegando!')}}
+    else if(E.t>fimE(E)-60)r=nao('A casa já está fechando: use antes da próxima festa.');
+    else{for(let i=0;i<50;i++)E.arrivals.push(E.t+rnd()*Math.min(90,fimE(E)-30-E.t));E.arrivals.sort((a,b)=>a-b);r=sim('Vem gente chegando!')}}
   else if(t==='chuva'){if(E){E.rain={from:E.t,len:120};r=sim('Vai cair água!')}else{S.tempo='chuva';S.forecast=90;r=sim('Vai chover na próxima festa.')}}
   else if(t==='sol'){if(E){E.rain=null;r=sim('O tempo abriu.')}else{S.tempo='sol';S.forecast=0;r=sim('Próxima festa sem chuva.')}}
   else if(t==='fama'){S.rep=100;if(E)for(const v of E.vis)v.sat=100;r=sim(E?'Todo mundo feliz e reputação 100!':'Reputação 100!')}
@@ -3371,7 +3420,7 @@ function dicasFesta(){const l=[],add=d=>d&&l.push(d),n=k=>E.counts[k]?E.counts[k
   if(!E.music){if(booth&&!covered(S,booth.x,booth.y,Z(booth)))add(dicaToldo(0,'Sem som: está chovendo na cabine do DJ.'));
     else add({p:1,t:booth?'A cabine já está coberta: o som volta em instantes.':'A festa está sem som: depois dela, monte uma caixa de som ou a cabine.'})}
   for(const p of Object.keys(PROD).filter(p=>vende(p)&&S.stock[p]<8).slice(0,2)){const vindo=E.orders.some(o=>o.p===p);
-    add(vindo?{p:6,t:`${PROD[p].n}: o pedido já está a caminho.`}:cabeCompra(p)&&E.t<CLOSE-60?{p:S.stock[p]?3:2,t:`${PROD[p].n}: ${S.stock[p]?'acabando ('+S.stock[p]+')':'esgotou'}. A entrega leva 45 minutos.`,...compra(p)}:{p:5,t:`${PROD[p].n}: ${S.stock[p]?'acabando':'esgotou'} e agora não dá para repor (dinheiro, espaço ou horário).`})}
+    add(vindo?{p:6,t:`${PROD[p].n}: o pedido já está a caminho.`}:cabeCompra(p)&&E.t<fimE(E)-60?{p:S.stock[p]?3:2,t:`${PROD[p].n}: ${S.stock[p]?'acabando ('+S.stock[p]+')':'esgotou'}. A entrega leva 45 minutos.`,...compra(p)}:{p:5,t:`${PROD[p].n}: ${S.stock[p]?'acabando':'esgotou'} e agora não dá para repor (dinheiro, espaço ou horário).`})}
   if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. ${S.staff.bar<maxEquipe(S)?'Na próxima noite, mais um atendente ou balcão.':'Na próxima noite, mais um balcão ou geladeira (atendentes já no máximo).'}`,l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.wcQ.length>4||n('banheiro')>=4)add({p:4,t:`Fila no banheiro (${E.wcQ.length}). Depois da festa, monte mais um.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. ${S.staff.porta<maxEquipe(S)?'Na próxima, ponha mais gente na portaria.':'A portaria já está no máximo ('+S.staff.porta+').'}`});
@@ -3504,6 +3553,7 @@ function act(a){
   else if(k==='dj'){const n=cl(S.dj+d,0,DJS.length-1);if(S.des&&DES.DJ_ESTRELA[n]>DES.liberadas(S))flash('Esse DJ libera com '+DES.DJ_ESTRELA[n]+' estrelas de fama');else S.dj=n}
   else if(k==='ritmo'){const n=SND.styles.length+1;S.ritmo=((S.ritmo??-1)+1+d+n)%n-1;previewUntil=performance.now()+4500}
   else if(k==='ticket')S.ticket=cl(S.ticket+d*100,0,4000);
+  else if(k==='evh'||k==='evd'||k==='evm'){if(E)return;EVM.muda(S,k==='evh'?'ini':k==='evd'?'dur':'m',d)}
   else if(k==='mkt')S.mkt=cl(S.mkt+d*5000,0,40000);
   else if(k==='porta'||k==='bar'||k==='limpeza')S.staff[k]=cl(S.staff[k]+d,k==='porta'?1:0,Math.max(S.staff[k],maxEquipe(S)));
   else if(k==='arte'){const A=ARTE.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!ARTE.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esse material')}}
