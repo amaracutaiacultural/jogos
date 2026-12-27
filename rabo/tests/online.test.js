@@ -42,6 +42,20 @@ test("sozinho com robô: o servidor joga a vez do robô",async()=>{
  let viu=false;for(let i=0;i<150&&!viu;i++){await espera(100);viu=a.log.estado.st==="over"||!!a.log.mira||String(a.log.estado.am[1])!==String(a.log.inicio.estado.am[1])}
  assert.ok(viu,"robô não jogou");a.emit("sair");a.close()});
 
+test("língua-gancho online: servidor manda a corda; aparelho antigo desliga a novidade",async()=>{
+ const a=await cliente();const r=await pede(a,"criar",{nome:"Ana",g:1,cfg:{robos:1,per:1}});a.emit("comecar");await espera(300);
+ assert.strictEqual(a.log.inicio.cfg.gancho,1);assert.strictEqual(a.log.estado.am[0].length,RS.WEAPONS.length);
+ const s=srv.salas.get(r.code).s;if(s.turn!==0){RS.endTurn(s);await espera(2600)}
+ const g=s.cur;s.objs=[];s.raio=null;RS.rect(s,g.x-60,g.y-220,120,20);
+ a.emit("cmd",{t:"wpn",i:RS.GANCHO});a.emit("cmd",{t:"target",x:g.x,y:g.y-200});await espera(250);
+ assert.ok(g.lingua,"não prendeu");assert.strictEqual(a.log.estado.g[g.id].length,18);assert.ok(a.log.estado.g[g.id][17].length===3);
+ const velho=await cliente();assert.match((await pede(velho,"entrar",{code:r.code,nome:"Zé",aceite:true})).erro,/versão nova/);
+ a.emit("cmd",{t:"jump"});await espera(200);assert.ok(!g.lingua);assert.strictEqual(a.log.estado.g[g.id][17],0);
+ a.emit("sair");a.close();velho.close();
+ const b=await cliente(),c=await cliente();const rb=await pede(b,"criar",{nome:"Bia",g:1,cfg:{per:1}});await pede(c,"entrar",{code:rb.code,nome:"Cid"});
+ b.emit("comecar");await espera(300);assert.strictEqual(b.log.inicio.cfg.gancho,0);assert.strictEqual(b.log.estado.am[0][RS.GANCHO],0);
+ b.emit("sair");c.emit("sair");b.close();c.close()});
+
 test("fim online: o último estado leva o placar para os celulares",async()=>{
  const a=await cliente();const r=await pede(a,"criar",{nome:"Ana",cfg:{robos:1,per:1}});a.emit("comecar");await espera(300);
  const s=srv.salas.get(r.code).s;s.objs=[];s.geckos.find(g=>g.t!==s.turn).y=s.water+5;

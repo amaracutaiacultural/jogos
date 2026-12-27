@@ -124,3 +124,35 @@ test("robô anda antes de atirar, pelos mesmos comandos, e partidas terminam",()
 test("planejar o movimento não mexe na partida",()=>{const s=RS.create({seed:9,per:3,teams:[{bot:3},{bot:3}]});const foto=()=>JSON.stringify([s.geckos,s.teams,s.stats,s.objs,s.shots,s.log,s.wind,s.state,s.events.length]),a=foto(),m=s.mask.slice();RS.botPlan(s);assert.strictEqual(foto(),a);assert.deepStrictEqual(s.mask,m)});
 test("robô ferido toma café ou se protege",()=>{let curou=0;for(let seed=1;seed<=8;seed++){const s=RS.create({seed,per:2,teams:[{bot:3},{bot:3}]});s.cur.hp=20;const p=RS.botPlan(s);const id=RS.WEAPONS[p.w].id;if(id==="cafe"||id==="tampa")curou++}assert.ok(curou>=2,"curou "+curou)});
 test("cada personagem tem jeito e falas próprias",()=>{assert.strictEqual(RS.PERSONAS.length,6);const falas=RS.PERSONAS.flatMap(p=>["anda","cobre","cura","escudo","foge"].flatMap(k=>p[k]));assert.strictEqual(new Set(falas).size,falas.length)});
+
+/* ---------- língua-gancho ---------- */
+function labG(){const s=RS.create({seed:7,per:3,clima:"nunca",gancho:1,teams:[{bot:0},{bot:0}]});s.mask.fill(0);s.objs=[];s.wind=0;
+ s.geckos.forEach((g,i)=>{if(g!==s.cur){g.x=s.W-120-i*30;g.y=700-RS.R-1;g.on=true}});RS.rect(s,0,700,s.W,80);put(s,500,688);return s}
+const GI=RS.GANCHO;
+test("língua-gancho: prende, tira do chão, não passa a vez e só vale uma por vez",()=>{const s=labG(),g=s.cur,t=s.turn;RS.rect(s,560,430,200,30);
+ assert.ok(RS.selectWeapon(s,GI));assert.ok(RS.target(s,640,450));assert.ok(g.lingua&&!g.on);assert.strictEqual(s.teams[t].ammo[GI],2);assert.strictEqual(s.state,"play");assert.strictEqual(s.weapon,0);
+ run(s,1.5);assert.ok(g.lingua&&g.y<685,"devia estar pendurada "+g.y);assert.ok(Math.hypot(g.x-g.lingua.x,g.y-g.lingua.y)<=g.lingua.l+2,"a corda esticou demais");
+ assert.strictEqual(RS.fire(s,-1,.5),false,"atirou pendurada");
+ assert.ok(RS.jump(s));assert.ok(!g.lingua);run(s,3);assert.ok(g.on&&!g.dead);
+ RS.selectWeapon(s,GI);assert.strictEqual(RS.fire(s,-1.1,1),false,"segunda linguada na mesma vez");assert.strictEqual(s.teams[t].ammo[GI],2)});
+test("língua-gancho: o embalo atravessa o vão",()=>{const s=labG(),g=s.cur;for(let y=700;y<780;y++)for(let x=560;x<760;x++)s.mask[y*s.W+x]=0;RS.rect(s,560,440,220,26);
+ RS.selectWeapon(s,GI);assert.ok(RS.target(s,665,455));let passou=false;
+ for(let i=0;i<60*5&&!passou;i++){RS.step(s,{x:1,y:0});if(g.lingua&&g.x>735&&g.vx>0){RS.jump(s);passou=true}}
+ assert.ok(passou,"não ganhou embalo");for(let i=0;i<120;i++)RS.step(s,{x:0,y:0});assert.ok(!g.dead&&g.x>760,"caiu no vão "+g.x+" "+g.y)});
+test("língua-gancho: fora de alcance ou perto demais não gasta",()=>{const s=labG(),t=s.turn;RS.selectWeapon(s,GI);assert.strictEqual(RS.fire(s,-Math.PI/2,1),false);assert.strictEqual(RS.fire(s,Math.PI/2,1),false);assert.strictEqual(s.teams[t].ammo[GI],3);assert.ok(!s.lingou)});
+test("língua-gancho: solta sozinha no tempo, quando o apoio some e no fim da vez",()=>{
+ const prende=()=>{const s=labG();RS.rect(s,500,420,200,30);RS.selectWeapon(s,GI);assert.ok(RS.target(s,540,435));return s};
+ let s=prende();run(s,RS.LING.tempo+.2);assert.ok(!s.cur.lingua);
+ s=prende();RS.carve(s,s.cur.lingua.x,s.cur.lingua.y,60);run(s,.1);assert.ok(!s.cur.lingua);
+ s=prende();const g=s.cur;run(s,.5);RS.endTurn(s);run(s,.1);assert.ok(!g.lingua)});
+test("língua-gancho: fora da partida compatível não existe",()=>{const s=make();assert.strictEqual(s.teams[0].ammo[GI],0);assert.ok(!RS.selectWeapon(s,GI));assert.strictEqual(GI,RS.WEAPONS.length-1,"arma nova precisa ficar no fim")});
+test("robôs usam a língua-gancho, chegam onde planejaram e as partidas terminam",()=>{let usos=0,certos=0,total=0;
+ for(const m of["quintal","cidade","telhados","caverna","lua","muralhas"])for(let seed=1;seed<=4;seed++){
+  const s=RS.create({seed,per:2,map:m,gancho:1,clima:"nunca",teams:[{bot:3},{bot:3}]});let ex=null,plano=null,pend=null,i=0;
+  for(;i<60*60*25&&s.state!=="over";i++){let input=null;
+   if(!ex&&s.state==="play"&&(s.cur.on||s.timer<20)){plano=RS.botPlan(s);ex=RS.botExec(s,plano);if(plano.anda&&plano.anda.gancho)pend={g:s.cur,hp:s.cur.hp}}
+   if(ex){const antes=ex.parte,r=ex.passo();input=r.input;if(pend&&antes==="anda"&&ex.parte!=="anda"){total++;if(!pend.g.dead&&pend.g.hp>=pend.hp)certos++;pend=null}if(r.fim)ex=null}
+   RS.step(s,input);for(const e of s.events)if(e.e==="lingo")usos++;s.events.length=0}
+  assert.strictEqual(s.state,"over",m+" "+seed)}
+ console.log("linguadas de robô:",usos,"chegaram sem se machucar:",certos,"de",total);
+ assert.ok(usos>=10,"quase não usam: "+usos);assert.ok(certos>=total*.9,"erram muito: "+certos+"/"+total)});
