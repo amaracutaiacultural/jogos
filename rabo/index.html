@@ -55,6 +55,7 @@ h1{font-size:clamp(34px,10vw,56px);color:var(--sun);text-shadow:0 4px 0 var(--a)
 #ctrl .acoes{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #ctrl #fire{width:150px;height:62px;background:var(--a);font-size:15px}
 #ctrl #jump{font-size:15px;width:80px;height:62px}
+#ctrl #jump.solta{width:96px;background:linear-gradient(#ffa6c4,#e8457e);color:#fff;text-shadow:0 2px 0 #0006;opacity:1}
 body:not(.jogando) #hud,body:not(.jogando) #ctrl{display:none}
 .row{display:flex;gap:5px;align-items:center;justify-content:center;width:100%;max-width:430px;margin:3px 0;font-size:13px}
 .row b{width:92px;text-align:right}
@@ -420,14 +421,14 @@ body.olhando #avisos{opacity:.12}
 <div id="rankabas" class="row"></div><div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
 <script>/* sem internet: só os modos que funcionam no aparelho */(()=>{const c=document.createElement('style');c.textContent='html.sem-rede :is(#onlinebtn,#bandobtn){display:none!important}';document.head.appendChild(c);const p=()=>document.documentElement.classList.toggle('sem-rede',navigator.onLine===false);addEventListener('online',p);addEventListener('offline',p);p()})()</script>
-<script src="shared/core.js?v=28"></script>
-<script src="client/art.js?v=29"></script>
+<script src="shared/core.js?v=30"></script>
+<script src="client/art.js?v=30"></script>
 <script src="client/perfil.js?v=29"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=29"></script>
+<script src="client/game.js?v=30"></script>
 <script src="client/conversa.js?v=22"></script>
-<script src="client/online.js?v=27"></script>
+<script src="client/online.js?v=30"></script>
 <script src="client/conta.js?v=24"></script>
 <script src="client/atualiza.js?v=22"></script>
 <script src="https://amaracutaiacultural.github.io/jogos/ideias.js" data-jogo="Rabo Solto" defer></script>

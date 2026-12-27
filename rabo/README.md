@@ -28,3 +28,8 @@ Recursos externos usados: nenhum (os ícones das armas são emojis provisórios)
 - Precisa ser servido por HTTP (ex.: `python3 -m http.server`); abrindo o index.html direto do disco o som e as cores dos bandos não funcionam.
 - Testes: `node --test tests/core.test.js`.
 - Pendente desta fase: animações próprias de cair, afogar, comemorar e provocar (hoje são poses existentes mais movimento em código); materiais além de tijolo, terra e madeira; vozes mais expressivas; teste em aparelho real.
+
+## Língua-Gancho
+- Regras em `shared/core.js` (`LING`, `linguar`, `stepLingua`); é a última arma da lista, porque servidor e clientes falam das armas pelo número.
+- 3 usos por bando, 1 por vez, alcance 340, solta sozinha em 6 s, não passa a vez.
+- Online só vale quando o servidor é o novo (deploy) e todos os aparelhos da sala também; senão ela nem aparece.

@@ -20,6 +20,8 @@ O programa Piper é usado só para gerar os arquivos de voz; não vai dentro do 
 - Acessórios, objetos de cenário e ícones das armas novas: desenhados para o Rabo Solto.
 - Ícones das armas 17 a 29, itens novos da loja, objetos de cenário e nuvens: desenhos originais feitos para o jogo (tools/icones.py, client/art.js, client/fx.js).
 
+- Ícone da Língua-Gancho (`weapons/31.webp`): desenhado para o jogo por `tools/gancho.py`.
+
 ## Login e conta
 - Firebase JavaScript SDK 12 (Google), licença Apache 2.0, em `client/vendor/firebase-*-compat.js`.
 
@@ -42,6 +44,8 @@ As três páginas de origem foram conferidas em 27/12/2026 e marcam CC0.
 | `audio/ambiente.mp3` | pássaros, Thimras, opengameart.org/content/park-ambiences | CC0 |
 | `audio/ceramica.mp3` | pot_01.ogg, rubberduck, opengameart.org/content/100-cc0-sfx | CC0 |
 | `audio/chinelo.mp3` | slam_05.ogg, rubberduck, opengameart.org/content/100-cc0-sfx | CC0 |
+| `audio/gancho.mp3` | gerado por `tools/gancho.py` | do projeto |
+| `audio/solta.mp3` | gerado por `tools/gancho.py` | do projeto |
 | `audio/explosao.mp3` | explosion.ogg e slam_01.ogg, rubberduck, opengameart.org/content/100-cc0-sfx | CC0 |
 | `audio/explosao2.mp3` | gerado por `tools/sons.py` | do projeto |
 | `audio/explosao3.mp3` | gerado por `tools/sons.py` | do projeto |
