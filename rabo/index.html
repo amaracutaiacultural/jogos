@@ -377,6 +377,13 @@ body.olhando #avisos{opacity:.12}
 #teams .simb{flex:none;width:9px;height:9px;fill:var(--c)}
 #teams .n{font-weight:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
 #hud #teams .team.vez{border-color:#fff;background:linear-gradient(#4a3670f5,#2a1d4cf5);box-shadow:0 0 10px var(--c)}
+/* retrato inteiro dentro do cartão, com a mesma folga em cima, embaixo e na esquerda (concêntrico com o canto) */
+#hud #teams .team{border-radius:18px;padding-left:36px}
+#hud #teams .cara{left:2px;width:28px;height:28px;margin-top:-14px}
+#hud #teams.muitos .team{border-radius:22px;padding-left:41px}
+#hud #teams.muitos .cara{left:3px;width:34px;height:34px;margin-top:-17px}
+@media (orientation:portrait),(max-width:900px){#hud #teams.muitos .team{padding-left:33px;border-radius:16px}#hud #teams.muitos .cara{left:3px;width:26px;height:26px;margin-top:-13px}}
+@media (orientation:landscape) and (max-width:760px){#hud #teams[data-n="5"] .team,#hud #teams[data-n="6"] .team{padding-left:6px}}
 </style>
 </head>
 <body>
