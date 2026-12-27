@@ -11,7 +11,7 @@ const PERFIL={
 let sel=0;
 const GRUPOS=[["c","Cabeça"],["r","Rosto"],["n","Pescoço"],["t","Costas"],["p","Pele"],["f","Rastro do tiro"]];
 let aba="c";
-function desenha(cv,n,q){const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);const a=ART.atlas(n,n,q&&q.p);x.save();x.scale(cv.width/200,cv.height/200);if(q&&q.t){x.translate(34,6);x.scale(.83,.83);ART.costas(x,q)}if(a)x.drawImage(a,0,0,200,200,0,0,200,200);ART.veste(x,q);x.restore()}
+function desenha(cv,n,q){const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);x.save();x.scale(cv.width/172,cv.height/172);x.translate(-14,-16);ART.desenha(x,n,n,q,0);x.restore()}
 function loja(){
  const p=PERFIL.le();$("saldo").textContent=p.pontos+" pontos para gastar · "+p.comprados.length+" de "+RS.ITENS.length+" itens";
  const abas=$("lojaabas");abas.innerHTML="";for(const[tipo,titulo]of GRUPOS){const b=document.createElement("button");b.textContent=titulo;b.dataset.aba=tipo;if(tipo===aba)b.className="on";b.onclick=()=>{aba=tipo;loja()};abas.appendChild(b)}
