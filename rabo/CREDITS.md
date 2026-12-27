@@ -2,7 +2,8 @@
 
 | O que | Origem | Autor | Licença |
 |---|---|---|---|
-| Lagartixas, casa/plantas do quintal, ícones das armas, explosão | renderizados para este jogo (`tools/gecko.py`, `quintal.py`, `fx.py`) | feitos para o Rabo Solto | do projeto |
+| Lagartixas, casa/plantas do quintal, ícones das armas, explosão | renderizados para este jogo (`tools/lagartixas.py` + materiais de `gecko.py`; `quintal.py`, `fx.py`) | feitos para o Rabo Solto | do projeto |
+| Fundos pintados e em 3D da Cozinha, Praia, Serra Gelada, Arraiá e Lua; miniaturas desses mapas | pintados e renderizados para este jogo (`tools/cozinha.py`, `tools/mapas.py`; a textura de madeira da cozinha é a `terrain/madeira.webp`, Poly Haven CC0) | feitos para o Rabo Solto | do projeto |
 | Céu, cidade e prédios dos mapas urbanos | renderizados para este jogo (`tools/urbano.py`) | feitos para o Rabo Solto | do projeto |
 | Músicas, ambientes por mapa e variações de impacto | sintetizados para este jogo (`tools/musica.py`, `tools/sons.py`) | feitos para o Rabo Solto | do projeto |
 | Texturas (tijolo, terra, madeira, reboco) e céu/árvores (HDRI garden_nook) | polyhaven.com | Poly Haven | CC0 |
