@@ -407,7 +407,7 @@ body.olhando #avisos{opacity:.12}
 <label><span>Ambiente</span><input type="range" min="0" max="100" data-vol="ambiente"></label>
 <div class="row"><b>Gráficos</b><button data-q="0">Baixo</button><button data-q="1">Médio</button><button data-q="2">Alto</button><button data-q="3">Ultra</button></div>
 <div class="row"><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button></div>
-<button id="mao"></button><button id="calm"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar xis" aria-label="Sair">✕</button></div>
+<button id="mao"></button><button id="calm"></button><button id="clarao"></button><button id="impacto"></button><button id="dicasde">Rever as dicas das armas</button><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="arsenal"><h1 class="tit" id="armastit">Armas</h1><p id="armassub"></p><div class="orgl"><button id="orgbt">⇅ Organizar</button><button id="orgzera" hidden>Ordem original</button></div><div id="weps"></div><button id="wclose" class="xis" aria-label="Fechar">✕</button></div>
 <div class="screen" id="paused"><button class="xis" id="pxis" aria-label="Fechar">✕</button><h1>Pausa</h1><button id="resume">Continuar</button><button data-som="musica"></button><button data-som="vozes"></button><button data-som="efeitos"></button><button class="tomenu">Menu principal</button></div>
 <div class="screen" id="dica"><img id="dicaimg" alt=""><h1 id="dicanome"></h1><p id="dicatxt"></p><p class="como" id="dicacomo"></p><button id="dicaok">Entendi!</button></div>
@@ -420,12 +420,12 @@ body.olhando #avisos{opacity:.12}
 <div id="rankabas" class="row"></div><div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
 <script>/* sem internet: só os modos que funcionam no aparelho */(()=>{const c=document.createElement('style');c.textContent='html.sem-rede :is(#onlinebtn,#bandobtn){display:none!important}';document.head.appendChild(c);const p=()=>document.documentElement.classList.toggle('sem-rede',navigator.onLine===false);addEventListener('online',p);addEventListener('offline',p);p()})()</script>
-<script src="shared/core.js?v=27"></script>
-<script src="client/art.js?v=27"></script>
+<script src="shared/core.js?v=28"></script>
+<script src="client/art.js?v=28"></script>
 <script src="client/perfil.js?v=22"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=27"></script>
+<script src="client/game.js?v=28"></script>
 <script src="client/conversa.js?v=22"></script>
 <script src="client/online.js?v=27"></script>
 <script src="client/conta.js?v=23"></script>
