@@ -162,7 +162,7 @@ function desenhaPlacar(){
  const g=el('section');g.id='lj-geral';g.append(el('h3',null,'Ranking geral'));const C=APP.account;
  if(!C||!C.enabled)g.append(el('p',null,'Indisponível nesta versão.'));
  else if(geral&&geral.length){const o=el('ol','lj-rank');for(const r of geral){const li=el('li');li.append(el('span',null,Array.from(String(r.nome||'Artista')).slice(0,12).join('')),el('small',null,(r.partidas|0)+' part.'),el('b',null,(r.vitorias|0)+' vit.'));o.append(li);}g.append(o);}
- else{const logado=C.stats&&C.stats();g.append(el('p',null,logado?'O ranking geral conta vitórias na sua conta.':'Entre com o Google para aparecer no ranking geral (conta vitórias, não pontos).'),botao(logado?'Ver ranking geral':'Entrar com Google',()=>C.open()));}
+ else{const logado=C.stats&&C.stats();g.append(el('p',null,logado?'O ranking geral conta vitórias na sua conta.':'Entre na sua conta para aparecer no ranking geral (conta vitórias, não pontos).'),botao(logado?'Ver ranking geral':'Entrar na conta',()=>C.open()));}
  const cols=el('div','lj-cols');cols.append(meus,g);placar.append(cabeca('Ranking'),nums,cols);}
 function openRanking(){if(APP.screen!=='loja'&&APP.screen!=='placar')volta=APP.screen||'menu';ler();geral=null;const n=++pedido;desenhaPlacar();APP.show('placar');placar.scrollTop=0;
  // lista dentro desta tela só se account.js oferecer top()

@@ -7,7 +7,9 @@
 'use strict';
 const CFG=window.ARTE_FIREBASE||{},LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),MOCK=LOCAL&&!!window.ARTE_AUTH_MOCK;
 const APK=/ArteCaosApp/.test(navigator.userAgent),GAP=MOCK?150:6000; // as regras exigem 5 s entre pontuações
-const on=MOCK||!!(CFG.apiKey&&CFG.projectId&&CFG.appId);
+/* dentro do Pisca Pisca não há login */
+const EMB=(()=>{try{return window.self!==window.top&&(!!sessionStorage.getItem('salao_embutido')||/[?&]de=pisca(&|$)/.test(location.search))}catch(_){return false}})();
+const on=!EMB&&(MOCK||!!(CFG.apiKey&&CFG.projectId&&CFG.appId));
 let user=null,me=null,back=null,loading=null,busy=false,timer=0,msg='',rank=null;
 const le=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(_){return d;}},grava=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
 const limpa=t=>Array.from(String(t||'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').trim()).slice(0,12).join('').trim();
@@ -75,12 +77,14 @@ function say(t){msg=t;draw();clearTimeout(say.t);say.t=setTimeout(()=>{msg='';dr
 function login(){if(APP.audio)APP.audio.unlock();
  if(APK){if(window.AndroidArte&&window.AndroidArte.login)window.AndroidArte.login();else say('Atualize o app para entrar');return;}
  if(/FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent))return say('Abra no Chrome ou Safari para entrar');
+ /* no site: a tela de conta do Pisca Games (apelido e senha) */
+ if(!MOCK&&window.SALAO&&window.SALAO.abrirConta){window.SALAO.abrirConta();return;}
  // a janela do Google só abre se for chamada direto no toque: a biblioteca precisa já estar carregada
  if(!back){say('Carregando… toque de novo');lib().catch(()=>say('Sem internet agora'));return;}
  back.popup().catch(e=>{if(e.code==='auth/popup-blocked')say('O navegador bloqueou a janela do Google');else if(!/popup-closed|cancelled-popup/.test(e.code))say('Não deu para entrar agora');});}
 function open(){if(!user)return login();panel.hidden=false;draw();if(me)ranking();}
 btn.onclick=open;
-function draw(){btn.textContent=msg||(user?(me?me.nome:'Entrando…')+' · ranking':'Entrar com Google');
+function draw(){btn.textContent=msg||(user?(me?me.nome:'Entrando…')+' · ranking':(window.SALAO?'Entrar ou criar conta':'Entrar com Google'));
  if(panel.hidden)return;if(!user){panel.hidden=true;return;}
  const old=panel.querySelector('input'),typing=old&&document.activeElement===old?old.value:null;
  const card=el('div','sheet');card.append(el('h2',null,'Ateliê'));
