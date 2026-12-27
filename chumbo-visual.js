@@ -155,8 +155,8 @@ function visTrain(g,t,x,ty,h,L2,head){const S=V;S.box(g,x,ty-12,L2,h+10,'#c9ced8
 function visZoneEdge(g,x0,x1,y0,y1){for(const z of ZONES){if(z.k==='bush'||z.x>x1||z.x+z.w<x0||z.y>y1||z.y+z.h<y0)continue;V.zoneEdge(g,z)}
  for(const q of PORTALS)for(const[x,y]of[[q.ax,q.ay],[q.bx,q.by]]){g.strokeStyle=V.ringEdge;g.lineWidth=4;elipse(g,x,y,28,28);g.stroke()}}
 /* ---------- nomes e HUD ---------- */
-function visNames(g,now){const S=V;for(const o of RT){if(!o.alive||o.id===myId||o.gh||sumido(o))continue;S.tag(g,nameOf(o.id),o.x,o.y-(S.tagUp||PR+22),clamp(o.hp/100,0,1),o.c)}
- for(const t of texts){g.globalAlpha=clamp(t.life/t.max*2,0,1);S.text(g,t.s,t.x,t.y,t.big?22:15,t.c,'center')}g.globalAlpha=1}
+function visNames(g,now){const S=V;for(const o of RT){if(!o.alive||o.id===myId||o.gh||sumido(o)||S.escuro&&!vejo(o))continue;S.tag(g,nameOf(o.id),o.x,o.y-(S.tagUp||PR+22),clamp(o.hp/100,0,1),o.c)}
+ for(const t of texts){if(S.escuro&&!vejo(t))continue;g.globalAlpha=clamp(t.life/t.max*2,0,1);S.text(g,t.s,t.x,t.y,t.big?22:15,t.c,'center')}g.globalAlpha=1}
 function visHUD(g,now){const S=V,H_=S.hud,l=SA.l+12,t=SA.t+12,b=VH-SA.b-12,o=OBJ[myId];
  const hp=o?clamp(o.hp,0,100):0,bw=Math.min(190,VW*.34),hc=hp>50?H_.ok:hp>25?H_.meio:H_.mal;
  S.panel(g,l,t,bw,28);
