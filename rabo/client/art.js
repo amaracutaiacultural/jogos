@@ -147,36 +147,46 @@ function beirais(x,s){
   x.strokeStyle="#1d1024";x.lineWidth=1.6;x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+65,b+34,a+130,b);x.stroke();
   for(let k=1;k<8;k++){const u=k/8,px=a+130*u,py=b+68*u*(1-u)+4,g=x.createRadialGradient(px,py,0,px,py,15);g.addColorStop(0,"#ffd76acc");g.addColorStop(1,"#ffb03a00");x.fillStyle=g;x.fillRect(px-15,py-15,30,30);x.fillStyle="#fff1b0";x.beginPath();x.arc(px,py,3,0,7);x.fill()}}
 }
-function paint(terr,s){
+/* a pintura é um gerador: cada "yield" é uma pausa possível (vale o quanto já foi feito, de 0 a 1) */
+function paint(terr,s){const g=pinta(terr,s);while(!g.next().done);}
+function* pinta(terr,s){
  const W=s.W,H=RS.H,m=s.mask,x=terr.getContext("2d");terr.width=W;terr.height=H;
  const mask=maskCanvas(W,H,(i,y)=>m[y*W+i]);
+ yield .08;
  const mat=MAT[s.map];
  x.fillStyle=mat?x.createPattern(textura(mat[2],mat[0],mat[1]),"repeat"):s.map==="poco"?pattern(x,img.madeira,190):pattern(x,img.tijolo,300);x.fillRect(0,0,W,H);
  const urb=URBANO[s.map];
- if(urb){paredes(x,s);enfeitaCidade(x,s)}
+ if(urb){paredes(x,s);yield .14;enfeitaCidade(x,s)}
+ yield .18;
  /* terra no fundo, com transição irregular */
  const soil=mk(W,H),sx=soil.getContext("2d");sx.fillStyle=mat?mat[1]+"bb":pattern(sx,img.terra,260);sx.beginPath();sx.moveTo(0,H);
  for(let i=0;i<=W+20;i+=20)sx.lineTo(i,724+Math.sin(i/57)*16+Math.sin(i/23)*7);sx.lineTo(W,H);sx.fill();if(!URBANO[s.map])x.drawImage(soil,0,0);
+ yield .24;
  /* lajes finas viram tábuas */
  const fina=new Uint8Array(W*H);for(let i=0;i<W;i++){let y=0;while(y<H){if(!m[y*W+i]){y++;continue}let e=y;while(e<H&&m[e*W+i])e++;if(e-y<=36&&e<H)for(let k=y;k<e;k++)fina[k*W+i]=1;y=e}}
+ yield .3;
  const fm=maskCanvas(W,H,(i,y)=>fina[y*W+i]),wd=mk(W,H),wx=wd.getContext("2d");wx.fillStyle=pattern(wx,img.madeira,190);wx.fillRect(0,0,W,H);wx.globalCompositeOperation="destination-in";wx.drawImage(fm,0,0);if(!mat)x.drawImage(wd,0,0);
  const sem=mat&&!urb;
+ yield .38;
  /* manchas de umidade */
  for(let i=0;i<W/45;i++){const px=Math.random()*W,py=260+Math.random()*640,r=30+Math.random()*80,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,Math.random()<.6?"#2a100a55":"#ffd9a030");g.addColorStop(1,"#0000");x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
+ yield .44;
  x.globalCompositeOperation="destination-in";x.drawImage(mask,0,0);x.globalCompositeOperation="source-atop";
  /* relevo */
  const e=mk(W,H),ex=e.getContext("2d");
  const borda=(dx,dy,cor,a)=>{ex.globalCompositeOperation="source-over";ex.clearRect(0,0,W,H);ex.drawImage(mask,0,0);ex.globalCompositeOperation="destination-out";ex.drawImage(mask,dx,dy);ex.globalCompositeOperation="source-in";ex.fillStyle=cor;ex.fillRect(0,0,W,H);x.globalAlpha=a;x.drawImage(e,0,0);x.globalAlpha=1};
- borda(0,-18,"#1c0806",.22);borda(0,-9,"#1c0806",.35);borda(0,-3,"#14040a",.7);
- borda(7,0,"#ffdcae",.16);borda(-7,0,"#1c0806",.28);borda(2,0,"#1c0806",.5);borda(-2,0,"#1c0806",.5);
- borda(0,9,"#ffe2b8",.3);borda(0,4,"#fff0d0",.55);
+ borda(0,-18,"#1c0806",.22);yield .5;borda(0,-9,"#1c0806",.35);yield .54;borda(0,-3,"#14040a",.7);yield .58;
+ borda(7,0,"#ffdcae",.16);yield .62;borda(-7,0,"#1c0806",.28);yield .66;borda(2,0,"#1c0806",.5);yield .7;borda(-2,0,"#1c0806",.5);yield .74;
+ borda(0,9,"#ffe2b8",.3);yield .78;borda(0,4,"#fff0d0",.55);yield .82;
  if(s.map==="muralhas"){x.fillStyle="#24306a55";x.fillRect(0,0,W,H)}
  x.globalCompositeOperation="source-over";
  if(urb)beirais(x,s);
  x.urbano=!!urb;for(const q of s.props||[])enfeite(x,q);x.urbano=false;
  /* musgo, capim e trepadeiras */
  const R=Math.random,folha=(px,py,a,l,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(px+Math.cos(a)*l/2,py+Math.sin(a)*l/2,l/2,l/4.5,a,0,7);x.fill()};
- for(let i=0;i<W;i+=3)for(let y=2;y<H-2;y++){
+ yield .84;
+ for(let i=0;i<W;i+=3){if(i&&i%240===0)yield .84+.16*i/W;
+ for(let y=2;y<H-2;y++){
   if(mat&&!urb){ /* capa própria: neve, areia, musgo de caverna… */
    if(m[y*W+i]&&!m[(y-1)*W+i]){const alto=s.map==="neve"?6:3.4;x.fillStyle=mat[3][R()<.5?0:1];x.beginPath();x.ellipse(i,y+alto*.6,3+R()*2,alto+R()*1.5,0,0,7);x.fill();
      if(s.map==="sertao"&&R()<.006){x.fillStyle="#3f8a3a";x.fillRect(i-3,y-26,6,27);x.fillRect(i-11,y-18,4,9);x.fillRect(i-11,y-11,9,4);x.fillRect(i+7,y-22,4,10);x.fillRect(i+2,y-14,9,4)}
@@ -187,7 +197,7 @@ function paint(terr,s){
   if(!mat&&!urb&&m[y*W+i]&&!m[(y-1)*W+i]&&!fina[y*W+i]){const moita=Math.sin(i/37)+Math.sin(i/13);if(moita>-.4){x.fillStyle=R()<.5?"#4c8f34":"#6fb043";x.beginPath();x.ellipse(i,y+1,3+R()*2,2.4+R()*2,0,0,7);x.fill();
      if(moita>.6&&R()<.55)folha(i,y,-1.57+(R()-.5)*1.3,6+R()*7,R()<.5?"#86c552":"#5aa23c");if(R()<.012){x.fillStyle=R()<.5?"#fff3c4":"#ff8fb4";x.beginPath();x.arc(i,y-6,2.6,0,7);x.fill()}}}
   if(!mat&&m[y*W+i]&&!m[(y+1)*W+i]&&y<700&&R()<.035){let px=i,py=y;const n=4+R()*9;for(let k=0;k<n;k++){px+=Math.sin(k*1.3+i)*2;py+=5;folha(px,py,k%2?.5:2.6,8,k%3?"#3f7d30":"#5da23e")}}
- }
+ }}
 }
 /* cratera: a parte apagada bate com o círculo da colisão (±2 px) */
 function crater(terr,c){
@@ -343,5 +353,5 @@ function passo(){
  if(!ac)return;if(!buf.s_passo){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
   for(let i=0;i<n;i++){const u=i/n,env=Math.min(1,i/60)*Math.pow(1-u,4);v+=((Math.random()*2-1)-v)*.22;d[i]=v*env*1.6}buf.s_passo=b}
  play("s_passo","efeitos",.3,.85+Math.random()*.4)}
-window.ART={passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
+window.ART={passo,dizer,ouvir,costas,veste,enfeite,CHARS,CORES,img,load,atlas,paint,pinta,crater,cenario,build,chuva,unlock,play,voz,vol,setVol,on,liga};
 })();
