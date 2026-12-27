@@ -113,3 +113,14 @@ test("robô pensando em fatias escolhe a mesma jogada da conta de uma vez só",(
 test("robô com pressa fica com a melhor jogada achada até ali",()=>{
  const s=RS.create({seed:4,per:3,teams:[{bot:3},{bot:3}]}),p=RS.botPensa(s);p.passo(0);p.apressa();
  let n=0;while(!p.passo(0))assert.ok(++n<2000,"não terminou");assert.ok(Number.isInteger(p.plano.w))});
+
+/* roda a vez do robô como o jogo roda: pensa, anda, mira, atira e foge */
+const joga=(s,limite=60*60*25,cada)=>{let ex=null,i=0;for(;i<limite&&s.state!=="over";i++){let input=null;
+ if(!ex&&s.state==="play"&&(s.cur.on||s.timer<20)&&s.teams[s.turn].bot)ex=RS.botExec(s,RS.botPlan(s));
+ if(ex){const r=ex.passo();input=r.input;if(r.fim)ex=null}RS.step(s,input);cada&&cada();s.events.length=0}return i};
+test("robô anda antes de atirar, pelos mesmos comandos, e partidas terminam",()=>{for(const nivel of[1,2,3]){let andou=0;const s=RS.create({seed:40+nivel,per:2,teams:[{bot:nivel},{bot:nivel}]});
+ let ant=null;joga(s,undefined,()=>{const g=s.cur;if(ant&&ant.g===g&&s.state==="play"&&g.on&&Math.abs(g.x-ant.x)>.3&&Math.abs(g.x-ant.x)<6)andou++;ant={g,x:g.x}});
+ assert.strictEqual(s.state,"over","nível "+nivel);assert.ok(andou>30,"nível "+nivel+" quase não andou: "+andou)}});
+test("planejar o movimento não mexe na partida",()=>{const s=RS.create({seed:9,per:3,teams:[{bot:3},{bot:3}]});const foto=()=>JSON.stringify([s.geckos,s.teams,s.stats,s.objs,s.shots,s.log,s.wind,s.state,s.events.length]),a=foto(),m=s.mask.slice();RS.botPlan(s);assert.strictEqual(foto(),a);assert.deepStrictEqual(s.mask,m)});
+test("robô ferido toma café ou se protege",()=>{let curou=0;for(let seed=1;seed<=8;seed++){const s=RS.create({seed,per:2,teams:[{bot:3},{bot:3}]});s.cur.hp=20;const p=RS.botPlan(s);const id=RS.WEAPONS[p.w].id;if(id==="cafe"||id==="tampa")curou++}assert.ok(curou>=2,"curou "+curou)});
+test("cada personagem tem jeito e falas próprias",()=>{assert.strictEqual(RS.PERSONAS.length,6);const falas=RS.PERSONAS.flatMap(p=>["anda","cobre","cura","escudo","foge"].flatMap(k=>p[k]));assert.strictEqual(new Set(falas).size,falas.length)});
