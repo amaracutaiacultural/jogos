@@ -27,9 +27,7 @@ header{display:flex;align-items:center;gap:10px}
 .score{margin-left:auto;text-align:right;line-height:1}
 .score b{font-size:32px;color:var(--gold)}
 .score span{display:block;font-size:13px;color:var(--mute)}
-.mini{background:#ffffff14;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;font-size:14px}
-/* deitado, o tabuleiro invade o cabeçalho: a pausa fica no canto livre da tela */
-@media (orientation:landscape) and (max-height:600px){#app header .pausa-b{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:5}}
+.mini{white-space:nowrap;background:#ffffff14;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;font-size:14px}
 </style>
 <div id="app">
 <header>
@@ -39,8 +37,10 @@ header{display:flex;align-items:center;gap:10px}
 </header>
 
 <style>
-#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;container-type:size}
 #board{width:min(100%,58vh);width:min(100%,58svh);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:5px;padding:9px;border-radius:20px;background:radial-gradient(circle at 50% 40%,var(--felt),var(--felt2));box-shadow:inset 0 0 0 3px #f0c35a55,inset 0 0 40px #0008,0 12px 30px #0009}
+/* o tabuleiro ocupa o maior quadrado que cabe no espaço livre, sem cobrir o resto */
+@supports (width:1cqmin){#board{width:100cqmin;height:100cqmin;flex:none}#board .chip i{font-size:clamp(12px,7cqmin,34px)}}
 .cell{aspect-ratio:1;width:100%;height:100%;min-height:0;border-radius:50%;background:#00000030;box-shadow:inset 0 2px 5px #0006;position:relative;display:grid;place-items:center}
 #board.aim .cell:not(:empty){cursor:crosshair}
 #board.place .cell:empty{background:#f0c35a26;box-shadow:inset 0 0 0 2px #f0c35a66}
@@ -74,7 +74,7 @@ header{display:flex;align-items:center;gap:10px}
 #trayChips .now{border-radius:50%;padding:3px;box-shadow:0 0 0 2px var(--gold)}
 #trayChips .pend{box-shadow:0 0 0 3px #7fe0ff;animation:glow 1.2s infinite}
 #bUndo{margin-left:auto}
-#hint{font-size:14px;color:var(--mute);text-align:center;min-height:20px}
+#hint{font-size:14px;line-height:1.3;color:var(--mute);text-align:center;min-height:37px;display:flex;align-items:center;justify-content:center}
 #hand{display:flex;gap:8px;align-items:stretch}
 .card{flex:1;max-width:84px;height:84px;background:var(--card);color:#5a1426;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #0006;padding:4px;transition:transform .15s}
 .card b{font-size:clamp(15px,4.6vw,20px);line-height:1}
@@ -83,6 +83,23 @@ header{display:flex;align-items:center;gap:10px}
 .card.empty{background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff22;color:#fff3}
 #bMore{flex:1;max-width:84px;height:84px;border-radius:10px;background:#f0c35a22;box-shadow:inset 0 0 0 2px #f0c35a88;color:var(--gold);font-weight:700;font-size:13px;line-height:1.1}
 #bMore:disabled,#bUndo:disabled{opacity:.35}
+/* celular deitado: tabuleiro à esquerda com a altura toda, informações numa coluna à direita */
+@media (orientation:landscape) and (max-height:600px){
+#app{max-width:none;display:grid;grid-template-columns:minmax(0,calc(100vh - 20px)) minmax(250px,360px);grid-template-columns:minmax(0,calc(100svh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) minmax(250px,max(250px,min(360px,40vw)));grid-template-rows:auto 1fr auto auto auto 1fr;justify-content:center;column-gap:14px;row-gap:8px;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px)}
+#wrap{grid-column:1;grid-row:1/-1}
+header,#tray,#hint,#hand{grid-column:2}
+header{grid-row:1;gap:8px}
+header .logo{font-size:20px}
+header .score b{font-size:26px}
+#tray{grid-row:3;gap:6px;padding:6px 8px}
+#tray .lbl{width:46px}
+#trayChips{gap:6px}
+#trayChips .chip{width:50px;height:50px}
+#trayChips .chip.s{width:32px;height:32px}
+#hint{grid-row:4;font-size:13px;line-height:1.25}
+#hand{grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#hand .card,#bMore{max-width:none;height:clamp(52px,17vh,72px)}
+}
 </style>
 <div id="tray">
   <div class="lbl" id="trayLbl">Sua ficha</div>
@@ -121,6 +138,17 @@ header{display:flex;align-items:center;gap:10px}
 .help li{margin-bottom:6px}
 .help ul{padding-left:20px;margin:0 0 10px}
 .help b{color:var(--gold)}
+/* menu inicial deitado: modos lado a lado para caber sem rolar */
+@media (orientation:landscape) and (max-height:500px){
+#ovMenu .panel{max-width:620px}
+#ovMenu .hero{display:none}
+#ovMenu h1{font-size:34px}
+#ovMenu .tag{margin:0 0 10px}
+#ovMenu .modes{grid-template-columns:1fr 1fr;gap:8px}
+#ovMenu .mode{min-height:56px;padding:8px 12px}
+#ovMenu .row{margin-top:8px}
+#ovMenu .btn{min-height:44px}
+}
 </style>
 <div class="ov on" id="ovMenu"><div class="panel">
   <div class="hero" id="hero"></div>
