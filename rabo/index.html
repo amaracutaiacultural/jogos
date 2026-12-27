@@ -30,8 +30,8 @@ button.on,button:active{background:var(--sun)}
 #ctrl button{pointer-events:auto;width:58px;height:54px;font-size:22px}
 #ctrl .g{display:flex;gap:8px}
 #wbtn{width:auto!important;min-width:128px;font-size:14px!important;padding:0 10px}
-#top{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px}
-#top button{width:38px;height:34px;font-size:16px;opacity:.85}
+
+
 #msg{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:24px;font-weight:bold;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink);pointer-events:none;padding:0 16px;opacity:0;transition:opacity .25s}
 .screen{position:fixed;inset:0;background:#1d1630ee;display:none;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:5}
 .screen.show{display:flex}
@@ -49,20 +49,20 @@ h1{font-size:clamp(34px,10vw,56px);color:var(--sun);text-shadow:0 4px 0 var(--a)
 #teams .team{flex:1;width:auto;font-size:11px;white-space:nowrap;overflow:hidden}
 #hud{flex-direction:column;align-items:stretch;gap:2px}
 #mid{align-self:center}
-#top{top:auto;left:max(8px,env(safe-area-inset-left));transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 30px)}
+
 #stick{pointer-events:auto;width:124px;height:124px;border-radius:50%;background:#1d163066;border:3px solid #fff3d6aa;display:grid;place-items:center;touch-action:none}
 #knob{width:52px;height:52px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);pointer-events:none}
 #ctrl .acoes{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #ctrl #fire{width:150px;height:62px;background:var(--a);font-size:15px}
 #ctrl #jump{font-size:15px;width:80px;height:62px}
-body:not(.jogando) #hud,body:not(.jogando) #ctrl,body:not(.jogando) #top{display:none}
+body:not(.jogando) #hud,body:not(.jogando) #ctrl{display:none}
 .row{display:flex;gap:5px;align-items:center;justify-content:center;width:100%;max-width:430px;margin:3px 0;font-size:13px}
 .row b{width:92px;text-align:right}
 .screen .row button{width:auto;flex:1;min-height:36px;margin:0;font-size:14px;padding:2px}
 .screen button:disabled{opacity:.3}
 #menu h1{font-size:clamp(30px,8vw,52px)}
 @media (max-height:460px){#menu h1{font-size:28px}#menu p{margin:2px 0;font-size:11px}.screen .row button{min-height:32px}#menu #play{min-height:36px}#stick{width:108px;height:108px}}
-@media (orientation:portrait){#top{top:calc(max(6px,env(safe-area-inset-top)) + 84px)}}
+
 
 @font-face{font-family:Lilita;src:url(assets/ui/lilita.ttf);font-display:block}
 html,body{font-family:Lilita,"Trebuchet MS",system-ui,sans-serif}
@@ -133,12 +133,12 @@ figure small{opacity:.8;font-size:10px}
 #mid{display:flex;align-items:center;gap:8px;background:#1d1630b8;border-radius:12px;padding:2px 10px;margin-top:2px;min-height:26px}
 #mid #time{font-size:17px;background:none;padding:0;margin:0}
 #mid #wind{margin:0}
-#top{gap:5px;top:calc(max(6px,env(safe-area-inset-top)) + 39px)!important}#top button{width:30px!important;height:27px!important;min-height:0;font-size:13px}#top svg{width:15px;height:15px}
-@media (orientation:portrait){#top{top:calc(max(6px,env(safe-area-inset-top)) + 64px)!important}}
+
+
 #ctrl button#wbtn{height:46px;min-width:0;padding-right:10px;font-size:12px!important;gap:6px;border-radius:24px}
 #wbtn .ico{width:46px;height:46px}#wbtn img{width:34px;height:34px}#wbtn small{font-size:9px}
-#top button{display:grid;place-items:center;opacity:.92}
-#top svg{width:18px;height:18px;fill:var(--ink)}#snd .x{display:none}#snd.off .x{display:block}#snd.off .on_{display:none}
+
+#snd .x{display:none}#snd.off .x{display:block}#snd.off .on_{display:none}
 #ctrl button#wbtn{display:flex;align-items:center;gap:9px;width:auto;min-width:168px;height:60px;font-size:14px!important;text-align:left;line-height:1.1;padding:0 14px 0 0;background:#1d1630e6;color:#fff3d6;border:2px solid #ffd23f;border-radius:32px;box-shadow:0 4px 0 #0007;opacity:.95}
 #wbtn .ico{position:relative;width:60px;height:60px;margin:0 0 0 -3px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9df,#ffc93c 70%,#e89417);border:3px solid #fff3d6;display:grid;place-items:center;box-sizing:border-box;font-style:normal}
 #wbtn img{width:46px;height:46px;filter:drop-shadow(0 2px 1px #0006)}
@@ -150,8 +150,8 @@ figure small{opacity:.8;font-size:10px}
 #msg{font-size:23px}
 body.canhoto #ctrl{flex-direction:row-reverse}body.canhoto .acoes{align-items:flex-start!important}body.canhoto .acoes .g{flex-direction:row-reverse}
 figure canvas{position:static;flex:none}
-#top{top:calc(max(6px,env(safe-area-inset-top)) + 58px)}
-@media (orientation:portrait){#top{top:calc(max(6px,env(safe-area-inset-top)) + 84px)}}
+
+
 @media (max-height:500px){#setup{padding-top:8px}#setup .tit{font-size:22px!important;margin-bottom:2px}#mapa{padding:2px 10px 2px 2px;margin:2px}#mapa i{width:64px;height:30px}#elenco canvas{width:42px;height:42px}#setup .row{margin:2px 0}.screen#setup button{min-height:32px;margin-top:2px;margin-bottom:2px}}
 .mapas{display:flex;gap:6px;justify-content:center;width:100%;max-width:520px;flex:none;margin:2px 0}
 .screen .mapas button{flex:1;min-width:0;margin:0;padding:3px;min-height:0;font-size:11px;line-height:1.1;background:var(--paper);display:flex;flex-direction:column;gap:2px;align-items:center}
@@ -182,7 +182,7 @@ button[hidden]{display:none!important}
 .screen .mapas button:disabled{opacity:.45}.screen .mapas button.on:disabled{opacity:1}
 /* botões translúcidos para não esconder as lagartixas; quase somem enquanto se arrasta o mapa */
 #ctrl button,#stick{opacity:.72;transition:opacity .2s}#ctrl button:active,#stick:active{opacity:1}
-body.olhando #ctrl button,body.olhando #stick,body.olhando #top{opacity:.12}
+body.olhando #ctrl button,body.olhando #stick{opacity:.12}
 #endpts{color:var(--sun);font-size:17px}
 #saldo{font-size:18px;color:var(--sun)}
 #chars{display:flex;gap:4px;justify-content:center;width:100%;max-width:520px;flex:none}
@@ -246,7 +246,7 @@ body.olhando #ctrl button#wbtn{opacity:.12!important}
 #teams .team.vez{box-shadow:0 0 14px var(--c)}
 #teams .cara{position:absolute;left:3px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff6,var(--c));border:2px solid #fff3d0;object-fit:cover}
 #teams .bar{height:8px;border-radius:5px;background:#0c0818}#teams .bar i{box-shadow:inset 0 3px 0 #ffffff66}
-#top button{border-radius:50%!important;width:31px!important;height:31px!important;background:linear-gradient(#fff7e2,#d9c8ea)!important;border:2px solid #2a1b48!important;box-shadow:0 3px 0 #2a1b48}
+
 #ctrl button#wbtn{display:none!important}
 #barra{position:fixed;left:calc(max(8px,env(safe-area-inset-left)) + 134px);right:calc(max(8px,env(safe-area-inset-right)) + 248px);bottom:max(6px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;transition:opacity .2s;z-index:2}
 #armanome{font:900 11px/1 Lilita,system-ui,sans-serif;color:#fff3d6;background:#1d1630d0;border-radius:8px;padding:3px 9px}
@@ -275,23 +275,90 @@ body.olhando #hud,body.olhando #barra,body.olhando #vez,body.olhando #alerta{opa
 #barra{right:calc(max(8px,env(safe-area-inset-right)) + 96px)}body.usar #barra{right:calc(max(8px,env(safe-area-inset-right)) + 200px)}
 body.canhoto #barra{left:calc(max(8px,env(safe-area-inset-left)) + 96px);right:calc(max(8px,env(safe-area-inset-right)) + 134px)}body.canhoto.usar #barra{left:calc(max(8px,env(safe-area-inset-left)) + 200px)}
 @media (orientation:portrait){#barra,body.usar #barra,body.canhoto #barra,body.canhoto.usar #barra{left:6px;right:6px}}
+
+/* ===== celular: faixa única de avisos, placar compacto, menu e alvos de 44 px ===== */
+button{min-height:44px!important;min-width:44px!important;touch-action:manipulation}
+.screen .row input[type=range],#ajustes input,#online select,#online input,#chattexto,#endnome,#ranking input{min-height:44px}
+#online select{font-size:16px}
+#hud{gap:4px}
+#linha2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+#linha2 .botoeshud{display:flex;gap:6px;justify-self:start}
+#linha2 #mid{margin:0;min-height:32px}
+#linha2 button,#mais button{pointer-events:auto;border-radius:50%;background:linear-gradient(#fff7e2,#d9c8ea);border:2px solid #2a1b48;box-shadow:0 3px 0 #2a1b48}
+#linha2 button{width:44px;height:44px;display:grid;place-items:center;font-size:19px;padding:0;opacity:.9}
+#linha2 svg{width:22px;height:22px;fill:var(--ink)}
+body.olhando #linha2 button{opacity:.12}
+#mais{position:fixed;z-index:4;left:max(8px,env(safe-area-inset-left));top:var(--menu,110px);max-height:calc(100dvh - var(--menu,110px) - 8px);overflow-y:auto;display:grid;grid-template-columns:1fr;gap:6px;background:#1d1630f2;border:2px solid #6a5590;border-radius:16px;padding:8px;touch-action:pan-y}
+#mais[hidden],body:not(.jogando) #mais{display:none}
+@media (max-height:500px){#mais{grid-template-columns:1fr 1fr}}
+#mais button{display:flex;align-items:center;gap:10px;border-radius:12px;padding:0 14px;font-size:15px;text-align:left;width:auto}
+#mais button[hidden]{display:none}
+#mais svg{width:20px;height:20px;fill:var(--ink);flex:none}#mais b{width:20px;text-align:center;font-weight:900}
+#snd .x{display:none}#snd.off .x{display:block}#snd.off .on_{display:none}
+#teams[data-n="4"],#teams[data-n="5"],#teams[data-n="6"]{display:grid;grid-template-columns:repeat(var(--col,3),minmax(0,1fr));gap:4px}
+@media (orientation:portrait){#teams[data-n="4"]{--col:2}}
+@media (orientation:landscape){#teams[data-n="4"]{--col:4}#teams[data-n="5"]{--col:5}#teams[data-n="6"]{--col:6}}
+#teams.muitos .team{padding-left:33px}#teams.muitos .cara{width:28px;height:28px;margin-top:-14px}
+#teams.muitos .team p{flex-direction:column;align-items:flex-start;gap:0}
+#teams.muitos .team p span,#teams.muitos .team small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#teams.muitos .team em{display:none}
+/* uma faixa só: aparece um aviso por vez (raio, vez, mensagem, dica da arma) */
+#avisos{position:fixed;left:8px;right:8px;bottom:var(--avisos,210px);display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:4}
+body:not(.jogando) #avisos{display:none}
+#avisos>[hidden]{display:none!important}
+#avisos>div{position:static;transform:none;margin:0;max-width:min(520px,100%);width:auto;text-align:center;opacity:1;background:#1d1630e6;border-radius:14px;padding:4px 12px;line-height:1.2;white-space:normal}
+#avisos #msg{font-size:15px!important;color:#fff3d6;border:2px solid #6a5590}
+#avisos #vez{border:2px solid var(--c);color:var(--c);font-size:14px}
+#avisos #alerta{border:2px solid #ffe446}#avisos #alerta.fuga{border-color:#ff3b3b}#avisos #alerta.salvo{border-color:#8ee85a}
+#armadica b{display:block;font-size:13px;font-weight:900}#armadica small{display:block;font:600 11px/1.3 system-ui,sans-serif;color:#ffe39a}
+body.olhando #avisos{opacity:.12}
+#armanome{cursor:pointer;position:relative}#armanome::after{content:"";position:absolute;inset:-13px -10px -4px}
+#slots button{width:44px;height:44px}
+#ant,#prox{width:44px}
+#foco{height:44px}
+/* telas */
+.screen .row{flex-wrap:wrap;gap:5px}
+.row b{width:72px;font-size:12px}
+.screen .row button{padding:2px 4px}
+.screen .row.quebra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.screen .row.quebra b{grid-column:1/-1;text-align:center;width:auto}
+.screen .row.quebra button{width:100%;min-width:0!important;line-height:1.1}
+.screen #rankabas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:420px;flex:none}
+.screen #rankabas button{width:100%;font-size:14px}
+@media (orientation:landscape) and (max-height:500px){
+ #setup.show{display:grid;grid-template-columns:1fr 1fr;align-content:safe center;justify-items:center;column-gap:12px}
+ #setup.show>*{margin-top:2px!important;margin-bottom:2px!important}
+ #setup.show>.tit,#setup.show>#mapas,#setup.show>#elenco,#setup.show>.quebra,#setup.show>#play{grid-column:1/-1}
+ .screen .row.quebra{grid-template-columns:72px repeat(7,minmax(0,1fr));max-width:640px}
+ .screen .row.quebra b{grid-column:auto;align-self:center;text-align:right}
+}
+#chatemojis{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))!important}
+@media (orientation:landscape){#chat{width:min(700px,96vw);max-height:94dvh;padding:5px}#chatfrases{gap:3px;margin:3px 0}#chatfim{margin-top:3px}}
+@media (max-width:370px){.screen #chars button{font-size:8.5px;letter-spacing:0;padding:1px}}
+@media (max-height:500px){#menu .botoes{grid-template-columns:1fr 1fr;max-width:380px;gap:8px}#menu .botoes .pri{grid-column:1/-1}}
+#entrada{background:radial-gradient(ellipse at center,#3a2a66,#1d1630 75%);justify-content:center;gap:14px;z-index:8}
+#entrada p{font-size:15px}
+#entradabandos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:64px;flex:none}
+#entradabandos canvas{position:static;width:64px;height:64px;animation:pula .5s ease-in-out infinite alternate}
+#entradabarra{width:min(260px,70vw);height:14px;border-radius:8px;background:#0008;border:2px solid #fff3d6;overflow:hidden;flex:none}
+#entradabarra i{display:block;height:100%;width:0;background:var(--sun);transition:width .15s}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script>if(/RaboApp/.test(navigator.userAgent))document.body.classList.add("app")</script>
-<div id="hud"><div id="teams"></div><div id="mid"><div id="time"></div><div id="wind"></div></div></div>
-<div id="top"><button id="zo" aria-label="Afastar">−</button><button id="zi" aria-label="Aproximar">＋</button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
-<div id="msg"></div>
-<div id="vez"></div>
+<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time"></div><div id="wind"></div></div></div></div>
+<div id="mais" hidden><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span>Pausa</span></button><button id="zi" aria-label="Aproximar"><b>＋</b><span>Aproximar</span></button><button id="zo" aria-label="Afastar"><b>−</b><span>Afastar</span></button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg><span>Tela cheia</span></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg><span>Som</span></button></div>
+<div id="avisos"><div id="alerta" hidden></div><div id="vez" hidden></div><div id="msg" role="status" hidden></div><div id="armadica" hidden><b></b><small></small></div></div>
 <button id="foco" hidden aria-label="Voltar para a ação"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Voltar à ação</span></button>
-<div id="alerta" hidden></div>
 <div id="papo"></div>
 <div id="chat" hidden><div id="chatemojis"></div><div id="chatfrases"></div>
 <form id="chatform"><input id="chattexto" maxlength="60" placeholder="Escreva aqui…" autocomplete="off"><button>Enviar</button></form>
 <div id="chatfim"><button id="chatmic">🎤 Gravar recado</button><button id="chatcala"></button><button id="chatfecha">Fechar</button></div></div>
 <div id="barra"><span id="armanome"></span><div class="faixa"><button id="ant" aria-label="Armas anteriores">‹</button><div id="slots"></div><button id="prox" aria-label="Próximas armas">›</button><button id="todas">▦<small>TODAS</small></button></div></div>
 <div id="ctrl"><div id="stick"><div id="knob"></div></div><div class="acoes"><button id="wbtn"></button><div class="g"><button id="jump">PULAR</button><button id="fire">ATIRAR</button></div></div></div>
+
+<div class="screen" id="entrada" role="status"><h1 class="tit" id="entradanome"></h1><div id="entradabandos"></div><div id="entradabarra"><i></i></div><p>Preparando o quintal…</p></div>
 
 <div class="screen show" id="menu">
 <img id="logo" src="assets/ui/logo.webp" alt="Rabo Solto">
@@ -306,7 +373,7 @@ body.canhoto #barra{left:calc(max(8px,env(safe-area-inset-left)) + 96px);right:c
 <div class="row" id="rownivel"><b>Robôs</b><button data-opt="nivel:1">Fácil</button><button data-opt="nivel:2">Médio</button><button data-opt="nivel:3">Difícil</button></div>
 <div class="row"><b>Lagartixas</b><button data-opt="per:1">1</button><button data-opt="per:2">2</button><button data-opt="per:3">3</button><button data-opt="per:4">4</button><button data-opt="per:5">5</button></div>
 
-<div class="row"><b>Terreno</b><button data-opt="formato:original">Do mapa</button><button data-opt="formato:ilhas">Ilhas</button><button data-opt="formato:caverna">Caverna</button><button data-opt="formato:fortaleza">Fortalezas</button><button data-opt="formato:pontes">Pontes</button><button data-opt="formato:tuneis">Túneis</button><button data-opt="formato:sorteio">Surpresa</button></div>
+<div class="row quebra"><b>Terreno</b><button data-opt="formato:original">Do mapa</button><button data-opt="formato:ilhas">Ilhas</button><button data-opt="formato:caverna">Caverna</button><button data-opt="formato:fortaleza">Fortalezas</button><button data-opt="formato:pontes">Pontes</button><button data-opt="formato:tuneis">Túneis</button><button data-opt="formato:sorteio">Surpresa</button></div>
 <div class="row"><b>Tempestade</b><button data-opt="clima:0">Nunca</button><button data-opt="clima:1">Às vezes</button><button data-opt="clima:2">Sempre</button></div>
 <button id="play" style="background:linear-gradient(#aef268,#4fbf3a)">COMEÇAR</button><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="online"><h1 class="tit">Jogar online</h1>
@@ -323,7 +390,7 @@ body.canhoto #barra{left:calc(max(8px,env(safe-area-inset-left)) + 96px);right:c
 <div id="onlista"></div>
 <div id="onmapanome"></div>
 <div id="onmapas" class="mapas"></div>
-<div class="row"><b>Terreno</b><button data-on="formato:original">Do mapa</button><button data-on="formato:ilhas">Ilhas</button><button data-on="formato:caverna">Caverna</button><button data-on="formato:fortaleza">Fortalezas</button><button data-on="formato:pontes">Pontes</button><button data-on="formato:tuneis">Túneis</button><button data-on="formato:sorteio">Surpresa</button></div>
+<div class="row quebra"><b>Terreno</b><button data-on="formato:original">Do mapa</button><button data-on="formato:ilhas">Ilhas</button><button data-on="formato:caverna">Caverna</button><button data-on="formato:fortaleza">Fortalezas</button><button data-on="formato:pontes">Pontes</button><button data-on="formato:tuneis">Túneis</button><button data-on="formato:sorteio">Surpresa</button></div>
 <div class="row"><b>Tempestade</b><button data-on="clima:nunca">Nunca</button><button data-on="clima:asvezes">Às vezes</button><button data-on="clima:sempre">Sempre</button></div>
 <div class="row"><b>Robôs</b><button data-on="robos:0">0</button><button data-on="robos:1">1</button><button data-on="robos:2">2</button><button data-on="robos:3">3</button><button data-on="robos:4">4</button><button data-on="robos:5">5</button></div>
 <div class="row"><b>Nível</b><button data-on="nivel:1">Fácil</button><button data-on="nivel:2">Médio</button><button data-on="nivel:3">Difícil</button></div>
@@ -353,14 +420,14 @@ body.canhoto #barra{left:calc(max(8px,env(safe-area-inset-left)) + 96px);right:c
 <div id="rankabas" class="row"></div><div id="rankestado"></div><ol id="ranklista"></ol><button class="voltar xis" aria-label="Sair">✕</button></div>
 <div class="screen" id="end"><h1 id="winner"></h1><div id="podio"></div><p id="endtxt"></p><p id="endpts"></p><div id="endrank" hidden><p id="endestado" role="status"></p><div class="row" id="endform"><input id="endnome" maxlength="12" placeholder="Seu apelido" autocomplete="off"><button id="endok">Subir</button></div></div><div id="resumo"></div><button id="again">Revanche</button><button id="tosala">Trocar de mapa</button><button class="tomenu">Menu principal</button></div>
 <script>/* sem internet: só os modos que funcionam no aparelho */(()=>{const c=document.createElement('style');c.textContent='html.sem-rede :is(#onlinebtn,#bandobtn){display:none!important}';document.head.appendChild(c);const p=()=>document.documentElement.classList.toggle('sem-rede',navigator.onLine===false);addEventListener('online',p);addEventListener('offline',p);p()})()</script>
-<script src="shared/core.js?v=22"></script>
-<script src="client/art.js?v=22"></script>
+<script src="shared/core.js?v=27"></script>
+<script src="client/art.js?v=27"></script>
 <script src="client/perfil.js?v=22"></script>
-<script src="client/falas.js?v=22"></script>
+<script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=23"></script>
+<script src="client/game.js?v=27"></script>
 <script src="client/conversa.js?v=22"></script>
-<script src="client/online.js?v=26"></script>
+<script src="client/online.js?v=27"></script>
 <script src="client/conta.js?v=23"></script>
 <script src="client/atualiza.js?v=22"></script>
 <script src="https://amaracutaiacultural.github.io/jogos/ideias.js" data-jogo="Rabo Solto" defer></script>
