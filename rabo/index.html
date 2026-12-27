@@ -129,7 +129,7 @@ figure small{opacity:.8;font-size:10px}
 .team p{display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin:0;line-height:1.1}
 .team p span{overflow:hidden;text-overflow:ellipsis}.team small{font-size:9px;opacity:.85;flex:none}
 #teams .team{padding:2px 6px 3px}#teams .bar{height:6px;margin-top:2px}
-.team.vez{box-shadow:0 0 10px var(--c)}.team.vez span::before{content:"▶ ";color:#ffd23f}
+.team.vez{box-shadow:0 0 10px var(--c)}
 /* placar, relógio e vento numa faixa fina: o campo fica livre */
 #mid{display:flex;align-items:center;gap:8px;background:#1d1630b8;border-radius:12px;padding:2px 10px;margin-top:2px;min-height:26px}
 #mid #time{font-size:17px;background:none;padding:0;margin:0}
@@ -282,13 +282,11 @@ button{min-height:44px!important;min-width:44px!important;touch-action:manipulat
 #hud{gap:4px}
 #linha2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
 #linha2 .botoeshud{display:flex;gap:6px;justify-self:start}
-#linha2 .pausahud{justify-self:end}
 #pausaonline{max-width:320px;margin:0 auto 8px;text-align:center;font-size:14px}
-#linha2 #mid{margin:0;min-height:32px}
-#linha2 button,#mais button{pointer-events:auto;border-radius:50%;background:linear-gradient(#fff7e2,#d9c8ea);border:2px solid #2a1b48;box-shadow:0 3px 0 #2a1b48}
-#linha2 button{width:44px;height:44px;display:grid;place-items:center;font-size:19px;padding:0;opacity:.9}
-#linha2 svg{width:22px;height:22px;fill:var(--ink)}
-body.olhando #linha2 button{opacity:.12}
+#linha2 button,.pausahud button,#mais button{pointer-events:auto;border-radius:50%;background:linear-gradient(#fff7e2,#d9c8ea);border:2px solid #2a1b48;box-shadow:0 3px 0 #2a1b48}
+#linha2 button,.pausahud button{width:44px;height:44px;display:grid;place-items:center;font-size:19px;padding:0;opacity:.9}
+#linha2 svg,.pausahud svg{width:22px;height:22px;fill:var(--ink)}
+body.olhando #linha2 button,body.olhando .pausahud button{opacity:.12}
 #mais{position:fixed;z-index:4;left:max(8px,env(safe-area-inset-left));top:var(--menu,110px);max-height:calc(100dvh - var(--menu,110px) - 8px);overflow-y:auto;display:grid;grid-template-columns:1fr;gap:6px;background:#1d1630f2;border:2px solid #6a5590;border-radius:16px;padding:8px;touch-action:pan-y}
 #mais[hidden],body:not(.jogando) #mais{display:none}
 @media (max-height:500px){#mais{grid-template-columns:1fr 1fr}}
@@ -344,14 +342,28 @@ body.olhando #avisos{opacity:.12}
 #entradabandos canvas{position:static;width:64px;height:64px;animation:pula .5s ease-in-out infinite alternate}
 #entradabarra{width:min(260px,70vw);height:14px;border-radius:8px;background:#0008;border:2px solid #fff3d6;overflow:hidden;flex:none}
 #entradabarra i{display:block;height:100%;width:0;background:var(--sun);transition:width .15s}
-/* relógio (anel) e vento (biruta) separados, para um número não se confundir com o outro */
-#linha2 #mid{background:none;padding:0;gap:6px;min-height:44px;text-shadow:none}
-#linha2 #time{--c:#ffd23f;--f:1;position:relative;width:44px;height:44px;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(var(--c) calc(var(--f)*1turn),#ffffff38 0);box-shadow:0 2px 6px #0008}
-#time::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#1d1630f2}
-#time b,#time small{position:relative;line-height:1}#time b{font-size:19px;font-weight:900;color:#fff3d6}#time small{font-size:8px;color:#ff9a8c}#time small:empty{display:none}
-#linha2 #time.pressa{--c:#ff5d73;animation:urge .5s ease-in-out infinite alternate}#time.pressa b{color:#ff8a7a}
+/* relógio (anel) e vento (biruta) separados, da mesma altura dos cartões dos times.
+   Deitado: na linha dos cartões, à direita. Em pé: na linha dos botões, no meio. */
+#hud{--alt:36px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:6px;row-gap:4px}
+#teams.muitos~#mid{--alt:44px}
+#hud #teams .team{height:36px}#hud #teams.muitos .team{height:44px}
+#hud #teams{flex:0 0 100%;width:auto;min-width:0}
+#hud .pausahud{order:4;flex:none;margin-left:auto}
+#hud #mid{order:3;flex:1 1 0;justify-content:center;margin:0 50px 0 0;padding:0;gap:6px;height:var(--alt,36px);min-height:0;align-self:center;background:none;text-shadow:none}
+#hud #linha2{order:2;display:flex;flex:none}
+@media (orientation:landscape){
+ #hud #teams{flex:1 1 0}#hud #teams[data-n="2"]{max-width:446px}#hud #teams[data-n="3"]{max-width:672px}
+ #hud #mid{order:2;flex:none;margin:0;align-self:flex-start}
+ #hud #linha2{order:3;flex:0 0 calc(100% - 50px)}
+}
+@media (orientation:landscape) and (max-width:900px){#hud #teams[data-n="6"] .team{padding-left:28px}#teams[data-n="6"] .cara{width:23px;height:23px;margin-top:-12px;left:2px}#hud #teams[data-n="6"] p span{gap:3px;font-size:10px}}
+@media (orientation:landscape) and (max-width:760px){#teams[data-n="5"] .cara,#teams[data-n="6"] .cara{display:none}#hud #teams[data-n="5"] .team,#hud #teams[data-n="6"] .team{padding-left:5px}}
+#hud #time{--c:#ffd23f;--f:1;position:relative;width:var(--alt,36px);height:var(--alt,36px);flex:none;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(var(--c) calc(var(--f)*1turn),#ffffff38 0);box-shadow:0 2px 6px #0008}
+#time::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#1d1630f2}
+#time b,#time small{position:relative;line-height:1}#time b{font-size:17px;font-weight:900;color:#fff3d6}#time small{font-size:7px;color:#ff9a8c}#time small:empty{display:none}
+#hud #time.pressa{--c:#ff5d73;animation:urge .5s ease-in-out infinite alternate}#time.pressa b{color:#ff8a7a}
 @keyframes urge{to{transform:scale(1.1)}}
-#linha2 #wind{display:flex;align-items:center;gap:5px;height:36px;padding:0 9px 0 5px;border-radius:18px;background:#1d1630c8}
+#hud #wind{display:flex;align-items:center;gap:5px;height:var(--alt,36px);margin:0;box-sizing:border-box;padding:0 9px 0 5px;border-radius:14px;background:#1d1630c8}
 #wind svg{width:28px;height:27px;flex:none;overflow:visible}#wind .mastro{stroke:#fff3d6;stroke-width:2.5;stroke-linecap:round;fill:none}
 #wind .cai{transform-origin:5px 6px;transform:rotate(var(--queda))}#wind .abana{transform-origin:5px 9px;animation:abana var(--ritmo) ease-in-out infinite alternate}
 @keyframes abana{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
@@ -360,17 +372,17 @@ body.olhando #avisos{opacity:.12}
 #wind .setas{display:flex;gap:1px}#wind .setas i{width:9px;height:11px}
 #wind small{font-size:10px;line-height:1;color:#fff3d6;white-space:nowrap}
 #wind.n0 .abana,#wind.calmo .abana,#wind.calmo .setas i,#time.calmo{animation:none}
-/* símbolo do bando no canto do retrato, centrado num disco da cor do bando */
-#teams .simb{position:absolute;left:25px;top:50%;margin-top:3px;width:15px;height:15px;border-radius:50%;background:var(--c);border:1.5px solid #fff3d0;display:grid;place-items:center}
-#teams .simb svg{width:9px;height:9px;fill:#1d1630}
-#teams.muitos .simb{left:19px;margin-top:2px;width:13px;height:13px}#teams.muitos .simb svg{width:8px;height:8px}
-#teams .team.vez span::before{content:"";display:inline-block;width:0;height:0;border-left:7px solid #ffd23f;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:4px}
+/* símbolo do bando na linha do nome, cheio e na cor do bando; a vez é o contorno claro (nenhum bando tem essa cor) */
+#teams .team p span{display:flex;align-items:center;gap:4px;min-width:0}
+#teams .simb{flex:none;width:9px;height:9px;fill:var(--c)}
+#teams .n{font-weight:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+#hud #teams .team.vez{border-color:#fff;background:linear-gradient(#4a3670f5,#2a1d4cf5);box-shadow:0 0 10px var(--c)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script>if(/RaboApp/.test(navigator.userAgent))document.body.classList.add("app")</script>
-<div id="hud"><div id="teams"></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div><div id="mid"><div id="time" role="timer"><b></b><small></small></div><div id="wind" role="img"></div></div><div class="pausahud"><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div></div></div>
+<div id="hud"><div id="teams"></div><div id="mid"><div id="time" role="timer"><b></b><small></small></div><div id="wind" role="img"></div></div><div id="linha2"><div class="botoeshud"><button id="maisbtn" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"/></svg></button><button id="chatbtn" aria-label="Conversa">💬</button></div></div><div class="pausahud"><button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div></div>
 <div id="mais" hidden><button id="zi" aria-label="Aproximar"><b>＋</b><span>Aproximar</span></button><button id="zo" aria-label="Afastar"><b>−</b><span>Afastar</span></button><button data-cheia aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg><span>Tela cheia</span></button><button id="snd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on_" d="M15 8a5 5 0 010 8l-1-1.5a3 3 0 000-5zM16 4a9 9 0 010 16v-2a7 7 0 000-12z"/><path class="x" d="M15 9l1.5-1.5L19 10l2.5-2.5L23 9l-2.5 3L23 15l-1.5 1.5L19 14l-2.500 2.500L15 15l2.500-3z"/></svg><span>Som</span></button></div>
 <div id="avisos"><div id="alerta" hidden></div><div id="vez" hidden></div><div id="msg" role="status" hidden></div><div id="armadica" hidden><b></b><small></small></div></div>
 <button id="foco" hidden aria-label="Voltar para a ação"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Voltar à ação</span></button>
@@ -447,7 +459,7 @@ body.olhando #avisos{opacity:.12}
 <script src="client/perfil.js?v=29"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=32"></script>
+<script src="client/game.js?v=33"></script>
 <script src="client/conversa.js?v=22"></script>
 <script src="client/online.js?v=30"></script>
 <script src="client/conta.js?v=24"></script>

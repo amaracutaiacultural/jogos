@@ -30,7 +30,7 @@ Recursos externos usados: nenhum (os ícones das armas são emojis provisórios)
 - Pendente desta fase: animações próprias de cair, afogar, comemorar e provocar (hoje são poses existentes mais movimento em código); materiais além de tijolo, terra e madeira; vozes mais expressivas; teste em aparelho real.
 
 ## Placar e avisos
-- Relógio é um anel; vento é biruta + setas (sem número). Símbolo do bando é desenhado (FORMAS e forma() em game.js), não é letra.
+- Relógio é um anel; vento é biruta + setas (sem número). Símbolo do bando é desenhado (FORMAS e forma() em game.js), não é letra, e fica na linha do nome. Deitado, relógio e vento ficam na linha dos cartões; em pé, na linha dos botões.
 
 ## Tela acesa e instrução das armas
 - `client/tela.js` mantém a tela acesa na partida e na sala online (Screen Wake Lock; vídeo silencioso de reserva embutido no arquivo).
