@@ -152,7 +152,15 @@ const ESCADAS=new WeakMap();
 function escadas(S,chave){if(chave&&ESCADAS.has(chave))return ESCADAS.get(chave);
   const P=poolSet(S),cs=[...P].map(k=>k.split(',').map(Number)),T_=terr(S),ys=cs.map(c=>c[1]),meio=Math.min(...ys)+Math.floor((Math.max(...ys)-Math.min(...ys))/2);
   const borda=(dx,dy)=>cs.filter(([x,y])=>!P.has((x+dx)+','+(y+dy))).map(([x,y])=>({x,y,dx,dy}));
-  const livre=l=>{const a=l.x+l.dx,b=l.y+l.dy;return a>=T_.x0&&a<T_.x1&&b>=T_.y0&&b<=15&&!solid(S,a,b)&&!S.walls.some(w=>!Z(w)&&w.mat!=='porta'&&w.side===(l.dx?'W':'N')&&w.x===Math.max(l.x,a)&&w.y===Math.max(l.y,b))};
+  // casas que se alcançam a pé da entrada sem passar pela piscina: a escadinha só serve se estiver numa delas
+  const WS=wallKeys(S),SO=new Set();for(const i of S.items){const c=CAT[i.t];if(Z(i))continue;if(c.solid&&!c.floor&&!c.cover)SO.add(i.x+','+i.y);if(c.link===2)SO.add(topOf(i).join(','))}
+  const chega=new Set(['9,16']),fila=[[9,16]];
+  for(let h=0;h<fila.length;h++){const [x,y]=fila[h];for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=nx+','+ny;
+      if(nx<T_.x0||nx>=T_.x1||ny<T_.y0||ny>16||chega.has(k)||P.has(k)||SO.has(k))continue;
+      if(WS.has((x===nx?'N':'W')+Math.max(x,nx)+','+Math.max(y,ny)+',0'))continue;
+      if((y===15&&ny===16||y===16&&ny===15)&&!(x>=8&&x<=10))continue;
+      chega.add(k);fila.push([nx,ny])}}
+  const livre=l=>{const a=l.x+l.dx,b=l.y+l.dy;return b<=15&&chega.has(a+','+b)&&!S.walls.some(w=>!Z(w)&&w.mat!=='porta'&&w.side===(l.dx?'W':'N')&&w.x===Math.max(l.x,a)&&w.y===Math.max(l.y,b))};
   const l=borda(1,0).sort((a,b)=>b.y-a.y||b.x-a.x),o=borda(-1,0).sort((a,b)=>a.x-b.x||Math.abs(a.y-meio)-Math.abs(b.y-meio));
   let r=[l.find(livre),o.find(livre)].filter(Boolean);
   if(!r.length)r=[[...borda(0,1),...borda(0,-1),...l,...o].find(livre)].filter(Boolean);
