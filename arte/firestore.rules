@@ -29,6 +29,27 @@ service cloud.firestore {
       );
       allow delete: if dono();
     }
+    // Recuperação de senha: a senha trancada com o código que só a pessoa tem. Lê um documento por vez (sem listar);
+    // grava só o dono da conta daquele apelido (o nome do documento é o SHA-256 do apelido de entrada).
+    match /salao_recupera/{id} {
+      function meu() {
+        return request.auth != null
+          && request.auth.token.get('email', '').matches('[a-z0-9]{3,12}@piscagames[.]example[.]com')
+          && id == hashing.sha256(request.auth.token.email.split('@')[0]).toHexString().lower();
+      }
+      function formato(d) {
+        return d.keys().hasOnly(['uid','v','sal','iv','cifra','em'])
+          && d.keys().hasAll(['uid','v','sal','iv','cifra','em'])
+          && d.uid == request.auth.uid && d.v == 1
+          && d.sal is string && d.sal.size() == 24
+          && d.iv is string && d.iv.size() == 16
+          && d.cifra is string && d.cifra.size() >= 24 && d.cifra.size() <= 400
+          && d.em == request.time;
+      }
+      allow get: if true;
+      allow create: if meu() && formato(request.resource.data);
+      allow update: if meu() && resource.data.uid == request.auth.uid && formato(request.resource.data);
+    }
     match /salao_notas/{id} { allow read: if request.auth != null; allow create, update: if request.auth != null && id == request.resource.data.jogo + '_' + request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['jogo','uid','nome','nota','texto','em']) && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.nota is int && request.resource.data.nota >= 1 && request.resource.data.nota <= 5 && request.resource.data.texto is string && request.resource.data.texto.size() <= 280 && request.resource.data.em == request.time; allow delete: if request.auth != null && resource.data.uid == request.auth.uid; }
     match /salao_online/{uid} { allow read: if request.auth != null; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['nome','em','jogo','aceita']) && request.resource.data.get('aceita',true) is bool && request.resource.data.get('jogo','').size() <= 40 && request.resource.data.get('jogo','') is string && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.em == request.time; allow delete: if request.auth != null && request.auth.uid == uid; }
     match /salao_ideias/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['jogo','texto','nome','em']) && request.resource.data.jogo is string && request.resource.data.jogo.size() <= 40 && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600 && request.resource.data.nome is string && request.resource.data.nome.size() <= 24 && request.resource.data.em == request.time; }
