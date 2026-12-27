@@ -89,6 +89,7 @@ const CAT={
  easel:{n:'Cavalete com tela',c:15000,solid:1,art:1,d:'Arte para apreciar'},
  sculpt:{n:'Escultura',c:30000,solid:1,art:1,d:'Arte para apreciar'},
  bench:{n:'Bancada de oficina',c:25000,solid:1,work:1,d:'Oficina paga (R$ 15 por pessoa)'},
+ mesa_arte:{n:'Mesa de arte',c:35000,solid:1,artk:1,d:'Quatro banquinhos, tintas e papel. O povo compra o kit no balcão e senta para pintar'},
  awning:{n:'Toldo 2x2',c:45000,cover:1,d:'Protege da chuva. Pode montar durante a festa'},
  fence:{n:'Gradil',c:3000,solid:1,d:'Separa espaços'},
  w_tijolo:{n:'Parede de tijolo',c:9000,wall:1},w_reboco:{n:'Parede rebocada',c:8000,wall:1},w_meia:{n:'Meia parede',c:5000,wall:1},w_cobogo:{n:'Parede de cobogó',c:12000,wall:1},w_porta:{n:'Parede com porta',c:11000,wall:1},
@@ -100,7 +101,7 @@ const PROD={water:{n:'Água',cost:120,price:400,pack:24},soda:{n:'Refrigerante',
 const DJS=[{n:'Playlist de vinil da casa',c:0,d:0.75,q:0},{n:'DJ Lua Caramelo (brasilidades)',c:18000,d:1.05,q:1},{n:'DJ Biscoito Elétrico (groove)',c:28000,d:1.3,q:2},{n:'DJ Dona Faísca (a sensação)',c:45000,d:1.65,q:3}];
 const EVENTS=['Sexta Básica','Domingo Pede Cachimbo','Bafafá','Vira Disco','Baile do Catuaba'];
 const WAGE={porta:8000,bar:9000,limpeza:7000};
-const TH={
+const TH={pintura:['Pintei meu próprio quadro!',1],semmesa:['Comprei o kit de arte e não achei lugar na mesa',-1],
  alto:['O som está muito alto!',-1],baixo:['O som está baixo.',-1],bom:['O som está perfeito aqui.',1],dj:['Que som incrível!',1],
  filabar:['A fila das bebidas não anda.',-1],rapido:['A fila foi rapidinha.',1],caro:['Está caro demais.',-1],acabou:['Acabou o que eu queria beber.',-1],
  cerveja:['Queria uma cerveja...',-1],fome:['Não tem nada para comer?',-1],banheiro:['A fila do banheiro está enorme.',-1],semban:['Não consigo chegar ao banheiro.',-1],sujo:['O banheiro está sujo.',-1],
@@ -154,7 +155,7 @@ function newState(seed=20261225){
   [1,3,5].forEach((x,i)=>at('a_quadro',x,0,'N',i)); [1,3].forEach((y,i)=>at('a_quadro',0,y,'W',i+2)); at('a_neon',7,0,'N',0,2); at('a_prateleira',10,0,'N'); at('a_poster',12,0,'N',1); at('a_arandela',13,0,'N');
   items.forEach(i=>i.rot=0);
   return fixAgua({v:2,walls,att,seed,day:1,cash:250000,items,nextId:id,stock:{water:36,soda:36,snack:0,beer:0},
-    price:{water:400,soda:600,snack:600,beer:900},pragas:[],ticket:1000,staff:{porta:1,bar:1,limpeza:1},dj:1,mkt:0,ev:0,rep:50,beer:false,
+    price:{water:400,soda:600,snack:600,beer:900,kit:1500},pragas:[],ticket:1000,staff:{porta:1,bar:1,limpeza:1},dj:1,mkt:0,ev:0,rep:50,beer:false,
     history:[],ledger:[],helped:false,forecast:25,map:mapInfo(MAPS.get('casa')),done:[],news:null,free:false});
 }
 // ---------- andares e terreno: z = 0 térreo, 1 e 2 em cima. Saves antigos não têm z nem terr (valem térreo e 18x16)
@@ -386,7 +387,7 @@ function showsStep(S,E){for(const h of E.shows||[]){const c=CAT[h.i.t];
     if(E.t<h.next||E.t>CLOSE-20)continue;
     h.on=true;h.n++;h.ate=E.t+(c.uma?45:30);
     if(c.uma){E.anuncio='✨ Com vocês... MARINA! ✨';E.log('Marina entrou em cena!')}else E.log(c.n+' começou uma apresentação');
-    for(const v of E.vis)if(v.paid&&v.st==='do'&&v.doing!=='show'&&v.doing!=='work'&&rnd()<(c.uma?.85:.3))v.end=E.t+rnd()*3}}
+    for(const v of E.vis)if(v.paid&&v.st==='do'&&v.doing!=='show'&&v.doing!=='work'&&v.doing!=='pintar'&&rnd()<(c.uma?.85:.3))v.end=E.t+rnd()*3}}
 const plateia=(E,h)=>E.vis.filter(v=>v.target===h&&(v.next==='show'&&v.st==='walk'||v.doing==='show')).length;
 function showPara(E,v){v.viu=v.viu||{};let best=null;for(const h of E.shows||[]){if(!h.on||h.ate-E.t<6||v.viu[h.i.id]===h.n||plateia(E,h)>=CAT[h.i.t].publico)continue;if(!best||CAT[h.i.t].c>CAT[best.i.t].c)best=h}return best}
 function irAoShow(S,E,v,h){const i=h.i,z=Z(i),a=CAT[i.t].alc;
@@ -467,7 +468,7 @@ function bichos(S,E,dt){
       if(p.fan&&!(E.vis.includes(p.fan)&&((p.fan.st==='walk'&&p.fan.next==='pet')||(p.fan.st==='do'&&p.fan.doing==='pet')))){p.fan=null;p.wait=E.t+4}
       const there=move(p,dt*.45);
       if(!p.fan){ if(there)passeia(p);
-        if(E.t>(p.chama||0)&&rnd()<dt*.6){const v=E.vis.filter(v=>v.paid&&v.st==='do'&&!v.petted&&v.doing!=='sit'&&longe(v,p)<=7).sort((a,b)=>longe(a,p)-longe(b,p))[0];
+        if(E.t>(p.chama||0)&&rnd()<dt*.6){const v=E.vis.filter(v=>v.paid&&v.st==='do'&&!v.petted&&v.doing!=='sit'&&v.doing!=='pintar'&&longe(v,p)<=7).sort((a,b)=>longe(a,p)-longe(b,p))[0];
           if(v&&go(S,v,(a,b,z)=>z===Z(p)&&Math.abs(a-p.x)+Math.abs(b-p.y)===1)){v.st='walk';v.next='pet';v.doing=null;v.pose='walk';v.act='Indo fazer carinho no Catuaba';p.fan=v;p.path=[];p.chama=E.t+7}
           continue;}}
       continue;
@@ -548,7 +549,7 @@ function openNight(S){
   rs=(S.seed+S.day*7919)%2147483647||1;
   const E={wish:typeof wishOk==='function'&&wishOk(S),t:OPEN,vis:[],n:0,total:0,arrivals:[],gateQ:[],barQ:[],wcQ:[],thoughts:[],trash:[],orders:[],workers:[],msgs:[],
     rain:rnd()*100<S.forecast?{from:OPEN+ri(60,200),len:ri(60,150)}:null,raining:false,music:true,soak:0,dirt:0,
-    sales:{},rev:{entrada:0,water:0,soda:0,snack:0,beer:0,oficina:0,comida:0,diversao:0,show:0},food:S.items.some(i=>CAT[i.t].food),fun:S.items.some(i=>CAT[i.t].fun),seen:{},costs:{cache:DJS[S.dj].c,equipe:nightCost(S)-DJS[S.dj].c-S.mkt-4000,divulgacao:S.mkt,energia:4000,mercadoria:0},
+    sales:{},rev:{entrada:0,water:0,soda:0,snack:0,beer:0,oficina:0,arte:0,comida:0,diversao:0,show:0},food:S.items.some(i=>CAT[i.t].food),fun:S.items.some(i=>CAT[i.t].fun),seen:{},costs:{cache:DJS[S.dj].c,equipe:nightCost(S)-DJS[S.dj].c-S.mkt-4000,divulgacao:S.mkt,energia:4000,mercadoria:0},
     give:{entrada:0,bar:0,banheiro:0,caro:0,chuva:0},peak:0,satSum:0,satN:0,soldout:{},cashStart:S.cash,counts:{}};
   E.log=m=>{E.msgs.push({t:E.t,m});if(E.msgs.length>30)E.msgs.shift()};
   const pre=nightCost(S); S.cash-=pre; S.ledger.push({d:S.day,k:'custos da noite',c:-pre});
@@ -617,6 +618,16 @@ function leave(S,E,v,why){
   else {E.satSum+=Math.min(v.sat,40);E.satN++;}
   v.st='leave'; v.act=why||'Indo embora'; v.pose='walk'; if(!go(S,v,(a,b,z)=>a===0&&b===16&&!z)) v.path=[[v.x,v.y,Z(v)]];
 }
+// ---------- mesa de arte: o kit é vendido no balcão (sem estoque), o material sai do preço
+const KIT_CUSTO=600;
+const semParede=(S,a,x,y)=>!wallAt(S,a.x!==x?Math.max(a.x,x):x,a.x!==x?y:Math.max(a.y,y),a.x!==x?'W':'N',Z(a));
+function irMesa(S,E,v){const mesas=S.items.filter(i=>CAT[i.t].artk);let mesa=null;
+  if(!spot(S,E,v,(x,y,z)=>{const m=mesas.find(a=>dist(a,{x,y,z})===1&&semParede(S,a,x,y));if(!m||E.raining&&!covered(S,x,y,z))return false;mesa=m;return true}))return false;
+  v.st='walk';v.next='pintar';v.mesa=mesa;v.act='Indo para a mesa de arte';return true}
+function venderKit(S,E,v){v.querKit=false;const p=S.price.kit;
+  if(p<=v.money){v.money-=p;v.spent+=p;S.cash+=p-KIT_CUSTO;E.rev.arte+=p-KIT_CUSTO;v.kit=true}
+  v.st='do';v.doing=null;v.pose='idle';v.end=E.t+3;v.act='Pegando o kit de arte';
+  if(v.kit&&!irMesa(S,E,v))think(E,v,'semmesa')}
 function decide(S,E,v){
   v.pose='idle';
   if(E.t>v.until||E.t>=CLOSE||v.sat<18) return leave(S,E,v);
@@ -636,8 +647,11 @@ function decide(S,E,v){
   opts.push([20+rnd()*35,'wander']);
   if(poolFull(S)&&!v.nadou) opts.push([25+rnd()*55,'swim']);
   const ato=showPara(E,v); if(ato) opts.push([CAT[ato.i.t].uma?125+rnd()*40:45+rnd()*55,'show']);
+  if(S.items.some(i=>CAT[i.t].artk)){ if(v.kit) opts.push([200,'pintar']); else if(!v.pintou&&v.art>.25&&v.money>=S.price.kit&&count(S,'counter')&&E.vis.filter(o=>o.querKit||o.kit).length<4*count(S,'mesa_arte')) opts.push([v.art*75+rnd()*45,'kit']); }
   opts.sort((a,b)=>b[0]-a[0]);
   for(const [,o] of opts){
+    if(o==='pintar'){ if(irMesa(S,E,v))return; continue; }
+    if(o==='kit'){ if(S.price.kit/1500>v.tol){v.pintou=true;think(E,v,'caro');E.give.caro++;continue;} if(E.barQ.length>=24)continue; v.querKit=true;E.barQ.push(v);v.st='queue';v.q='bar';v.since=E.t;v.act='Na fila para comprar o kit de arte';return; }
     if(o==='show'){ if(irAoShow(S,E,v,ato))return; continue; }
     if(o==='wc'){ if(E.wcQ.length>=8){think(E,v,'banheiro');E.give.banheiro++;v.bladder=40;continue;} E.wcQ.push(v);v.st='queue';v.q='wc';v.since=E.t;v.act='Na fila do banheiro';return; }
     if(o==='bar'){ if(E.barQ.length>=24){think(E,v,'filabar');E.give.bar++;v.barCool=E.t+25;continue;} E.barQ.push(v);v.st='queue';v.q='bar';v.since=E.t;v.act='Na fila do balcão';return; }
@@ -661,6 +675,8 @@ function arrive(S,E,v){
     v.end=E.t+ri(6,14);v.pose=k==='eat'?'drink':'paint';v.act=(k==='eat'?'Comendo: ':'Curtindo: ')+c.n;v.look_at=Math.atan2(t.x-v.x,t.y-v.y);
     if(k==='eat'){v.hunger=0;v.energy=Math.min(100,v.energy+15);think(E,v,'comida');}else{v.plays++;v.sat=Math.min(100,v.sat+4);think(E,v,'diversao');}return;}
   v.look_at=null;
+  if(k==='pintar'){const m=v.mesa;if(!m||!S.items.includes(m)||dist(m,v)!==1){v.doing=null;v.end=E.t+1;return}
+    v.pose='artista';v.ini=E.t;v.end=E.t+ri(22,36);v.act='Pintando um quadro';v.look_at=Math.atan2(m.x-v.x,m.y-v.y);return}
   if(k==='show'){const h=v.target;if(!h.on){v.doing=null;v.end=E.t+1;return}v.viu[h.i.id]=h.n;v.pose='idle';v.end=Math.min(h.ate,E.t+ri(12,22));v.act='Assistindo: '+CAT[h.i.t].n;v.look_at=Math.atan2(h.i.x-v.x,h.i.y-v.y);return}
   if(k==='dance'){v.pose='dance';v.end=E.t+ri(20,45);v.act='Dançando';}
   else if(k==='sit'){v.pose='sit';v.end=E.t+ri(15,30);v.act='Descansando';think(E,v,'descanso');}
@@ -718,12 +734,12 @@ function step(S,E,dt){
   const fr=count(S,'fridge'), servers=E.workers.filter(w=>w.role==='bar');
   servers.forEach((w,k)=>{
     if(!w.job){const v=E.barQ.find(v=>!v.claim2&&!v.path.length&&w.slots.slice(0,6).some(([x,y,z])=>x===v.x&&y===v.y&&z===Z(v))); if(v){w.job=v;v.claim2=true;w.end=E.t+(fr>1?1.9:2.7);}}
-    else if(E.t>=w.end){const v=w.job;w.job=null; const i=E.barQ.indexOf(v); if(i<0) return; E.barQ.splice(i,1);v.claim2=false;serveBar(S,E,v);v.st='do';v.doing='drink';v.pose='drink';v.act='Bebendo';v.end=E.t+5;spot(S,E,v,(x,y,z)=>z===Z(w.c)&&(z||!inPool(S,x,y))&&Math.abs(x-w.c.x)<6&&Math.abs(y-w.c.y)<6&&Math.abs(x-w.c.x)+Math.abs(y-w.c.y)>3);}
+    else if(E.t>=w.end){const v=w.job;w.job=null; const i=E.barQ.indexOf(v); if(i<0) return; E.barQ.splice(i,1);v.claim2=false;if(v.querKit){venderKit(S,E,v);return}serveBar(S,E,v);v.st='do';v.doing='drink';v.pose='drink';v.act='Bebendo';v.end=E.t+5;spot(S,E,v,(x,y,z)=>z===Z(w.c)&&(z||!inPool(S,x,y))&&Math.abs(x-w.c.x)<6&&Math.abs(y-w.c.y)<6&&Math.abs(x-w.c.x)+Math.abs(y-w.c.y)>3);}
     w.pose=w.job?'drink':'idle';
   });
   E.barQ.forEach((v,i)=>{const n=Math.max(1,servers.length),sl=servers.length?servers[i%n].slots:E.wcSlots,[x,y,z]=sl[Math.min(sl.length-1,Math.floor(i/n))];
     if(!v.claim2&&!v.path.length&&(v.x!==x||v.y!==y||Z(v)!==z)&&!goTile(S,v,x,y,z)) v.path=[];
-    if(E.t-v.since>14)think(E,v,'filabar'); if(E.t-v.since>30&&!v.claim2){E.give.bar++;E.barQ.splice(i,1);v.barCool=E.t+40;v.thirst=30;v.st='do';v.end=E.t;}});
+    if(E.t-v.since>14)think(E,v,'filabar'); if(E.t-v.since>30&&!v.claim2){E.give.bar++;E.barQ.splice(i,1);v.querKit=false;v.barCool=E.t+40;v.thirst=30;v.st='do';v.end=E.t;}});
   // banheiro
   const wcs=S.items.filter(i=>CAT[i.t].wc);
   for(const t of wcs){ if(t.user&&!E.vis.includes(t.user)) t.user=null;
@@ -753,7 +769,8 @@ function step(S,E,dt){
         const ns=sarueSobra(S); if(ns&&rnd()<Math.min(.6,ns*.1*(.5+(S.publico||0)/80))){think(E,v,'sarue_demais'); if(rnd()<.2){leave(S,E,v,'Se assustou com tanto saruê');continue;}}
       }
       if(E.raining&&!covered(S,v.x,v.y,Z(v))&&v.doing!=='shelter'&&rnd()<dt*.2) v.end=E.t;
-      if(E.t>=v.end&&there){if(v.doing==='show')aplaude(S,E,v);else{v.doing=null;v.look_at=null;decide(S,E,v);}}
+      if(E.t>=v.end&&there){if(v.doing==='show')aplaude(S,E,v);
+        else if(v.doing==='pintar'){v.doing='mostra';v.pose='mostra';v.end=E.t+7;v.act='Mostrando o quadro que pintou';v.kit=false;v.pintou=true;v.sat=Math.min(100,v.sat+14);E.pinturas=(E.pinturas||0)+1;think(E,v,'pintura')}else{v.doing=null;v.look_at=null;decide(S,E,v);}}
     }
     if(E.t>=CLOSE) leave(S,E,v,'A casa fechou');
   }
@@ -798,7 +815,7 @@ function closeNight(S,E){
   else if((praga||(S.pragas||[]).length>pragaMax(S)/3)&&sb.est==='poucos') tips.unshift(sb.n?`Ainda sobra praga: o ideal para a sua casa e público é ${ideal} saruês.`:`Pernilongo, escorpião e fruta caída incomodam: coloque saruê (Obra › Bichos), o ideal é ${ideal}.`);
   // a equipe de limpeza recolhe um pouco do que sobrou
   S.pragas=(S.pragas||[]).slice(S.staff.limpeza*3);
-  const r={palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
+  const r={pinturas:E.pinturas||0,palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
   S.history.push({day:S.day,total:E.total,profit:r.profit,sat}); S.history=S.history.slice(-30);
   if(dividaDe(S)&&r.profit>0){r.parcela=paga(S,Math.round(r.profit*PARTE_LUCRO));r.divida=dividaDe(S)}
   S.day++; S.forecast=(rs=(rs*16807)%2147483647)%9*10; 
@@ -833,7 +850,7 @@ const goalText=g=>g.k==='people'?`Receber ${g.v} pessoas numa noite`:g.k==='mone
 const R=(list,cat,base={})=>list.forEach(([k,n,c,extra])=>CAT[k]={n,c:c*100,cat,...base,...extra});
 // recategoriza o que já existia
 const set=(cat,ks)=>ks.split(' ').forEach(k=>CAT[k].cat=cat);
-set('Assentos','chair chair2');set('Mesas e bar','table counter fridge freezer snack');set('Estrutura','toilet bin awning fence');
+set('Assentos','chair chair2');set('Mesas e bar','table counter fridge freezer snack mesa_arte');set('Estrutura','toilet bin awning fence');
 set('Arte','easel sculpt bench');set('Plantas','plant fern palm');set('Luz e som','lamp speaker');
 R([['stool','Banqueta de bar',30],['sofa','Sofá de veludo',220],['sofa2','Sofá mostarda',220],['puff','Pufe colorido',60],['puff2','Pufe turquesa',60],['beachchair','Cadeira de praia',55],['hammock','Rede',120],['parkbench','Banco de praça',90],['pallet','Sofá de pallet',80],['armchair','Poltrona de vó',140],['throne','Trono dourado',450,{beauty:3}],['tire','Puff de pneu',35],['swing','Balanço',160,{beauty:2}],['cushion','Almofadão',25]],'Assentos',{seat:1,d:'Um lugar para descansar'});
 R([['bistro','Mesa bistrô',90],['picnic','Mesa de piquenique',150],['umbrella','Mesa com guarda-sol',200,{beauty:2}],['barrel','Barril mesa',70],['cooler','Isopor gigante',120],['cocktail','Carrinho de drinques',380,{fun:1500,ck:500,d:'Vende drinques (R$ 15)'}],['chopeira','Chopeira artesanal',800,{fun:1200,ck:450,d:'Vende chope (R$ 12)'}],['cafe','Máquina de café',260,{fun:600,ck:150,d:'Vende café (R$ 6)'}],['juice','Carrinho de suco',220,{fun:900,ck:300,d:'Suco natural (R$ 9)'}]],'Mesas e bar',{solid:1,d:'Apoio para o público'});
@@ -1372,7 +1389,10 @@ MODELS.pilar=M=>{M.p(G.box(.3,WH-.18,.3),'#d6be96',0,(WH-.18)/2,0);M.p(G.box(.42
  MODELS.art_pirofagia=M=>tab(M,'#45302a','#ff8a30');
  MODELS.art_drag=M=>{tab(M,'#8179ea','#ff5fa8');for(let k=0;k<10;k++)M.e(G.sph(.025,6),k%2?'#ffd23c':'#ff5fa8',Math.cos(k*.628)*.4,.1,Math.sin(k*.628)*.4)};
  MODELS.art_marina=M=>{M.p(G.cyl(.49,.49,.1,28),'#2a1030',0,.05,0);M.p(G.tor(.47,.03),'#f6c63c',0,.11,0,Math.PI/2);for(let k=0;k<14;k++)M.e(G.sph(.028,6),k%2?'#ffe27a':'#c060ff',Math.cos(k*.449)*.42,.12,Math.sin(k*.449)*.42)};
- MODELS.varal_am=M=>{for(const x of [-.5,.5])M.p(G.cyl(.03,.03,.9,6),'#3a2c38',x,.45,0);for(let k=1;k<6;k++)M.e(G.sph(.07,8),'#ffd27a',-.5+k/6,.82-Math.sin(k/6*Math.PI)*.2,0)};
+ MODELS.mesa_arte=M=>{const C=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#50e890'];M.p(G.box(.9,.07,.9),'#c99a68',0,.62,0);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])M.p(G.box(.07,.6,.07),'#5a3e30',a*.38,.3,b*.38);
+ for(const [x,z] of [[0,1],[0,-1],[1,0],[-1,0]]){M.p(G.box(x?.24:.3,.012,x?.3:.24),'#f6f1e6',x*.28,.662,z*.28);M.p(G.cyl(.15,.15,.07,12),C[(x+1)*2+z+1],x*.78,.43,z*.78);M.p(G.cyl(.04,.06,.4,8),'#5a3e30',x*.78,.2,z*.78)}
+ C.forEach((c,i)=>M.p(G.cyl(.045,.04,.09,10),c,-.1+(i%3)*.1,.7,-.05+Math.floor(i/3)*.1));M.p(G.cyl(.05,.045,.12,10),'#46688a',.15,.71,-.12);for(let k=0;k<4;k++)M.p(G.cyl(.008,.008,.24,5),k%2?'#8a5a38':C[k],.13+k*.015,.82,-.12,(k-1.5)*.18,0,(k-1.5)*.14)};
+MODELS.varal_am=M=>{for(const x of [-.5,.5])M.p(G.cyl(.03,.03,.9,6),'#3a2c38',x,.45,0);for(let k=1;k<6;k++)M.e(G.sph(.07,8),'#ffd27a',-.5+k/6,.82-Math.sin(k/6*Math.PI)*.2,0)};
  MODELS.varal_col=M=>{for(const x of [-.5,.5])M.p(G.cyl(.03,.03,.9,6),'#3a2c38',x,.45,0);for(let k=1;k<6;k++)M.e(G.sph(.07,8),['#ff5fa8','#ffd23c','#46e5d5','#b060ff','#50e890'][k-1],-.5+k/6,.82-Math.sin(k/6*Math.PI)*.2,0)};
  MODELS.fita_led=M=>{M.p(G.box(.8,.4,.5),'#5a3a50',0,.2,0);for(const [y,c] of [[.41,'#b060ff'],[.03,'#46e5d5']]){for(const z of [-.26,.26])M.e(G.box(.84,.04,.04),c,0,y,z);for(const x of [-.41,.41])M.e(G.box(.04,.04,.52),c,x,y,0)}};
  MODELS.pisca_pisca=M=>{M.p(G.cone(.36,.9,10),'#2f6a3e',0,.45,0);for(let k=0;k<18;k++){const t=k/18,a=k*1.9,r=.36*(1-t)+.03;M.e(G.sph(.04,6),['#ff5fa8','#ffd23c','#46e5d5','#b060ff'][k%4],Math.cos(a)*r,.06+t*.85,Math.sin(a)*r)}};
@@ -1396,19 +1416,31 @@ const SKIN=['#f2c6a0','#dba377','#b87a52','#8c5637','#5f3a28'],HAIR=['#231a22','
 function personProto(look,pose){const key='h'+look+pose;if(protos[key])return protos[key];rs=look*977+13;const pick=a=>a[Math.floor(rnd()*a.length)];
  let skin=pick(SKIN),hair=pick(HAIR),shirt=SHIRT[look%9],pants=pick(PANTS),style=look%5;
  if(look===20){shirt='#7a4a76';style=1;skin='#8c5637'} if(look===21){shirt='#231a22';style=0} if(look===22){shirt='#46d5c5';style=3} if(look===23){shirt='#f6bd69';style=4}
- const M=Model(),sit=pose==='sit',hip=sit?.52:.56;
+ const M=Model(),sit=pose==='sit'||pose==='artista'||pose==='artistaB',hip=sit?.52:.56;
  const limb=(x,y,z,len,r,rx,rz,c,tip,tc)=>{const q=new T.Quaternion().setFromEuler(new T.Euler(rx,0,rz)),d=V(0,-1,0).applyQuaternion(q),o=V(x,y,z),m=o.clone().addScaledVector(d,len/2),e=o.clone().addScaledVector(d,len);M.p(G.cyl(r,r*.85,len,8),c,m.x,m.y,m.z,rx,0,rz);if(tip)M.p(G.sph(tip,8),tc,e.x,e.y,e.z);return e};
  const sw={walkA:.55,walkB:-.55,danceA:.2,danceB:-.2}[pose]||0;
  for(const s of [-1,1]){ if(sit){limb(s*.1,hip,0,.3,.085,-1.57,0,pants);limb(s*.1,hip,.3,.42,.07,0,0,pants,.085,'#2a1c2a')} else {const e=limb(s*.1,hip,0,.48,.085,sw*s,0,pants);M.p(G.box(.13,.09,.21),'#2a1c2a',e.x,e.y,e.z+.04)} }
  M.p(G.cyl(.19,.16,.46,12),shirt,0,hip+.23,0,0,0,0,1,1,.74);M.p(G.sph(.19,12),shirt,0,hip+.46,0,0,0,0,1,.5,.74);M.p(G.cyl(.165,.165,.07,12),pants,0,hip+.02,0,0,0,0,1,1,.76);
- const sh=hip+.44;const arms={idle:[[0,.12],[0,-.12]],clapA:[[-2.1,.55],[-2.1,-.55]],clapB:[[-2.1,.12],[-2.1,-.12]],walkA:[[-.6,.12],[.6,-.12]],walkB:[[.6,.12],[-.6,-.12]],danceA:[[-.3,-2.5],[-.3,2.5]],danceB:[[-.9,-.8],[0,2.8]],sit:[[-.7,.1],[-.7,-.1]],drink:[[0,.12],[-1.9,.35]],paint:[[0,.12],[-1.5,-.1]],phone:[[-1.1,-.3],[-1.1,.3]]}[pose];
+ const sh=hip+.44;const arms={idle:[[0,.12],[0,-.12]],clapA:[[-2.1,.55],[-2.1,-.55]],clapB:[[-2.1,.12],[-2.1,-.12]],walkA:[[-.6,.12],[.6,-.12]],walkB:[[.6,.12],[-.6,-.12]],danceA:[[-.3,-2.5],[-.3,2.5]],danceB:[[-.9,-.8],[0,2.8]],sit:[[-.7,.1],[-.7,-.1]],drink:[[0,.12],[-1.9,.35]],paint:[[0,.12],[-1.5,-.1]],artista:[[-1,.1],[-1.55,-.05]],artistaB:[[-1,.1],[-1.25,-.4]],mostra:[[-2.7,.3],[-2.7,-.3]],phone:[[-1.1,-.3],[-1.1,.3]]}[pose];
  arms.forEach(([rx,rz],i)=>{const s=i?1:-1;const e=limb(s*.22,sh,0,.4,.055,rx,rz,skin,.065,skin);const q=new T.Quaternion().setFromEuler(new T.Euler(rx,0,rz)),d=V(0,-1,0).applyQuaternion(q);M.p(G.cyl(.075,.065,.17,8),shirt,s*.22+d.x*.08,sh+d.y*.08,d.z*.08,rx,0,rz);
-   if(i&&pose==='drink')M.p(G.cyl(.045,.045,.16,8),'#46d5c5',e.x,e.y+.05,e.z);if(i&&pose==='paint')M.p(G.box(.03,.03,.22),'#e85a9c',e.x,e.y,e.z+.1);if(!i&&pose==='phone')M.p(G.box(.11,.18,.03),'#1b1822',0,e.y+.04,e.z+.06)});
+   if(i&&pose==='drink')M.p(G.cyl(.045,.045,.16,8),'#46d5c5',e.x,e.y+.05,e.z);if(i&&(pose==='paint'||pose==='artista'||pose==='artistaB'))M.p(G.box(.03,.03,.22),'#e85a9c',e.x,e.y,e.z+.1);if(!i&&pose==='phone')M.p(G.box(.11,.18,.03),'#1b1822',0,e.y+.04,e.z+.06)});
  const hy=hip+.72;M.p(G.cyl(.055,.06,.1,8),skin,0,hy-.17,0);M.p(G.sph(.175,16),skin,0,hy,0);
  for(const s of [-1,1])M.p(G.sph(.022,6),'#241820',s*.062,hy+.01,.165);
  if(style===1){M.p(G.sph(.26,14),hair,0,hy+.09,-.06)} else if(style===2){M.p(G.dome(.19),hair,0,hy+.01,-.012,-.3);M.p(G.cyl(.18,.14,.38,12),hair,0,hy-.17,-.09,0,0,0,1,1,.6)} else if(style===3){M.p(G.dome(.19),hair,0,hy+.01,-.012,-.35);M.p(G.sph(.095,10),hair,0,hy+.21,-.05)}
  else if(style===4){M.p(G.dome(.195),shirt,0,hy+.02,0,-.12);M.p(G.box(.2,.03,.16),shirt,0,hy+.075,.19)} else M.p(G.dome(.19),hair,0,hy+.012,-.012,-.3);
  return protos[key]=M.build();}
+// ---------- quadros da mesa de arte
+const telasArte=new Map();let quadroMats=null;
+function quadroTex(n){return tex(64,64,(c,w,h)=>{c.fillStyle='#fdf8ee';c.fillRect(0,0,w,h);const C=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#35765b'];
+  for(let k=0;k<16;k++){c.fillStyle=C[(n*5+k*7)%6];c.beginPath();c.arc(10+(k*(17+n*6))%44,10+(k*(29+n*4))%44,3+(k+n)%7,0,7);c.fill()}c.strokeStyle='#5a3e30';c.lineWidth=5;c.strokeRect(2,2,w-4,h-4)})}
+function quadrosArte(E){if(!quadroMats){const t=[0,1,2,3,4,5].map(quadroTex);quadroMats={folha:t.map(map=>new T.MeshBasicMaterial({map})),alto:t.map(map=>new T.SpriteMaterial({map})),geo:new T.PlaneGeometry(.3,.3)}}
+  const vivos=new Set();
+  for(const v of E?E.vis:[]){if(v.pose!=='artista'&&v.pose!=='mostra')continue;const m=v.mesa;if(!m)continue;const alto=v.pose==='mostra',k=v.id+(alto?'a':'f'),z=Z(v);vivos.add(k);
+    let o=telasArte.get(k);if(!o){o=alto?new T.Sprite(quadroMats.alto[v.id%6]):new T.Mesh(quadroMats.geo,quadroMats.folha[v.id%6]);if(!alto)o.rotation.x=-Math.PI/2;telasArte.set(k,o);scene.add(o)}
+    o.visible=z<=VF;
+    if(alto){o.position.set(v.px+.5,z*WH+1.95,v.py+.5);o.scale.setScalar(.55)}
+    else{o.position.set(m.x+.5+(v.x-m.x)*.28,z*WH+.672,m.y+.5+(v.y-m.y)*.28);o.scale.setScalar(Math.max(.15,Math.min(1,(E.t-v.ini)/Math.max(1,v.end-v.ini))))}}
+  for(const [k,o] of telasArte)if(!vivos.has(k)){scene.remove(o);telasArte.delete(k)}}
 // ---------- artistas em cena
 function perfModel(kind){const K={estatua:['#a9a9ae','#8c8c92','#8c8c92','#77777e'],palhaco:['#f2c6a0','#f6bd69','#2f5d9b',null],malabar:['#b87a52','#46d5c5','#231a22','#4a2c20'],aereo:['#dba377','#c8283c','#8a1c30','#231a22'],
    fogo:['#8c5637','#231a22','#ff7a30','#d9534a'],drag:['#dba377','#ff3f9a','#8179ea','#ffd23c'],marina:['#f2c6a0','#18101e','#f6c63c','#9a2cf0']}[kind],[skin,shirt,pants,hair]=K;
@@ -1748,7 +1780,7 @@ function ghost(g){const key=g?JSON.stringify(g):'';if(key===ghostKey)return;ghos
 // ---------- quadro a quadro
 function person(key,v,now,looking){let p=people.get(key);if(!p){p={g:new T.Group(),body:new T.Group(),pose:'',rot:0,look:v.look};const bl=new T.Mesh(blobG,blobM);bl.position.y=.03;p.g.add(bl,p.body);dynG.add(p.g);people.set(key,p)}
  const moving=v.path&&(v.path.length||v.px!==v.x||v.py!==v.y);const molhado=!!waterG&&!(v.pz??v.z)&&inPool3(v.px+.5,v.py+.5);let pose=v.pose||'idle';const f=Math.floor(now/200+(typeof v.id==='number'?v.id:3));
- if(moving)pose=['walkA','idle','walkB','idle'][f%4];else if(pose==='walk')pose='idle';else if(pose==='dance')pose=['danceA','idle','danceB','idle'][f%4];else if(pose==='paint')pose=f%3?'paint':'idle';else if(pose==='clap')pose=f%2?'clapA':'clapB';
+ if(moving)pose=['walkA','idle','walkB','idle'][f%4];else if(pose==='walk')pose='idle';else if(pose==='dance')pose=['danceA','idle','danceB','idle'][f%4];else if(pose==='paint')pose=f%3?'paint':'idle';else if(pose==='artista')pose=f%2?'artista':'artistaB';else if(pose==='clap')pose=f%2?'clapA':'clapB';
  if(pose!==p.pose){p.pose=pose;p.body.clear();const c=personProto(v.look,pose).clone();c.traverse(o=>o.castShadow=false);p.body.add(c)}
  let want=p.rot;if(moving&&(v.x!==v.px||v.y!==v.py))want=Math.atan2(v.x-v.px,v.y-v.py);else if(looking!=null)want=looking;else if(pose.startsWith('dance'))want=Math.atan2(10-v.px-.5,7-v.py-.5);
  let d=Math.atan2(Math.sin(want-p.rot),Math.cos(want-p.rot));p.rot+=d*.3;p.g.rotation.y=p.rot;
@@ -1790,9 +1822,10 @@ function frame(S,E,now,sel,hl){
  const sig=wallMeshes.map(r=>r.full.visible?1:0).join('');
  if(sig!==wallSig){wallSig=sig;shadowDirty=true;porAndar(wallMeshes.map(r=>r.full.visible?r.full:r.cut),wallG);porAndar([...itemsOnly(),...wallMeshes.flatMap(r=>r.att.filter(o=>o.visible))],solidG)}
  for(const p of people.values())p.seen=false;
- if(E){for(const v of E.vis){let look=v.look_at??null;const seat=v.pose==='sit'&&S.items.find(i=>CAT[i.t].seat&&i.x===v.x&&i.y===v.y);if(seat)look=-(seat.rot||0)*Math.PI/2;person('v'+v.id,v,now,look)}
+ if(E){for(const v of E.vis){let look=v.look_at??null;const seat=v.pose==='sit'&&S.items.find(i=>CAT[i.t].seat&&i.x===v.x&&i.y===v.y);if(seat)look=-(seat.rot||0)*Math.PI/2;const m=(v.pose==='artista'||v.pose==='mostra')&&v.mesa;if(m&&v.pose==='artista'){const dx=m.x-v.x,dy=m.y-v.y;person('v'+v.id,{...v,px:v.px+dx*.22,py:v.py+dy*.22,x:v.px+dx*.22,y:v.py+dy*.22},now,look)}else person('v'+v.id,v,now,look)}
+   quadrosArte(E)
    for(const w of E.workers){if(w.role==='dj'){if(E.music)person('dj',{id:3,look:22,px:w.px,py:w.py,x:w.px,y:w.py,z:w.z,path:[],pose:Math.floor(now/900)%3?'phone':'dance'},now,w.face)}else person(w.id,w,now,w.role==='bar'&&!w.path.length?w.face:null)}}
- else{const cs=S.items.filter(i=>i.t==='counter');for(let k=0;k<Math.min(S.staff.bar,cs.length);k++){const c=cs[k*2%cs.length];const d=DIR[c.rot||0];person('b'+k,{id:k,look:20,px:c.x-d[0],py:c.y-d[1],x:c.x-d[0],y:c.y-d[1],z:c.z,path:[],pose:'idle'},now,-(c.rot||0)*Math.PI/2)}person('porta',{id:9,look:21,px:11,py:14,x:11,y:14,path:[],pose:'idle'},now,-1.2)}
+ else{quadrosArte(null);const cs=S.items.filter(i=>i.t==='counter');for(let k=0;k<Math.min(S.staff.bar,cs.length);k++){const c=cs[k*2%cs.length];const d=DIR[c.rot||0];person('b'+k,{id:k,look:20,px:c.x-d[0],py:c.y-d[1],x:c.x-d[0],y:c.y-d[1],z:c.z,path:[],pose:'idle'},now,-(c.rot||0)*Math.PI/2)}person('porta',{id:9,look:21,px:11,py:14,x:11,y:14,path:[],pose:'idle'},now,-1.2)}
  for(const [k,p] of people)if(!p.seen){dynG.remove(p.g);people.delete(k)}
  const pl=E?E.pets:petsOf(S).map((i,k)=>({id:'p'+k,kind:CAT[i.t].pet,px:i.t==='catuaba'?i.x:i.x+(i.x<9?1:-1),py:i.y,z:i.z||0,path:[],cama:i.t==='catuaba'}));
  const ids=new Set();let nh=0;for(const p of pl){ids.add(p.id);let o=pets.get(p.id);if(!o||o.userData.kind!==p.kind){if(o)dynG.remove(o);o=petModel(p.kind);o.traverse(c=>c.castShadow=false);o.userData.kind=p.kind;pets.set(p.id,o);dynG.add(o)}const x=p.px+.5,z=p.py+.5,mv=p.path&&(p.path.length||p.px!==p.x&&p.x!=null);if(mv&&(p.x!==p.px||p.y!==p.py))o.rotation.y=Math.atan2(p.x-p.px,p.y-p.py);else if(p.fan)o.rotation.y=Math.atan2(p.fan.px-p.px,p.fan.py-p.py);const ph=p.pz??p.z??0;o.visible=ph<=VF+.5;o.position.set(x,(ph>0?ph*WH:yAt(x,z))+(p.cama?.07:0)+(mv?Math.abs(Math.sin(now/110))*.05:p.eat!=null?Math.abs(Math.sin(now/90))*.07:0),z);
@@ -1933,7 +1966,7 @@ function abrir(qual){aba=qual||aba;const rec=le();
  if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Jogos com dinheiro livre ou comandos não contam.</small></p>'+pe);return}
  modal(topo+'<p id="recT">Carregando…</p>'+pe);
  prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join(''):'<p><small>Ninguém ainda.</small></p>')}).join('')})
- .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Salão de Jogos, com o login Google.':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
+ .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Pisca Games, com o login Google.':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
 addEventListener('online',()=>enviar().catch(()=>{}));
 setTimeout(()=>enviar().catch(()=>{}),6000);
 return{noite,abrir};
@@ -1955,7 +1988,7 @@ function upgrade(d){ if(!d||!Array.isArray(d.items))return null;
   if(d.v===1){const n=newState(d.seed);d.pragas=[];const extra=d.items.map(i=>({...i,rot:0}));d={...d,v:2,walls:n.walls,att:n.att,items:extra.map(i=>({...i,id:i.id+1000})),nextId:Math.max(n.nextId,...extra.map(i=>i.id+1001))+1000}}
   if(d.v!==2)return null;
   if(!d.map){const n=newState(1);d.map=n.map;d.done=[];d.news=null;d.free=false;if(!d.items.some(i=>i.t==='djbooth'))d.items=[...d.items.filter(i=>!(i.x===9&&i.y===6&&!CAT[i.t].floor)),{id:d.nextId++,t:'djbooth',x:9,y:6,rot:0}]}
-  d.walls=d.walls||[];d.items=d.items.filter(i=>CAT[i.t]);d.att=(d.att||[]).filter(a=>CAT[a.t]&&d.walls.some(w=>w.id===a.wall));return fixAgua(d)}
+  d.walls=d.walls||[];if(d.price&&!d.price.kit)d.price.kit=1500;d.items=d.items.filter(i=>CAT[i.t]);d.att=(d.att||[]).filter(a=>CAT[a.t]&&d.walls.some(w=>w.id===a.wall));return fixAgua(d)}
 function load(d){ let x=upgrade(d); if(!x){const id=store.get(LAST); x=upgrade(store.get(slot(id||'casa')))} S=x||newState(); }
 function enter(id,fresh){ E=null;report=null;pick=null;build=null;hi=null;follow=false;undos=[];
   S=(!fresh&&upgrade(store.get(slot(id))))||makeState(id,Math.floor(Math.random()*1e8)+1); sky(); save(); dirtyW=true; W3.reset(); andar(0); acesso=semAcesso(S); $('modal').style.display='none'; tab=innerWidth>=800?'noite':null; ui(); fit();}
@@ -2201,7 +2234,7 @@ function panel(){
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
     return `<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>c.cat===cat||(cat==='Luz e som'&&(c.att&&c.som||c.luz))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
-      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('');
+      return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'mesa_arte')?step_('pr_kit','Kit de arte',money(S.price.kit),'vendido no balcão · material R$ 6 · não precisa de estoque'):'<p><small>Para vender kits de arte, monte a Mesa de arte (Obra › Mesas e bar).</small></p>');
   if(tab==='povo'){ if(!E)return `<h3>O que o público pensa</h3><small>Abra a casa para ouvir as pessoas.</small>`+(report?report.top.map(t=>`<div class="row"><span>${TH[t.k][0]}</span><b>${t.n}</b></div>`).join(''):'');
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
@@ -2272,8 +2305,8 @@ function hud(){$('stats').innerHTML=`<span>${S.free?'∞ livre':money(S.cash)}</
 function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;save();showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
-  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
+  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',arte:'Kits de arte',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
+  $('mbox').innerHTML=(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';}
 // ---------- comandos especiais: só uma lista fixa de palavras; o texto digitado nunca vira código
@@ -2602,6 +2635,7 @@ const HELP=[
  ['↕ Painel de baixo','Arraste a <b>alça</b> do painel (ou a lista, quando está no topo): para baixo recolhe e fecha, para cima abre mais. Tem três alturas.'],
  ['🔊 Caixas na parede','Em <b>Obra › Luz e som</b> (ou <b>Na parede</b>) há duas caixas de pendurar: não ocupam chão, têm volume próprio e podem ser arrastadas, trocadas de lado e de altura.'],
  ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>↶</b> desfaz. Com parede ou piso na mão, <b>arraste</b> para fazer uma linha ou uma área (dois dedos movem a tela); em <b>Vender</b>, arraste para vender em série. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
+ ['🎨 Mesa de arte','Monte em <b>Obra › Mesas e bar</b> (funciona em qualquer andar e dá para arrastar). Quem gosta de arte compra o <b>kit</b> no balcão, senta num dos 4 banquinhos e pinta. O preço do kit fica em <b>Estoque</b>.'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
  ['📷 Foto e tela','<b>📷 foto</b> esconde os menus: enquadre com o dedo, toque em <b>Tirar</b> e depois compartilhe ou baixe. <b>📱 tela</b> deita ou levanta a tela (no iPhone, desligue o cadeado de rotação e vire o aparelho). <b>⟲ ⟳ casa</b> giram só a casa.'],
  ['💡 Dicas','O botão <b>💡</b>, na lateral do mapa, olha o que está acontecendo (antes e durante a festa) e sugere o que fazer, com um botão que leva direto.'],
