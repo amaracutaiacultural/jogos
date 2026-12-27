@@ -308,7 +308,8 @@ function canPlace(S,t,x,y,E,z=0,rot=0){
   if(c.need==='night1'&&S.day<2&&!S.liberado) return 'Libera depois da primeira noite';
   if(E&&!c.cover) return 'Durante a festa, só dá para montar toldo';
   if(x<T_.x0||y<T_.y0||x>=T_.x1||y>=16||z<0||z>2) return 'Fora do terreno (compre mais em Obra › Terreno)';
-  if(S.cash<c.c&&!S.free) return 'Dinheiro insuficiente';
+  const velho=c.floor&&S.items.find(i=>CAT[i.t].floor&&Z(i)===z&&i.x===x&&i.y===y);
+  if(S.cash<c.c-(velho?CAT[velho.t].c:0)&&!S.free) return 'Dinheiro insuficiente';
   if(c.slab){ if(!z) return 'A laje é para o 1º ou 2º andar: escolha nos botões à esquerda';
     if(S.items.some(i=>CAT[i.t].slab&&Z(i)===z&&i.x===x&&i.y===y)) return 'Já tem laje aqui';
     if(!support(S,x,y,z)) return 'Sem apoio: ponha um pilar ou parede no andar de baixo, a até 2 casas'; return null; }
@@ -352,6 +353,17 @@ function canWall(S,t,x,y,side,E,z=0){
 }
 function buyWall(S,t,x,y,side,E,z=0){const err=canWall(S,t,x,y,side,E,z); if(err)return err; pay(S,CAT[t].c); S.walls.push({id:S.nextId++,x,y,side,mat:t.slice(2),...(z?{z}:{})});  return null;}
 const LOW=m=>m==='meia'||m==='bambu'||m==='guarda';
+// pintar por cima de uma parede troca o estilo: cobra só a diferença; se a nova for mais barata, devolve metade dela (como na venda)
+const precoParede=m=>CAT['w_'+m]?.c||8000;
+const precoTroca=(w,mat)=>{const d=precoParede(mat)-precoParede(w.mat);return d>=0?d:-Math.floor(-d/2)};
+function trocaParede(S,t,w,E,serie){const mat=t.slice(2),abertura=m=>m==='porta'||m==='janela';
+  if(E) return 'Parede só com a casa fechada';
+  if(w.mat===mat) return 'Essa parede já é assim';
+  if(serie&&abertura(w.mat)&&!abertura(mat)) return 'Portas e janelas ficam como estão (para trocar, toque em uma por vez)';
+  if(S.att.some(a=>a.wall===w.id&&(mat==='guarda'||LOW(mat)&&a.h>0))) return 'Tem enfeite pendurado: ele não cabe nesse tipo de parede';
+  const d=precoParede(mat)-precoParede(w.mat);if(d>S.cash&&!S.free) return 'Dinheiro insuficiente';
+  if(mat!=='porta'&&blocks(S,{...S,walls:S.walls.map(o=>o===w?{...w,mat}:o)})) return 'Isso trancaria uma área: deixe uma passagem ou use parede com porta';
+  if(d>0)pay(S,d);else if(d<0)refund(S,-d);w.mat=mat;return null}
 function canAtt(S,t,wall,face,h){
   if(!S.walls.some(w=>w.id===wall)) return 'Toque em uma parede';
   const m=S.walls.find(w=>w.id===wall).mat; if(m==='guarda') return 'Guarda-corpo não segura enfeite';
@@ -479,8 +491,9 @@ function bichos(S,E,dt){
 const attPos=(S,a)=>{const w=S.walls.find(w=>w.id===a.wall),z=Z(w); return w.side==='N'?{x:w.x,y:a.face?w.y:w.y-1,z}:{x:a.face?w.x:w.x-1,y:w.y,z};};
 function buy(S,t,x,y,E,z=0,rot=0){
   const err=canPlace(S,t,x,y,E,z,rot); if(err) return err; const c=CAT[t];
-  if(c.floor) S.items=S.items.filter(i=>!(CAT[i.t].floor&&Z(i)===z&&i.x===x&&i.y===y));
-  pay(S,c.c); S.items.push({id:S.nextId++,t,x,y,rot,...(z?{z}:{}),...(t==='speaker'?{vol:6}:{})}); return null;
+  let custo=c.c;
+  if(c.floor){const velho=S.items.find(i=>CAT[i.t].floor&&Z(i)===z&&i.x===x&&i.y===y);S.items=S.items.filter(i=>!(CAT[i.t].floor&&Z(i)===z&&i.x===x&&i.y===y));if(velho)custo-=CAT[velho.t].c}
+  if(custo>=0)pay(S,custo);else refund(S,-custo); S.items.push({id:S.nextId++,t,x,y,rot,...(z?{z}:{}),...(t==='speaker'?{vol:6}:{})}); return null;
 }
 function sell(S,id){
   const i=S.items.find(i=>i.id===id); if(!i) return; 
@@ -2107,12 +2120,16 @@ function aplicaPool(){const p=planPool(S,obraPool.mode,obraPool.sel,E);if(p.err)
 function fantasmaFixo(){const f=fixos(S).find(f=>f.id===pick.fixo);return f?{kind:'fixo',f,dx:0,dy:0,ok:true}:null}
 function ghostState(){ if(!build||!build.at||build.t==='remove')return null; const c=CAT[build.t],at=build.at;
   if(c.luz){if(c.luz!=='varal')return null;const err=build.b?canVaral(S,at,build.b,VF,E):null;return{kind:'varal',a:at,b:build.b,h:build.h??1,z:VF,ok:!err,err}}
-  if(c.wall){const err=canWall(S,build.t,at.x,at.y,at.side,E,VF);return{kind:'wall',t:build.t,...at,z:VF,ok:!err,err}}
+  if(c.wall){const w=wallAt(S,at.x,at.y,at.side,VF),troca=w&&w.mat!==build.t.slice(2);let err;
+    if(troca){const S2=JSON.parse(JSON.stringify(S));err=trocaParede(S2,build.t,wallAt(S2,at.x,at.y,at.side,VF),E)}else err=canWall(S,build.t,at.x,at.y,at.side,E,VF);
+    return{kind:'wall',t:build.t,...at,z:VF,ok:!err,err,troca:troca?precoTroca(w,build.t.slice(2)):null}}
   if(c.att){const err=canAtt(S,build.t,at.wall.id,at.face,at.h);return{kind:'att',t:build.t,wall:at.wall,face:at.face,h:at.h,style:build.style,ok:!err,err}}
   let err;if(build.move){const i=S.items.find(i=>i.id===build.move);err=i?canMove(S,i,at.x,at.y,E,VF,build.rot):'Sumiu'}else err=canPlace(S,build.t,at.x,at.y,E,VF,build.rot);
   return{kind:'item',t:build.t,x:at.x,y:at.y,z:VF,rot:build.rot,ok:!err,err}}
 let gKey='',gVal=null;
 function ghostCached(){if(!build||!build.at)return null;const k=JSON.stringify(build)+VF+S.cash+'|'+S.items.length+'|'+S.walls.length+'|'+S.att.length+(E?'e':'');if(k!==gKey){gKey=k;gVal=ghostState()}return gVal}
+// parede de outro estilo embaixo do dedo (para pintar por cima)
+function paredeTocada(sx,sy){const r=W3.pickAt(sx,sy,null);return r&&r.wall&&Z(r.wall)===VF&&r.wall.mat!==build.t.slice(2)?r.wall:null}
 function tap(sx,sy){
   if(build){
     if(build.t==='remove'){const r=W3.pickAt(sx,sy,null); if(E){flash('Espere a festa acabar para vender');}
@@ -2121,7 +2138,7 @@ function tap(sx,sy){
       else if(r){snapshot();SND.fx('money');const err=r.att?sellAtt(S,r.att.id):r.wall?sellWall(S,r.wall.id):sell(S,r.item.id);flash(err||'Vendido por metade do preço');changed()} return ui();}
     const c=CAT[build.t];
     if(c.luz){tocaLuz(sx,sy);return ui()}
-    if(c.wall)build.at=W3.edgeAt(sx,sy);
+    if(c.wall){const w=paredeTocada(sx,sy);build.at=w?{x:w.x,y:w.y,side:w.side}:W3.edgeAt(sx,sy)}
     else if(c.att){const h=W3.wallHit(sx,sy);if(!h){flash('Toque em uma parede');return}build.at=h}
     else{const p=W3.groundAt(sx,sy);build.at={x:Math.floor(p.x-(c.cover?.5:0)),y:Math.floor(p.z-(c.cover?.5:0))}}
     const g=ghostState();flash(g.err||'Toque em ✓ para confirmar'); return ui();}
@@ -2155,6 +2172,9 @@ let lote=null,meio=null;
 const emSerie=()=>{if(!build||build.move||E||modoFoto)return null;if(build.t==='remove')return 'vender';const c=CAT[build.t];return c.wall?'parede':c.floor||c.slab?'piso':null};
 const chaoEm=(sx,sy)=>{const p=W3.groundAt(sx,sy);return{x:p.x,y:p.z}};
 function comecaLote(sx,sy){const modo=emSerie();if(!modo)return null;const l={modo,x0:sx,y0:sy,a:chaoEm(sx,sy),ativo:false};
+  if(modo==='parede'){const w=paredeTocada(sx,sy);if(w){l.parede={x:w.x,y:w.y,side:w.side};
+    // o dedo está na face da parede, mais alto que o chão: desconta essa diferença ao seguir a linha
+    l.off={x:l.a.x-(w.x+(w.side==='N'?.5:0)),y:l.a.y-(w.y+(w.side==='W'?.5:0))}}}
   if(modo==='vender'){const r=W3.pickAt(sx,sy,null);l.parede=r&&r.wall?{x:r.wall.x,y:r.wall.y,side:r.wall.side}:null;l.tipo=r&&r.item?r.item.t:null;l.primeiro=r&&r.item?r.item.id:null}
   return l}
 // casas (ou trechos de parede) entre o começo e o dedo
@@ -2176,13 +2196,13 @@ function planoLote(l,lista){const S2=JSON.parse(JSON.stringify(S)),marcas=[],mot
   else{let resto=lista.slice(),andou=true;const c_=CAT[build.t];
     while(resto.length&&andou){andou=false;const depois=[];
       for(const c of resto){
-        if(l.modo==='parede'){if(wallAt(S2,c.x,c.y,c.side,VF)){iguais++;continue}const e=buyWall(S2,build.t,c.x,c.y,c.side,E,VF);if(e)depois.push([c,e]);else{n++;andou=true;marcas.push({...c,ok:true})}}
+        if(l.modo==='parede'){const w=wallAt(S2,c.x,c.y,c.side,VF);if(w){if(w.mat===build.t.slice(2)){iguais++;continue}const t=trocaParede(S2,build.t,w,E,true);if(t)depois.push([c,t]);else{n++;andou=true;marcas.push({...c,ok:true})}continue}const e=buyWall(S2,build.t,c.x,c.y,c.side,E,VF);if(e)depois.push([c,e]);else{n++;andou=true;marcas.push({...c,ok:true})}}
         else{if((c_.floor||c_.slab)&&S2.items.some(i=>i.t===build.t&&Z(i)===VF&&i.x===c.x&&i.y===c.y)){iguais++;continue}const e=buy(S2,build.t,c.x,c.y,E,VF,build.rot);if(e)depois.push([c,e]);else{n++;andou=true;marcas.push({...c,ok:true})}}}
       resto=depois.map(d=>d[0]);if(!andou)for(const[c,e]of depois)falha(c,e)}}
   const erro=Object.entries(motivos).sort((a,b)=>b[1]-a[1])[0];
   return{S2,n,iguais,marcas,ruins:marcas.filter(m=>!m.ok).length,erro:erro&&erro[0],valor:S2.cash-S.cash}}
 function moveLote(sx,sy){const l=lote;l.xy=[sx,sy];if(!l.ativo){l.ativo=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
-  const lista=trechos(l,chaoEm(sx,sy)),k=JSON.stringify(lista);if(k===l.k)return;l.k=k;l.plano=planoLote(l,lista);buildBar()}
+  const q=chaoEm(sx,sy);if(l.off){q.x-=l.off.x;q.y-=l.off.y}const lista=trechos(l,q),k=JSON.stringify(lista);if(k===l.k)return;l.k=k;l.plano=planoLote(l,lista);buildBar()}
 function soltaLote(){const l=lote;lote=null;const p=l.plano;
   if(!p||!p.n){SND.fx('no');flash(p&&p.erro?p.erro:p&&p.iguais?'Já está assim aqui':'Nada para '+(l.modo==='vender'?'vender':'construir')+' aqui');return ui()}
   snapshot();S=p.S2;build.at=null;changed();W3.sync(S);SND.fx(l.modo==='vender'?'money':'put');
@@ -2194,7 +2214,7 @@ function confirmBuild(){const g=ghostState();if(!g){flash('Toque no mapa primeir
   if(g.err){flash(g.err);SND.fx('no');return}
   snapshot();SND.fx('put');
   if(build.move){const i=S.items.find(i=>i.id===build.move);moveItem(S,i.id,g.x,g.y,E,VF);i.rot=build.rot;pick={item:i};build=null;tab='ver';flash('Movido')}
-  else{const err=g.kind==='wall'?buyWall(S,g.t,g.x,g.y,g.side,E,VF):g.kind==='att'?buyAtt(S,g.t,g.wall.id,g.face,g.h,build.style):buy(S,g.t,g.x,g.y,E,VF,build.rot);
+  else{const err=g.kind==='wall'?(g.troca!=null?trocaParede(S,g.t,wallAt(S,g.x,g.y,g.side,VF),E):buyWall(S,g.t,g.x,g.y,g.side,E,VF)):g.kind==='att'?buyAtt(S,g.t,g.wall.id,g.face,g.h,build.style):buy(S,g.t,g.x,g.y,E,VF,build.rot);
     if(err)flash(err);else if(build.volta){tab=build.volta;build=null;flash('Freezer colocado! Agora compre a cerveja')}else{flash(g.t==='sarue'?sarueStatus(S).linha+' · '+sarueStatus(S).est:CAT[g.t].n+' colocado');build.at=null}}
   changed();}
 function buildBar(){const el=$('bbar');
@@ -2207,7 +2227,7 @@ if(!build){if(!moveMode){el.style.display='none';return}el.style.display='flex';
   const c=CAT[build.t];
   if(c.luz){el.innerHTML=`<span>${build.move?'Mover: ':''}${c.n}${build.move?'':' · '+money(c.c)}<br><small>${c.luz==='varal'?(build.at?'toque na 2ª ponta':'toque na 1ª ponta: parede, objeto ou chão'+(build.move?'':' · +'+money(c.cor?1000:800)+' por casa após 10')):'toque no objeto ou na piscina'}</small></span>`+(build.move?'':btn('bcor','🎨 '+LUZ_CORES[build.cor][0]))+(c.luz==='varal'?btn('bvh','↕ '+VARAL_HN[build.h??1]):'')+btn('undo','↶')+btn('bx','✕');return}
   const turn=!c.wall&&!c.floor&&!c.cover&&!c.slab&&!c.support,g=ghostCached(),serie=!build.move&&!E&&(c.wall||c.floor||c.slab);
-  el.innerHTML=`<span>${build.move?'Mover: ':''}${c.n}${build.move?'':' · '+money(c.c)}${g&&g.err?`<br><small style="color:#ff8a70">Não dá aqui: ${g.err}</small>`:serie?`<br><small>arraste para ${c.wall?'fazer uma linha':'preencher uma área'} · dois dedos movem a tela</small>`:''}</span>`+(c.att?(c.styles?btn('bstyle','🎨 Estilo'):'')+btn('bface','⇄ Lado')+btn('bh','↕ Altura'):turn?btn('brot','↻ Girar'):'')+btn('bok','✓ Colocar','go')+btn('undo','↶')+btn('bx','✕');}
+  el.innerHTML=`<span>${build.move?'Mover: ':''}${c.n}${build.move?'':' · '+money(c.c)}${g&&g.troca!=null&&!g.err?`<br><small style="color:#8fe39a">Trocar estilo: ${S.free?'livre':(g.troca<0?'devolve ':'+')+money(Math.abs(g.troca))}</small>`:''}${g&&g.err?`<br><small style="color:#ff8a70">Não dá aqui: ${g.err}</small>`:serie?`<br><small>arraste para ${c.wall?'fazer uma linha':'preencher uma área'} · dois dedos movem a tela</small>`:''}</span>`+(c.att?(c.styles?btn('bstyle','🎨 Estilo'):'')+btn('bface','⇄ Lado')+btn('bh','↕ Altura'):turn?btn('brot','↻ Girar'):'')+btn('bok','✓ Colocar','go')+btn('undo','↶')+btn('bx','✕');}
 // ---------- painéis
 const btn=(a,label,cls='',dis=false)=>`<button data-a="${a}" class="${cls}"${dis?' disabled':''}>${label}</button>`;
 const step_=(k,label,val,sub='')=>`<div class="row"><span>${label}${sub?`<br><small>${sub}</small>`:''}</span><span class="ctl">${btn(k+':-1','−')}<b>${val}</b>${btn(k+':1','+')}</span></div>`;
@@ -2530,7 +2550,7 @@ function act(a){
   else if(k==='height'){const a=pick.att,w=S.walls.find(w=>w.id===a.wall);const max=LOW(w.mat)?1:3;for(let n=1;n<max;n++){const h=(a.h+n)%3;if(!S.att.some(o=>o!==a&&o.wall===a.wall&&o.face===a.face&&o.h===h)){a.h=h;break}}}
   else if(k==='slide'){const a=pick.att,w=S.walls.find(w=>w.id===a.wall),n=wallAt(S,w.x+(w.side==='N'?d:0),w.y+(w.side==='W'?d:0),w.side,Z(w));if(n&&n.mat!=='guarda'&&!S.att.some(o=>o.wall===n.id&&o.face===a.face&&o.h===a.h)&&(!LOW(n.mat)||a.h===0))a.wall=n.id;else flash('Não dá para ir para esse lado')}
   else if(k==='style'){snapshot();const a=pick.att;a.style=((a.style||0)+1)%CAT[a.t].styles}
-  else if(k==='mat'){snapshot();const m=Object.keys(CAT).filter(k=>CAT[k].wall).map(k=>k.slice(2)),w=pick.wall,old=w.mat;w.mat=m[(m.indexOf(old)+1)%m.length];if(['porta','meia','bambu','guarda'].includes(w.mat)){S.att.filter(a=>a.wall===w.id&&(w.mat==='porta'||w.mat==='guarda'||a.h>0)).forEach(a=>sellAtt(S,a.id))}}
+  else if(k==='mat'){tab='obra';cat='Paredes';pick=null;flash('Escolha o estilo e toque ou arraste nas paredes')}
   else if(k==='brot')build.rot=(build.rot+1)%4;
   else if(k==='bstyle')build.style=((build.style||0)+1)%CAT[build.t].styles;
   else if(k==='bface'){if(build.at)build.at={...build.at,face:1-build.at.face};else flash('Toque numa parede primeiro')}
@@ -2634,7 +2654,7 @@ const HELP=[
  ['👆 Controles','Arraste para andar, dois dedos para aproximar, <b>⟲ ⟳</b> giram a casa, <b>⤢</b> centraliza. Toque em pessoas e objetos para ver detalhes.'],
  ['↕ Painel de baixo','Arraste a <b>alça</b> do painel (ou a lista, quando está no topo): para baixo recolhe e fecha, para cima abre mais. Tem três alturas.'],
  ['🔊 Caixas na parede','Em <b>Obra › Luz e som</b> (ou <b>Na parede</b>) há duas caixas de pendurar: não ocupam chão, têm volume próprio e podem ser arrastadas, trocadas de lado e de altura.'],
- ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>↶</b> desfaz. Com parede ou piso na mão, <b>arraste</b> para fazer uma linha ou uma área (dois dedos movem a tela); em <b>Vender</b>, arraste para vender em série. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
+ ['🔨 Obra','Escolha a categoria e a peça, toque no mapa e confirme em <b>✓ Colocar</b>. <b>↻</b> gira, <b>↶</b> desfaz. Para trocar o estilo, escolha outra parede ou piso e toque ou arraste por cima: cobra só a diferença (se for mais barato, volta metade dela). Portas e janelas não são trocadas no arrasto. Com parede ou piso na mão, <b>arraste</b> para fazer uma linha ou uma área (dois dedos movem a tela); em <b>Vender</b>, arraste para vender em série. Vender devolve metade. Entrada, piscina e passagens ficam livres.'],
  ['🎨 Mesa de arte','Monte em <b>Obra › Mesas e bar</b> (funciona em qualquer andar e dá para arrastar). Quem gosta de arte compra o <b>kit</b> no balcão, senta num dos 4 banquinhos e pinta. O preço do kit fica em <b>Estoque</b>.'],
  ['💳 Empréstimo','Se faltar dinheiro para a noite, o botão vira <b>Pegar empréstimo e abrir</b>. Há também um botão em <b>💰 Caixa</b>. Juros de 5%, pagos com 30% do lucro de cada noite; dá para quitar antes. Limite de R$ 5.000.'],
  ['📷 Foto e tela','<b>📷 foto</b> esconde os menus: enquadre com o dedo, toque em <b>Tirar</b> e depois compartilhe ou baixe. <b>📱 tela</b> deita ou levanta a tela (no iPhone, desligue o cadeado de rotação e vire o aparelho). <b>⟲ ⟳ casa</b> giram só a casa.'],
