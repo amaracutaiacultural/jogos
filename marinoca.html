@@ -25,8 +25,8 @@ button.ouro:active{transform:translateY(2px);box-shadow:0 1px 0 #a67d37}
 #hud .info{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:6px}
 #hud small{display:block;font-size:10px;color:var(--mute);letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
 #hud b{display:block;font:700 21px/1.1 MTit,system-ui;color:var(--ouro);white-space:nowrap}
-#bPausa,#bSom{width:46px;flex:0 0 auto;padding:0}#hud{gap:6px}
-@media(max-width:430px){#bPausa,#bSom{width:38px}#hud .info{gap:4px}#hud b{font-size:18px}#hud #hVidas{font-size:15px;line-height:20px}#hud{padding-left:6px;padding-right:6px}}
+#bPausa,#bSom{width:46px;min-height:44px;flex:0 0 auto;padding:0}#hud{gap:6px}
+@media(max-width:430px){#bPausa,#bSom{width:44px}#hud .info{gap:4px}#hud b{font-size:18px}#hud #hVidas{font-size:15px;line-height:20px}#hud{padding-left:6px;padding-right:6px}}
 #mSom{position:fixed;z-index:45;display:flex;flex-direction:column;gap:6px;width:200px;padding:8px;background:#1c1933;border:2px solid var(--ouro);border-radius:14px}
 #mSom[hidden]{display:none}#mSom button[aria-pressed=false]{opacity:.55}
 #palco{grid-area:palco;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
@@ -35,7 +35,7 @@ button.ouro:active{transform:translateY(2px);box-shadow:0 1px 0 #a67d37}
 /* em pé, nada fica por cima do mapa: faixa fina no topo, outra para avisos e bordões, e o mapa com o resto */
 body:not(.land) #app{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hud" "msg" "palco" "pad"}
 body:not(.land) #hud{padding-top:2px;padding-bottom:2px}body:not(.land) #hud small{font-size:9px;line-height:1.1}body:not(.land) #hud b{font-size:16px;line-height:1.15}body:not(.land) #hud #hVidas{font-size:14px;line-height:18px}
-body:not(.land) :is(#bPausa,#bSom){min-height:34px;height:34px}
+body:not(.land) :is(#bPausa,#bSom){min-height:44px;height:44px}
 body:not(.land) #msg{grid-area:msg;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
 body:not(.land) :is(#aviso,#nome,#balao){position:static;transform:none;min-width:0;max-width:100%;max-height:36px;overflow:hidden;box-shadow:none}
 body:not(.land) #aviso{font-size:12px;line-height:1.15;padding:1px 8px;border-width:1px}body:not(.land) #aviso small{font-size:10px;line-height:1.1}
@@ -257,7 +257,7 @@ function som(n,a){if(DB.opts.fx&&AC)SOM[n](a)}
 /* música própria: baixo que caminha e melodia de caixinha, em escala pentatônica */
 const MEL=[0,null,7,4,null,9,7,null,4,2,null,4,7,null,2,null,0,null,4,7,null,12,9,null,7,4,null,2,4,null,0,null];
 const BAIXO=[0,0,-3,-3,-7,-7,-5,-5];
-function musica(){if(!AC||AC.state!=='running'||!DB.opts.mus||document.hidden||(G&&G.danca>0)){proxNota=0;return}
+function musica(){if(!AC||AC.state!=='running'||!DB.opts.mus||document.hidden||pausado||(G&&G.danca>0)){proxNota=0;return}
  const arabe=G&&G.noite>0,ESC={0:0,2:1,4:4,7:7,9:8,12:12};
  const base=fase2cen(G?G.fase:1).nota,dur=G&&G.forca>0?.13:.19;
  if(proxNota<AC.currentTime)proxNota=AC.currentTime+.05;

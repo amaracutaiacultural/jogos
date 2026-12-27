@@ -201,7 +201,7 @@ function draw(dt){
   if(mode==='solo')text('Toque para soprar',W/2,H*.68,22);
   else{text('Jogador 1\ntoque na esquerda'.replace('\n',': '),W*.25,H*.7,15,COL[0][1]);text('Jogador 2: toque na direita',W*.75,H*.7,15,COL[1][1]);text('No computador: W e Espaço',W/2,H*.8,13)}
  }
- if(state==='play'&&mode!=='on')button(W-52,10,40,34,'II','',()=>state='pause');
+ if(state==='play'||(state==='count'&&mode==='on')){const l=Math.max(40,Math.ceil(44/K));button(mode==='on'?W-78-l:W-12-l,10,l,l,'II','',()=>{if(mode!=='on')state='pause';else if(menuOn)menuOn.abrir()})}
  if(state==='pause'){g.fillStyle='rgba(10,14,40,.55)';g.fillRect(0,0,W,H);text('Pausado',W/2,130,38);button(W/2-160,200,150,52,'Continuar','',()=>state='play');button(W/2+10,200,150,52,'Menu','',toMenu)}
  if(state==='over'&&mode!=='on'){g.fillStyle='rgba(10,14,40,.5)';g.fillRect(0,0,W,H);
   if(mode==='duelo'){text(winner,W/2,120,34);text('Rosa '+wins[0]+'  x  '+wins[1]+' Azul',W/2,168,20)}
@@ -409,6 +409,14 @@ window.SALA_ATUAL=()=>room;
  if(cod.length>=4){let n='';try{n=localStorage.getItem('salao_apelido')||localStorage.getItem('salao_nome')||''}catch(e){}
   window.history.replaceState(null,'',location.pathname);openOnline();if(n)el('nm').value=n.slice(0,12);connect(cod,!!criar)}
  else if(sala)openOnline()}
+</script>
+<script src="pausa.js"></script>
+<script>
+const menuOn=window.Pausa&&Pausa({botao:false,
+ ativo:()=>mode==='on'&&(state==='play'||state==='count'),
+ aviso:()=>'A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.',
+ sair:()=>leave()
+});
 </script>
 <script src="ideias.js" data-jogo="Bolha" defer></script>
 </body>

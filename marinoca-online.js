@@ -51,7 +51,7 @@ css.textContent = `
 #moj .palco{grid-area:palco;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
 #moj canvas{display:block;touch-action:none}
 /* em pé, avisos e contagem têm faixa própria: nada escrito por cima do mapa */
-#moj:not(.deitado) .topo{padding:2px 6px}#moj:not(.deitado) .topo button{width:38px;min-height:34px;height:34px}
+#moj:not(.deitado) .topo{padding:2px 6px}#moj:not(.deitado) .topo button{width:44px;min-height:44px;height:44px}
 #moj:not(.deitado) .pad{padding:2px 16px 6px}
 #moj:not(.deitado) .placar{gap:2px}#moj:not(.deitado) .chip{font-size:10.5px;line-height:14px;padding:0 5px;gap:3px;max-width:34%}#moj:not(.deitado) .chip i{width:8px;height:8px}#moj:not(.deitado) .st{font-size:15px;min-width:46px}#moj:not(.deitado) .dp{--s:var(--dp,150px)}
 #moj .msg{grid-area:msg;height:36px;display:flex;align-items:center;justify-content:center;padding:0 6px;min-width:0;pointer-events:none}
@@ -88,7 +88,7 @@ const jogo = h('div', { id: 'moj' }), pedidos = h('div', { class: 'pedidos' }), 
 const fimEl = h('div', { class: 'fim' }); fimEl.hidden = true;
 const placar = h('div', { class: 'placar' }), st = h('div', { class: 'st' }), cv = h('canvas', { 'aria-label': 'Tabuleiro on-line' }), palco = h('div', { class: 'palco' }, cv);
 const dp = h('div', { class: 'dp' }, h('i', null, '▲'), h('i', null, '◀'), h('i', null, '▶'), h('i', null, '▼')), pad = h('div', { class: 'pad' }, dp);
-const bSai = h('button', { type: 'button', 'aria-label': 'Sair da partida', onclick: () => confirmaSaida() }, '✕');
+const bSai = h('button', { type: 'button', 'aria-label': 'Menu da partida', title: 'Menu', onclick: () => confirmaSaida() }, '❚❚');
 const bSom = h('button', { type: 'button', 'aria-label': 'Som' }, '🔊'); tenta(() => ligaBotaoSom(bSom));
 const contaEl = h('div', { class: 'conta', role: 'status' }), msgs = h('div', { class: 'msg' }, contaEl); contaEl.hidden = true;
 jogo.append(h('div', { class: 'topo' }, st, placar, bSom, bSai), msgs, palco, pad);
@@ -263,7 +263,7 @@ function confirmaSaida() {
   if (!M) { sair(); return fecha() }
   if (!fimEl.hidden) return;
   fimEl.textContent = ''; fimEl.hidden = false;
-  fimEl.append(h('div', { class: 'cx' }, h('h2', null, 'Sair da partida?'), h('p', null, 'A partida continua para as outras.'),
+  fimEl.append(h('div', { class: 'cx' }, h('h2', null, 'Menu'), h('p', null, 'No on-line não dá para pausar os outros: a partida continua enquanto este menu está aberto.'),
     h('button', { type: 'button', class: 'ouro', onclick: () => { fimEl.hidden = true; if (M.fim) painelFim() } }, 'Continuar jogando'),
     h('button', { type: 'button', onclick: () => { sair(); fecha() } }, 'Sair')));
 }

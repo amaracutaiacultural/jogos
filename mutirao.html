@@ -1019,6 +1019,15 @@ $('iName').value=me.name;homeUI();sideUI();try{demo()}catch(e){console.error(e)}
 $('vGo').href=location.pathname;
 if(location.hash.startsWith('#p='))openViewer(location.hash.slice(3));else{const q=new URLSearchParams(location.search).get('s');if(q&&/^\d{4}$/.test(q)){$('iCode').value=q;if(me.name)enter(q,false);else $('err1').textContent='Escreva seu nome e toque em Entrar para abrir a sala '+q+'.'}}
 </script>
+<script src="pausa.js"></script>
+<script>
+window.Pausa&&Pausa({
+ dentro:'#top',antes:'#bDone',
+ ativo:()=>!$('sStudio').hidden,
+ aviso:()=>'O ateliê é on-line: quem estiver nele continua criando enquanto este menu está aberto.',
+ sair:()=>leave()
+});
+</script>
 <script src="ideias.js" data-jogo="Mutirão" defer></script>
 </body>
 </html>

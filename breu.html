@@ -207,6 +207,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
 <div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgT"></p><div class="row"><button id="dlgN">Cancelar</button><button id="dlgY" class="go">Sim</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="pausa.js"></script>
 <script>
 'use strict';
 {
@@ -841,6 +842,12 @@ $('fAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.
  const c=ss.get('br-sala');if(c&&/^\d{4}$/.test(c)&&me.name){$('code').value=c;joinRoom(true)}
 })();
 window.addEventListener('beforeunload',e=>{if(V&&V.phase!=='lobby'&&host&&!V.solo){e.preventDefault();e.returnValue=''}});
+window.Pausa&&Pausa({
+ dentro:'#sGame .top',antes:'#bLeave2',
+ ativo:()=>!$('sGame').hidden&&!!V,
+ aviso:()=>V&&V.solo?'':'A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.',
+ sair:()=>bye()
+});
 }
 </script>
 <script src="ideias.js" data-jogo="Breu" defer></script>

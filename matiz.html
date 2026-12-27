@@ -687,6 +687,15 @@ function wire(){
 }
 window.addEventListener('beforeunload',e=>{if(host&&V&&V.phase!=='lobby'&&V.phase!=='end'){e.preventDefault();e.returnValue=''}});
 </script>
+<script src="pausa.js"></script>
+<script>
+window.Pausa&&Pausa({
+ dentro:'#sGame .top',antes:'#bLeave2',
+ ativo:()=>!$('sGame').hidden,
+ aviso:()=>'A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.',
+ sair:()=>bye()
+});
+</script>
 <script src="ideias.js" data-jogo="Matiz" defer></script>
 </body>
 </html>

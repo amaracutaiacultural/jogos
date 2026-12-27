@@ -154,6 +154,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
 
 <div id="recon" hidden style="position:fixed;left:0;right:0;top:0;z-index:40;background:#f2c14e;color:#1b1404;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700"><span id="reconT">Reconectando…</span><button id="reconX" style="min-height:36px;padding:4px 12px;background:#1b1404;color:#f2c14e">Sair</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="pausa.js"></script>
 <script>
 'use strict';
 {
@@ -532,6 +533,12 @@ $('joinMid').addEventListener('click',e=>{const b=e.target.closest('[data-j]');i
  const c=ss.get('pc-sala');if(c&&/^\d{4}$/.test(c)&&me.name){$('code').value=c;joinRoom(true)}
 })();
 window.addEventListener('beforeunload',e=>{if(V&&V.phase!=='lobby'&&host){e.preventDefault();e.returnValue=''}});
+window.Pausa&&Pausa({
+ dentro:'#sGame .score',antes:'#scB',
+ ativo:()=>!$('sGame').hidden,
+ aviso:()=>'A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.',
+ sair:()=>bye()
+});
 }
 </script>
 <script src="ideias.js" data-jogo="Palavra-Chave" defer></script>

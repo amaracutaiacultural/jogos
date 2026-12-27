@@ -286,9 +286,19 @@ function draw(){
   const m={over:['ACABOU A ENERGIA','toque para tentar de novo'],next:['FASE COMPLETA!','toque para continuar'],win:['O PÃO DE QUEIJO É SEU!','toque para voltar ao início']}[state];
   text(m[0],240,116,22,'#ffd96b');text('PONTOS '+score,240,144,14);text(m[1],240,176,12)}
 }
-let last=0,acc=0;
-function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
+let last=0,acc=0,parado=false;
+function loop(t){if(!parado)acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+</script>
+<script src="pausa.js"></script>
+<script>
+window.Pausa&&Pausa({
+ ativo:()=>state==='play',
+ pausar:()=>{parado=true;for(const k in key)key[k]=0;ac&&ac.suspend()},
+ continuar:()=>{parado=false;acc=0;ac&&ac.resume()},
+ reiniciar:()=>{energy=12;load(level)},
+ sair:()=>{state='title'}
+});
 </script>
 <script src="ideias.js" data-jogo="Capivara" defer></script>
 </body>

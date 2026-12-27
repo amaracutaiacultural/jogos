@@ -121,11 +121,12 @@ table.sc tr.me td{color:var(--gold)}
 </section>
 
 <canvas id="cv"></canvas>
-<button id="bMenu" aria-label="Menu">☰</button>
+<button id="bMenu" aria-label="Pausar"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
 
 <div id="oMenu" class="over" hidden>
  <div class="card">
-  <div class="top"><h2>Placar</h2><button id="bClose" class="ghost" style="flex:0 0 auto">Voltar ao jogo</button></div>
+  <div class="top"><h2 id="mTit">Placar</h2><button id="bClose" class="ghost" style="flex:0 0 auto">Voltar ao jogo</button></div>
+  <p id="mAviso" class="mute" hidden>A partida é on-line: não dá para pausar os outros, ela continua enquanto este menu está aberto.</p>
   <div id="mScore"></div>
   <div class="row"><button id="bSound" class="ghost"></button><button id="bLeave2" class="ghost">Sair da partida</button></div>
   <p id="mHost" class="mute" hidden>Você criou a sala: se sair ou trocar de app, a partida para para todo mundo.</p>
@@ -738,7 +739,9 @@ function renderLobby(){if(!ROSTER)return;$('lCode').textContent=ROSTER.solo?'tre
  $('bStart').hidden=!isHost;$('lWait').hidden=isHost;$('bShare').hidden=!!ROSTER.solo}
 function scoreTable(){if(!ST||!ROSTER)return'';const serie=ST.rn>1,fim=ST.ph==='end';const rows=ST.p.map(r=>({id:r[0],k:r[8]|0,d:r[9]|0,on:r[11],t:(r[19]|0)+(fim?0:r[8]),v:r[20]|0})).sort((a,b)=>b.k-a.k||a.d-b.d);
  return (serie?`<p class="mute">Rodada ${ST.rn|0} · Vit. = rodadas ganhas, Total = abates somados</p>`:'')+`<table class="sc"><tr><th>Jogador</th><th>Abates</th><th>Mortes</th>${serie?'<th>Vit.</th><th>Total</th>':''}</tr>${rows.map(r=>`<tr class="${r.id===myId?'me':''}"><td><i style="background:${colorOf(r.id)}"></i>${esc(nameOf(r.id))}${RN(r.id)&&RN(r.id)[3]?' <span class="mute">(bot)</span>':''}${r.on?'':' <span class="mute">(caiu)</span>'}</td><td>${r.k}</td><td>${r.d}</td>${serie?`<td>${r.v}</td><td>${r.t}</td>`:''}</tr>`).join('')}</table>`}
-function renderMenu(){$('mScore').innerHTML=scoreTable();$('bSound').textContent=muted?'Ligar som':'Desligar som';$('mHost').hidden=!host||solo}
+function renderMenu(){$('mScore').innerHTML=scoreTable();$('bSound').textContent=muted?'Ligar som':'Desligar som';$('mHost').hidden=!host||solo;$('mTit').textContent=solo?'Jogo pausado':'Menu';$('bClose').textContent=solo?'Continuar':'Voltar ao jogo';$('mAviso').hidden=solo}
+/* treino sozinho: com o menu aberto, tudo para */
+const congelado=()=>solo&&screenNow==='game'&&!$('oMenu').hidden;
 let endHtml='',picking=false;
 function renderEnd(){if(!ST)return;const w=ST.w;$('eTitle').textContent=picking?'Escolha o mapa':w===-1?'Empate!':w===myId?'Você venceu!':nameOf(w)+' venceu!';$('eWhy').textContent=ST.why||'';
  const h=scoreTable();if(h!==endHtml)$('eScore').innerHTML=endHtml=h;
@@ -850,13 +853,14 @@ function tpFx(x0,y0,x1,y1,c){for(const [x,y] of [[x0,y0],[x1,y1]])for(let i=0;i<
 /* ================= laço ================= */
 let last=performance.now(),simT=performance.now();
 /* a simulação da sala é do anfitrião: se a tela dele sai da frente o navegador para os quadros, então um relógio num Worker continua o jogo para os outros */
-function simular(now){let t=(now-simT)/1000;simT=now;if(!host||!HS||!(t>0))return;
+function simular(now){let t=(now-simT)/1000;simT=now;if(!host||!HS||!(t>0)||congelado())return;
  if(t>2){const n=performance.now();for(const p of Object.values(HS.pl))p.lastSeen=n;t=.05} // o aparelho ficou suspenso: não derruba quem estava na sala
  for(;t>0;t-=.05)hostTick(Math.min(.05,t))}
 let relogio=null;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(host&&HS&&!solo&&!relogio)try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));relogio=new Worker(u);URL.revokeObjectURL(u);relogio.onmessage=()=>{if(document.hidden)simular(performance.now())}}catch(e){}}
  else if(relogio){relogio.terminate();relogio=null}
+ if(document.hidden&&solo&&screenNow==='game'&&ST&&ST.ph!=='end'&&$('oMenu').hidden){renderMenu();$('oMenu').hidden=false;resetSticks();AC&&AC.suspend()}
  if(!document.hidden)vg=null}); // refaz a sombra das bordas: o navegador pode ter descartado a imagem em segundo plano
 function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  simular(performance.now());
@@ -867,6 +871,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.0
  }
  if(screenNow!=='game'||!ST){return}
  checkSize(now);
+ if(congelado()){if(AC&&AC.state==='running')AC.suspend();draw(now,0);return}
+ if(AC&&AC.state==='suspended'&&solo&&!document.hidden)AC.resume();
  // alvos para render/colisão
  const rt=now-110;RT=[];
  for(const id in OBJ){const o=OBJ[id];if(+id===myId){RT.push({id:+id,x:L.x,y:L.y,a:L.a,alive:L.alive&&o.alive,inv:o.inv,c:colorOf(+id),hp:o.hp,fury:o.fury,sh:o.sh,gh:o.gh,spd:o.spd,w:L.w,me:true});continue}

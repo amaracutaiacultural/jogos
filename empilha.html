@@ -28,6 +28,8 @@ header{display:flex;align-items:center;gap:10px}
 .score b{font-size:32px;color:var(--gold)}
 .score span{display:block;font-size:13px;color:var(--mute)}
 .mini{background:#ffffff14;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;font-size:14px}
+/* deitado, o tabuleiro invade o cabeçalho: a pausa fica no canto livre da tela */
+@media (orientation:landscape) and (max-height:600px){#app header .pausa-b{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:5}}
 </style>
 <div id="app">
 <header>
@@ -152,6 +154,7 @@ header{display:flex;align-items:center;gap:10px}
   <div class="row"><button class="btn" id="bHelpOk">Entendi</button></div>
 </div></div>
 
+<script src="pausa.js"></script>
 <script>
 {
 const N=6,MAXV=15,CELLS=N*N;
@@ -194,7 +197,7 @@ function matchable(){const out=new Set(),done=new Set();for(let i=0;i<CELLS;i++)
 const empties=()=>{const e=[];for(let i=0;i<CELLS;i++)if(S.board[i]===0)e.push(i);return e};
 
 /* ---------- som ---------- */
-let ac=null;
+let ac=null,parado=false;
 function beep(f,d=.09,type='triangle',vol=.08){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 
 /* ---------- partida ---------- */
@@ -370,7 +373,7 @@ $('bAgain').onclick=()=>newGame(S.mode);
 $('bToMenu').onclick=menu;
 
 setInterval(()=>{
-  if(!S||S.over||S.mode!=='tempo'||document.hidden)return;
+  if(!S||S.over||S.mode!=='tempo'||document.hidden||parado)return;
   if(document.querySelector('.ov.on'))return;
   S.time--;if(S.time<=10&&S.time>0)beep(880,.05,'sine',.05);
   if(S.time<=0)endGame('Tempo esgotado');else{save();render()}
@@ -384,6 +387,15 @@ function start(d){
   if(saved&&saved.S&&!saved.S.over&&!(saved.S.mode==='diario'&&saved.S.day!==todayStr())){S=saved.S;hist=saved.hist||[];render()}
   menu();
 }
+window.Pausa&&Pausa({
+ dentro:'#app header',antes:'.score',
+ ativo:()=>!!S&&!S.over&&!document.querySelector('.ov.on'),
+ pausar:()=>{parado=true;ac&&ac.suspend()},
+ continuar:()=>{parado=false;ac&&ac.resume()},
+ reiniciar:()=>newGame(S.mode),
+ sair:()=>menu(),saidaConfirma:true
+});
+
 window.claude?.hot?.snapshot?.(()=>({S,hist}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
