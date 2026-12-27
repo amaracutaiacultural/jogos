@@ -869,14 +869,14 @@ function closeNight(S,E){
   S.rep=Math.round(S.rep*.6+sat*.4);
   const top=Object.entries(E.counts).map(([k,s])=>({k,n:s.size})).sort((a,b)=>b.n-a.n);
   const tips=[]; const has=k=>top.find(t=>t.k===k&&t.n>=4);
-  if(E.give.bar>3) tips.push(`${E.give.bar} desistiram da fila do balcão: contrate mais um atendente ou compre outra geladeira.`);
+  if(E.give.bar>3) tips.push(`${E.give.bar} desistiram da fila do balcão: ${S.staff.bar<3?'contrate mais um atendente ou compre outra geladeira':S.items.filter(i=>i.t==='counter').length<3?'a equipe está completa (3): ponha mais um módulo de balcão para todos atenderem':'a equipe está completa (3): compre outra geladeira'}.`);
   if(E.give.banheiro>2||has('banheiro')) tips.push('Fila no banheiro: instale mais um.');
-  if(E.give.entrada>3) tips.push(`${E.give.entrada} desistiram na entrada: ponha mais uma pessoa na portaria.`);
+  if(E.give.entrada>3) tips.push(`${E.give.entrada} desistiram na entrada: ${S.staff.porta<3?'ponha mais uma pessoa na portaria':'a portaria está completa (3): um preço de entrada maior encurta a fila'}.`);
   if(E.give.caro>5) tips.push('Muita gente achou caro: baixe a entrada ou as bebidas.');
   if(Object.keys(E.soldout).length) tips.push('Esgotou '+Object.keys(E.soldout).map(p=>PROD[p].n.toLowerCase()).join(' e ')+': compre mais antes de abrir.');
   if(E.give.chuva||has('chuva')) tips.push('A chuva espantou gente: um toldo sobre a cabine do DJ e outro no quintal ajudam.');
   if(has('alto')) tips.push('Som alto demais: abaixe o volume das caixas.'); if(has('baixo')) tips.push('Pista reclamou do som baixo: suba o volume.');
-  if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push('Casa suja: contrate limpeza e ponha lixeiras.');
+  if(has('sentar')) tips.push('Faltou assento: compre cadeiras.'); if(has('lixo')||has('sujo')) tips.push(S.staff.limpeza<3?'Casa suja: contrate limpeza e ponha lixeiras.':'Casa suja: a limpeza está completa (3), ponha mais lixeiras.');
   if(has('cerveja')&&!count(S,'freezer')) tips.push('O público quer cerveja: toque em Comprar freezer, em Estoque.');
   S.publico=E.peak;
   const sb=sarueStatus(S), ideal=sb.min+' a '+sb.max, praga=Object.keys(PRAGAS).some(k=>has('pr_'+k));
@@ -3253,9 +3253,9 @@ function dicasFesta(){const l=[],add=d=>d&&l.push(d),n=k=>E.counts[k]?E.counts[k
     else add({p:1,t:booth?'A cabine já está coberta: o som volta em instantes.':'A festa está sem som: depois dela, monte uma caixa de som ou a cabine.'})}
   for(const p of Object.keys(PROD).filter(p=>vende(p)&&S.stock[p]<8).slice(0,2)){const vindo=E.orders.some(o=>o.p===p);
     add(vindo?{p:6,t:`${PROD[p].n}: o pedido já está a caminho.`}:cabeCompra(p)&&E.t<CLOSE-60?{p:S.stock[p]?3:2,t:`${PROD[p].n}: ${S.stock[p]?'acabando ('+S.stock[p]+')':'esgotou'}. A entrega leva 45 minutos.`,...compra(p)}:{p:5,t:`${PROD[p].n}: ${S.stock[p]?'acabando':'esgotou'} e agora não dá para repor (dinheiro, espaço ou horário).`})}
-  if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. Na próxima noite, mais um atendente ou balcão.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
+  if(E.barQ.length>6)add({p:3,t:`${E.barQ.length} pessoas na fila do balcão. ${S.staff.bar<3?'Na próxima noite, mais um atendente ou balcão.':'Na próxima noite, mais um balcão ou geladeira (atendentes já no máximo).'}`,l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.wcQ.length>4||n('banheiro')>=4)add({p:4,t:`Fila no banheiro (${E.wcQ.length}). Depois da festa, monte mais um.`,l:'💬 Ver o povo',f:()=>irPara('povo')});
-  if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. Na próxima, ponha mais gente na portaria.`});
+  if(E.gateQ.length>8)add({p:4,t:`${E.gateQ.length} esperando na entrada. ${S.staff.porta<3?'Na próxima, ponha mais gente na portaria.':'A portaria já está no máximo (3).'}`});
   if(n('semban')>=2||semAcesso(S).length)add({p:3,t:'Tem gente sem conseguir chegar onde quer (andar sem escada ou caminho fechado). Ajuste depois da festa.',l:'💬 Ver o povo',f:()=>irPara('povo')});
   if(E.raining&&n('chuva')>=3){const at=lugarToldoChuva();add({p:3,t:`${n('chuva')} pessoas reclamaram da chuva.`,...(at&&(S.free||S.cash>=CAT.awning.c)?{l:'⛱ Montar toldo · '+(S.free?'livre':money(CAT.awning.c)),f:()=>montar('awning',at)}:{})})}
   const cx=S.items.find(i=>i.t==='speaker'),cp=S.att.find(a=>CAT[a.t].som);
