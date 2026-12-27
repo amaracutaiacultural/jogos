@@ -585,11 +585,22 @@ function demand(S){
   const beauty=1+Math.min(.2,[...S.items,...S.att].reduce((a,i)=>a+(CAT[i.t].beauty||0),0)/250);
   const variety=1+Math.min(.45,new Set(S.items.filter(i=>CAT[i.t].food||CAT[i.t].fun).map(i=>i.t)).size*.05);
   const hype=Math.min(.3,[...new Set(S.items.filter(i=>CAT[i.t].perf).map(i=>i.t))].reduce((a,t)=>a+CAT[t].hype,0));
-  return Math.round((S.des?DES.fator(S):1)*(1+.08*lotsBonus(S))*sarueFator(S)*(1+hype)*(1+Math.min(.08,luzCount(S)*.01))*(typeof wishOk==='function'&&wishOk(S)?1.15:1)*(globalThis.DISCO?1+DISCO.bonus(S):1)*58*DJS[S.dj].d*price*mkt*rep*beauty*variety*(1-S.forecast/400));
+  return Math.round((S.des?DES.fator(S):1)*(1+.08*lotsBonus(S))*sarueFator(S)*(1+hype)*(1+Math.min(.08,luzCount(S)*.01))*(typeof wishOk==='function'&&wishOk(S)?1.15:1)*(globalThis.DISCO?1+DISCO.bonus(S):1)*(S.solid?.repasse?1.06:1)*58*DJS[S.dj].d*price*mkt*rep*beauty*variety*(1-S.forecast/400));
 }
 // ---------- empréstimo: juros de 5% uma vez, pago com 30% do lucro de cada noite, limite de R$ 5.000
 const JUROS=.05, LIMITE_EMP=500000, FOLGA=30000, PARTE_LUCRO=.3;
 const dividaDe=S=>S.divida||0;
+// ---------- caixa solidário e repasses. O dinheiro entra uma vez só (na porta); no fim da noite a parte das cestas e a dos artistas SAEM do caixa como custo.
+// A parte de melhorias fica no caixa (é só a conta de quanto a doação trouxe para a casa). Alimento é contado em quilos, nunca como dinheiro.
+const solidDe=S=>S.solid||(S.solid={repasse:0,cestas:0,melhorias:0,artistas:0,kg:0,entCestas:0,entKg:0,entregas:0,dia:0});
+function repasses(S,E){const d=solidDe(S),doado=E.doado||0,cestas=Math.round(doado/2),art=d.repasse?Math.round(Math.max(0,E.rev.entrada-doado)/3):0;
+  d.cestas+=cestas;d.melhorias+=doado-cestas;d.artistas+=art;d.kg+=E.kg||0;
+  if(cestas)E.costs.cestas=cestas;if(art)E.costs.artistas=art;
+  if(cestas+art){S.cash-=cestas+art;S.ledger.push({d:S.day,k:'repasses solidários',c:-(cestas+art)})}
+  return{cestas,melhorias:doado-cestas,artistas:art,kg:E.kg||0}}
+const temDoacao=S=>{const d=solidDe(S);return d.cestas-d.entCestas>0||d.kg-d.entKg>0};
+function entrega(S){const d=solidDe(S);if(!temDoacao(S)||d.dia===S.day)return 0;const kg=d.kg-d.entKg,v=d.cestas-d.entCestas,rep=Math.min(5,1+Math.floor((kg+v/1000)/15));
+  d.entKg=d.kg;d.entCestas=d.cestas;d.entregas++;d.dia=S.day;S.rep=Math.min(100,S.rep+rep);return rep}
 const EQUIPE_MAX=7;
 const maxEquipe=S=>Math.min(EQUIPE_MAX,3+lotsBonus(S)+(S.items.some(i=>Z(i)>0)?1:0)+(count(S,'counter')>=6?1:0));
 const comoCrescer=S=>maxEquipe(S)<EQUIPE_MAX?'A equipe cresce com a casa: compre terreno, faça um andar ou tenha 6 módulos de balcão.':'A equipe está no máximo.';
@@ -882,6 +893,7 @@ function closeNight(S,E){
   for(const o of E.orders) S.stock[o.p]+=PROD[o.p].pack;
   for(const i of S.items) delete i.user;
   if(S._nav)S._nav=null;
+  const solid=repasses(S,E);
   const rev=Object.values(E.rev).reduce((a,b)=>a+b,0), cost=Object.values(E.costs).reduce((a,b)=>a+b,0);
   const sat=E.satN?Math.round(E.satSum/E.satN):50;
   S.ledger.push({d:S.day,k:'receitas da noite',c:rev}); S.ledger=S.ledger.slice(-80);
@@ -903,7 +915,7 @@ function closeNight(S,E){
   else if((praga||(S.pragas||[]).length>pragaMax(S)/3)&&sb.est==='poucos') tips.unshift(sb.n?`Ainda sobra praga: mais um pé de fruta chama mais saruê (ideal para a sua casa e público: ${ideal}).`:`Pernilongo, escorpião e fruta caída incomodam: plante goiabeira, bananeira, acerola ou parreira (Obra › Bichos) que os saruês vêm sozinhos.`);
   // a equipe de limpeza recolhe um pouco do que sobrou
   S.pragas=(S.pragas||[]).slice(S.staff.limpeza*3);
-  const r={pinturas:E.pinturas||0,palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4)};
+  const r={pinturas:E.pinturas||0,palmas:E.palmas||0,comidas:E.comidas||0,carinhos:E.carinhos||0,pragas:S.pragas.length,day:S.day,ev:EVENTS[S.ev],total:E.total,peak:E.peak,sat,rev:{...E.rev},costs:{...E.costs},revT:rev,costT:cost,profit:rev-cost,top:top.slice(0,6),give:E.give,tips:tips.slice(0,4),kg:solid.kg,melhorias:solid.melhorias};
   S.history.push({day:S.day,total:E.total,profit:r.profit,sat}); S.history=S.history.slice(-30);
   if(dividaDe(S)&&r.profit>0){r.parcela=paga(S,Math.round(r.profit*PARTE_LUCRO));r.divida=dividaDe(S)}
   S.day++; S.forecast=(rs=(rs*16807)%2147483647)%9*10; 
@@ -3221,7 +3233,7 @@ function panel(){
     const m={};for(const t of E.thoughts)(m[t.code]=m[t.code]||new Set()).add(t.id); const tot=Math.max(1,E.vis.length);
     return `<h3>Na última hora</h3><small>Toque numa frase para ver quem disse.</small>`+(Object.entries(m).sort((a,b)=>b[1].size-a[1].size).slice(0,10).map(([k,s])=>{const good=TH[k][1]>0,pc=Math.min(100,Math.round(s.size/tot*100));
       return `<div data-a="hl:${k}" style="padding:6px 0"><div class="row" style="border:0"><span>${good?'👍':'👎'} ${TH[k][0]}</span><b>${s.size}</b></div><div class="bar"><i style="width:${pc}%;background:${good?'#6fca7a':'#e8705a'}"></i></div></div>`}).join('')||'<p>Ninguém comentou ainda.</p>');}
-  if(tab==='caixa')return (S.des?contasHTML():`<p>${btn('cmd','⌨️ Comandos especiais')}</p>`)+caixaEmprestimo()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
+  if(tab==='caixa')return (S.des?contasHTML():`<p>${btn('cmd','⌨️ Comandos especiais')}</p>`)+caixaEmprestimo()+solidHTML()+`<h3>Caixa: ${money(S.cash)}</h3><div class="row"><span>Reputação</span><b>${S.rep}/100</b></div>`+(S.history.slice(-6).reverse().map(h=>`<div class="row"><span>Noite ${h.day}<br><small>${h.total} pessoas · satisfação ${h.sat}</small></span><b>${money(h.profit)}</b></div>`).join(''))+
     `<h3>Lançamentos</h3>`+S.ledger.slice(-14).reverse().map(l=>`<div class="row"><small>noite ${l.d} · ${l.k}</small><b>${money(l.c)}</b></div>`).join('');
   if(tab==='ver'&&pick){
     if(pick.piscina){if(!hasPool(S))return '';const c=poolFull(S);return `<h3>Piscina ${c?'cheia':'vazia'}</h3><p>${c?'O povo nada e fica mais feliz. Para montar coisas dentro, esvazie.':'Pista rebaixada: dá para colocar DJ, caixas de som, luzes, assentos e arte lá dentro (e arrastar).'}</p>`+(E?'<small>Mude com a casa fechada.</small>':btn('agua',c?'⬇ Esvaziar':'💧 Encher','go')+' '+btn('pool:add','➕ Ampliar','go')+' '+btn('pool:rem','➖ Reduzir'))+luzRow(S,'ledPiscina');}
@@ -3325,6 +3337,10 @@ function eventoHTML(){const c=EVM.cfg(S),d=EVM.destaque(S);
 function discoHTML(){const d=DISCO.de(S),b=DISCO.bonus(S),g=DISCO.FESTA[S.ev];return `<h3>Acervo de vinil · ${d.t} discos</h3><small>Discos e capas do jogo, fictícios. O gênero de ${EVENTS[S.ev]} é <b>${DISCO.nome(g)}</b>${DISCO.toca(S)?`: o acervo traz +${Math.round(b*100)}% de público nesta festa.`:'. Precisa de vitrola, radiola ou cabine de DJ para o acervo contar.'}</small>`+
   (d.u.length?`<p style="display:flex;gap:5px;flex-wrap:wrap">${d.u.map(u=>`<img src="${DISCO.capa(u[2])}" width="44" height="44" alt="${u[1]}" title="${u[1]}">`).join('')}</p><p><small>Último garimpo: ${d.u[0][1]}</small></p>`:'')+
   `<details><summary>Garimpar discos</summary>`+DISCO.G.map(([k,n])=>`<div class="row disc"><span style="flex:1;min-width:0">${n}<br><small>${d.g[k]||0} discos</small></span>${btn('disco:'+k,'+'+DISCO.LOTE+' · '+(S.free?'livre':money(DISCO.PRECO)))}</div>`).join('')+'</details>'}
+function solidHTML(){const d=solidDe(S),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  return `<h3>Caixa solidário</h3><small>Arte que Alimenta: escolha a entrada “Alimento ou dinheiro” na festa. Metade do dinheiro doado vai para cestas; a outra metade fica para melhorias (já está no caixa, não some duas vezes).</small>`+
+   row('Alimentos a entregar',(d.kg-d.entKg)+' kg')+row('Dinheiro para cestas a entregar',money(d.cestas-d.entCestas))+row('Já entregue',`${d.entKg} kg e ${money(d.entCestas)}`)+row('Doação para melhorias (no caixa)',money(d.melhorias))+row('Pago aos artistas',money(d.artistas))+
+   `<p>${btn('entrega','Entregar doações',temDoacao(S)&&d.dia!==S.day?'go':'',!temDoacao(S)||d.dia===S.day||!!E)} ${btn('repasse',d.repasse?'Repasse aos artistas: ligado':'Repasse aos artistas: desligado',d.repasse?'on':'',!!E)}</p><small>Com o repasse ligado, 1/3 da entrada vai para os artistas e a casa atrai 6% mais público.</small>`}
 function arteHTML(){const A=ARTE.de(S);return `<h3>Cardápio de arte</h3><small>Escolha, crie e leve sua obra pra casa. O kit é vendido no balcão. Preços e materiais são valores do jogo.</small><p>${btn('arte:auto',A.auto?'Comprar material na hora da venda: ligado':'Comprar material na hora da venda: desligado',A.auto?'on':'')}</p>`+
   ARTES.map(a=>{const off=A.off[a.id];return `<div class="row arte"><img src="${ARTE.icone(a.id)}" alt="" width="36" height="36" style="flex:none;margin-right:6px${off?';opacity:.35':''}"><span style="flex:1;min-width:0">${a.n}<br><small>estoque ${A.e[a.id]||0} · feitas ${A.f[a.id]||0}</small></span><span class="ctl">${btn('pa_'+a.id+':-1','−')}<b>${money(ARTE.preco(S,a.id))}</b>${btn('pa_'+a.id+':1','+')}</span></div><div class="row" style="justify-content:flex-end;gap:5px">${btn('arte:on:'+a.id,off?'Fora do cardápio':'No cardápio',off?'':'on')}${btn('arte:buy:'+a.id,'+'+ARTE.PACK+' kits · '+(S.free?'livre':money(a.custo*ARTE.PACK)))}</div>`}).join('')}
 function ui(){
@@ -3342,8 +3358,8 @@ function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=n
   save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',drink:'Drinks (sem os ingredientes)',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite'};
-  $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
+  const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',drink:'Drinks (sem os ingredientes)',cache:'Cachê',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite',cestas:'Cestas (parte das doações)',artistas:'Repasse aos artistas (1/3 da porta)'};
+  $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.kg?row('Alimentos recebidos',r.kg+' kg'):'')+(r.melhorias?row('Doação que fica para melhorias',money(r.melhorias)):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
     (r.top.length?'<h3>O que mais disseram</h3>'+r.top.slice(0,4).map(t=>row(TH[t.k][0],t.n)).join(''):'')+(r.tips.length?'<h3>Para a próxima</h3>'+r.tips.map(t=>`<p>• ${t}</p>`).join(''):'')+btn('close','Continuar','go');
   $('modal').style.display='flex';$('mbox').scrollTop=0;}
 // ---------- comandos especiais: só uma lista fixa de palavras; o texto digitado nunca vira código
@@ -3585,6 +3601,8 @@ function act(a){
   else if(k==='arte'){const A=ARTE.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!ARTE.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esse material')}}
   else if(k.startsWith('pa_')){const id=k.slice(3);ARTE.de(S).p[id]=cl(ARTE.preco(S,id)+d*100,500,8000)}
   else if(k==='disco'){if(!DISCO.compra(S,v)){SND.fx('no');flash('Falta dinheiro para os discos')}else{SND.fx('money');flash('Chegaram '+DISCO.LOTE+' discos')}}
+  else if(k==='entrega'){if(E)return;const n=entrega(S);if(n){SND.fx('money');flash('Doações entregues · reputação +'+n)}}
+  else if(k==='repasse'){if(E)return;const d=solidDe(S);d.repasse=d.repasse?0:1}
   else if(k==='drk'){const A=DRINK.de(S);if(v==='auto')A.auto=A.auto?0:1;else if(v==='on'){if(A.off[w2])delete A.off[w2];else A.off[w2]=1}else if(!DRINK.compra(S,w2)){SND.fx('no');flash('Falta dinheiro para esses ingredientes')}}
   else if(k.startsWith('pd_')){const id=k.slice(3);DRINK.de(S).p[id]=cl(DRINK.preco(S,id)+d*100,400,5000)}
   else if(k.startsWith('pr_')){const p=k.slice(3);S.price[p]=cl(S.price[p]+d*50,100,2000)}
