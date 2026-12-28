@@ -159,7 +159,7 @@ function numero(G,h){if(G.estado!=='tombo'&&G.estado!=='levanta')return;const{U,
  const p=Math.min(1,G.t*3);h.spr('plateia',W/2,H-h.ctl-U*.15+U*.8*(1-p)+Math.abs(Math.sin(h.T*11))*-10,{larg:W*1.05});
  h.spr(G.riu===1?quadro('besouro_gargalha',4,h.T*10):'besouro_sorri_1',W*(W>H?.22:.27),H-h.ctl-U*.1-Math.abs(Math.sin(h.T*9))*U*.12,{alt:U*3.2});
  if(G.estado==='tombo'){const X=W*.56,Y=H-h.ctl-U*1.2,k=clamp(G.anel/.8,0,1);
-  if(!G.riu){c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,20,0,TAU);c.stroke();c.strokeStyle=G.anel>.55&&G.anel<1?'#8dff9e':'#f6d575';c.beginPath();c.arc(X,Y,20+42*(1-k),0,TAU);c.stroke();h.placa(X,Y-U*1.05,'CALÇAR no aro: rir','#8dff9e')}
+  if(!G.riu){c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,20,0,TAU);c.stroke();c.strokeStyle=G.anel>.55&&G.anel<1?'#8dff9e':'#f6d575';c.beginPath();c.arc(X,Y,20+42*(1-k),0,TAU);c.stroke();h.placa(X,Y-U*1.05,'CALÇAR no verde: rir','#8dff9e')}
   else h.placa(X,Y,G.riu===1?'HA HA HA!':'quase…','#f6d575')}}
 
 /* ---------- cenário do diretor de arte: céu, três morros em paralaxe e o chão em fatias que seguem a ladeira ---------- */

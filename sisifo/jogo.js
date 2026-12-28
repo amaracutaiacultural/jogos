@@ -153,7 +153,7 @@ function passo(){
  if(G.estado==='danca'){G.tempo+=DT;if(G.calcado)G.folego=Math.min(1,G.folego+DT*.1);if(!segurando()||G.t>5){G.estado='jogo';G.t=0;G.segura=-9}return}
  if(G.estado==='tombo'){G.tempo+=DT;G.v=Math.max(-4.5,G.v-4*DT);G.x+=G.v*DT;G.rot+=G.v*DT/raio();if(Math.random()<.3)poeira(G.x,2,'#b08a60');
   if(G.x<=G.alvo){G.x=G.alvo;G.v=0;G.estado='levanta';G.t=0;G.calcado=true;G.ck=G.x;G.marcaCalco=G.x;fx('calco');treme(.25);P.chegouChao(G,h);fx('rola',.6)}return}
- if(G.estado==='levanta'){if(G.t>1.3){G.estado='jogo';G.t=0;$('#pula').hidden=true;sorri(1);aviso(G.riso>=4?'Ele gargalha e levanta.':'Ele sorri e levanta.');guardaMeio()}return}
+ if(G.estado==='levanta'){if(G.t>(!G.riu&&window.SORRISO?.esperando()?5:1.3)){G.estado='jogo';G.t=0;$('#pula').hidden=true;sorri(1);aviso(G.riso>=4?'Ele gargalha e levanta.':'Ele sorri e levanta.');guardaMeio()}return}
  if(G.estado!=='jogo')return;
  G.tempo+=DT;
  const env={forca:1,grav:1,extra:0,drain:1,regen:1,friccao:.3,muro:null,vfixa:null,trava:false,semEmpurrar:false,semTombo:!!f.semTombo,semComer:false,semDegrau:null};
@@ -224,8 +224,8 @@ const FIOS=6,MORDIDAS=4;
 function rotulo(t){bEmp.querySelector('span').textContent=t}
 function banquete(){
  const toque=G.toques||0;G.toques=0;
- if(G.fase==='solta'){if(G.t>1.6){fase('fios');G.fios=0;G.riso=1;fx('solta');$('#controles').hidden=false;bCal.hidden=true;rotulo('SORRIR');aviso('Os fios… toque e sorria.',4)}}
- else if(G.fase==='fios'){if((toque&&G.t>.25)||G.t>2.6){G.t=0;G.fios++;G.risoT=1;fx('fio_arrebenta');vibra(30);treme(.18);if(G.fios>=FIOS){fase('queda');$('#controles').hidden=true;fx('tombo',.6)}}}
+ if(G.fase==='solta'){if(G.t>1.6){fase('fios');G.fios=0;G.riso=1;fx('solta');$('#controles').hidden=false;bCal.hidden=true;rotulo('SORRIR');aviso(OPC.camera?'Os fios… sorria! Cada sorriso arrebenta um.':'Os fios… toque e sorria.',4)}}
+ else if(G.fase==='fios'){if((toque&&G.t>.25)||G.t>(window.SORRISO?.esperando()?7:2.6)){G.t=0;G.fios++;G.risoT=1;fx('fio_arrebenta');vibra(30);treme(.18);if(G.fios>=FIOS){fase('queda');$('#controles').hidden=true;fx('tombo',.6)}}}
  else if(G.fase==='queda'){if(G.t>1.4){fase('monte');const l=Object.entries(SAVE.fases).filter(([n])=>+n<20).map(([n,v])=>({n:+n,cm:v.cm}));G.voltam=l.length?l:[{n:1,cm:52},{n:9,cm:47}];
    const tot=G.voltam.reduce((a,b)=>a+b.cm,0);G.vol=Math.pow(Math.min(1.7,.55+tot/260),3);aviso('As bolas voltam.',3)}}
  else if(G.fase==='monte'){G.cortina=0;if(G.t>1.4+G.voltam.length*.6){fase('bola');G.mord=0;$('#controles').hidden=false;rotulo('MORDER');aviso('Bom apetite. Toque para morder.',4);G.volBola=G.vol}}
@@ -282,6 +282,7 @@ function jogar(n,salvo,semCartaz){
  G.estado='cartaz';const f=G.F;
  tela(c=>{c.append(el('p',{className:'sub'},'Fase '+n+' de 20 · '+f.nome),el('h2',null,f.titulo),el('q',null,f.frase),el('p',{className:'sub'},f.autor+' · '+f.nota),el('p',null,f.desafio));
   if(n===1)c.append(el('p',{className:'sub'},'Dois botões: segure EMPURRAR (esquerda) para subir; toque CALÇAR (direita) para travar a bola e descansar.'));
+  if(OPC.camera===undefined&&window.SORRISO?.suporta())convite(c);
   bt(c,salvo?'Voltar à subida':'Abrir a cortina',()=>{jogoPedeCheia();fecha();G.estado='jogo';G.t=0;G.cortina=1;$('#controles').hidden=false;
     passoGuia=0;if(OPC.dicas&&n!==1&&!SAVE.fases[n]){const d=$('#dica');d.textContent=f.dica;d.hidden=false;G.dicaT=8}
     guardaMeio()},'forte')},'titulo')}
@@ -296,9 +297,20 @@ $('#bPausa').onclick=pausar;
 function comoJogar(volta){tela(c=>{c.append(el('h2',null,'Como jogar'));const l=el('ol');
  ['Segure EMPURRAR (à esquerda) para subir. Soltou, a bola volta.','Toque CALÇAR (à direita) para travar: o fôlego volta e fica um ponto de retorno.','Arranco: quando o botão EMPURRAR ficar verde, solte e toque de novo. Gasta menos fôlego.','Na queda, toque CALÇAR quando o botão ficar verde: ele gargalha e se recupera melhor.','Segure CALÇAR para ele dançar na bola e olhar adiante. Algumas fases dão outro uso a esse gesto: o balão avisa.','Ele anda de ré e vê pouco à frente.','Passe por cima de esterco, folhas e sementes: a bola cresce, pesa mais e vale mais.','Se a bola disparar para baixo, ele cai, ela desce até o último calço e perde um pedaço. Não existe fim de jogo.','Deu errado? Ele sorri, e o sorriso devolve fôlego (até três vezes por trecho).','Estrelas: chegar; cair no máximo duas vezes; cumprir o capricho da fase.','No teclado: espaço empurra, C calça, P pausa.'].forEach(t=>l.append(el('li',null,t)));
  c.append(l);bt(c,'Entendi',volta,'forte')})}
+/* sorrir de verdade: só liga se a pessoa aceitar */
+function convite(c){const d=el('div');c.append(d);
+ d.append(el('p',{className:'sub'},'😊 Quer sorrir de verdade? No tombo e no final, o seu sorriso ajuda o besouro. A câmera só liga nessas horas e a imagem não sai do aparelho.'));
+ bt(d,'Jogar com o meu sorriso',async()=>{d.textContent='Pedindo a câmera…';try{await SORRISO.permitir();OPC.camera=true;d.textContent='Câmera liberada. Sorria quando ela aparecer.'}catch(e){OPC.camera=false;d.textContent='Não deu para usar a câmera. O botão continua valendo.'}salvaOpc()});
+ bt(d,'Sem câmera',()=>{OPC.camera=false;salvaOpc();d.remove()})}
+/* o sorriso reconhecido pela câmera */
+function sorriuDeVerdade(){if(!G)return;
+ if(G.estado==='topo'){toqueTopo();return}
+ G.riu=1;fx('gargalhada',1);vibra(40);sorri(1);
+ if(G.estado==='levanta'){G.folego=1;G.ofegante=false;aviso('Gargalhada! Ele levanta com todo o fôlego.')}}
 function opcoes(volta){tela(c=>{c.append(el('h2',null,'Opções'));
  const linha=(t,i)=>{const l=el('label',{className:'op'});l.append(el('span',null,t),i);c.append(l)};
  for(const[k,t]of[['musica','Música'],['efeitos','Efeitos'],['vozes','Vozes']]){const i=el('input',{type:'range',min:0,max:100,value:Math.round(OPC[k]*100)});i.oninput=()=>{OPC[k]=i.value/100;salvaOpc()};linha(t,i)}
+ if(window.SORRISO?.suporta()){const i=el('input',{type:'checkbox',checked:OPC.camera===true});i.onchange=async()=>{if(i.checked){try{await SORRISO.permitir();OPC.camera=true}catch(e){OPC.camera=false;i.checked=false}}else OPC.camera=false;salvaOpc()};linha('Sorrir de verdade (câmera)',i)}
  for(const[k,t]of[['calmo','Menos tremores, clarões e partículas'],['alternar','Empurrar com um toque (sem segurar)'],['vibra','Vibração'],['dicas','Balões de dica']]){const i=el('input',{type:'checkbox',checked:!!OPC[k]});i.onchange=()=>{OPC[k]=i.checked;solta();salvaOpc()};linha(t,i)}
  bt(c,'Pronto',volta,'forte')})}
 function creditos(volta){tela(c=>{c.append(el('h2',null,'Créditos'),el('p',null,'Sísifo: a oferenda · Pisca Games'),
@@ -500,6 +512,8 @@ function quadro(t){requestAnimationFrame(quadro);
  desenha(dt)}
 mede();som('init');
 tela(c=>c.append(el('h2',null,'Armando o palco…')),'titulo');
+window.SORRISO?.ligar({sorriu:sorriuDeVerdade,falhou:m=>aviso(m,3),
+ querer:()=>OPC.camera===true&&modo==='jogo'&&!pausado&&!!G&&(((G.estado==='tombo'||G.estado==='levanta')&&G.riu!==1)||(G.estado==='topo'&&G.n===20&&(G.fase==='solta'||G.fase==='fios')))});
 Promise.race([pronta,new Promise(ok=>setTimeout(ok,8000))]).then(()=>{menu();requestAnimationFrame(quadro)});
 /* acesso para os testes automáticos */
 window.__sisifo={reverFinal,get G(){return G},get modo(){return modo},SAVE,OPC,SPR,F,jogar,menu,calcar,apertouEmp,aperta,passos(n){for(let i=0;i<n;i++)um()},manual(v){auto=!v},
