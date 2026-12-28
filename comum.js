@@ -441,7 +441,7 @@ window.SALAO.salaAtual=()=>{try{if(typeof window.SALA_ATUAL==='function'){const 
 function sistema(tag,texto){if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
   .then(r=>r.showNotification('Pisca Games',{body:texto,tag,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})}
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();sistema('convite-'+id,window.SALAO.frase(v))};
-const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
+const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Sísifo':'sisifo.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
 let espero=null,anfitriao=false;

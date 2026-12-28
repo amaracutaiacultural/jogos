@@ -40,6 +40,7 @@ if(!window.SALAO&&eu.dataset.jogo){const s=el('script',{src:new URL('comum.js',e
 /* Ranking: percebe o fim da partida e guarda numa fila; o Salão grava na conta.
    Só conta com login feito no Salão. Arte & Caos tem placar próprio, lido direto pelo Salão. */
 const FIM={
+ 'Sísifo':()=>window.SISIFO_FIM,
  'Palavra-Chave':()=>V&&V.phase==='end'&&{v:!!V.winner&&(V.players.find(p=>p.key===V.me)||{}).team===V.winner},
  'Breu':()=>V&&V.phase==='end'&&{v:false},
  'Matiz':()=>V&&V.phase==='end'&&maior(),
