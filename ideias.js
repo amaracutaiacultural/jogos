@@ -14,7 +14,7 @@ async function enviar(jogo,texto){
 }
 function abrir(jogo){
  const f=el('div',{className:'ij-f'}),c=el('form',{className:'ij-c'}),t=el('textarea',{maxLength:600,placeholder:'Sua ideia ou sugestão'}),m=el('p'),ok=el('button',{type:'submit'},'Enviar'),x=el('button',{type:'button'},'Fechar');
- c.append(el('strong',null,'💡 Ideia para '+jogo),t,ok,x,m);f.append(c);document.body.append(f);
+ c.append(el('strong',null,'💡 Ideia para '+(jogo==='Capivara'?'Caipivara':jogo)),t,ok,x,m);f.append(c);document.body.append(f);
  ['keydown','keyup','keypress','pointerdown','pointerup','touchstart','touchend','mousedown','click'].forEach(n=>f.addEventListener(n,e=>e.stopPropagation()));
  x.onclick=()=>f.remove();
  c.onsubmit=async e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){m.textContent='Escreva um pouco mais.';return}ok.disabled=true;m.textContent='Enviando…';

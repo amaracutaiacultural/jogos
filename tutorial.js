@@ -8,7 +8,7 @@ const T={
   'Pegue as bolinhas no caminho: umas fazem a bolha crescer (+3 pontos), outras encolher (+1).',
   'Sozinho, em duelo no mesmo aparelho (cada um toca num lado) ou on-line, cada um no seu celular.'],
  'Capivara':['Objetivo: passar as fases e recuperar o pão de queijo do rato espacial.',
-  '◀ ▶ andam. ▲ pula, e dá para pular de novo no ar. ✦ atira paçoca.',
+  '◀ ▶ andam. ▲ pula, e dá para pular de novo no ar. ✦ atira paçoca. Juntando 8 pães de queijo, um 3º toque no ▲ solta o pulo de quadrilha.',
   'Na carona do tucano: segure ▲ para subir e solte para descer.',
   'Apanhar ou cair no buraco gasta energia. No computador, use o teclado.'],
  'Chumbo Grosso':['Crie uma sala e chame a turma, ou treine sozinho contra bots. Quem chegar primeiro na meta de abates ganha.',
@@ -41,7 +41,7 @@ const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if
 const css=el('style',null,'.tut-b{position:fixed;left:0;top:calc(38% + 48px);z-index:99990;font:20px/1 system-ui;padding:10px 7px;border:0;border-radius:0 10px 10px 0;background:#35d9ff;opacity:.85}.tut{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:14px;background:#000c;font:15px/1.45 system-ui,sans-serif;text-align:left}.tut>div{width:100%;max-width:380px;max-height:100%;overflow:auto;box-sizing:border-box;padding:18px;border-radius:18px;border:2px solid #35d9ff;background:#1c1933;color:#fff;user-select:none}.tut h2{margin:0 0 6px;font:800 20px system-ui,sans-serif;color:#ffe14d}.tut ol{margin:0;padding-left:20px}.tut li{margin-top:8px}.tut button{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:12px;background:#ffe14d;color:#141021;font:700 16px system-ui}');
 function abre(){if(document.querySelector('.tut'))return;
  const f=el('div',{className:'tut'}),c=el('div'),l=el('ol'),ok=el('button',{type:'button'},'Entendi, bora!');
- passos.forEach(p=>l.append(el('li',null,p)));c.append(el('h2',null,'Como jogar '+jogo),l,ok);f.append(c);document.body.append(f);
+ passos.forEach(p=>l.append(el('li',null,p)));c.append(el('h2',null,'Como jogar '+(jogo==='Capivara'?'Caipivara':jogo)),l,ok);f.append(c);document.body.append(f);
  /* os toques e teclas não passam para o jogo por trás */
  ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(n=>f.addEventListener(n,e=>e.stopPropagation()));
  ok.onclick=()=>{try{localStorage.setItem(chave,'1')}catch(e){}f.remove()};}

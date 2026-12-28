@@ -45,7 +45,7 @@ window.SALAO.entrada=({jogo='',voltar='',interno=false})=>{
 .marca i{width:36px;height:36px;border-radius:8px;background:#f2cb58;box-shadow:inset 0 -4px 0 #ac8138;display:grid;place-items:center;color:#302039}
 .marca small{display:block;margin-top:4px;font:700 10px/1 SalaoTexto,system-ui;letter-spacing:1.7px;color:#c7b7d9}
 .mosaico{--t:clamp(78px,13vh,112px);width:100%;transform:rotate(-3deg);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
-.mosaico div{height:var(--t);background:url("${base}entrada-capas.webp") repeat-x 0 0/calc(var(--t)*8) calc(var(--t)*2);animation:anda 46s linear infinite}
+.mosaico div{height:var(--t);background:url("${base}entrada-capas.webp?v=2") repeat-x 0 0/calc(var(--t)*8) calc(var(--t)*2);animation:anda 46s linear infinite}
 .mosaico div+div{background-position-y:calc(var(--t)*-1);animation-direction:reverse}
 @keyframes anda{from{background-position-x:0}to{background-position-x:calc(var(--t)*-8)}}
 .lado{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.8vh,16px);padding:0 22px}
@@ -73,7 +73,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #35d9ff;outline-offset:3p
  nm.append('pisca.',e('small','','GAMES'));marca.append(ico,nm);
  const mosaico=e('div','mosaico');mosaico.setAttribute('aria-hidden','true');mosaico.append(e('div'),e('div'));
  const h=e('h1');h.append('Bora jogar com ',e('b','','a turma?'));
- const frase=e('p','',interno?'Para entrar, abra este link no Chrome ou no Safari.':jogo?'Entre para jogar '+jogo+'. É de graça e leva um toque.':'Mais de uma dúzia de jogos. É de graça e você entra com um toque.');
+ const frase=e('p','',interno?'Para entrar, abra este link no Chrome ou no Safari.':jogo?'Entre para jogar '+jogo.replace(/^Capivara$/,'Caipivara')+'. É de graça e leva um toque.':'Mais de uma dúzia de jogos. É de graça e você entra com um toque.');
  const vant=e('ul');['Ranking','Convites','Chat','Perfil'].forEach(t=>vant.append(e('li','',t)));
  const botao=e('button','g');botao.type='button';botao.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
  botao.append(e('span','','Entrar com Google'));botao.hidden=interno;
@@ -224,7 +224,7 @@ input:focus-visible{outline:3px solid #35d9ff;outline-offset:2px}
  google.onclick=comGoogle;
  const VISTAS={
   inicio(){
-   titulo.textContent='';titulo.append('Bora jogar com ',e('b','','a turma?'));frase.hidden=false;frase.textContent=jogo?'Entre para jogar '+jogo+'. É de graça.':'Mais de uma dúzia de jogos. É de graça.';
+   titulo.textContent='';titulo.append('Bora jogar com ',e('b','','a turma?'));frase.hidden=false;frase.textContent=jogo?'Entre para jogar '+jogo.replace(/^Capivara$/,'Caipivara')+'. É de graça.':'Mais de uma dúzia de jogos. É de graça.';
    v.textContent='';diz('');
    if(ligada){botao('Entrar','amarelo',()=>vai('entrar'));botao('Criar conta','sec',()=>vai('criar'))}
    else v.appendChild(e('p','msg','A conta com apelido e senha ainda não está ligada.'));
@@ -441,7 +441,7 @@ window.SALAO.salaAtual=()=>{try{if(typeof window.SALA_ATUAL==='function'){const 
 function sistema(tag,texto){if(temAviso()&&Notification.permission==='granted')navigator.serviceWorker.register(base+'aviso-sw.js',{scope:base}).then(()=>navigator.serviceWorker.ready)
   .then(r=>r.showNotification('Pisca Games',{body:texto,tag,renotify:true,vibrate:[200,100,200],data:base})).catch(()=>{})}
 window.SALAO.convite=(id,v)=>{const k=id+(v.em&&v.em.seconds||'');if(vistos.has(k))return;vistos.add(k);toca();sistema('convite-'+id,window.SALAO.frase(v))};
-const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Sísifo':'sisifo.html','Capivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
+const ARQ={'Breu':'breu.html','Chumbo Grosso':'chumbo.html','Matiz':'matiz.html','Miragem':'miragem.html','Palavra-Chave':'palavra.html','Mutirão':'mutirao.html','Bolha':'bolha.html','Sísifo':'sisifo.html','Capivara':'capivara.html','Caipivara':'capivara.html','Rabo Solto':'rabo/','Arte & Caos':'arte/','Empilha':'empilha.html','Edgar Aventureiro':'edgar.html','Orixá.DLL':'orixa.html','Maracutaia Tycoon':'maracutaia.html','Mar Compartilhado':'mar/','Marinoca Fome Fome':'marinoca.html'};
 window.SALAO.destino=x=>new URL(ARQ[x.jogo]||'',base).href+(x.sala?'?entrar='+x.sala:'');
 /* chegou por um convite: cria a sala (?criar=) ou entra nela (?entrar=) sozinho */
 let espero=null,anfitriao=false;

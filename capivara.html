@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Capivara e o Pão de Queijo</title>
+<title>Caipivara</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="claude:search" content="Jogo de plataforma e nave em desenho animado: uma capivara corre, pula, voa num tucano e enfrenta um rato espacial para recuperar o pão de queijo. Funciona com toque ou teclado.">
+<meta name="claude:search" content="Caipivara: jogo de plataforma e voo em pixel art retrô. Uma capivara caipira corre, pula, voa num tucano e enfrenta um rato espacial para recuperar o pão de queijo da festa junina. Funciona com toque ou teclado.">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-monospace,Menlo,Consolas,monospace}
-canvas{position:fixed;inset:0;margin:auto}
-.b{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:3px solid #3b1f14;background:#fff0cfb8;color:#3b1f14;font:bold 24px/1 system-ui,sans-serif;touch-action:none;padding:0;box-shadow:0 4px 0 #3b1f14aa,inset 0 0 0 3px #fff8;-webkit-tap-highlight-color:transparent}
-.b:active{transform:translateY(3px);box-shadow:0 1px 0 #3b1f14aa;background:#ffd96be0}
-#j{background:#ffd96bcc}#f{background:#f3b57acc}
+canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+.b{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:6px;border:4px solid #14101c;background:#fff8e8b0;color:#14101c;font:bold 26px/1 ui-monospace,Menlo,Consolas,monospace;touch-action:none;padding:0;box-shadow:inset 0 -6px 0 #d89458b0,0 4px 0 #14101caa;-webkit-tap-highlight-color:transparent}
+.b:active{transform:translateY(4px);box-shadow:inset 0 -2px 0 #d89458;background:#ffe058e0}
+#j{background:#ffe058c0}#f{background:#f48c90c0}
 #l{left:calc(12px + env(safe-area-inset-left))}#r{left:calc(92px + env(safe-area-inset-left))}
 #j{right:calc(12px + env(safe-area-inset-right))}#f{right:calc(92px + env(safe-area-inset-right))}
 /* na tela de início os botões não cobrem as instruções; ◀ só aparece se houver fase salva */
@@ -20,35 +20,34 @@ body.inicio #r,body.inicio #f,body.inicio #j,body.inicio.novo #l{visibility:hidd
 </style>
 </head>
 <body>
-<canvas id="c" width="480" height="270"></canvas><i id="sat" style="position:fixed;visibility:hidden;height:env(safe-area-inset-top)"></i><i id="sab" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom)"></i>
+<canvas id="c" width="320" height="180"></canvas><i id="sal" style="position:fixed;visibility:hidden;height:env(safe-area-inset-left)"></i><i id="sar" style="position:fixed;visibility:hidden;height:env(safe-area-inset-right)"></i><i id="sat" style="position:fixed;visibility:hidden;height:env(safe-area-inset-top)"></i><i id="sab" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom)"></i>
 <button class="b" id="l" aria-label="esquerda">◀</button><button class="b" id="r" aria-label="direita">▶</button>
 <button class="b" id="f" aria-label="atirar">✦</button><button class="b" id="j" aria-label="pular">▲</button>
-<script src="capivara-arte.js?v=1"></script>
+<script src="capivara-dados.js?v=2"></script>
+<script src="capivara-som.js?v=2"></script>
+<script src="capivara-arte.js?v=2"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 // H e GY são do mundo (a física não muda). W é a largura visível; VH a altura da tela em unidades do jogo;
 // OY desce o mundo na tela em pé (acima sobra céu, abaixo fica o chão onde moram os botões)
 const H=270,GY=232;
 let W=480,VH=270,OY=0,ESC=1,emPe=false,vista='';
-// folga: quanto o HUD recua para a pausa não cobrir a energia; inicio: recuo da câmera para os botões não cobrirem a capivara
-let folga=0,inicio=0;
-function tipoFase(){try{return state!=='title'&&LEVELS[level].type!=='run'}catch(_){return false}}
+// NW×NH: tela de pixels do jogo, ampliada K vezes (número inteiro) até cobrir o aparelho inteiro
+// inicio: recuo da câmera para os botões não cobrirem a capivara no começo da fase
+let NW=320,NH=180,K=1,inicio=0;
 function fit(){
- const voo=tipoFase(),iw=innerWidth,ih=innerHeight,k=iw+'x'+ih+voo;if(k===vista)return;vista=k;
+ const dp=devicePixelRatio||1,iw=innerWidth,ih=innerHeight,k=iw+'x'+ih+'x'+dp;if(k===vista)return;vista=k;
  emPe=ih>iw*1.05;
- if(emPe){W=voo?Math.round(Math.max(320,Math.min(400,iw/1.3))):Math.round(Math.max(260,Math.min(340,iw/1.5)));ESC=iw/W;VH=Math.round(ih/ESC);
-  const botoes=(122+document.getElementById('sab').offsetHeight)/ESC;OY=Math.max(0,Math.round(Math.min(VH-botoes-GY,VH-H)));
-  folga=0;inicio=0;cv.style.width=iw+'px';cv.style.height=ih+'px'}
- else{W=480;VH=270;OY=0;ESC=Math.min(iw/W,ih/H);cv.style.width=W*ESC+'px';cv.style.height=H*ESC+'px';
-  const lado=(iw-W*ESC)/2,cima=(ih-H*ESC)/2;folga=cima<52?Math.max(0,Math.ceil((60-lado)/ESC)):0;
-  inicio=cima<50&&lado<170?-130:0}
- const dp=Math.min(devicePixelRatio||1,2,3/ESC),q=ESC*Math.max(1,dp);
- cv.width=Math.round(W*q);cv.height=Math.round(VH*q);if(Math.abs(q-K)>.01){K=q;folhas={}}
- fundos={};
+ K=Math.max(1,Math.floor(emPe?iw*dp/176:Math.min(iw*dp/270,ih*dp/150)));
+ NW=Math.ceil(iw*dp/K);NH=Math.ceil(ih*dp/K);
+ cv.width=NW;cv.height=NH;cv.style.width=NW*K/dp+'px';cv.style.height=NH*K/dp+'px';
+ W=Math.round(NW/S);VH=Math.round(NH/S);ESC=K*S/dp;
+ if(emPe){const botoes=(122+document.getElementById('sab').offsetHeight)/ESC;OY=Math.round(Math.min(VH-botoes-GY,VH-H));inicio=0}
+ else{OY=VH-H;inicio=-130}
 }
 const key={};
 const map={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyX:'f',KeyK:'f',ArrowDown:'d',KeyS:'d'};
-addEventListener('keydown',e=>{const k=map[e.code];if(k){key[k]=1;e.preventDefault();act(k)}});
+addEventListener('keydown',e=>{const k=map[e.code];if(k){key[k]=1;e.preventDefault();act(k,e.repeat)}});
 addEventListener('keyup',e=>{const k=map[e.code];if(k)key[k]=0});
 for(const id of 'lrjf'){const b=document.getElementById(id);
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}key[id]=1;act(id)});
@@ -57,35 +56,34 @@ cv.addEventListener('pointerdown',()=>act('tap'));
 
 addEventListener('contextmenu',e=>e.preventDefault());
 
-let ac,recuo=170;
-function beep(f,d=.08,t='square',v=.05,to){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
- const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);
- a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a);a.connect(ac.destination);o.start(n);o.stop(n+d)}catch(_){}}
+let recuo=170;
 
 let best=0;try{best=+localStorage.getItem('capi_best')||0}catch(_){}
 let salva=0;try{salva=Math.min(13,+localStorage.getItem('capi_fase')||0)}catch(_){}
+// festa: pães juntados para o pulo de quadrilha; grito: letreiro; cafe: pausa do café
+let festa=0,grito=0,cafe=0,cafePend=false;
 let state='title',level=0,score=0,energy=12,P,items,foes,shots,bad,pops,plats,holes,cam,len,boss,T=0,checkpoint,cool=0,msgT=0;
 const LEVELS=[
- {n:'FASE 1 · MORRO DA MANHÃ',type:'run',len:2600,sky:'#0a6cf5',gap:0},
+ {n:'FASE 1 · SÍTIO AO AMANHECER',type:'run',len:2600,sky:'#0a6cf5',gap:0},
  {n:'FASE 2 · CARONA DO TUCANO',type:'fly',dur:40},
- {n:'FASE 3 · FIM DE TARDE',type:'run',len:3400,sky:'#e2653f',gap:1},
+ {n:'FASE 3 · PASTO NO FIM DE TARDE',type:'run',len:3400,sky:'#e2653f',gap:1},
  {n:'FASE 4 · CHUVA NO BREJO',type:'run',sky:'#3c7f8f',hill:['#1f5a4a','#2f7a5e'],rain:1,h:'pegue carona nas vitórias-régias',
   seg:['buraco:80','barco','sapo','barco','buraco:86','abelha','barco']},
  {n:'FASE 5 · GRUTA DO MORCEGO',type:'run',sky:'#1b1430',hill:['#2c2246','#3d3160'],gr:['#2a2233','#6b5a86'],dark:1,h:'cuidado com as pedras do teto',
   seg:['estal','buraco:78','morcego','estal','elev','estal','morcego','buraco:90']},
- {n:'FASE 6 · SERRA GELADA',type:'run',sky:'#8fc6ee',hill:['#7f9fc4','#e8f4ff'],gr:['#5f7f9f','#eefaff'],ice:1,h:'o chão escorrega: freie antes',
+ {n:'FASE 6 · SERRA COM GEADA',type:'run',sky:'#8fc6ee',hill:['#7f9fc4','#e8f4ff'],gr:['#5f7f9f','#eefaff'],ice:1,h:'o chão escorrega: freie antes',
   seg:['buraco:68','espinho:36','sapo','buraco:76','espinho:44','elev','abelha','buraco:84']},
- {n:'FASE 7 · SERTÃO DAS MOLAS',type:'run',sky:'#f0a23c',hill:['#a4532a','#c46d33'],gr:['#8a5a2b','#d9a54a'],h:'pise na mola e pule de novo no ar',
+ {n:'FASE 7 · CAFEZAL DAS MOLAS',type:'run',sky:'#f0a23c',hill:['#a4532a','#c46d33'],gr:['#8a5a2b','#d9a54a'],h:'pise na mola e pule de novo no ar',
   seg:['espinho:44','mola','sapo','mola','espinho:56','abelha','mola','espinho:60']},
  {n:'FASE 8 · TUCANO NA TEMPESTADE',type:'fly',dur:45,storm:1,h:'saia do risco antes do raio cair'},
- {n:'FASE 9 · PONTES NA VENTANIA',type:'run',sky:'#6a5acd',hill:['#453a92','#5a4cb0'],wind:1,h:'as tábuas caem e o vento empurra',
+ {n:'FASE 9 · PINGUELA NA VENTANIA',type:'run',sky:'#6a5acd',hill:['#453a92','#5a4cb0'],wind:1,h:'as tábuas caem e o vento empurra',
   seg:['caem','sapo','caem','buraco:80','mola','abelha','caem','espinho:44']},
  {n:'FASE 10 · RIO DAS PIRANHAS',type:'fly',dur:45,river:1,h:'▲ nada para cima · desvie dos troncos'},
  {n:'FASE 11 · FUGA DO CANAVIAL',type:'run',sky:'#b23a48',hill:['#5d1f33','#7a2b40'],gr:['#3b2416','#8aa52a'],chase:1.3,h:'não pare: a ratazana-trator vem atrás!',
   seg:['buraco:74','espinho:40','buraco:84','sapo','mola','espinho:52','caem','buraco:92','elev','espinho:56']},
  {n:'FASE 12 · FÁBRICA DE QUEIJO',type:'run',sky:'#4a4f63',hill:['#343846','#8a8fa8'],gr:['#2b2e3a','#c7a83a'],h:'espere a prensa subir para passar',
   seg:['esteira','prensa:170','esteira','prensa:150','barco','prensa:140','abelha','esteira','prensa:135']},
- {n:'FASE 13 · PLATAFORMA DE LANÇAMENTO',type:'run',sky:'#0b1a4a',hill:['#16255e','#24357a'],gr:['#22283f','#7fd1ff'],h:'tudo junto: respire e vá',
+ {n:'FASE 13 · ARRAIAL DA FOGUEIRA',type:'run',sky:'#0b1a4a',hill:['#16255e','#24357a'],gr:['#22283f','#7fd1ff'],h:'tudo junto: respire e vá',
   seg:['prensa:140','caem','estal','mola','barco','espinho:60','morcego','elev','esteira','prensa:125','caem','abelha']},
  {n:'FASE FINAL · O LADRÃO ESPACIAL',type:'boss'}];
 
@@ -94,7 +92,7 @@ let movs,esp,molas,prensas,estal,esteiras,raios,troncos,rato=0;
 const SEG={
  buraco(x,w){holes.push([x+130,x+130+w]);items.push({x:x+130+w/2,y:GY-66},{x:x+40,y:GY-16});return 130+w+100},
  espinho(x,w){esp.push([x+130,x+130+w]);items.push({x:x+130+w/2,y:GY-72});return 130+w+110},
- sapo(x){plats.push([x+60,GY-62,80]);items.push({x:x+80,y:GY-76},{x:x+120,y:GY-76});foes.push({x:x+200,y:GY,a:x+160,b:x+250,v:1.1,t:'sapo',ph:x%97,alt:44});return 300},
+ sapo(x){const cobra=level===10;plats.push([x+60,GY-62,80]);items.push({x:x+80,y:GY-76},{x:x+120,y:GY-76});foes.push({x:x+200,y:GY,a:x+160,b:x+250,v:1.1,t:'sapo',ph:x%97,alt:44,cobra});return 300},
  abelha(x){items.push({x:x+150,y:GY-20});foes.push({x:x+150,y:GY-88,a:x+60,b:x+260,v:1.4,t:'abelha',ph:x%83});return 300},
  morcego(x){items.push({x:x+150,y:GY-20});foes.push({x:x+90,y:GY-84,a:x+40,b:x+200,v:1.2,t:'morcego',ph:x%71},{x:x+230,y:GY-100,a:x+150,b:x+290,v:1.5,t:'morcego',ph:x%53});return 320},
  barco(x){holes.push([x+100,x+400]);movs.push({x:x+100,y:GY-4,w:80,dx:220,dy:0,per:280,ph:0});items.push({x:x+200,y:GY-50},{x:x+300,y:GY-50});return 500},
@@ -113,8 +111,8 @@ function perigos(L){
  for(const [a,b,v] of esteiras)if(P.on&&!P.pl&&P.x>a&&P.x<b)P.x+=v;
  if(P.on&&!P.pl)for(const x of molas)if(Math.abs(P.x-x)<18){P.vy=-11;P.on=false;P.jumps=1;beep(220,.22,'square',.06,900)}
  for(const [a,b] of esp)if(P.x>a-4&&P.x<b+4&&P.y>GY-10&&P.inv<=0){hurt();P.vy=-5.5;P.jumps=1}
- for(const q of prensas)if(Math.abs(P.x-q.x)<q.w/2+9&&pePrensa(q)>P.y-34&&P.inv<=0)hurt();
- for(const e of estal){if(!e.f){if(P.x>e.x-84&&P.x<e.x+20)e.f=T;continue}const t=T-e.f;if(t>16&&e.y<GY){e.vy+=.22;e.y+=e.vy}if(t>16&&hit(P.x,P.y-22,e.x,e.y+10,13,22)&&P.inv<=0)hurt();if(t>230){e.f=0;e.y=30;e.vy=0}}
+ for(const q of prensas)if(Math.abs(P.x-q.x)<q.w/2+9&&pePrensa(q)>P.y-42&&P.inv<=0)hurt();
+ for(const e of estal){if(!e.f){if(P.x>e.x-84&&P.x<e.x+20)e.f=T;continue}const t=T-e.f;if(t>16&&e.y<GY){e.vy+=.22;e.y+=e.vy}if(t>16&&hit(P.x,P.y-26,e.x,e.y+10,13,26)&&P.inv<=0)hurt();if(t>230){e.f=0;e.y=30;e.vy=0}}
  if(L.chase){rato+=L.chase;rato=Math.max(rato,P.x-330);if(P.x<rato+22){hurt(3);P.x=rato+80;P.vy=-6;P.jumps=1}}
 }
 
@@ -124,13 +122,14 @@ function load(i,keep){
  level=i;const L=LEVELS[i];items=[];foes=[];shots=[];bad=[];pops=[];plats=[];holes=[];movs=[];esp=[];molas=[];prensas=[];estal=[];esteiras=[];raios=[];troncos=[];boss=null;cam=0;T=0;
  if(i>salva){salva=i;try{localStorage.setItem('capi_fase',i)}catch(_){}}
  if(!keep)checkpoint=null;
- P={x:L.type==='run'?40:60,y:L.type==='run'?GY:135,vx:0,vy:0,on:false,inv:60,dir:1,jumps:0};
+ cafe=0;cafePend=false;grito=0;festa=0;
+ P={quad:0,x:L.type==='run'?40:60,y:L.type==='run'?GY:135,vx:0,vy:0,on:false,inv:60,dir:1,jumps:0};
  if(L.type==='run'){if(L.seg)monta(L);else{len=L.len;
   for(let x=380,k=0;x<len-300;x+=330,k++){
    if(k%2===0){holes.push([x+120,x+120+(L.gap?78:62)])}
    const py=GY-60-(k%3)*18;plats.push([x,py,80]);
    items.push({x:x+20,y:py-14},{x:x+50,y:py-14},{x:x+200,y:GY-80-(k%2)*30});
-   foes.push({x:x+260,y:GY,a:x+215,b:x+300,v:(L.gap?1.3:.8),t:'sapo',ph:k*37});
+   foes.push({x:x+260,y:GY,a:x+215,b:x+300,v:(L.gap?1.3:.8),t:'sapo',ph:k*37,cobra:L.gap&&k%3===1});
    if(L.gap&&k%2)foes.push({x:x+160,y:GY-95,a:x+60,b:x+300,v:1.4,t:'abelha',ph:k*19});
   }}
   if(checkpoint)P.x=checkpoint;
@@ -141,11 +140,14 @@ function load(i,keep){
 }
 function cheia(){const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen||!matchMedia('(pointer:coarse)').matches)return;d.requestFullscreen().catch(()=>{})}
 addEventListener('pointerup',e=>{if(e.target.tagName==='CANVAS'||e.target.className==='b')cheia()});
-function act(k){
- if(state==='title'){score=0;energy=12;load(k==='l'?0:salva);beep(520,.15);return}
+function act(k,repetido){
+ if(state==='title'){somLiga();score=0;energy=12;load(k==='l'?0:salva);beep(520,.15);return}
  if(state==='over'){if(T>40){energy=12;score=Math.floor(score/2);load(level,true)}return}
  if(state==='next'){if(T>40){energy=Math.min(12,energy+6);load(level+1)}return}
  if(state==='win'){if(T>60){state='title'}return}
+ if(cafe>0)return;
+ if(k==='j'&&!repetido&&LEVELS[level].type==='run'&&P.jumps>=2&&festa>=8&&!P.on){festa=0;grito=70;P.quad=45;P.vy=-7;
+  for(const f of foes)if(Math.abs(f.x-P.x)<W*.6){f.dead=1;score+=100;pop(f.x,(f.yy||f.y)-20,'XÔ!')}bad=[];foes=foes.filter(f=>!f.dead);beep(523,.3,'square',.06,1046);return}
  if(k==='j'&&LEVELS[level].type==='run'&&P.jumps<2){P.vy=P.jumps?-6:-7.2;P.jumps++;P.on=false;beep(300,.12,'square',.04,620)}
 }
 function pop(x,y,t){pops.push({x,y,t,l:40})}
@@ -154,7 +156,9 @@ function end(s){state=s;T=0;if(s==='win'){salva=0;try{localStorage.removeItem('c
 const hit=(ax,ay,bx,by,rx,ry)=>Math.abs(ax-bx)<rx&&Math.abs(ay-by)<ry;
 
 function step(){
+ if(cafe>0&&state==='play'){cafe--;return}
  T++;if(state!=='play')return;
+ if(grito>0)grito--;if(P.quad>0)P.quad--;
  if(P.inv>0)P.inv--;if(cool>0)cool--;if(msgT>0)msgT--;
  const L=LEVELS[level],run=L.type==='run';
  if(run){
@@ -173,14 +177,15 @@ function step(){
   }
   if(P.y>H+40){P.inv=0;hurt(3);if(state!=='play')return;const h=holes.filter(h=>h[0]<P.x+30).pop();P.x=chaoFirme(h?h[0]-40:40);P.y=80;P.vy=0;P.vx=0;P.jumps=1;P.pl=null;for(const m of movs){m.t0=0;m.gone=false}rato=Math.min(rato,P.x-230)}
   perigos(L);if(state!=='play')return;
-  if(key.f&&!cool){cool=18;shots.push({x:P.x+P.dir*16,y:P.y-18,vx:P.dir*6,vy:0,l:45});beep(700,.07,'square',.03,300)}
+  if(key.f&&!cool){cool=18;shots.push({x:P.x+P.dir*16,y:P.y-22,vx:P.dir*6,vy:0,l:45});beep(700,.07,'square',.03,300)}
   // em pé a tela é estreita: a câmera olha para o lado em que a capivara anda
   if(emPe)recuo+=((P.dir>0?W*.3:W*.62)-recuo)*.07;else recuo=170;
   cam=Math.max(inicio,Math.min(len-W,P.x-recuo));
-  if(Math.floor(P.x/850)>0){const m=Math.floor(P.x/850)*850,c=chaoFirme(m);if(m<len-200&&(!checkpoint||c>checkpoint)){checkpoint=c;energy=Math.min(12,energy+3);pop(c,GY-70,'SALVO!');beep(880,.25,'triangle',.08)}}
-  if(P.x>len-90){score+=energy*100;beep(660,.4,'triangle',.1,1320);end('next');return}
+  if(Math.floor(P.x/850)>0){const m=Math.floor(P.x/850)*850,c=chaoFirme(m);if(m<len-200&&(!checkpoint||c>checkpoint)){checkpoint=c;energy=Math.min(12,energy+3);pop(c,GY-70,'SALVO!');beep(880,.25,'triangle',.08);cafePend=!L.chase}}
+  if(cafePend&&P.on&&!P.pl){cafePend=false;cafe=75;msgT=0;beep(392,.2,'triangle',.07,587)}
+  if(P.x>len-90){score+=energy*100+(TURMA[level]?500:0);beep(660,.4,'triangle',.1,1320);end('next');return}
   for(const f of foes){f.x+=f.v;if(f.x>f.b||f.x<f.a)f.v*=-1;
-   f.yy=f.t==='sapo'?f.y-Math.max(0,Math.sin((T+f.ph)/22))*(f.alt||(L.gap?46:22)):f.y+Math.sin((T+f.ph)/18)*30;
+   f.yy=f.cobra?f.y:f.t==='sapo'?f.y-Math.max(0,Math.sin((T+f.ph)/22))*(f.alt||(L.gap?46:22)):f.y+Math.sin((T+f.ph)/18)*30;
    if(hit(P.x,P.y-18,f.x,f.yy-10,20,22)){
     if(P.vy>1&&P.y<f.yy){f.dead=1;P.vy=-5.5;P.jumps=1;score+=200;pop(f.x,f.yy-20,'200');beep(200,.12,'square',.06,500)}
     else hurt()}}
@@ -217,7 +222,7 @@ function step(){
  }
  for(const s of shots){s.x+=s.vx;s.l--;for(const f of foes)if(!f.dead&&s.l>0&&hit(s.x,s.y,f.x,(f.yy||f.y)-(run?10:0),16,18)){f.dead=1;s.l=0;score+=100;pop(f.x,(f.yy||f.y)-20,'100');beep(240,.1,'square',.05,90)}}
  for(const b of bad){b.x+=b.vx;b.y+=b.vy;if(hit(b.x,b.y,P.x,P.y-6,22,16)){b.x=-99;hurt()}}
- for(const i of items)if(hit(P.x,P.y-16,i.x,i.y,22,24)){i.got=1;score+=100;energy=Math.min(12,energy+1);pop(i.x,i.y-10,'100');beep(988,.09,'triangle',.08,1480)}
+ for(const i of items)if(hit(P.x,P.y-16,i.x,i.y,22,24)){i.got=1;score+=100;if(run)festa=Math.min(8,festa+1);energy=Math.min(12,energy+1);pop(i.x,i.y-10,'100');beep(988,.09,'triangle',.08,1480)}
  items=items.filter(i=>!i.got&&i.x>-20);foes=foes.filter(f=>!f.dead&&f.x>-30);shots=shots.filter(s=>s.l>0);bad=bad.filter(b=>b.x>-20&&b.x<W+40&&b.y>-20&&b.y<H+20);
  pops=pops.filter(p=>--p.l>0);
 }
@@ -230,11 +235,11 @@ requestAnimationFrame(loop);
 <script>
 window.Pausa&&Pausa({
  ativo:()=>state==='play',
- pausar:()=>{parado=true;for(const k in key)key[k]=0;ac&&ac.suspend()},
- continuar:()=>{parado=false;acc=0;ac&&ac.resume()},
+ pausar:()=>{parado=true;somParado=true;for(const k in key)key[k]=0;ac&&ac.suspend()},
+ continuar:()=>{parado=false;somParado=false;acc=0;ac&&ac.resume()},
  reiniciar:()=>{energy=12;load(level)},
  sair:()=>{state='title'},
- extras:[{rotulo:()=>'Efeitos: '+(leve?'leves':'completos'),fn:()=>{leve=!leve;try{localStorage.setItem('capi_leve',leve?1:0)}catch(_){}draw()}}]
+ extras:[{rotulo:()=>'Música: '+NOMES[volMus],fn:()=>somVolume('mus')},{rotulo:()=>'Sons: '+NOMES[volFx],fn:()=>somVolume('fx')},{rotulo:()=>'Tremores e flashes: '+(leve?'reduzidos':'normais'),fn:()=>{leve=!leve;try{localStorage.setItem('capi_leve',leve?1:0)}catch(_){}draw()}}]
 });
 </script>
 <script src="ideias.js" data-jogo="Capivara" defer></script>
