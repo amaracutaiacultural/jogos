@@ -6,8 +6,8 @@
 const APP=/RaboApp/.test(navigator.userAgent); // no app o Google não deixa a janela de login: entra pelo navegador do aparelho
 if(APP&&!(window.Android&&Android.entrar))return;
 const SALAO_ON=!APP;
-/* dentro do Pisca Pisca não há login */
-try{if(window.self!==window.top&&(sessionStorage.getItem("salao_embutido")||/[?&]de=pisca(&|$)/.test(location.search)))return}catch(e){}
+/* dentro do Pisca Pisca só há conta se o Pisca já entregou o passe (login-pisca.js) */
+try{if(window.self!==window.top&&(sessionStorage.getItem("salao_embutido")||/[?&]de=pisca(&|$)/.test(location.search))&&!localStorage.getItem("salao_pisca_uid"))return}catch(e){}
 if(!window.FIREBASE_TESTE&&!/(^|\.)github\.io$/.test(location.hostname))return; // o Google só libera o login no endereço do jogo
 const CFG={apiKey:"AIzaSyBXP4FU830Kzg5kS9pCFUIkVYCdB2cJCKE",authDomain:"rabo-solto.firebaseapp.com",projectId:"rabo-solto",storageBucket:"rabo-solto.firebasestorage.app",messagingSenderId:"59503350812",appId:"1:59503350812:web:d3f5f523807d0f2192bbd9"};
 const $=id=>document.getElementById(id);
