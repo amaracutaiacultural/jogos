@@ -18,3 +18,6 @@ Nenhuma gravação, amostra ou melodia de terceiros.
 ## Falas curtas g_*.mp3 e efeitos (v2)
 - Falas g_*.mp3: Piper pt_BR "cadu" (medium), https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/cadu/medium . Conjunto de dados CC0 (https://github.com/OHF-Voice/voice-datasets), ajuste fino sobre nl_BE "rdh", CC0.
 - Efeitos e ronco: síntese própria por código, sem amostras de terceiros.
+- 28/12/2026: falas das fases 2–8 e 10–20 (g_i*.mp3 e g_e*.mp3) e regravação de g_ups.mp3 e g_eu.mp3, mesma voz, mesmo filtro e mesma licença CC0
+  (MODEL_CARD relido; SHA-256 do modelo local igual ao do Hugging Face). Para a pronúncia, "ups" foi sintetizado como "Úups" e "hein" por fonema.
+  Conferência só por máquina (faster-whisper small); falta escuta humana.
