@@ -108,7 +108,18 @@ function fim(){
  const box=$("podio");box.innerHTML="";
  if(w>=0){const gs=s.geckos.filter(g=>g.t===w);for(const g of gs){const d=document.createElement("figure"),c=document.createElement("canvas");c.width=c.height=200;const k=c.getContext("2d");k.setTransform(1.16,0,0,1.16,-16,-19);ART.desenha(k,idx(g),g.t,roupa(g),g.dead?ART.Q.dano:ART.Q.comemora);if(g.dead)c.style.filter="grayscale(1) opacity(.55)";else c.className="festa";const f=document.createElement("figcaption");f.textContent=g.nome;d.append(c,f);box.appendChild(d)}
   setTimeout(()=>{ART.voz(CHARS[idx(gs.find(g=>!g.dead)||gs[0])],"vitoria",true)},700)}
- ART.play("s_vitoria","efeitos",.8);setTimeout(()=>{if(s&&s.state==="over")$("end").classList.add("show")},1200);
+ ART.play("s_vitoria","efeitos",.8);const partida=s;setTimeout(()=>{if(s&&s.state==="over"){$("end").classList.add("show");if(s===partida)piscaFim(w,humanos,perdi)}},1200);
+}
+/* cartão do Pisca Pisca: placar de verdade e as lagartixas do bando vencedor */
+function piscaFim(w,humanos,perdi){
+ const P=window.PiscaShare;if(!P||!P.aoTerminar||!s.stats)return;
+ const eu=net?net.team:humanos===1?s.teams.findIndex(t=>!t.bot):-1,nm=t=>s.teams[t].nome.replace("Time ","")+(s.teams[t].bot?" (robô)":"");
+ const ordem=s.teams.map((_,t)=>t).sort((a,b)=>RS.pontos(s,b)-RS.pontos(s,a)),venci=w>=0&&!perdi&&eu>=0;
+ let imagem;const figs=[...document.querySelectorAll("#podio canvas")];
+ if(figs.length){imagem=document.createElement("canvas");imagem.width=200*figs.length;imagem.height=200;const k=imagem.getContext("2d");figs.forEach((c,i)=>{if(c.style.filter)k.globalAlpha=.45;k.drawImage(c,i*200,0);k.globalAlpha=1})}
+ P.aoTerminar({em:$("piscaBox"),jogo:"Rabo Solto",tipo:venci?"vitoria":"ranking",titulo:$("winner").textContent,destaque:w<0?undefined:nm(w)+" ficou com o quintal",
+  ranking:ordem.slice(0,10).map((t,i)=>({pos:i+1,nome:nm(t),valor:RS.pontos(s,t)+" pts",eu:t===eu})),imagem,capa:"capa-rabo.webp",
+  cores:{fundo:"#1d1630",tinta:"#fff3d6",realce:"#ffc43d"},legenda:venci?"Meu bando venceu no Rabo Solto":"Placar final do Rabo Solto"});
 }
 
 /* lagartixas */
@@ -607,7 +618,7 @@ function arsenal(){
    if(agora&&humano()&&s.turn===meu){act("wpn",i);posta=s.turns}else nomeRapido(w.nome+" no jeito")};box.appendChild(b)});
  paused=!net;$("arsenal").classList.add("show");
 }
-const fecha=()=>{ART.congela(false);document.querySelectorAll(".screen").forEach(e=>e.classList.remove("show"))};
+const fecha=()=>{window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar();ART.congela(false);document.querySelectorAll(".screen").forEach(e=>e.classList.remove("show"))};
 function close(){paused=false;fecha()}
 function cheia(){if(matchMedia("(pointer:coarse)").matches)tela_cheia(true)}
 function tela(id){fecha();$(id).classList.add("show");ART.play("s_selecao","efeitos",.5)}

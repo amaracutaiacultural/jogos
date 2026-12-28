@@ -59,7 +59,16 @@ function pinta(){
  const linha=([id,e],i)=>{const li=document.createElement("li"),a=document.createElement("span"),d=document.createElement("small"),b=document.createElement("b");a.textContent=(i+1)+"º "+e.n;d.textContent=e.v+" vit. · "+e.q+" quedas · "+(e.d||0)+" dano"+((e.t||0)>=5?" · mira "+mira(e)+"%":"");b.textContent=ordem==="mira"?((e.t||0)>=5?mira(e)+"%":"-"):por(e);li.append(a,d,b);if(id===eu)li.className="eu";ol.appendChild(li)};
  l.slice(0,20).forEach(linha);const pos=l.findIndex(x=>x[0]===eu);if(pos>=20)linha(l[pos],pos);
  $("rankentra").hidden=!!nome();
+ piscaBotao(l,eu,por,mira);
  $("rankestado").textContent=cl.some(c=>c.connected)?(l.length?"● ao vivo":"● ao vivo · ninguém pontuou ainda"):desde&&Date.now()-desde>8500?"Sem conexão com o ranking agora.":"Conectando…";
+}
+/* ranking no Pisca Pisca: um botão só, que lê a lista do momento */
+let visto=null,botaoPisca=null;
+function piscaBotao(l,eu,por,mira){
+ visto={l,eu,por,mira,ordem};
+ if(!botaoPisca&&l.length&&window.PiscaShare)botaoPisca=PiscaShare.botao($("ranking"),()=>{const{l,eu,por,mira,ordem}=visto,titulo={s:"Pontos",d:"Dano",mira:"Mira",q:"Quedas",v:"Vitórias",m:"Porrada"}[ordem],valor=e=>ordem==="mira"?((e.t||0)>=5?mira(e)+"%":"-"):String(por(e));
+  const top=l.slice(0,10).map(([id,e],i)=>({pos:i+1,nome:e.n,valor:valor(e),eu:id===eu})),pos=l.findIndex(x=>x[0]===eu);if(pos>=10)top[9]={pos:pos+1,nome:l[pos][1].n,valor:valor(l[pos][1]),eu:true};
+  return{jogo:"Rabo Solto",tipo:"ranking",titulo:"Ranking geral · "+titulo,destaque:pos>=0?(pos+1)+"º lugar":undefined,ranking:top,cores:{fundo:"#1d1630",tinta:"#fff3d6",realce:"#ffc43d"},legenda:"Ranking geral do Rabo Solto"}},{texto:"Compartilhar ranking"});
 }
 const RANK={publica(){if(meu())conecta().then(()=>cl.forEach(envia)).catch(()=>{})},
  /* no fim da partida: quem já tem apelido sobe sozinho; quem não tem é convidado */
