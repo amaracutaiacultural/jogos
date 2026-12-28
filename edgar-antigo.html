@@ -195,8 +195,8 @@ function snd(f,d=.1,t='square',v=.04,f2){
 const LV=[
   {th:0,n:'Fase 1: O quintal da piscina abandonada',seq:'fAHfWPSfYfGKf',hi:['osso','cao'],s:'Mangueiras, varal e uma piscina verde que ninguém limpa',len:3100,food:['manga','jabuticaba','banana'],en:'cao',pad:1,pz:[[.28,'pool'],[.55,'kid']],boss:'gato',bn:'Zé Roberto',bs:'o gato listrado que se acha dono do quintal',fala:'Miau! Esse quintal é meu!',fim:'O Zé Roberto pulou para o fundo da piscina abandonada. O Edgar desce atrás…'},
   {th:7,n:'Fase 2: A piscina abandonada',seq:'fVfDHfJAGfLMfKSf',hi:['mosca','sapo'],mi:['pilha','bomba d\'água'],s:'Azulejo rachado, sapos e um registro enferrujado',len:3500,food:['manga','jabuticaba','banana'],en:'sapo',pad:1,mov:1,pz:[[.22,'tub'],[.45,'kid'],[.6,'tub']],boss:'bola',bn:'Sapo Cururu',bs:'o sapo de estimação do Zé Roberto',fala:'Vai, Cururu! Engole ele!',fim:'O Cururu voltou para o brejo. Da janela da cozinha vem um cheiro de coxinha…'},
-  {th:1,n:'Fase 3: A cozinha',seq:'fBYfWSMfAfDKfGLf',mi:['fosforo','fogão'],s:'A família foi dormir e deixou tudo em cima da pia',len:3300,food:['coxinha','paodequeijo','queijo'],en:'vassoura',pad:1,vent:1,pz:[[.3,'btn'],[.6,'kid']],boss:'tayv',bn:'Tay da Vassoura',bs:'ele levanta a vassoura antes de bater: saia de perto e pule na cabeça',fala:'Sai Viado!',fim:'O Tay tropeçou na própria vassoura e correu para o bar…'},
-  {th:9,n:'Fase 4: O bar',seq:'fHfBLfJMSfKGfDAf',hi:['garrafa','homem'],mi:['ficha','jukebox'],s:'Garrafas, banquetas e um balcão comprido',len:3400,food:['coxinha','queijo','paodequeijo'],en:'garrafa',pad:1,mov:1,pz:[[.3,'btn'],[.58,'kid']],boss:'taye',bn:'Tay da Espingarda',bs:'quando ele mirar, pule ou finja de morto',fala:'Sai Viado!',fim:'Acabou o chumbinho do Tay. Depois de tanto susto, o Edgar corre para o banheiro…'},
+  {th:1,n:'Fase 3: A cozinha',seq:'fBYfWSMfAfDKfGLf',mi:['fosforo','fogão'],s:'A família foi dormir e deixou tudo em cima da pia',len:3300,food:['coxinha','paodequeijo','queijo'],en:'vassoura',pad:1,vent:1,pz:[[.3,'btn'],[.6,'kid']],boss:'tayv',bn:'Tay da Vassoura',bs:'ele levanta a vassoura antes de bater: saia de perto e pule na cabeça',fala:'Sai, praga!',fim:'O Tay tropeçou na própria vassoura e correu para o bar…'},
+  {th:9,n:'Fase 4: O bar',seq:'fHfBLfJMSfKGfDAf',hi:['garrafa','homem'],mi:['ficha','jukebox'],s:'Garrafas, banquetas e um balcão comprido',len:3400,food:['coxinha','queijo','paodequeijo'],en:'garrafa',pad:1,mov:1,pz:[[.3,'btn'],[.58,'kid']],boss:'taye',bn:'Tay da Espingarda',bs:'quando ele mirar, pule ou finja de morto',fala:'Sai, praga!',fim:'Acabou o chumbinho do Tay. Depois de tanto susto, o Edgar corre para o banheiro…'},
   {th:4,n:'Fase 5: O banheiro',seq:'fVfWSKfBDfAYfTGf',s:'Chão molhado, bolhas de sabão e uma banheira vazia',len:3700,food:['banana','queijo','bolo'],en:'desent',pad:1,mov:1,pz:[[.22,'tub'],[.42,'btn'],[.6,'tub']],boss:'espuma',bn:'Zé Roberto Ensaboado',bs:'gato odeia água: pise na torneira e leve ele para o chuveiro',fala:'Com essa espuma ninguém me pega!',fim:'Limpinho e furioso, o Zé Roberto puxou a descarga… e o Edgar desceu junto pelo ralo!'},
   {th:5,sp:1,swim:1,noch:1,n:'Fase especial: Pelos canos',s:'Nade com o botão de pular e respire nas bolhas',len:4200,food:['queijo','manga','brigadeiro'],fim:'O cano foi dar atrás da vitrola, na sala de discos!'},
   {th:8,n:'Fase 6: A sala de discos',seq:'fMfKSfWHGfALfYDf',hi:['cafe','homem'],mi:['disco','vitrola'],s:'Estantes de vinil, caixas de som e discos rolando',len:3400,food:['brigadeiro','banana','queijo'],en:'disco',pad:1,mov:1,pz:[[.28,'kid'],[.55,'btn']],boss:'dj',bn:'DJ Zé Roberto',bs:'quando ele cai do pulo, o grave corre pelo chão: pule',fala:'Solta o grave!',fim:'O DJ Zé Roberto arranhou o disco e fugiu pela galeria de artes…'},
@@ -415,7 +415,7 @@ function die(){
 function bossDown(){
   boss.dead=1;clearT=150;score+=1000;shake=12;freeze=10;
   shots=[];warns=[];snd(660,.15);setTimeout(()=>snd(880,.15),120);setTimeout(()=>snd(1320,.3),240);
-  bubble={t:140,txt:{rival:'Tá bom… me ensina a ser legal assim?',tayv:'Sai Viado!',taye:'Sai Viado!',maneq:'HAHAha… ai, minha cabeça!',dj:'Arranhou o meu disco!',bola:'Meu sapinho!',pata:'Tá bom, tá bom! A casa é de todo mundo!',espuma:'Atchim! Odeio banho!'}[boss.k]||'Miaaau… tá bom, tá bom!'};
+  bubble={t:140,txt:{rival:'Tá bom… me ensina a ser legal assim?',tayv:'Sai, praga!',taye:'Sai, praga!',maneq:'HAHAha… ai, minha cabeça!',dj:'Arranhou o meu disco!',bola:'Meu sapinho!',pata:'Tá bom, tá bom! A casa é de todo mundo!',espuma:'Atchim! Odeio banho!'}[boss.k]||'Miaaau… tá bom, tá bom!'};
 }
 
 function levelDone(){
@@ -513,11 +513,11 @@ function bossTay(b){
       if(b.t<=0){b.st='aim';b.t=48;b.tx=p.x+14;b.ty=p.y+9;b.vx=0;snd(900,.25,'square',.03,900)}}
     else{b.vx=b.face*(b.hp<=1?1.25:.95);
       if(Math.abs(d)<58&&b.t<=0){b.st='wind';b.t=28;b.vx=0;snd(500,.2,'square',.03,800)}}
-  }else if(b.st==='wind'){b.vx=0;if(b.t<=0){b.st='swing';b.t=48;b.sw=10;bubble={t:55,txt:'Sai Viado!'};shake=5;snd(160,.2,'sawtooth',.06,60);dust(mx+b.face*36,GY,8)}}
+  }else if(b.st==='wind'){b.vx=0;if(b.t<=0){b.st='swing';b.t=48;b.sw=10;bubble={t:55,txt:'Sai, praga!'};shake=5;snd(160,.2,'sawtooth',.06,60);dust(mx+b.face*36,GY,8)}}
   else if(b.st==='swing'){if(b.sw>0){b.sw--;if(hit(p,{x:b.face>0?mx+6:mx-56,y:GY-30,w:50,h:30}))hurt()}if(b.t<=0){b.st='walk';b.t=55}}
   else if(b.st==='aim'){if(b.t<=0){const gx=mx+b.face*22,gy=b.y+26,an=Math.atan2(b.ty-gy,b.tx-gx);
       for(const o of[-.13,0,.13])shots.push({x:gx,y:gy,vx:Math.cos(an+o)*4.6,vy:Math.sin(an+o)*4.6,g:0,r:4.5,k:'chumbo',life:150,a:0});
-      b.st='reload';b.t=b.hp<=2?75:100;bubble={t:55,txt:'Sai Viado!'};shake=4;snd(120,.25,'sawtooth',.08,40);puff(gx,gy,'#ddd',6,2)}}
+      b.st='reload';b.t=b.hp<=2?75:100;bubble={t:55,txt:'Sai, praga!'};shake=4;snd(120,.25,'sawtooth',.08,40);puff(gx,gy,'#ddd',6,2)}}
   else if(b.st==='reload'){if(b.t<=0){b.st='walk';b.t=40}}
   phys(b,.42);
   b.x=clamp(b.x,a,L.len-b.w);if(b.y>GY)b.y=GY-b.h;
