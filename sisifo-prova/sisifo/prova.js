@@ -114,7 +114,7 @@ function aro(G,h,bx,cy,R){const c=h.ctx;if(G.F.aperta||G.calcado||G.estado!=='jo
  c.fillStyle=noTempo(u)?'#fff':'#f6d575';c.beginPath();c.arc(bx+Math.cos(a)*r,cy+Math.sin(a)*r,6,0,TAU);c.fill();
  if(noTempo(u)&&!(G.arrancos>2))h.placa(bx,cy-r-16,'solte e aperte!','#8dff9e')}
 function besouro(G,h,bx,base,R,a){if(!SK)return false;const s=SK.besouro,{U}=h,c=h.ctx;
- const emp=h.empurrando()&&G.estado==='jogo'&&!G.calcado,passando=G.F.aperta&&G.st.resta>0;
+ const emp=h.empurrando()&&G.estado==='jogo'&&!G.calcado,passando=G.estado==='jogo'&&G.F.aperta&&G.st.resta>0;
  if(!(emp||passando||G.estado==='jogo'&&G.risoT<=0&&!G.ofegante&&G.folego>=.3))return false;
  let q=4,n;if(emp||passando)q=((Math.floor(G.x*s.quadros/1.1)%s.quadros)+s.quadros)%s.quadros;
  if(G.aguenta)q=(h.T*14|0)%3+6;
@@ -140,13 +140,14 @@ function glorioso(G,h,dt){const d=document.querySelector('#gfala');
  if(G.estado==='jogo'){if(G.gT<=0&&G.gT>-9&&!(G.dicaT>0)){G.gT=-10;diz(G,G.n===1?'ini1':'ini9')}
   if(p>.3&&!G.g30){G.g30=1;diz(G,'mais')}if(p>.82&&!G.g80){G.g80=1;diz(G,'cheiro')}
   G.parado=h.empurrando()||G.v>.1?0:(G.parado||0)+dt;if(G.parado>7&&!G.dorme){G.dorme=1;diz(G,'sono',3)}if(G.parado<1)G.dorme=0}
- const a=U*(1.75+p*1.15),deit=W>H,X=W-a*.42-(deit?W*.07:W*.08),topo=deit?10:92,Y=topo+a*.5+(G.dorme?Math.sin(h.T)*6+8:Math.sin(h.T*1.4)*3)-(G.gPuxa>0?Math.sin(G.gPuxa*9)*10:0);
+ const deit=W>H,a=Math.min(U*(deit?1.7+p*.7:1.75+p*1.15),H*.36),X=deit?W-h.margemD()-a*.38-6:W-h.margemD()-a*.4-4,topo=deit?h.tetoCena()+8:92+h.seg.t,Y=topo+a*.5+(G.dorme?Math.sin(h.T)*6+8:Math.sin(h.T*1.4)*3)-(G.gPuxa>0?Math.sin(G.gPuxa*9)*10:0);
  if(IMG.cruzeta)c.drawImage(IMG.cruzeta,X-a*.3,topo-a*.1,a*.6,a*.22);h.fio(X-a*.16,-5,X-a*.16,Y-a*.2,.7);
  if(G.n>=9)h.spr('fio_arrebentado',X+a*.2,topo-10,{alt:a*.5,rot:Math.sin(h.T*3)*.2});else h.fio(X+a*.14,-5,X+a*.14,Y-a*.2,.7);
  if(G.gPuxa>0&&G.estado==='jogo')h.fio(X-a*.2,Y,h.sx(G.x),h.sy(h.alt(G.x))-h.raio()*U*VIS*2,.55);
  c.save();c.shadowColor='rgba(255,214,140,.9)';c.shadowBlur=12;h.spr('glorioso',X,Y,{alt:a,rot:(G.dorme?.35:Math.sin(h.T*.8)*.06)});c.restore();
  if(G.dorme)h.placa(X-a*.3,Y-a*.45,'z z z');
- if(!d.hidden){d.style.right=Math.max(8,W-X-20)+'px';d.style.top=clamp(Y-a*.12,deit?60:128,H-260)+'px';d.style.right=(W-X+a*.3)+'px'}}
+ d.style.visibility=G.estado==='danca'?'hidden':'';
+ if(!d.hidden){d.style.right=Math.max(8,W-X-20)+'px';d.style.top=clamp(Y-a*.2,deit?h.tetoCena()+12:142+h.seg.t,Math.max(130,H-260))+'px';d.style.right=(W-X+a*.3)+'px'}}
 /* a queda como número de mamulengo */
 function numero(G,h){if(G.estado!=='tombo'&&G.estado!=='levanta')return;const{U,W,H}=h,c=h.ctx;
  G.anel=(G.anel||0)+1/60*1.25;
@@ -182,8 +183,9 @@ function junta(G,lista){const tem=new Set(G.coisas.map(c=>c.id));for(const c of 
 function escolha(G,h,env,k,x,ops,rota){const st=G.st;if(st[k]!=null){if(!G['j'+k]){G['j'+k]=1;junta(G,rota[st[k]])}return}
  if(G.x>x){env.muro=x+.4;if(G.x>x+.2)G.x=x+.2;if(G.v>0)G.v=0;G.calcado=true;if(document.querySelector('#bifurca').hidden){h.solta();diz(G,'grande')}
    h.bifurca(ops,i=>{st[k]=i;h.refaz()})}}
-function mostraCaminhos(G,h,k,x,ic){if(G.st[k]!=null||x-G.x>12)return;const{U}=h,X=clamp(h.sx(x+1),U,h.W-U*2.4),Y=h.sy(h.alt(x))-U*2.1;h.spr('tabua',h.sx(x+1),h.sy(h.alt(x+1))-U*.6,{larg:U*.8});h.spr('raiz',h.sx(x+1),h.sy(h.alt(x+1))+4,{larg:U*.7});
- if(G.estado!=='danca')return;ic.forEach(([n,t],i)=>{const deit=h.W>h.H,px=deit?X-i*U*2:X+U*1.2,y=deit?Y:Y-i*U*1.5;h.spr(n,px,y,{larg:U*1.1,alfa:.95});h.placa(px,y+U*.35,t)})}
+function mostraCaminhos(G,h,k,x,ic){if(G.st[k]!=null||x-G.x>12)return;const{U}=h;h.spr('tabua',h.sx(x+1),h.sy(h.alt(x+1))-U*.6,{larg:U*.8});h.spr('raiz',h.sx(x+1),h.sy(h.alt(x+1))+4,{larg:U*.7});
+ if(G.estado!=='danca')return;const deit=h.W>h.H,tras=G.t>2.6,y0=deit?h.tetoCena()+U*1.15:h.H*.4;
+ ic.forEach(([n,t],i)=>{const px=deit?h.W*.56+(i?1:-1)*U*1.05:h.W*(tras?.25:.74),y=deit?y0:y0+i*U*1.5;h.spr(n,px,y,{larg:U*1.1,alfa:.95});h.placa(px,y+U*.45,t)})}
 function banner(G,h,k,t){if(!G.feitos[k]){G.feitos[k]=1;h.aviso(t,3)}}
 
 const R1A=[['vaca',27],['vaca',33],['cavalo',30]],R1B=[['folha',25],['folha',29],['folha',33]];
