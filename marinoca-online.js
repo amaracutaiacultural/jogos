@@ -111,6 +111,10 @@ function avisa(t, ms) { clearTimeout(faixaT); faixa.textContent = t || ''; faixa
 function abre() { if (aberto) return; aberto = true; mo.hidden = false; tenta(() => audio()); if (!preso) { try { history.pushState({ marinocaOnline: 1 }, ''); preso = true } catch (e) {} } requestAnimationFrame(quadro) }
 function fecha() { tenta(() => fechaSom()); aberto = false; mo.hidden = true; document.body.classList.remove('jogando'); avisa(''); pedidos.textContent = '' }
 addEventListener('popstate', () => { if (!preso) return; preso = false; if (!aberto) return; try { history.pushState({ marinocaOnline: 1 }, ''); preso = true } catch (e) {} if (M) confirmaSaida(); else { sair(); fecha() } });
+/* renova a proteção do voltar no toque seguinte (entrada criada sem toque pode ser ignorada pelo navegador) */
+let fraco = false;
+addEventListener('popstate', () => { if (aberto && preso) fraco = true });
+document.addEventListener('touchend', () => { if (aberto && (fraco || !preso)) { try { history.pushState({ marinocaOnline: 1 }, ''); preso = true; fraco = false } catch (e) {} } }, { capture: true, passive: true });
 
 /* ---------- conexão ---------- */
 function lib() { if (window.io) return Promise.resolve(); return libP || (libP = new Promise((ok, no) => { const s = h('script', { src: BASE + 'arte/client/vendor/socket.io.min.js' }); s.onload = ok; s.onerror = () => { libP = null; s.remove(); no(Error('lib')) }; document.head.appendChild(s) })) }

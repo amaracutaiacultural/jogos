@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a1326">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Marinoca">
 <title>Marinoca Fome Fome</title>
 <meta name="claude:search" content="Marinoca Fome Fome é um jogo de arcade com dois modos: um labirinto onde a artista Marina coleta pingos de tinta fugindo do Prazo, do Crítico, do Bloqueio e da Traça, e um modo cobrinha em que as comidas formam um cortejo atrás dela. Comidas brasileiras com efeitos divertidos. Juntando 24 comidas numa partida, ou pegando a rara estrela roxa, ela conquista uma peruca roxa lisa. Trinta fases em cada modo, três dificuldades, on-line para até 8, feito para celular.">
 <style>
@@ -108,7 +111,14 @@ body.land #ovPeruca #cena{grid-row:span 4;width:min(40vw,calc(var(--h) * .8))}
 body.land #ovPausa>div,body.land #ovOpc>div{max-width:660px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 body.land :is(#ovPausa,#ovOpc)>div>:is(h2,p){grid-column:1/-1}
 .ij-b{top:calc(6px + env(safe-area-inset-top))!important}
+/* iPhone: controles longe das bordas, onde o Safari reconhece os gestos de voltar e de trocar de app */
+html.ios body:not(.land) :is(#pad,#moj .pad){padding-bottom:22px}
+html.ios body:not(.land) :is(.pesq,*) #pad{padding-left:36px;padding-right:36px}
+html.ios body.land #app{grid-template-columns:minmax(0,1fr) calc(var(--dpl) + 40px)}
+html.ios body.land.pesq #app{grid-template-columns:calc(var(--dpl) + 40px) minmax(0,1fr)}
+html.ios body.land #pad{padding-left:20px;padding-right:20px}
 </style>
+<script>if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('ios')</script>
 </head>
 <body>
 <div id="app">
@@ -746,7 +756,10 @@ let ultToque=0;document.addEventListener('touchend',e=>{const a=Date.now();if(a-
 /* voltar do aparelho no meio da partida não sai do jogo: pausa e deixa a pessoa escolher */
 let guardado=false;
 function prende(){if(!guardado){try{history.pushState({marinoca:1},'');guardado=true}catch(e){}}}
-addEventListener('popstate',()=>{if(!guardado)return;guardado=false;if(G&&!G.acabou){prende();if(!aberto())pausa()}});
+let fraco=false;
+addEventListener('popstate',()=>{if(!guardado)return;guardado=false;if(G&&!G.acabou){prende();fraco=true;if(!aberto())pausa()}});
+/* o Safari e o Chrome ignoram entrada de histórico criada sem toque: renova a proteção no toque seguinte */
+document.addEventListener('touchend',()=>{if(G&&!G.acabou&&(fraco||!guardado)){guardado=false;prende();fraco=false}},{capture:true,passive:true});
 addEventListener('beforeunload',e=>{if(jogando()&&G.estado==='jogando'){e.preventDefault();e.returnValue=''}});
 const volta0=()=>{if(window.scrollX||window.scrollY)scrollTo(0,0)};
 addEventListener('scroll',volta0,{passive:true});if(window.visualViewport)visualViewport.addEventListener('scroll',volta0);
