@@ -411,13 +411,17 @@
 
   function carregar(n) {
     if (!falas[n]) {
-      falas[n] = fetch(base + 'fala_' + (n < 10 ? '0' : '') + n + '.mp3')
+      falas[n] = fetch(base + arquivo(n) + '.mp3')
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(function (a) { return new Promise(function (ok, erro) { ctx.decodeAudioData(a, ok, erro); }); });
       falas[n].catch(function () { delete falas[n]; });
     }
     return falas[n];
   }
+
+  function arquivo(n) { return typeof n === 'string' ? 'g_' + n : 'fala_' + (n < 10 ? '0' : '') + n; }
+  // falas curtas do balão (chaves do objeto FALAS da prova)
+  var CHAVES = /^(ini1|ini9|mais|grande|eu|sono|cheiro|exibido|galinha|ups|chao|cheira|pesa|molhada)$/;
 
   function falaAto(n) {
     return new Promise(function (pronto) {
@@ -432,8 +436,8 @@
       // garantia: mesmo sem áudio (bloqueado, sem arquivo) o jogo segue; o tempo não conta durante a pausa
       var relogio = setInterval(function () { if (!pausado && !document.hidden && (espera += 0.25) > limite) acabar(); }, 250);
       try {
-        n = Math.round(n);
-        if (!(n >= 1 && n <= 20)) return acabar();
+        if (typeof n !== 'string') { n = Math.round(n); if (!(n >= 1 && n <= 20)) return acabar(); }
+        else if (!CHAVES.test(n)) return acabar();
         if (falaAtual) falaAtual();
         falaAtual = acabar;
         init(); criar();
@@ -474,6 +478,7 @@
       return volumes[qual];
     }),
     falaAto: falaAto,
+    fala: function (chave) { return falaAto(String(chave)); },
     /* usado só pelos testes de medição */
     _teste: { R: R, I: I, F: F, SR: SR, Motor: Motor, sintetizar: sintetizar, volumes: volumes, estado: function () { return ctx && ctx.state; } }
   };
