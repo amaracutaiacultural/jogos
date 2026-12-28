@@ -128,6 +128,7 @@ body.land #pad svg{width:26px;height:26px}
 </style>
 <div id="ov"><div class="card" id="card"></div></div>
 
+<script src="compartilhar.js"></script>
 <script src="comum.js" data-jogo="Edgar Aventureiro"></script>
 <script src="edgar-fases/fase-21.js"></script>
 <script src="edgar-fases/fase-22.js"></script>
@@ -419,6 +420,7 @@ function openDoor(w){if(w.open)return;w.open=1;shake=4;snd(200,.25,'square',.05,
 function newP(x){return{x,y:GY-50,oy:GY-50,w:28,h:18,vx:0,vy:0,on:0,face:1,hp:3+xh,kl:0,tcd:0,inv:60,pd:0,pdT:0,cd:0,co:0,jb:0,dj:0,spin:0,safe:x,lp:null,sq:1,run:0,ox:x,air:airMax(),sc:0,tb:0}}
 
 function startLevel(){
+  window.PiscaShare&&PiscaShare.fechar();
   build();
   const L=LV[li];
   for(const q of cps)if(cp>=q.x)q.hit=1;
@@ -514,7 +516,9 @@ function rcGo(n){RC.n=Math.max(1,Math.min(LV.length,n));RC.fin=0;for(const k in 
   li=0;cp=0;cpScore=score=0;cpKids=kids=0;eaten=0;xh=0;edgL=-1;startLevel();mode='count';RC.st='count';RC.cd=Date.now()+3300}
 function rcLeg(){if(li+1>=RC.n){RC.fin=Date.now()-RC.t0;RC.st='done';
     show('Chegou!','<div id="rcT"></div>',RC.host?'Nova largada':'Sair da corrida',()=>{if(!RC.host){location.reload();return}rcSend({t:'go',rn:RC.n});rcGo(RC.n)});
-    if(RC.host){const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Sair da corrida';b.addEventListener('click',()=>location.reload());card.appendChild(b)}rcTick()}
+    if(RC.host){const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Sair da corrida';b.addEventListener('click',()=>location.reload());card.appendChild(b)}rcTick();
+    if(window.PiscaShare&&PiscaShare.aoTerminar){const d=rcCartao();d.imagem=quadroImg();d.em=slotCartao();PiscaShare.aoTerminar(d);
+      PiscaShare.botao(slotCartao(),rcCartao,{texto:'Compartilhar ranking atual'})}}
   else{li++;cp=0;cpScore=score;cpKids=kids;startLevel()}}
 function rcMenu(){let nm='';try{nm=localStorage.getItem('edgarNome')||''}catch(e){}
   show('Corrida online','<p>Todo mundo larga junto na fase 1 e ganha quem chegar primeiro. Dá para ver onde cada um está, e no fim sai o ranking de chegada e de quem pegou mais coisas.</p><input id="rcName" maxlength="12" placeholder="Seu nome" autocomplete="off"><input id="rcCode" maxlength="4" placeholder="Código da sala (só para entrar)" autocomplete="off" autocapitalize="characters"><p id="rcE" class="pgt"></p>','Criar sala',()=>rcDo(1));
@@ -544,10 +548,24 @@ function levelDone(){
   const fl='<p style="opacity:.85">Filhotes nas costas do Edgar: '+kids+'</p>';
   if(li<LV.length-1){
     show(LV[li].sp?'Fase especial concluída!':'Fase concluída!','<p>'+LV[li].fim+'</p>'+prog(1)+fl+'<div class="sc">'+score+' pontos</div>','Próxima fase',()=>{li++;cp=0;cpScore=score;cpKids=kids;startLevel()});
+    cartaoFim(false);
   }else{
     show('Edgar venceu!','<p>'+(LV[li].final||'Lá no telhado, debaixo da lua, o Zé Roberto desistiu da briga, e o Catuaba deu aquela força. A casa agora é de todo mundo, e o bolo também. O Edgar'+(kids?' e os '+kids+' filhotes dormem':' dorme')+' de barriga cheia.')+'</p>'+fl+'<div class="sc">'+score+' pontos</div>','Jogar de novo',()=>{try{localStorage.removeItem('edgar3')}catch(e){}li=0;cp=0;cpScore=0;score=0;eaten=0;kids=0;cpKids=0;xh=0;edgL=-1;startLevel()});
+    cartaoFim(true);
   }
 }
+/* cartão do Pisca Pisca: fase vencida, jogo zerado e chegada da corrida */
+function quadroImg(){try{const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;o.getContext('2d').drawImage(cv,0,0);return o}catch(e){return null}}
+function slotCartao(){const d=document.createElement('div');card.appendChild(d);return d}
+function cartaoFim(zerou){if(!window.PiscaShare||!PiscaShare.aoTerminar)return;
+  const linhas=[['Fase',(li+1)+' de '+LV.length],['Filhotes',kids]];
+  if(letters.length)linhas.push(['Tampinhas',letters.filter(z=>z.got).length+' de '+letters.length]);
+  PiscaShare.aoTerminar({jogo:'Edgar Aventureiro',tipo:zerou?'vitoria':'conquista',titulo:zerou?'Edgar venceu!':(LV[li].n.split(': ')[1]||'Fase concluída'),
+    destaque:score+' pontos',linhas,imagem:quadroImg(),em:slotCartao()})}
+function rcCartao(){const all=rcAll(),meu=all.findIndex(q=>q.id===RC.id);
+  const rank=all.slice(0,10).map((q,i)=>({pos:i+1,nome:q.n||'Saruê',valor:q.fin?rcTime(q.fin):'Fase '+((q.li|0)+1),eu:q.id===RC.id}));
+  if(meu>9)rank[9]={pos:meu+1,nome:RC.name,valor:rcTime(RC.fin),eu:true};
+  return{jogo:'Edgar Aventureiro',tipo:meu===0?'vitoria':'ranking',titulo:meu===0?'Chegou primeiro!':'Corrida online',destaque:(meu+1)+'º lugar',apelido:RC.name,ranking:rank}}
 
 /* ---------- chefões ---------- */
 function spawnBoss(){
@@ -2415,6 +2433,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode===
   else for(const o of [SC,TC])for(const k in o)delete o[k]}); // cenários prontos podem sumir em segundo plano: refaz
 
 function title(){
+  window.PiscaShare&&PiscaShare.fechar();
   mode='title';
   const cont=li>0;
   show('EDGAR AVENTUREIRO',

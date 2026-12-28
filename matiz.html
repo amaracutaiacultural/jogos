@@ -230,7 +230,7 @@ let myKey=sget('matiz-key');if(!myKey){myKey=rid();sset('matiz-key',myKey)}
 const me={name:st.get('matiz-nome')||st.get('miragem-nome')||'',color:Math.min(PCOL.length-1,+(st.get('matiz-cor')||0)||0)};
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-function screen(id){if(id==='sLobby'||id==='sGame')setTimeout(()=>wake(),0);for(const s of ['sHome','sLobby','sGame','sEnd'])$(s).hidden=s!==id;if(id!=='sGame')$('bar').hidden=true;window.scrollTo(0,0)}
+function screen(id){if(id!=='sEnd'){piscaFeito=false;window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar()}if(id==='sLobby'||id==='sGame')setTimeout(()=>wake(),0);for(const s of ['sHome','sLobby','sGame','sEnd'])$(s).hidden=s!==id;if(id!=='sGame')$('bar').hidden=true;window.scrollTo(0,0)}
 function err(id,m){$(id).textContent=m||''}
 
 /* ---------- cores do tabuleiro (OKLCH, dentro do sRGB) ---------- */
@@ -575,6 +575,16 @@ function paintEnd(){
  $('eWhy').textContent=V.why||'';
  $('ePod').innerHTML=ps.map(p=>`<div class="pl"><span class="pos">${ps.findIndex(q=>q.score===p.score)+1}</span>${av(p)}<span>${esc(p.name)}${p.key===myKey?' (você)':''}</span><em>${p.score}</em></div>`).join('');
  const amHost=V.hostKey===myKey;$('bAgain').hidden=!amHost;$('eWait').hidden=amHost;
+ piscaFim(ps);
+}
+/* cartão do Pisca Pisca: uma vez por partida; screen() libera para a próxima */
+var piscaFeito=false;
+function piscaFim(ps){
+ if(piscaFeito||!window.PiscaShare||!PiscaShare.aoTerminar)return;piscaFeito=true;
+ const pos=p=>ps.findIndex(q=>q.score===p.score)+1,eu=ps.find(p=>p.key===myKey),venci=!!eu&&eu.score===ps[0].score;
+ PiscaShare.aoTerminar({jogo:'Matiz',tipo:venci?'vitoria':'ranking',titulo:$('eTitle').textContent,destaque:eu?pos(eu)+'º lugar':undefined,apelido:eu?eu.name:undefined,
+  ranking:ps.slice(0,10).map(p=>({pos:pos(p),nome:p.name,valor:p.score+' pts',eu:p.key===myKey})),capa:'capa-matiz.webp',cores:{fundo:'#121014',tinta:'#f5f2f7',realce:'#ff4f8b'},
+  legenda:venci?'Venci no Matiz com '+eu.score+' pontos':'Placar final do Matiz'});
 }
 $('bAgain').onclick=()=>send({t:'again'});
 
@@ -701,6 +711,7 @@ function wire(){
 }
 window.addEventListener('beforeunload',e=>{if(host&&V&&V.phase!=='lobby'&&V.phase!=='end'){e.preventDefault();e.returnValue=''}});
 </script>
+<script src="compartilhar.js" defer></script>
 <script src="pausa.js"></script>
 <script>
 window.Pausa&&Pausa({

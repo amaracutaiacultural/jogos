@@ -119,7 +119,7 @@ function perigos(L){
 // ponto salvo nunca cai dentro de um buraco
 function chaoFirme(x){for(let i=0;i<12;i++){const h=[...holes,...esp,...molas.map(m=>[m-20,m+20]),...prensas.map(q=>[q.x-30,q.x+30])].find(h=>x>h[0]-14&&x<h[1]+14);if(!h)break;x=h[0]-40}return x}
 function load(i,keep){
- level=i;const L=LEVELS[i];items=[];foes=[];shots=[];bad=[];pops=[];plats=[];holes=[];movs=[];esp=[];molas=[];prensas=[];estal=[];esteiras=[];raios=[];troncos=[];boss=null;cam=0;T=0;
+ window.PiscaShare&&PiscaShare.fechar();level=i;const L=LEVELS[i];items=[];foes=[];shots=[];bad=[];pops=[];plats=[];holes=[];movs=[];esp=[];molas=[];prensas=[];estal=[];esteiras=[];raios=[];troncos=[];boss=null;cam=0;T=0;
  if(i>salva){salva=i;try{localStorage.setItem('capi_fase',i)}catch(_){}}
  if(!keep)checkpoint=null;
  cafe=0;cafePend=false;grito=0;festa=0;
@@ -144,7 +144,7 @@ function act(k,repetido){
  if(state==='title'){somLiga();score=0;energy=12;load(k==='l'?0:salva);beep(520,.15);return}
  if(state==='over'){if(T>40){energy=12;score=Math.floor(score/2);load(level,true)}return}
  if(state==='next'){if(T>40){energy=Math.min(12,energy+6);load(level+1)}return}
- if(state==='win'){if(T>60){state='title'}return}
+ if(state==='win'){if(T>60){state='title';window.PiscaShare&&PiscaShare.fechar()}return}
  if(cafe>0)return;
  if(k==='j'&&!repetido&&LEVELS[level].type==='run'&&P.jumps>=2&&festa>=8&&!P.on){festa=0;grito=70;P.quad=45;P.vy=-7;
   for(const f of foes)if(Math.abs(f.x-P.x)<W*.6){f.dead=1;score+=100;pop(f.x,(f.yy||f.y)-20,'XÔ!')}bad=[];foes=foes.filter(f=>!f.dead);beep(523,.3,'square',.06,1046);return}
@@ -152,7 +152,14 @@ function act(k,repetido){
 }
 function pop(x,y,t){pops.push({x,y,t,l:40})}
 function hurt(n=2){if(P.inv>0)return;energy-=n;P.inv=75;beep(160,.25,'sawtooth',.07,60);if(energy<=0){energy=0;end('over')}}
-function end(s){state=s;T=0;if(s==='win'){salva=0;try{localStorage.removeItem('capi_fase')}catch(_){}}if(score>best){best=score;try{localStorage.setItem('capi_best',best)}catch(_){}}}
+function end(s){const novo=score>best;state=s;T=0;if(s==='win'){salva=0;try{localStorage.removeItem('capi_fase')}catch(_){}}if(score>best){best=score;try{localStorage.setItem('capi_best',best)}catch(_){}}cartaoFim(s,novo)}
+/* cartão do Pisca Pisca: fim de fase, vitória e fim de energia, com o último quadro do jogo ampliado sem borrar */
+function cartaoFim(s,novo){if(!window.PiscaShare||!PiscaShare.aoTerminar||!score&&s==='over')return;
+ let img=null;try{const sh=Math.min(NH,Math.round(NW*.85)),sy=Math.max(0,Math.min(NH-sh,Math.round((GY+OY)*9/16-sh*.82))),k=Math.max(1,Math.floor(1100/NW));img=document.createElement('canvas');img.width=NW*k;img.height=sh*k;const x=img.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(cv,0,sy,NW,sh,0,0,img.width,img.height)}catch(e){img=null}
+ const fase=LEVELS[level].n.split(' · '),num=(level+1)+' de '+LEVELS.length;
+ PiscaShare.aoTerminar({jogo:'Caipivara',tipo:s==='win'?'vitoria':s==='next'?'conquista':novo?'recorde':'card',
+  titulo:s==='win'?'Você venceu!':s==='next'?'Fase concluída!':novo?'Novo recorde!':'Acabou a energia',destaque:score+' pontos',
+  linhas:[['Fase',num],['Lugar',fase[1]||fase[0]],['Recorde',best]],imagem:img,canto:'topo'})}
 const hit=(ax,ay,bx,by,rx,ry)=>Math.abs(ax-bx)<rx&&Math.abs(ay-by)<ry;
 
 function step(){
@@ -231,6 +238,7 @@ let last=0,acc=0,parado=false;
 function loop(t){if(!parado)acc+=Math.min(100,t-last);last=t;while(acc>=16.67){step();acc-=16.67}document.body.classList.toggle('inicio',state==='title');document.body.classList.toggle('novo',!salva);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
+<script src="compartilhar.js"></script>
 <script src="pausa.js"></script>
 <script>
 window.Pausa&&Pausa({
@@ -238,7 +246,7 @@ window.Pausa&&Pausa({
  pausar:()=>{parado=true;somParado=true;for(const k in key)key[k]=0;ac&&ac.suspend()},
  continuar:()=>{parado=false;somParado=false;acc=0;ac&&ac.resume()},
  reiniciar:()=>{energy=12;load(level)},
- sair:()=>{state='title'},
+ sair:()=>{state='title';window.PiscaShare&&PiscaShare.fechar()},
  extras:[{rotulo:()=>'Música: '+NOMES[volMus],fn:()=>somVolume('mus')},{rotulo:()=>'Sons: '+NOMES[volFx],fn:()=>somVolume('fx')},{rotulo:()=>'Tremores e flashes: '+(leve?'reduzidos':'normais'),fn:()=>{leve=!leve;try{localStorage.setItem('capi_leve',leve?1:0)}catch(_){}draw()}}]
 });
 </script>

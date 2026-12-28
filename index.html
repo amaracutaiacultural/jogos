@@ -385,14 +385,24 @@ monta();
 </script>
 <script>/* o GitHub guarda a página por 10 minutos no celular: se já saiu versão nova, baixa e recarrega sozinho */
 (()=>{if(window.AndroidSalao||!window.fetch)return;
-const arqs=[location.pathname,'comum.js','ideias.js','salao.js'];
+const arqs=[location.pathname,'comum.js','ideias.js','compartilhar.js','salao.js'];
 const marca=modo=>Promise.all(arqs.map(a=>fetch(a,{cache:modo}).then(r=>{if(!r.ok)throw 0;return (r.headers.get('etag')||r.headers.get('last-modified')||'').replace('W/','')}))).then(x=>x.join('|'));
 let usada='';
 const confere=async()=>{try{if(navigator.onLine===false)return;if(!usada)usada=await marca('force-cache');const nova=await marca('no-cache');
  if(nova===usada||sessionStorage.getItem('salao_versao')===nova||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName))return;
  sessionStorage.setItem('salao_versao',nova);location.reload()}catch(e){}};
 addEventListener('load',confere);document.addEventListener('visibilitychange',()=>{if(!document.hidden)confere()})})()</script>
+<script>/* só no app Android: mostra "Atualizar" quando sai um app novo (os jogos em si já chegam sozinhos) */
+(()=>{const app=window.AndroidSalao;if(!app||!window.fetch)return;
+const tem=typeof app.versao==='function'?app.versao():2;
+fetch('salao-app.json',{cache:'no-cache'}).then(r=>r.json()).then(n=>{if(!(n.versao>tem))return;
+ const q=document.createElement('div'),t=document.createElement('span'),a=document.createElement('a');
+ q.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:14px;background:#f2cb58;color:#302039;font-weight:700';
+ t.style.flex='1';t.textContent=n.novidades||'Tem versão nova do app.';
+ a.href='Salao-de-Jogos.apk?v='+Number(n.versao);a.textContent='Atualizar';a.style.cssText='padding:10px 16px;border-radius:10px;background:#302039;color:#fff1db;text-decoration:none';
+ q.append(t,a);const m=document.querySelector('main');m.insertBefore(q,m.querySelector('header'))}).catch(()=>{})})()</script>
 <script src="comum.js" data-trava="Pisca Games"></script>
 <script src="ideias.js"></script>
+<script src="compartilhar.js"></script>
 <script src="salao.js"></script>
 </body></html>

@@ -216,6 +216,7 @@ html.ios body.land #pad{padding-left:20px;padding-right:20px}
  <h2 id="perTit">Transformação!</h2>
  <div class="fala" id="perFala" hidden></div>
  <p>Peruca roxa: pontos em dobro, +1 vida, escudo contra um tropeço e, no labirinto, passo mais leve e inspiração mais longa.</p>
+ <div id="perShare"></div>
  <button type="button" class="ouro" id="bPeruca" disabled>Arrasar!</button>
 </div></div>
 
@@ -224,6 +225,7 @@ html.ios body.land #pad{padding-left:20px;padding-right:20px}
  <div class="grande" id="fasePts">0</div>
  <div class="fala" id="faseFala" hidden></div>
  <p id="faseTxt"></p>
+ <div id="faseShare"></div>
  <button type="button" class="ouro" id="bProx">Próxima fase</button>
  <button type="button" id="bFaseMenu">Menu</button>
 </div></div>
@@ -233,6 +235,7 @@ html.ios body.land #pad{padding-left:20px;padding-right:20px}
  <div class="grande" id="fimPts">0</div>
  <div class="fala" id="fimFala" hidden></div>
  <p id="fimTxt"></p>
+ <div id="fimShare"></div>
  <button type="button" class="ouro" id="bDeNovo">Jogar de novo</button>
  <button type="button" id="bFimMenu">Menu</button>
 </div></div>
@@ -651,6 +654,7 @@ function comeca(modo,dif,fase,cont){
  DB.modo=modo;DB.dif=dif;iniciaFase()}
 function guarda(){if(G&&!G.acabou){DB.run={modo:G.modo,dif:G.dif,fase:G.fase,pontos:G.pontosIni,vidas:G.vidas,peruca:G.peruca,petiscos:G.petiscos};salva()}}
 function iniciaFase(){
+ window.PiscaShare&&PiscaShare.fechar();
  const g=G,D=DIFS[g.dif];g.pontosIni=g.pontos;g.cen=fase2cen(g.fase);g.forca=0;g.combo=0;g.invul=0;g.estado='pronto';g.efeitos=[];g.escudo=g.peruca?1:0;g.estrela=null;g.estrelaSaiu=false;g.nomeAte=0;zeraEfeitos(g);$('nome').hidden=true;
  if(g.modo==='lab')faseLab(g,D);else faseCob(g,D);
  monta();if(g.modo==='cob')g.item=novoItem();
@@ -687,7 +691,7 @@ function hud(){const g=G;if(!g)return;$('hFase').textContent=g.fase+'/'+MAXFASE;
 /* juntou as comidas: a peruca chega (espera a dancinha e outras telas acabarem) */
 function premio(){const g=G;if(g.peruca||g.petiscos<MARCO_PERUCA||g.danca>0||g.estado!=='jogando')return false;
  g.estado='pronto';if(g.modo==='lab'){g.eu.anda=false;g.eu.t=0;g.eu.quer=null}else{g.fila=[];g.antes=g.cobra.map(p=>p.slice());g.acum=0}
- g.invul=2;aviso('Conquistou a peruca!','deslize para continuar');transforma();return true}
+ g.invul=2;aviso('Conquistou a peruca!','deslize para continuar');transforma();cartaoPeruca();return true}
 
 /* ---------- transformação ---------- */
 let cena=null;
@@ -858,6 +862,12 @@ function passoCob(){
   if(op.length)t.p=op[Math.floor(Math.random()*op.length)]}}
 
 /* ---------- fim de fase e de jogo ---------- */
+/* cartão do Pisca Pisca: cópia do mapa no instante do resultado */
+function cartao(d){if(window.PiscaShare&&PiscaShare.aoTerminar)PiscaShare.aoTerminar(Object.assign({jogo:'Marinoca Fome Fome'},d))}
+function foto(){try{const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;o.getContext('2d').drawImage(cv,0,0);return o}catch(e){return null}}
+const linhasPartida=g=>[['Modo',g.modo==='lab'?'Labirinto':'Cobrinha'],['Dificuldade',DIFS[g.dif].nome],['Fase',g.fase+' de '+MAXFASE],['Lugar',g.nomeFase]];
+function cartaoPeruca(){const g=G,o=document.createElement('canvas');o.width=o.height=560;marina(o.getContext('2d'),280,300,520,{peruca:true,t:0});
+ cartao({tipo:'conquista',titulo:'Peruca roxa!',destaque:'Marina transformada',linhas:linhasPartida(g),imagem:o,em:$('perShare')})}
 const chaveRec=()=>G.modo+G.dif;
 function recorde(){const k=chaveRec();if(G.pontos>(DB.rec[k]||0)){DB.rec[k]=G.pontos;return true}return false}
 function venceFase(){
@@ -867,12 +877,14 @@ function venceFase(){
  DB.run={modo:g.modo,dif:g.dif,fase:g.fase+1,pontos:g.pontos,vidas:g.vidas,peruca:g.peruca,petiscos:g.petiscos};salva();
  aviso('');$('faseTit').textContent=`Fase ${g.fase} concluída!`;$('fasePts').textContent=g.pontos.toLocaleString('pt-BR');
  $('faseTxt').textContent=`Próxima parada: ${FASES[g.fase][0]}.`+(g.peruca?'':g.petiscos>=MARCO_PERUCA?' A peruca roxa já é dela!':` Faltam ${MARCO_PERUCA-g.petiscos} comidas para a peruca roxa.`);
- mostra('ovFase');fala('e-aceita',true,'faseFala')}
+ mostra('ovFase');fala('e-aceita',true,'faseFala');
+ cartao({tipo:'conquista',titulo:`Fase ${g.fase} concluída!`,destaque:g.pontos.toLocaleString('pt-BR')+' pontos',linhas:linhasPartida(g),imagem:foto(),em:$('faseShare')})}
 function fimDeJogo(venceu){
  const g=G;g.estado='fim';g.acabou=true;const novo=recorde();DB.run=null;salva();aviso('');
  $('fim').dataset.v=venceu?'1':'0';$('fimTit').textContent=venceu?'Exposição completa!':'Fim de jogo';$('fimPts').textContent=g.pontos.toLocaleString('pt-BR');
  $('fimTxt').textContent=(venceu?`A Marina expôs as ${MAXFASE} fases na dificuldade ${DIFS[g.dif].nome}. `:`Você chegou à fase ${g.fase} (${g.nomeFase}). `)+(novo?'Novo recorde!':`Recorde: ${(DB.rec[chaveRec()]||0).toLocaleString('pt-BR')}.`);
- if(venceu)som('peruca');mostra('fim');fala(venceu?'babado':novo?'to-gag':'to-passada',true,'fimFala')}
+ if(venceu)som('peruca');mostra('fim');fala(venceu?'babado':novo?'to-gag':'to-passada',true,'fimFala');
+ if(g.pontos)cartao({tipo:venceu?'vitoria':novo?'recorde':'card',titulo:venceu?'Exposição completa!':novo?'Novo recorde!':'Fim de jogo',destaque:g.pontos.toLocaleString('pt-BR')+' pontos',linhas:linhasPartida(g),imagem:foto(),em:$('fimShare')})}
 
 /* ---------- tela ---------- */
 /* em pé o mapa ocupa a largura toda: o direcional cede espaço e, se ainda faltar altura, as casas achatam um pouco (até 20%) em vez de o mapa encolher */
@@ -997,7 +1009,7 @@ function quadro(agora){
 function pausa(){if(!G||G.acabou||aberto())return;pausado=true;mostra('ovPausa')}
 function continua(){pausado=false;mostra(null);desenha()}
 function menu(){
- G=null;pausado=false;cena=null;mostra('ovMenu');
+ window.PiscaShare&&PiscaShare.fechar();G=null;pausado=false;cena=null;mostra('ovMenu');
  const m=DB.modo,livre=DB.livre[m];faseSel=Math.min(Math.max(1,faseSel||livre),livre);
  $('segModo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
  $('segDif').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===DB.dif));
@@ -1037,7 +1049,7 @@ let deVozes='ovOpc';
 for(const k in BORDOES){const b=document.createElement('button');b.type='button';b.textContent='▶ '+BORDOES[k];b.dataset.voz=k;b.onclick=()=>{audio();voz(k,true)};$('listaVozes').appendChild(b)}
 $('bVozes').onclick=()=>{deVozes='ovOpc';mostra('ovVozes')};$('bVozes2').onclick=()=>{deVozes='ovTut';mostra('ovVozes')};$('bVozOk').onclick=()=>{calaVoz();mostra(deVozes)};
 ligaBotaoSom($('bSom'));$('bPausa').onclick=pausa;$('bVoltar').onclick=continua;$('bSair').onclick=()=>{guarda();menu()};
-$('bPeruca').onclick=()=>{cena=null;mostra(null);desenha()};
+$('bPeruca').onclick=()=>{window.PiscaShare&&PiscaShare.fechar();cena=null;mostra(null);desenha()};
 $('bProx').onclick=()=>{G.fase++;iniciaFase()};$('bFaseMenu').onclick=menu;
 $('bDeNovo').onclick=()=>comeca(G.modo,G.dif,1);$('bFimMenu').onclick=menu;
 addEventListener('pointerdown',audio,{capture:true});
@@ -1052,6 +1064,7 @@ setInterval(()=>{if($('ovMenu').hidden)return;const t=performance.now()/1000,p=M
 if(!DB.tut){volta='ovMenu';mostra('ovTut')}
 requestAnimationFrame(quadro);
 </script>
+<script src="compartilhar.js"></script>
 <script src="marinoca-arte.js"></script>
 <script src="marinoca-ui.js"></script>
 <script src="comum.js" data-jogo="Marinoca Fome Fome"></script>

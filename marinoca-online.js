@@ -136,7 +136,7 @@ function ouve(s) {
   s.on('gone', perdeu);
 }
 function lembra(v) { grava('sessionStorage', 'mf-sala', v ? JSON.stringify(v) : null); if (v) grava('localStorage', 'mf-sala', JSON.stringify(v)) }
-function zera() { eu = null; room = null; M = null; lembra(null); pedidos.textContent = ''; fimEl.hidden = true; clearInterval(pingT) }
+function zera() { window.PiscaShare&&PiscaShare.fechar(); eu = null; room = null; M = null; lembra(null); pedidos.textContent = ''; fimEl.hidden = true; clearInterval(pingT) }
 function perdeu(msg) { zera(); abre(); entrada('', msg) }
 function sair() { if (sock && sock.connected) sock.emit('leave', {}, () => {}); else if (sock) sock.disconnect(); zera() }
 
@@ -176,7 +176,7 @@ async function entraSala(cria, code, nk, msg, want) {
 function aoSala(r) {
   room = r; if (!eu) return;
   const eumesmo = r.members.find(m => m.id === r.you);
-  if (r.phase === 'lobby') { M = null; fimEl.hidden = true; sala() }
+  if (r.phase === 'lobby') { window.PiscaShare&&PiscaShare.fechar(); M = null; fimEl.hidden = true; sala() }
   else if (!M) { if (eumesmo && eumesmo.pede) tela([h('h2', null, 'Partida rolando'), h('p', null, 'Esperando quem criou a sala deixar você entrar…'), botaoSair()]); else if (eumesmo && eumesmo.idx < 0) tela([h('h2', null, 'Quase lá'), h('p', null, 'Você entra na próxima partida.'), botaoSair()]) }
   else if (r.phase === 'end') painelFim();
   /* pedidos de entrada, só para quem manda na sala */
@@ -218,6 +218,7 @@ const ponto = cor => { const i = h('i'); i.style.background = CORES[cor] || '#88
 const fundo = document.createElement('canvas');
 let TS = 20, deitado = false, escala = 1, medida = '';
 function aoComecar(d) {
+  if (!d.fim) window.PiscaShare&&PiscaShare.fechar();
   abre(); tl.hidden = true; fimEl.hidden = true; jogo.hidden = false; document.body.classList.add('jogando');
   const o = opcoes(); jogo.className = o.pad === 'esq' ? 'esq' : o.pad === 'dir' ? 'dir' : o.pad === 'nao' ? 'sempad' : '';
   M = { partida: d.partida, cfg: d.cfg, me: d.me, map: d.map, cores: d.cores, s: d.s, k: d.k, em: performance.now(), comeca: performance.now() + d.count, rtt: M ? M.rtt : 150, vis: [], vg: [], nham: {}, efeitos: [], quer: null, mandou: 0, fim: d.fim, ultFala: 0, T: 0 };
@@ -265,7 +266,17 @@ function painelFim() {
     h('ol', null, ...f.rank.map((i, n) => h('li', null, ponto(M.cores[i]), h('span', null, (n + 1) + 'º ' + s.ps[i].n + (i === M.me ? ' (você)' : '') + ' · ' + s.ps[i].pts.toLocaleString('pt-BR'))))),
     host && f.venceu && m === 'juntas' ? h('button', { type: 'button', class: 'ouro', onclick: () => sock.emit('start', { prox: true }) }, 'Próxima fase') : null,
     host ? h('button', { type: 'button', class: m === 'juntas' && f.venceu ? '' : 'ouro', onclick: () => sock.emit('start', {}) }, 'Jogar de novo') : h('p', null, 'Quem criou a sala escolhe o que vem agora.'),
-    host ? h('button', { type: 'button', onclick: () => sock.emit('sala', {}) }, 'Voltar para a sala') : null, botaoSair()));
+    host ? h('button', { type: 'button', onclick: () => sock.emit('sala', {}) }, 'Voltar para a sala') : null, M.cartao || (M.cartao = h('div')), botaoSair()));
+  cartaoFim(titulo, ganhei);
+}
+/* cartão do Pisca Pisca: uma vez por partida; o painel é redesenhado, por isso o mesmo slot volta para ele */
+function cartaoFim(titulo, ganhei) {
+  if (M.cartaoFeito || !window.PiscaShare || !window.PiscaShare.aoTerminar) return; M.cartaoFeito = true;
+  const f = M.fim, s = M.s; let img = null;
+  try { img = document.createElement('canvas'); img.width = cv.width; img.height = cv.height; img.getContext('2d').drawImage(cv, 0, 0) } catch (e) { img = null }
+  const rank = f.rank.map((i, n) => ({ pos: n + 1, nome: s.ps[i].n, valor: s.ps[i].pts.toLocaleString('pt-BR') + ' pts', eu: i === M.me }));
+  const meu = f.rank.indexOf(M.me), top = rank.slice(0, 10); if (meu > 9) top[9] = rank[meu];
+  window.PiscaShare.aoTerminar({ jogo: 'Marinoca Fome Fome', tipo: ganhei ? 'vitoria' : 'ranking', titulo, destaque: meu >= 0 ? (meu + 1) + 'º lugar' : '', apelido: meu >= 0 ? s.ps[M.me].n : undefined, ranking: top, imagem: img, id: M.partida + '-' + room.code, em: M.cartao });
 }
 function confirmaSaida() {
   if (!M) { sair(); return fecha() }

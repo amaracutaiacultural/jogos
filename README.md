@@ -48,3 +48,7 @@ Som e aviso no celular ficam em `comum.js` e `aviso-sw.js`. Funcionam com o Sal�
 
 ## Capas e descrições
 Cada jogo tem `capa-<nome>.webp` (600×360, ilustração própria) e a descrição no cartão em `index.html`. O tema visual está no bloco `<style id="tema">`.
+
+## Compartilhar no Pisca Pisca
+
+Todo jogo (inclusive os novos) cria a imagem do resultado com `compartilhar.js`: `PiscaShare.aoTerminar(dados)` no fim da partida e `PiscaShare.botao(el, dados)` no ranking. Nada é enviado sem o toque da pessoa.

@@ -180,6 +180,7 @@ header .score span{font-size:11px}
   <div class="big" id="ovScore">0</div>
   <p class="tag" id="ovBest"></p>
   <div class="stats" id="ovStats"></div>
+  <div id="ovShare" style="text-align:center"></div>
   <div class="row"><button class="btn alt" id="bToMenu">Menu</button><button class="btn" id="bAgain">Jogar de novo</button></div>
 </div></div>
 
@@ -198,6 +199,7 @@ header .score span{font-size:11px}
   <div class="row"><button class="btn" id="bHelpOk">Entendi</button></div>
 </div></div>
 
+<script src="compartilhar.js"></script>
 <script src="pausa.js"></script>
 <script>
 {
@@ -355,7 +357,7 @@ function festa(){
 /* ---------- partida ---------- */
 function newGame(mode){
   const daily=mode==='diario';
-  limparFx();S={mode,seed:daily?hashStr('empilha'+todayStr()):(Math.random()*2**31)|0,day:daily?todayStr():null,
+  window.PiscaShare&&PiscaShare.fechar();limparFx();S={mode,seed:daily?hashStr('empilha'+todayStr()):(Math.random()*2**31)|0,day:daily?todayStr():null,
     board:Array(CELLS).fill(0),tray:[],left:mode==='curto'?40:Infinity,time:mode==='tempo'?120:null,
     score:0,combo:0,chain:0,ring:-1,lastPts:0,hand:[],more:2,undos:3,pend:null,pendRing:false,sel:null,
     matches:0,maxChain:0,bestMove:0,placed:0,over:false};
@@ -460,8 +462,21 @@ function endGame(why){
   $('ovBest').textContent=rec&&S.score>0?'Novo recorde no '+MODES[S.mode].n+'!':'Recorde no '+MODES[S.mode].n+': '+fmt(prev);
   $('ovStats').innerHTML=[['Junções',S.matches],['Maior cadeia',S.maxChain],['Melhor jogada',fmt(S.bestMove)],['Fichas colocadas',S.placed]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
   save();render();showOv('ovOver');
+  cartaoFim(why,novo,fmt(rec?S.score:prev));
   if(novo){[523,659,784,1047,784,1047].forEach((f,n)=>beep(f,.22,'triangle',.08,n*.11));festa()}else{beep(330,.3);beep(262,.45,'triangle',.08,.2)}
 }
+/* cartão do Pisca Pisca: desenha o tabuleiro como ficou */
+function tabuleiroImg(){const c=document.createElement('canvas');c.width=c.height=720;const g=c.getContext('2d'),p=720/N;
+  g.fillStyle='#3a0b18';g.fillRect(0,0,720,720);g.textAlign='center';g.textBaseline='middle';
+  S.board.forEach((v,i)=>{const x=(i%N+.5)*p,y=(Math.floor(i/N)+.5)*p,r=p*.44,bola=(rr,cor)=>{g.beginPath();g.arc(x,y,rr,0,7);g.fillStyle=cor;g.fill()};
+    bola(r,'#00000045');if(!v)return;const[cor,tx]=v===-1?['#3a3a3a','#999']:COL[v];bola(r,cor);
+    g.strokeStyle='#ffffffcc';g.lineWidth=r*.2;g.setLineDash([r*.19,r*.52]);g.beginPath();g.arc(x,y,r*.88,0,7);g.stroke();g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.arc(x,y,r*.66,0,7);g.stroke();g.setLineDash([]);
+    g.fillStyle=tx;g.font='800 '+Math.round(r*.85)+'px "Baloo 2",system-ui,sans-serif';g.fillText(v===-1?'X':v,x,y+r*.05)});
+  return c}
+function cartaoFim(why,novo,recorde){if(!window.PiscaShare||!PiscaShare.aoTerminar||!S.score)return;
+  PiscaShare.aoTerminar({jogo:'Empilha',tipo:novo?'recorde':'card',titulo:novo?'Novo recorde!':why,destaque:fmt(S.score)+' pontos',
+    linhas:[['Modo',MODES[S.mode].n],['Recorde',recorde],['Junções',S.matches],['Maior cadeia',S.maxChain],['Melhor jogada',fmt(S.bestMove)],['Fichas colocadas',S.placed]],
+    imagem:tabuleiroImg(),em:$('ovShare')})}
 function undo(){
   if(!S.undos||!hist.length)return;
   const u=S.undos-1,t=S.time;

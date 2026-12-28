@@ -226,6 +226,11 @@ async function perfil(uid,nomeDe,alvo){
  if(total){const t=el('div',{className:'numeros tempo'});[[horas(total),'no total'],[nomeJogo(jogados[0][0]),'mais jogado · '+horas(jogados[0][1])]].forEach(([n,r])=>{const d=el('div');d.append(el('b',null,n),el('small',null,r));t.append(d)});corpo.append(t)}
  else corpo.append(el('div',{className:'vazio'},'Ainda sem tempo contado.'));
  corpo.append(el('div',{className:'dica'},'Contado desde '+COMECO+'. O que foi jogado antes não aparece.'));
+ /* cartão do perfil: só o meu, e só quando já tem o que mostrar */
+ if(eu&&(t.p||total)){const comp=el('div',{className:'comp'});numeros.after(comp);
+  compartilhar(comp,{jogo:'Pisca Games',tipo:'card',titulo:'Meu perfil',apelido:quem,destaque:pos?pos+'º no geral':'',imagem:fotoOk(p.foto)?p.foto:null,
+   linhas:[['Pontos',String(t.p+2*t.v)],['Partidas',String(t.p)],['Vitórias',String(t.v)],...(total?[['Tempo de jogo',horas(total)],['Mais jogado',nomeJogo(jogados[0][0])]]:[])],
+   legenda:'Meu perfil no Pisca Games.'},'Compartilhar meu cartão')}
  corpo.append(el('h4',null,'Em cada jogo'));
  const n2=v=>Number(v||0).toLocaleString('pt-BR');let algum=false;
  const minDe=new Map(jogados);
@@ -263,7 +268,7 @@ document.head.append(el('style',null,`
 .rk .linha .q{flex:1;min-width:0}.rk .linha .q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .linha .q small{opacity:.7;font-size:12px}
 .rk .linha .t{font-weight:800;font-size:16px;white-space:nowrap}.rk .eu{outline:2px solid #00a99d;background:#00a99d26}
 .rk .turma{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rk .turma button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #8886;background:none;color:inherit;font:600 14px system-ui;cursor:pointer}.rk .turma button[aria-pressed=true]{background:#ffe14d;border-color:#ffe14d;color:#141021}.rk .chips.periodos{padding-bottom:0;gap:6px}.rk .chips.periodos[hidden]{display:none}.rk .chips.periodos button{flex:1 0 auto;padding:0 8px}.rk .chips.modos{padding-bottom:0}.rk .chips.modos button{flex:1}.rk .numeros.tempo{grid-template-columns:1fr 1fr;margin-top:4px}.rk .numeros.tempo b{overflow-wrap:anywhere;font-size:18px}
-.rk h4{margin:16px 0 4px;font-size:15px}.rk .dica{margin-top:14px;text-align:center;opacity:.65;font-size:12px}.rk .vazio{text-align:center;padding:26px 8px;opacity:.8}`));
+.rk .comp{display:flex;justify-content:center}.rk h4{margin:16px 0 4px;font-size:15px}.rk .dica{margin-top:14px;text-align:center;opacity:.65;font-size:12px}.rk .vazio{text-align:center;padding:26px 8px;opacity:.8}`));
 document.head.append(el('style',null,`
 .conta button,.online button,.chat button,.rk button,.av button{touch-action:manipulation}
 .conta>button{margin:4px 3px;border-radius:12px!important;min-height:44px}
@@ -328,6 +333,10 @@ function linha(i,a,valor,detalhe){const souEu=user&&a.uid===user.uid,l=el('div',
  q.append(el('b',null,a.nome+(souEu?' (você)':'')));if(detalhe)q.append(el('small',null,detalhe));
  l.append(el('span',{className:'n'},i+1),bola(a.nome,a.uid),q,el('span',{className:'t'},valor));return abre(l,a.uid,a.nome)}
 const plural=(n,um,muitos)=>n+' '+(n===1?um:muitos);
+/* compartilhar (compartilhar.js): só com dados reais da tela; sem o script, o ranking segue igual */
+const compartilhar=(alvo,dados,texto)=>window.PiscaShare&&window.PiscaShare.botao(alvo,dados,{texto});
+const noCartao=(todos,nomeDe,valor)=>{const um=(a,i)=>({pos:i+1,nome:nomeDe(a),valor:valor(a),eu:!!user&&a.uid===user.uid}),l=todos.slice(0,10).map(um),i=user?todos.findIndex(a=>a.uid===user.uid):-1;if(i>=10)l[9]=um(todos[i],i);return l};
+const cartaoRanking=(jogo,titulo,ranking)=>({jogo:jogo?nomeJogo(jogo):'Pisca Games',tipo:'ranking',titulo,ranking,legenda:'Ranking '+(jogo?'de '+nomeJogo(jogo):'geral do Pisca Games')+': '+titulo.toLowerCase()+'.'});
 async function ranking(alvo){
  const f=el('div',{className:'rk pagina'}),c=el('div',{className:'cx'}),topo=el('header'),x=el('button',{type:'button',className:'x'},'✕'),chips=el('div',{className:'chips'}),corpo=el('div',{className:'corpo'});
  topo.append(el('strong',null,'Ranking'));c.append(topo,chips,corpo);f.append(c);alvo.replaceChildren(f);
@@ -346,6 +355,7 @@ async function ranking(alvo){
   const todos=[...t.values()].sort((a,b)=>b.min-a.min),o=todos.slice(0,30);
   if(!o.length){diz(periodo==='sempre'?'Ainda não há tempo contado aqui. A contagem começou agora: jogue e apareça.':'Ainda não há tempo contado neste período. Jogue e apareça.');return corpo.append(nota())}
   corpo.textContent='';const det=a=>escolha?'':'mais jogado: '+nomeJogo(porJogo(a.l)[0][0]),podio=el('div',{className:'podio'});
+  const comp=el('div',{className:'comp'});corpo.append(comp);compartilhar(comp,cartaoRanking(escolha,'Horas jogadas'+{hoje:' hoje',semana:' na semana',mes:' no mês',sempre:''}[periodo],noCartao(todos,a=>a.nome,a=>horas(a.min))),'Compartilhar ranking');
   [1,0,2].forEach(i=>{const a=o[i],d=el('div',{className:'lugar p'+(i+1)+(a&&user&&a.uid===user.uid?' eu':'')});
    if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,horas(a.min)),el('small',null,escolha?'':nomeJogo(porJogo(a.l)[0][0])),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]));abre(d,a.uid,a.nome)}podio.append(d)});
   corpo.append(podio);o.slice(3).forEach((a,i)=>corpo.append(linha(i+3,a,horas(a.min),det(a))));
@@ -359,12 +369,14 @@ async function ranking(alvo){
   [['lucro','💰 Maior lucro numa noite',v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['publico','👥 Maior público',v=>v+' pessoas'],['sat','😊 Melhor satisfação',v=>v+'%'],['noites','🌙 Casa mais antiga',v=>v+' noites']].forEach(([k,t,fmt])=>{
    corpo.append(el('h4',null,t));const o=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10);
    o.forEach((d,i)=>corpo.append(linha(i,{uid:d.uid,nome:apelidos[d.uid]||d.nome},fmt(d[k]))));
+   if(o.length){const comp=el('div',{className:'comp'}),titulo=t.replace(/^\S+\s/,'');corpo.append(comp);compartilhar(comp,cartaoRanking('maracutaia-tycoon',titulo,noCartao(l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]),d=>apelidos[d.uid]||d.nome,d=>fmt(d[k]))),'Compartilhar este ranking')}
    if(!o.length)corpo.append(el('div',{className:'dica'},'Ninguém ainda.'))})};
  const mostra=()=>{const t=new Map();dados.forEach(d=>{if(d.jogo==='perfil'||escolha&&d.jogo!==escolha)return;
    const a=t.get(d.uid)||{uid:d.uid,nome:apelidos[d.uid]||d.nome,p:0,v:0};a.p+=d.partidas;a.v+=d.vitorias;t.set(d.uid,a)});
   const todos=[...t.values()].map(a=>({...a,pts:a.p+2*a.v})).sort((a,b)=>b.pts-a.pts||b.v-a.v),o=todos.slice(0,30);
   if(!o.length)return diz('Ninguém pontuou aqui ainda. Que tal ser a primeira pessoa?');
   corpo.textContent='';const podio=el('div',{className:'podio'}),det=a=>plural(a.p,'partida','partidas')+' · '+plural(a.v,'vitória','vitórias');
+  const comp=el('div',{className:'comp'});corpo.append(comp);compartilhar(comp,cartaoRanking(escolha,'Pontos',noCartao(todos,a=>a.nome,a=>plural(a.pts,'pt','pts'))),'Compartilhar ranking');
   [1,0,2].forEach(i=>{const a=o[i],d=el('div',{className:'lugar p'+(i+1)+(a&&user&&a.uid===user.uid?' eu':'')});
    if(a){d.append(bola(a.nome,a.uid),el('b',null,a.nome),el('small',null,plural(a.pts,'ponto','pontos')),el('small',null,plural(a.v,'vitória','vitórias')),el('div',{className:'degrau'},['🥇','🥈','🥉'][i]));abre(d,a.uid,a.nome)}podio.append(d)});
   corpo.append(podio);o.slice(3).forEach((a,i)=>corpo.append(linha(i+3,a,plural(a.pts,'pt','pts'),det(a))));

@@ -565,6 +565,7 @@ window.MiragemCards={TOTAL,card,cardURL};
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="compartilhar.js" defer></script>
 <script src="pausa.js"></script>
 <script>
 'use strict';
@@ -613,7 +614,7 @@ function confetti(){const c=$('fx');if(!c||matchMedia('(prefers-reduced-motion:r
  const t0=performance.now();(function f(t){g.clearRect(0,0,W,H);const k=(t-t0)/1000;for(const p of P){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.max(0,1-k/4.5);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}if(k<4.5)requestAnimationFrame(f);else g.clearRect(0,0,W,H)})(t0)}
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-function screen(id){for(const s of ['sHome','sLobby','sGame','sEnd'])$(s).hidden=s!==id;if(id!=='sGame'){$('bar').hidden=true;closeZoom()}window.scrollTo(0,0)}
+function screen(id){if(id!=='sEnd'){piscaFeito=false;window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar()}for(const s of ['sHome','sLobby','sGame','sEnd'])$(s).hidden=s!==id;if(id!=='sGame'){$('bar').hidden=true;closeZoom()}window.scrollTo(0,0)}
 function err(id,m){$(id).textContent=m||''}
 
 setTimeout(loadArt,0);
@@ -966,6 +967,16 @@ function paintEnd(){
  $('eWhy').textContent=V.why||'';
  $('ePod').innerHTML=ps.map((p,i)=>`<div class="pl" style="--i:${i}"><span class="pos">${ps.findIndex(q=>q.score===p.score)+1}</span>${av(p)}<span>${esc(p.name)}${p.key===myKey?' (você)':''}</span><em>${p.score}</em></div>`).join('');
  const amHost=V.hostKey===myKey;$('bAgain').hidden=!amHost;$('eWait').hidden=amHost;
+ piscaFim(ps);
+}
+/* cartão do Pisca Pisca: uma vez por partida; screen() libera para a próxima */
+var piscaFeito=false;
+function piscaFim(ps){
+ if(piscaFeito||!window.PiscaShare||!PiscaShare.aoTerminar)return;piscaFeito=true;
+ const pos=p=>ps.findIndex(q=>q.score===p.score)+1,eu=ps.find(p=>p.key===myKey),venci=!!eu&&eu.score===ps[0].score;
+ PiscaShare.aoTerminar({jogo:'Miragem',tipo:venci?'vitoria':'ranking',titulo:$('eTitle').textContent,destaque:eu?pos(eu)+'º lugar':undefined,apelido:eu?eu.name:undefined,
+  ranking:ps.slice(0,10).map(p=>({pos:pos(p),nome:p.name,valor:p.score+' pts',eu:p.key===myKey})),capa:'capa-miragem.webp',cores:{fundo:'#140c18',tinta:'#f6ece6',realce:'#ff5b1f'},
+  legenda:venci?'Venci no Miragem com '+eu.score+' pontos':'Placar final do Miragem'});
 }
 $('bAgain').onclick=()=>send({t:'again'});
 

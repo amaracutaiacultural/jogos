@@ -220,6 +220,7 @@ body.viewing #top,body.viewing #turn,body.viewing #tray,body.viewing #dock,body.
 
 <div class="sheet" id="shDone" hidden><div>
  <div class="hd"><h2>Finalizar</h2><button class="x" data-x aria-label="Fechar">×</button></div>
+ <div id="piscaBox"></div>
  <div class="field"><label for="iTitle">Título da obra</label><input class="inp" id="iTitle" maxlength="48" autocomplete="off" placeholder="Sem título"></div>
  <span class="lab">Sua assinatura</span>
  <canvas id="sig" width="900" height="300"></canvas>
@@ -694,7 +695,7 @@ function mergeCfg(c){if(!c||typeof c!=='object'||typeof c.obra!=='string')return
  const nu=c.obra!==cfg.obra;cfg={obra:c.obra.slice(0,16),kind:c.kind==='escultura'?'escultura':'pintura',fmt:FMT[c.fmt]?c.fmt:'quadrada',surf:SURFS[c.surf]?c.surf:'linho',mat:MATS[c.mat]?c.mat:'argila',base:BASES[c.base]?c.base:'cilindro',mode:c.mode==='turnos'?'turnos':'juntos',secs:clamp(+c.secs||45,10,600),title:String(c.title||'').slice(0,48),tema:String(c.tema||'').slice(0,90),v,by:String(c.by).slice(0,16)};
  if(nu)clearObra();applyCfg()}
 function setCfg(p){const nu=p.obra&&p.obra!==cfg.obra;cfg=Object.assign({},cfg,p,{v:cfg.v+1,by:myKey});if(nu)clearObra();applyCfg();pub({t:'cfg',c:cfg});saveSoon()}
-function clearObra(){strokes=[];byId.clear();dead.clear();sigs={};myUndo=[];redoSt=[];cur=null;scObra=null;turn=null;bakeReset();liveSet.clear();liveDirty=true}
+function clearObra(){window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar();strokes=[];byId.clear();dead.clear();sigs={};myUndo=[];redoSt=[];cur=null;scObra=null;turn=null;bakeReset();liveSet.clear();liveDirty=true}
 
 /* ---------- turnos ---------- */
 function canAct(){return cfg.mode!=='turnos'||!turn||turn.who===myKey}
@@ -900,7 +901,20 @@ $('sigCols').onclick=e=>{const b=e.target.closest('button');if(b){sigCol=b.datas
 $('bSigClr').onclick=()=>{sig=[];padDraw()};
 function commitSig(){if(!sig.length)return false;const g={n:me.name||'',c:sigCol,s:sig.map(s=>s.slice())};sigs[myKey]=g;pub({t:'sig',ob:cfg.obra,g});sigUI();saveSoon();return true}
 $('bSig').onclick=()=>{toast(commitSig()?'Assinatura na obra. Ela aparece no canto de baixo ao exportar.':'Desenhe sua assinatura no quadro primeiro.')};
-$('bDone').onclick=()=>{endS();if(cfg.kind!=='escultura'&&xFmt==='stl')xFmt='jpg';$('iTitle').value=cfg.title;sigCol=isDark()?'#f5f3ee':'#191716';const mine=sigs[myKey];sig=mine?mine.s.map(s=>s.slice()):[];if(mine)sigCol=mine.c;sigUI();padDraw();xUI();$('out').hidden=true;openSh('shDone')};
+$('bDone').onclick=()=>{endS();if(cfg.kind!=='escultura'&&xFmt==='stl')xFmt='jpg';$('iTitle').value=cfg.title;sigCol=isDark()?'#f5f3ee':'#191716';const mine=sigs[myKey];sig=mine?mine.s.map(s=>s.slice()):[];if(mine)sigCol=mine.c;sigUI();padDraw();xUI();$('out').hidden=true;openSh('shDone');piscaObra()};
+/* obra pronta: ao finalizar, o cartão do Pisca Pisca sai sozinho, uma vez para cada estado da obra */
+let piscaFeita='';
+new MutationObserver(()=>{if($('shDone').hidden)window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar()}).observe($('shDone'),{attributes:true,attributeFilter:['hidden']});
+async function piscaObra(){
+ const P=window.PiscaShare,sc=cfg.kind==='escultura';if(!P||!P.aoTerminar||!(sc?scTouched:strokes.length))return;
+ const chave=()=>[cfg.obra,cfg.kind,strokes.length,sc?Math.round(R.reduce((a,b)=>a+b,0)*100)+':'+CC.reduce((a,b)=>a+b,0):0].join(),k=chave();if(k===piscaFeita)return;piscaFeita=k;
+ const gen=$('bGen');gen.disabled=true;
+ try{const F=await renderFinal(1350,true);if(k!==chave()||$('shDone').hidden)return void(piscaFeita='');
+  const nomes=autores(),f=ficha();
+  P.aoTerminar({em:$('piscaBox'),jogo:'Mutirão',tipo:'card',titulo:'Obra pronta',destaque:cfg.title||undefined,linhas:[[nomes.length>1?'Autores':'Autor',nomes.join(', ')||'-'],['Tipo',sc?'Escultura':'Pintura']],
+   imagem:F,capa:'capa-mutirao.webp',cores:{fundo:'#17151f',tinta:'#f3efe6',realce:'#ff5b3a'},legenda:cfg.title?'“'+cfg.title+'”, feito no Mutirão':'Obra pronta no Mutirão'});
+ }catch(e){piscaFeita='';console.warn(e)}
+ finally{gen.disabled=false;xUI()}}
 $('iTitle').addEventListener('change',()=>setCfg({title:$('iTitle').value.trim().slice(0,48)}));
 function xUI(){const sc=cfg.kind==='escultura',fm=sc?[['jpg','foto','Foto JPEG','imagem em alta'],['pdf','foto','Foto PDF','pronta para imprimir'],['link','link','Link para girar','abre no navegador'],['glb','cubo3','Arquivo 3D','GLB, para girar'],['stl','material','Impressão 3D','arquivo STL']]:[['jpg','foto','JPEG'],['pdf','baixar','PDF']];if(!fm.some(f=>f[0]===xFmt))xFmt='jpg';
  const x=$('xFmt');x.className=sc?'wrapc':'seg';x.innerHTML=fm.map(f=>sc?`<button data-v="${f[0]}" class="chip ico${xFmt===f[0]?' on':''}">${ic(f[1])}<span><b>${f[2]}</b><small>${f[3]}</small></span></button>`:`<button data-v="${f[0]}" class="${xFmt===f[0]?'on':''}">${ic(f[1])}${f[2]}</button>`).join('');
@@ -1019,6 +1033,7 @@ $('iName').value=me.name;homeUI();sideUI();try{demo()}catch(e){console.error(e)}
 $('vGo').href=location.pathname;
 if(location.hash.startsWith('#p='))openViewer(location.hash.slice(3));else{const q=new URLSearchParams(location.search).get('s');if(q&&/^\d{4}$/.test(q)){$('iCode').value=q;if(me.name)enter(q,false);else $('err1').textContent='Escreva seu nome e toque em Entrar para abrir a sala '+q+'.'}}
 </script>
+<script src="compartilhar.js" defer></script>
 <script src="pausa.js"></script>
 <script>
 window.Pausa&&Pausa({

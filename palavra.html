@@ -151,6 +151,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
   <div class="sc b" id="scB"><b id="leftB">8</b><small style="text-align:right">Azul<br>faltam</small></div>
  </div>
  <div class="bar" id="bar"></div>
+ <div id="piscaBox"></div>
  <div class="grid" id="board"></div>
  <div class="acts" id="acts"></div>
  <div class="side">
@@ -162,6 +163,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
 
 <div id="recon" hidden style="position:fixed;left:0;right:0;top:0;z-index:40;background:#f2c14e;color:#1b1404;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700"><span id="reconT">Reconectando…</span><button id="reconX" style="min-height:36px;padding:4px 12px;background:#1b1404;color:#f2c14e">Sair</button></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="compartilhar.js" defer></script>
 <script src="pausa.js"></script>
 <script>
 'use strict';
@@ -182,7 +184,7 @@ const TN={r:'Vermelho',b:'Azul'},other=t=>t==='r'?'b':'r';
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
-function screen(id){for(const s of ['sHome','sLobby','sGame'])$(s).hidden=s!==id;window.scrollTo(0,0)}
+function screen(id){if(id!=='sGame')piscaFim(null);for(const s of ['sHome','sLobby','sGame'])$(s).hidden=s!==id;window.scrollTo(0,0)}
 function err(id,m){$(id).textContent=m||''}
 
 /* ---------- início ---------- */
@@ -442,11 +444,24 @@ function retry(){
 
 /* ---------- telas ---------- */
 let lastSig='';
+/* cartão do Pisca Pisca: uma vez por partida */
+var piscaFeito=false;
+function piscaFim(v){
+ const P=window.PiscaShare;
+ if(!v||v.phase!=='end'){if(piscaFeito){piscaFeito=false;P&&P.fechar&&P.fechar()}return}
+ if(piscaFeito||!P||!P.aoTerminar)return;piscaFeito=true;
+ const eu=v.players.find(p=>p.key===v.me)||{},venci=!!eu.team&&eu.team===v.winner,time=t=>v.players.filter(p=>p.team===t).map(p=>p.name).join(', ');
+ const linhas=[['Time '+TN[v.winner],time(v.winner)||'-'],['Time '+TN[other(v.winner)],time(other(v.winner))||'-'],['Cartas por achar',TN.r+' '+v.leftR+' · '+TN.b+' '+v.leftB]];
+ if(v.why)linhas.push(['Fim',v.why]);
+ P.aoTerminar({em:$('piscaBox'),jogo:'Palavra-Chave',tipo:venci?'vitoria':'card',titulo:TN[v.winner]+' venceu!',destaque:venci?'Meu time venceu':undefined,apelido:eu.name,linhas,capa:'capa-palavra.webp',
+  cores:{fundo:'#10151f',tinta:'#f3eee4',realce:'#f2c14e'},legenda:venci?'Meu time venceu no Palavra-Chave':'Fim de partida no Palavra-Chave'});
+}
 const pOf=k=>V.players.find(p=>p.key===k);
 function onView(v){
  const prev=V;V=v;wake();if(!host)lastBk=v.bk||null;
  if(prev&&prev.hostKey!==v.hostKey&&v.hostKey!==v.me){const h=v.players.find(p=>p.key===v.hostKey);if(h)toast(h.name+' agora é o anfitrião.')}
  if(v.phase==='lobby'){screen('sLobby');renderLobby();return}
+ piscaFim(v);
  if($('sGame').hidden)screen('sGame');
  if(prev&&prev.turn!==v.turn&&v.phase==='clue'){const P=pOf(v.me);if(P&&P.team===v.turn)vib(60)}
  renderGame();

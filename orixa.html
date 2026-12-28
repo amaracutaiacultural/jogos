@@ -4311,6 +4311,18 @@ a=extmap-allow-mixed`)!==-1){const a=s.sdp.split(`
 <body>
 <canvas id="game" aria-label="Jogo Orixá.DLL"></canvas>
 <div id="ui"></div>
+<script src="compartilhar.js" defer></script>
+<script>/* Pisca Pisca: a tela de fim de fase (data-fim) vira cartão, uma vez; ao sair dela o cartão fecha */
+(()=>{let atual=null;const ui=document.getElementById('ui');
+new MutationObserver(()=>{const t=ui.querySelector('[data-fim="orixa"]');
+ if(t===atual)return;const P=window.PiscaShare;
+ if(!t){atual=null;P&&P.fechar&&P.fechar();return}
+ const q=c=>{const e=t.querySelector(c);return e?e.textContent.trim():''},titulo=q('.title'),fase=q('.sub'),nota=q('.note');if(!titulo)return;atual=t;
+ if(!P||!P.aoTerminar)return;const nivel=/Nível (\d+)/.exec(nota),mem=/Memórias: (\d+\/\d+)/.exec(nota),n=/Fase (\d+)/.exec(titulo),fim=titulo==='Fim da jornada';
+ const linhas=[];if(nivel)linhas.push(['Nível',nivel[1]]);if(mem)linhas.push(['Memórias',mem[1]]);
+ P.aoTerminar({em:t,jogo:'Orixá.DLL',tipo:fim?'vitoria':'conquista',titulo,destaque:fase||undefined,linhas,capa:'capa-orixa.webp',cores:{fundo:'#0a0516',tinta:'#fff3cf',realce:'#ffd36a'},
+  legenda:fim?'Terminei a jornada no Orixá.DLL':'Venci a fase '+(n?n[1]+' ':'')+'no Orixá.DLL'});
+}).observe(ui,{childList:true,subtree:true,attributes:true,attributeFilter:['data-fim']})})();</script>
 <script src="ideias.js" data-jogo="Orixá.DLL" defer></script>
 </body>
 </html>

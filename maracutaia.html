@@ -42,7 +42,7 @@ body.night{background:linear-gradient(#171d31,#0f1322)}
 #bcheia{line-height:1.05}#bcheia[hidden]{display:none}#bcheia small{display:block;font-size:9px;font-weight:700}@media(max-height:500px){#andar{margin-top:-95px;gap:3px}#andar button{min-height:36px}}#andar{position:fixed;left:8px;top:50%;margin-top:-60px;display:flex;flex-direction:column;gap:5px}#andar button{min-width:52px;padding:6px 4px;font-size:13px;background:#171d31cc}#andar button.on{background:#f6bd69}#bbar{position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 64px);display:none;gap:5px;flex-wrap:wrap;justify-content:center;background:#171d31ee;border:1px solid #8a5f7f;border-radius:12px;padding:7px}#bbar button{padding:8px 9px;min-width:0}#bbar span{width:100%;text-align:center;font-weight:700}
 #zoom{margin-top:-140px}#zoom button{width:44px;padding:3px 0;line-height:1.05}#zoom small{display:block;font-size:9px;font-weight:700}
 #fotobar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:none;gap:6px;justify-content:center}#fotobar button{min-width:42px;min-height:44px;background:#171d31e6}#fotobar .go{background:#2f7d6d;flex:1;max-width:170px}
-body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style){display:none!important}body.foto>#fotobar{display:flex}
+body.foto>*:not(#c):not(#fotobar):not(#modal):not(#erro):not(script):not(style):not(pisca-share){display:none!important}body.foto>#fotobar{display:flex}
 #fotoimg{display:block;max-width:100%;max-height:52vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#fbaixa{display:inline-flex;align-items:center;padding:8px 14px;border-radius:8px;background:#50324d;color:#fff;text-decoration:none;font-weight:700}
 #zoom #bdica{border:2px solid #f6bd69}.dica{border-bottom:1px solid #ffffff20;padding:2px 0 10px}.dica p{margin:8px 0}.dica button{width:100%}@media(min-width:800px){#bbar{bottom:calc(env(safe-area-inset-bottom) + 74px)}body:has(#bottom.aberto) #bbar{right:370px;bottom:12px}}
 #tut{position:fixed;left:8px;right:56px;display:none;background:#232b47f5;border:2px solid #f6bd69;border-radius:12px;padding:9px 10px;box-shadow:0 6px 18px #0006;max-width:360px}
@@ -74,6 +74,7 @@ body.visita #andar{top:calc(env(safe-area-inset-top) + 10px)!important;margin-to
 .res ul{margin:4px 0 8px;padding-left:20px}.res li{margin:2px 0}.res .bom{color:#9fe8ac}.res .mau{color:#ffa48f}
 @media(max-height:500px){#mbox .opc{min-height:42px;margin:4px 0}}
 </style></head><body>
+<script src="compartilhar.js"></script>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stats"></div><div id="speed"></div><div id="alert"></div></div>
 <div id="bbar"></div><div id="visbar"></div><div id="andar"><button data-a="fl:2">2º</button><button data-a="fl:1">1º</button><button data-a="fl:0" class="on">Térreo</button><button id="bradio" data-a="radio" title="Rádio" aria-label="Rádio da casa">📻<small>rádio</small></button><button id="bcheia" data-a="cheia" title="Tela cheia" aria-label="Tela cheia">⛶<small>cheia</small></button></div><div id="zoom"><button data-a="dicas" id="bdica" title="Dicas e sugestões" aria-label="Dicas e sugestões">💡<small>dicas</small></button><button data-r="-1" title="Girar a casa" aria-label="Girar a casa para a esquerda">⟲<small>casa</small></button><button data-r="1" title="Girar a casa" aria-label="Girar a casa para a direita">⟳<small>casa</small></button><button data-z="1.3">＋</button><button data-z="0.77">－</button><button data-z="0">⤢</button><button data-a="foto" title="Tirar foto" aria-label="Tirar foto">📷<small>foto</small></button><button data-a="girar" title="Girar a tela" aria-label="Girar a tela: em pé ou deitada">📱<small>tela</small></button></div>
@@ -2994,9 +2995,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function abrir(qual){aba=qual||aba;const rec=le();
  const topo=`<h3>🏆 Recordes</h3><div class="seg">${btn('rec:meus','Os meus',aba==='meus'?'on':'')}${btn('rec:turma','Da turma',aba==='turma'?'on':'')}</div>`;
  const pe=`<div class="tb">${btn('close','Voltar ao jogo','go')}</div>`;
- if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Jogos com dinheiro livre ou comandos não contam.</small></p>'+pe);return}
+ if(aba==='meus'){modal(topo+CATS.map(([k,n,f])=>`<div class="row"><span>${n}${rec[k].v&&rec[k].mapa?`<br><small>${esc(rec[k].mapa)}</small>`:''}</span><b>${rec[k].v?f(rec[k].v):'—'}</b></div>`).join('')+'<p><small>Jogos com dinheiro livre ou comandos não contam.</small></p>'+pe);
+  const com=CATS.filter(([k])=>rec[k].v);
+  if(window.PiscaShare&&com.length)PiscaShare.botao($('mbox').querySelector('.tb'),{jogo:'Maracutaia Tycoon',tipo:'recorde',titulo:'Meus recordes',linhas:com.map(([k,n,f])=>[n,f(rec[k].v)])});
+  return}
  modal(topo+'<p id="recT">Carregando…</p>'+pe);
- prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join(''):'<p><small>Ninguém ainda.</small></p>')}).join('')})
+ prazo(turma()).then(l=>{const e=$('recT');if(!e)return;e.innerHTML=CATS.map(([k,n,f])=>{const t=l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5);return`<b>${n}</b>`+(t.length?t.map((d,i)=>`<div class="row"><span>${i+1}º ${esc(d.nome)}</span><b>${f(d[k])}</b></div>`).join('')+`<div data-rank="${k}"></div>`:'<p><small>Ninguém ainda.</small></p>')}).join('');
+   if(window.PiscaShare)for(const [k,n,f] of CATS){const onde=e.querySelector(`[data-rank="${k}"]`);if(!onde)continue;const eu=(localStorage.getItem('salao_nome')||'').slice(0,24);
+     PiscaShare.botao(onde,{jogo:'Maracutaia Tycoon',tipo:'ranking',titulo:n,ranking:l.filter(d=>d[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10).map((d,i)=>({pos:i+1,nome:d.nome,valor:f(d[k]),eu:!!eu&&d.nome===eu}))},{texto:'Compartilhar este ranking'})}})
  .catch(err=>{const e=$('recT');if(e)e.textContent=err==='login'?'O ranking da turma funciona no Pisca Games, com uma conta (convidado não entra).':err==='rede'||!navigator.onLine?'Sem internet agora. Seus recordes ficam guardados e sobem depois.':'O ranking da turma ainda não está ligado. Seus recordes ficam guardados.'})}
 addEventListener('online',()=>enviar().catch(()=>{}));
 setTimeout(()=>enviar().catch(()=>{}),6000);
@@ -3071,7 +3077,7 @@ function guardado(k){const bruto=le_(k);if(bruto==null)return null;let x=null;tr
 function avisaEstragado(){if(!estragado)return;const url=URL.createObjectURL(new Blob([estragado.bruto],{type:'application/json'}));
   modal(`<h3>⚠ O jogo salvo não abriu</h3><p>A casa guardada neste aparelho está estragada. <b>Nada foi apagado</b>${estragado.copia?' e deixei uma cópia guardada':': não consegui fazer a cópia, baixe antes de continuar'}.</p><p>O que aparece atrás é uma casa nova, que <b>só será gravada se você mandar</b>.</p><div class="tb"><a id="fbaixa" href="${url}" download="${estragado.k}-copia.json">⬇ Baixar cópia</a>${btn('maps','🗺 Escolher outro mapa')}${btn('novo','Começar casa nova aqui','go')}</div>`)}
 function load(d){ estragado=null; let x=upgrade(d); const des=modoGuardado(),id=store.get(ultimo(des))||'casa'; if(!x)x=guardado(slot(id,des)); S=x||novaCasa(MAPS.list.some(m=>m.id===id)?id:'casa',des); }
-function enter(id,fresh,des=!!(S&&S.des)){ E=null;report=null;pick=null;build=null;hi=null;follow=false;undos=[];
+function enter(id,fresh,des=!!(S&&S.des)){ window.PiscaShare&&PiscaShare.fechar();E=null;report=null;pick=null;build=null;hi=null;follow=false;undos=[];
   estragado=null; if(fresh){try{const n=JSON.parse(le_(NOITE)||'{}');if(n.mapa===id&&!!n.des===des)apagaNoite()}catch(e){apagaNoite()}}
   S=(!fresh&&guardado(slot(id,des)))||novaCasa(id,des,Math.floor(Math.random()*1e8)+1); sky(); save(); dirtyW=true; W3.reset(); andar(0); acesso=semAcesso(S); $('modal').style.display='none'; tab=innerWidth>=800?'noite':null; if(!estragado){const r=retomaNoite();if(r==='ok')avisaRetomada();else if(r==='perdeu')flash('Não deu para recuperar a festa: a casa voltou para antes de abrir')} ui(); fit(); avisaEstragado();}
 function avisaRetomada(){flash('A festa continua de onde parou. Toque em 1x para seguir');flashT=performance.now()+15000}
@@ -3377,6 +3383,7 @@ function panel(){
   return '';
 }
 // ---------- modo desafio
+function cartaoResenha(x){if(!window.PiscaShare)return;PiscaShare.botao($('mbox'),{jogo:'Maracutaia Tycoon',tipo:'card',titulo:'Resenha · noite '+x.dia,linhas:[['Manchete',x.manchete],['Casa',MAPS.get(S.map.id).name]]})}
 const resenhaHTML=x=>`<div class="res"><h3>📰 Resenha · noite ${x.dia}</h3><p><b>${x.manchete}</b><br><small>Fama ${x.delta>0?'subiu':x.delta<0?'caiu':'ficou igual'}${x.depois!==x.antes?`: ${DES.desenhoEstrelas(x.depois)}`:''}</small></p>`+
   (x.ok.length?`<b class="bom">Deu certo</b><ul>${x.ok.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')+(x.ruim.length?`<b class="mau">Não deu</b><ul>${x.ruim.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')+`</div>`;
 function topoDesafio(r){const d=r.des,c=d.contas;
@@ -3484,8 +3491,19 @@ function hud(){if(visita)return;$('stats').innerHTML=`<span>${S.free?'∞ livre'
   if(performance.now()>flashT){let a='';if(E){if(!E.music)a='⚠ Sem som: chuva na cabine do DJ. Monte um toldo!';else if(sarueSobra(S))a='🚫 Saruê demais: está espantando o público';else if((S.pragas||[]).length>pragaMax(S)/2)a='⚠ Muita praga: pé de fruta chama saruê (Obra › Bichos)';else if(E.barQ.length>7)a=`⚠ ${E.barQ.length} pessoas na fila do balcão`;else if(E.wcQ.length>4)a='⚠ Fila no banheiro';else if(E.gateQ.length>8)a='⚠ Fila grande na entrada';else if(S.stock.water+S.stock.soda<8)a='⚠ Bebida acabando';}else if(acesso.length)a=avisoAcesso();$('alert').textContent=a;}}
 function finish(){report=closeNight(S,E);report.recordes=REC.noite(report,S);E=null;pick=null;hi=null;build=null;follow=false;
   if(S.des){store.set('maracutaia-desafio',{max:famaMax()});if(report.des.fechou){report.des.noites=S.des.noites;DES.mudaNivel(S,DES.nivelDe(S));S=DES.inicia(makeState(S.map.id,Math.floor(Math.random()*1e8)+1));undos=[];dirtyW=true;W3.reset();andar(0);acesso=semAcesso(S)}}
-  save();apagaNoite();publicar().catch(()=>{});showReport();SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
+  save();apagaNoite();publicar().catch(()=>{});showReport();cartaoNoite(report);SND.fx(r_won()?'win':'money');tab=innerWidth>=800?'noite':null;ui();}
 const r_won=()=>report&&report.won;
+/* cartão do Pisca Pisca: resultado real da noite, com a casa fotografada no mesmo instante do desenho (WebGL) */
+/* em pé a foto sai muito comprida: o cartão usa o miolo, onde está a casa */
+function recorteCasa(c){const h=Math.min(c.height,Math.round(c.width*.9)),o=document.createElement('canvas');o.width=c.width;o.height=h;o.getContext('2d').drawImage(c,0,(c.height-h)/2,c.width,h,0,0,c.width,h);return o}
+function cartaoNoite(r){if(!window.PiscaShare||!PiscaShare.aoTerminar)return;
+  let img=null;try{img=recorteCasa(W3.foto(S.map.sky||['#171d31','#0f1322']))}catch(e){console.warn(e)}
+  const slot=document.createElement('div');slot.style.textAlign='center';$('mbox').prepend(slot);
+  const fechou=r.des&&r.des.fechou,rec=(r.recordes||[])[0],missao=(r.won||[])[0],estrelas=r.des&&r.des.liberou;
+  PiscaShare.aoTerminar({jogo:'Maracutaia Tycoon',tipo:fechou?'card':rec?'recorde':missao||estrelas?'conquista':'card',
+    titulo:fechou?'A casa fechou':rec?'Novo recorde!':missao?'Missão cumprida!':estrelas?'A casa subiu de fama!':'Noite '+r.day+' encerrada',
+    destaque:rec?rec:estrelas&&!missao?estrelas+' estrelas':r.total+' pessoas',
+    linhas:[['Casa',MAPS.get(S.map.id).name],['Noite',r.day],['Festa',r.ev],['Público',r.total],['Satisfação',r.sat+'/100'],missao?['Missão',missao.text]:['Lucro',money(r.profit)]],imagem:img,em:slot})}
 function showReport(){const r=report,row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const nm={comida:'Barracas de comida',show:'Chapéu dos artistas',diversao:'Diversão',entrada:'Entrada',water:'Água',soda:'Refrigerante',snack:'Salgadinho',beer:'Cerveja',oficina:'Oficina',consumo:'Consumo (copos, água, segurança)',imprevistos:'Decisões da noite',arte:'Kits de arte (sem o material)',drink:'Drinks (sem os ingredientes)',cache:'Cachê',cacheArt:'Cachê de artistas',equipe:'Equipe',divulgacao:'Divulgação',energia:'Energia',mercadoria:'Compra durante a noite',cestas:'Cestas (parte das doações)',artistas:'Repasse aos artistas (1/3 da porta)'};
   $('mbox').innerHTML=(r.des?topoDesafio(r):'')+(r.won?r.won.map(w=>`<p class="news">★ Missão cumprida: ${w.text}${w.prize?` · prêmio ${money(w.prize)}`:''}</p>`).join(''):'')+(r.recordes||[]).map(n=>`<p class="news">🏆 Novo recorde: ${n}</p>`).join('')+(r.news?`<p class="news">📣 ${r.news}</p>`:'')+`<h3>Relatório · noite ${r.day} · ${r.ev}</h3>`+row('Público',`${r.total} (pico ${r.peak})`)+row('Satisfação',r.sat+'/100')+(r.parcela?row('Parcela do empréstimo',money(r.parcela))+row('Ainda falta pagar',money(r.divida)):'')+(r.carinhos?row('Carinhos no Catuaba',r.carinhos):'')+(r.kg?row('Alimentos recebidos',r.kg+' kg'):'')+(r.melhorias?row('Doação que fica para melhorias',money(r.melhorias)):'')+(r.palmas?row('Aplausos aos artistas',r.palmas):'')+(r.pinturas?row('Quadros pintados',r.pinturas):'')+(r.comidas?row('Pragas comidas pelos saruês',r.comidas):'')+(r.pragas?row('Pragas que sobraram',r.pragas):'')+Object.entries(r.rev).filter(x=>x[1]).map(([k,v])=>row(nm[k],money(v))).join('')+Object.entries(r.costs).filter(x=>x[1]).map(([k,v])=>row(nm[k],'− '+money(v))).join('')+row('<b>Resultado da noite</b>',money(r.profit))+
@@ -3647,7 +3665,8 @@ function tiraFoto(){let c;try{const m=S.map;c=W3.foto(m.sky||(isNight?['#171d31'
   c.toBlob(b=>{if(!b)return flash('Não consegui tirar a foto');if(fotoUrl)URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(b);
     try{fotoArq=new File([b],`maracutaia-noite-${S.day}.jpg`,{type:'image/jpeg'})}catch(e){fotoArq=null}
     const pode=!!(fotoArq&&navigator.canShare&&navigator.canShare({files:[fotoArq]}));SND.fx('click');
-    modal(`<h3>📷 Sua foto</h3><img id="fotoimg" src="${fotoUrl}" alt="Foto da sua casa"><div class="tb">${pode?btn('fshare','📤 Compartilhar ou salvar','go'):''}<a id="fbaixa" href="${fotoUrl}" download="maracutaia-noite-${S.day}.jpg">⬇ Baixar</a>${btn('close','Tirar outra')}${btn('fsair','Voltar ao jogo')}</div><p><small>A foto fica só no seu aparelho. Se os botões não salvarem, segure o dedo na imagem.</small></p>`)},'image/jpeg',.92)}
+    modal(`<h3>📷 Sua foto</h3><img id="fotoimg" src="${fotoUrl}" alt="Foto da sua casa"><div class="tb">${pode?btn('fshare','📤 Compartilhar ou salvar','go'):''}<a id="fbaixa" href="${fotoUrl}" download="maracutaia-noite-${S.day}.jpg">⬇ Baixar</a>${btn('close','Tirar outra')}${btn('fsair','Voltar ao jogo')}</div><p><small>A foto fica só no seu aparelho. Se os botões não salvarem, segure o dedo na imagem.</small></p>`);
+    window.PiscaShare&&PiscaShare.botao($('mbox').querySelector('.tb'),()=>({jogo:'Maracutaia Tycoon',tipo:'card',titulo:'Minha casa',linhas:[['Casa',MAPS.get(S.map.id).name],['Noite',S.day]],imagem:recorteCasa(c)}),{texto:'Cartão para compartilhar'})},'image/jpeg',.92)}
 function act(a){
   const [k,v,w2]=a.split(':'),d=+v,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   if(k!=='snd')SND.wake();
@@ -3679,7 +3698,7 @@ function act(a){
   if(k==='nivel'){if(E)return flash('Mude o nível com a casa fechada');store.set('maracutaia-nivel',v);DES.mudaNivel(S,v);if(S.des){save();flash('Nível '+DES.NIVEIS[v].n)}else nivelEsc=v;if($('modal').style.display!=='none'&&$('mbox').querySelector('[data-a^="nivel:"]'))abreDesafio();else ui();return}
   if(k==='comecar'){if(E)return;save();DES.mudaNivel(S,nivelEsc||store.get('maracutaia-nivel')||'normal');enter(store.get(ultimo(true))||S.map.id,false,true);if(nivelEsc){DES.mudaNivel(S,nivelEsc);nivelEsc=null;save();ui()}return}
   if(k==='livre'){if(E)return;save();enter(store.get(ultimo(false))||'casa',false,false);flash('Modo livre: tudo como você deixou');return}
-  if(k==='resenha'){if(S.des&&S.des.resenha)modal(resenhaHTML(S.des.resenha)+btn('close','Voltar','go'));return}
+  if(k==='resenha'){if(S.des&&S.des.resenha)modal(resenhaHTML(S.des.resenha)+btn('close','Voltar','go'));cartaoResenha(S.des.resenha);return}
   if(k==='dec'){if(!E||!DES.pendente(E))return;const t=DES.decide(S,E,d);$('modal').style.display='none';flash(t||'Feito');save();ui();return}
   if(k==='mt'){mapTab=v;showMaps();return}
   if(k==='map'){enter(v,false,mapDes);return}
@@ -3761,7 +3780,7 @@ function act(a){
   else if(k==='sell'){snapshot();SND.fx('money');flash((pick.fixo?sellFixo(S,pick.fixo):pick.varal?sellVaral(S,pick.varal):pick.att?sellAtt(S,pick.att.id):pick.wall?sellWall(S,pick.wall.id):sell(S,pick.item.id))||'Vendido');pick=null;tab=null}
   else if(k==='emp'){if(E)return;const v=cabeEmprestar(S);if(v>0){empresta(S,v);SND.fx('money');flash('Empréstimo de '+money(v)+' no caixa')}}
   else if(k==='quita'){if(E)return;if(paga(S,dividaDe(S))){SND.fx('money');flash(dividaDe(S)?'Falta '+money(dividaDe(S)):'Empréstimo quitado!')}}
-  else if(k==='open'){if(E)return;save();const base=marca(le_(slot(S.map.id,!!S.des)));const{r,p}=abreComEmprestimo(S);if(p&&typeof r!=='string')flash((p.eco?'Noite econômica. ':'')+(p.v?'Empréstimo de '+money(p.v)+' no caixa':''));if(typeof r==='string'){flash(r);SND.fx('no')}else{E=r;E.base=base;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
+  else if(k==='open'){if(E)return;save();const base=marca(le_(slot(S.map.id,!!S.des)));const{r,p}=abreComEmprestimo(S);if(p&&typeof r!=='string')flash((p.eco?'Noite econômica. ':'')+(p.v?'Empréstimo de '+money(p.v)+' no caixa':''));if(typeof r==='string'){flash(r);SND.fx('no')}else{window.PiscaShare&&PiscaShare.fechar();E=r;E.base=base;undos=[];speed=speed||1;tab=innerWidth>=800?'noite':null;build=null}}
   else if(k==='skip'){if(E){let fim=false;while(!DES.pendente(E)&&!(fim=step(S,E,.5)));if(fim){finish();return}abreDecisao()}}
   else if(k==='follow')follow=!follow;
   else if(k==='hl'){hi=new Set(E?E.thoughts.filter(t=>t.code===v).map(t=>t.id):[]);tab=null;flash('Em vermelho: '+TH[v][0])}

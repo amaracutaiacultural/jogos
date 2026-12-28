@@ -161,6 +161,7 @@ table.sc tr.me td{color:var(--gold)}
   <h2 id="eTitle">Fim</h2>
   <p id="eWhy" class="mute"></p>
   <div id="eScore"></div>
+  <div id="eShare" style="grid-column:1;text-align:center"></div>
   <div class="row" id="eHost"><button id="bNext" class="go">Continuar em outro mapa</button><button id="bAgain">Jogar de novo</button><button id="bRules" class="ghost">Mudar regras</button>
    <p class="mute" style="flex-basis:100%">Continuar mantém o placar. Jogar de novo zera.</p></div>
   <div id="eMaps" class="maps" hidden></div>
@@ -174,6 +175,7 @@ table.sc tr.me td{color:var(--gold)}
 <div id="sa" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="compartilhar.js"></script>
 <script src="chumbo-visual.js?v=8"></script>
 <script src="chumbo-vis-a.js?v=7"></script>
 <script src="chumbo-vis-b.js?v=7"></script>
@@ -847,16 +849,16 @@ function err(id,m){$(id).textContent=m||''}
 function readName(){const n=$('name').value.trim().slice(0,12);if(!n){err('err1','Digite seu nome primeiro.');$('name').focus();return false}me.name=n;sset('cg-name',n);return true}
 let screenNow='home';
 function showScreen(s){screenNow=s;$('sHome').hidden=s!=='home';$('sLobby').hidden=s!=='lobby';const play=s==='game';document.body.classList.toggle('playing',play);
- if(!play){$('oMenu').hidden=true;$('oEnd').hidden=true;resetSticks();exitFull()}
+ if(!play){$('oMenu').hidden=true;$('oEnd').hidden=true;resetSticks();exitFull();window.PiscaShare&&PiscaShare.fechar()}
  if(play){resize();wake(true)}else wake(false);if(s==='home'){artStart();window.confereVersao&&confereVersao()}else artStop()}
 function onPhase(ph,old){
  if(ph==='lobby'){showScreen('lobby');$('oEnd').hidden=true;renderLobby()}
  else{if(screenNow!=='game'){showScreen('game');hint=6}
   clearTimeout(endT);
-  if(ph==='count'){seq={};aviso=null;$('oEnd').hidden=true;pellets=[];decals=[];feed=[];killBanner=null;booms=[];flyers=[];QUEDAS=[];CLAROES=[];const vs=ROSTER&&ROSTER.set.vis===VIS_SORTE?' · visual '+visNome(ST.vs):'';if(ST.rn>1)toast('Rodada '+ST.rn+' · '+MAPC.name+vs);else if(vs)toast('Visual sorteado: '+visNome(ST.vs))}
+  if(ph==='count'){window.PiscaShare&&PiscaShare.fechar();seq={};aviso=null;$('oEnd').hidden=true;pellets=[];decals=[];feed=[];killBanner=null;booms=[];flyers=[];QUEDAS=[];CLAROES=[];const vs=ROSTER&&ROSTER.set.vis===VIS_SORTE?' · visual '+visNome(ST.vs):'';if(ST.rn>1)toast('Rodada '+ST.rn+' · '+MAPC.name+vs);else if(vs)toast('Visual sorteado: '+visNome(ST.vs))}
   if(ph==='end'){picking=false;$('oMenu').hidden=true;renderEnd();resetSticks();
    /* se a rodada acabou numa explosão, deixa a cena aparecer antes do placar */
-   const abre=()=>{if(ST&&ST.ph==='end')$('oEnd').hidden=false};$('oEnd').hidden=true;endT=setTimeout(()=>{const n=performance.now();if(boomOn(n))endT=setTimeout(abre,BOOM_MS-(n-booms[booms.length-1].t));else abre()},250)}}}
+   const abre=()=>{if(ST&&ST.ph==='end'){$('oEnd').hidden=false;cartaoFim()}};$('oEnd').hidden=true;endT=setTimeout(()=>{const n=performance.now();if(boomOn(n))endT=setTimeout(abre,BOOM_MS-(n-booms[booms.length-1].t));else abre()},250)}}}
 function renderLobby(){if(!ROSTER)return;$('lCode').textContent=ROSTER.solo?'treino':ROSTER.code;
  const pl=ROSTER.pl;$('lCount').textContent='Jogadores ('+pl.length+' de '+MAXP+')';
  $('lPlayers').innerHTML=pl.map(p=>`<div class="pl"><i style="background:${p[2]}"></i><span>${esc(p[1])}</span><small>${p[3]?'bot':p[0]===ROSTER.host?'criou a sala':!p[4]?'caiu…':p[0]===myId?'você':''}</small></div>`).join('');
@@ -874,7 +876,15 @@ const congelado=()=>solo&&screenNow==='game'&&!$('oMenu').hidden;
 let endHtml='',picking=false;
 function renderEnd(){if(!ST)return;const w=ST.w;$('eTitle').textContent=picking?'Escolha o mapa':w===-1?'Empate!':w===myId?'Você venceu!':nameOf(w)+' venceu!';$('eWhy').textContent=ST.why||'';
  const h=scoreTable();if(h!==endHtml)$('eScore').innerHTML=endHtml=h;
- $('eScore').hidden=$('eWhy').hidden=$('bLeave3').hidden=picking;$('eHost').hidden=!host||picking;$('eMaps').hidden=!host||!picking;$('eWait').hidden=host}
+ $('eShare').hidden=$('eScore').hidden=$('eWhy').hidden=$('bLeave3').hidden=picking;$('eHost').hidden=!host||picking;$('eMaps').hidden=!host||!picking;$('eWait').hidden=host}
+/* cartão do Pisca Pisca: uma vez por rodada, com o placar real e um recorte da arena */
+function cartaoFim(){if(!window.PiscaShare||!PiscaShare.aoTerminar||!ST)return;
+ const w=ST.w,linhas=ST.p.map(r=>({id:r[0],k:r[8]|0,d:r[9]|0})).sort((a,b)=>b.k-a.k||a.d-b.d),eu=linhas.findIndex(r=>r.id===myId);
+ const rank=linhas.map((r,i)=>({pos:i+1,nome:nameOf(r.id),valor:r.k+(r.k===1?' abate · ':' abates · ')+r.d+(r.d===1?' morte':' mortes'),eu:r.id===myId}));
+ const top=rank.slice(0,10);if(eu>9)top[9]=rank[eu];
+ let img=null;try{const lw=Math.min(cv.width,cv.height*4/3),lh=Math.min(cv.height,lw*.75);img=document.createElement('canvas');img.width=Math.round(lw);img.height=Math.round(lh);img.getContext('2d').drawImage(cv,(cv.width-lw)/2,(cv.height-lh)/2,lw,lh,0,0,img.width,img.height)}catch(e){img=null}
+ PiscaShare.aoTerminar({jogo:'Chumbo Grosso',tipo:w===myId?'vitoria':'ranking',titulo:w===-1?'Empate!':w===myId?'Você venceu!':nameOf(w)+' venceu!',
+  destaque:w!==-1&&eu>=0?(eu+1)+'º lugar':'',apelido:eu>=0?nameOf(myId):undefined,ranking:top,imagem:img,em:$('eShare')})}
 function pickMaps(on){picking=on;if(on){$('eMaps').innerHTML='<div class="visr"><label for="eVis">Visual da próxima rodada</label><select id="eVis">'+visOpcoes()+'</select></div><button class="go" data-map="-1">Sortear outro mapa</button>'+MAPS.map((m,i)=>i===MAPI?'':`<button data-map="${i}">${m.name}</button>`).join('')+'<button class="ghost" data-map="back">Voltar</button>';$('eVis').value=visValido(ROSTER&&ROSTER.set.vis)}renderEnd();$('eCard').scrollTop=0}
 $('bNext').onclick=()=>pickMaps(true);
 $('eMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.map==='back'){pickMaps(false);return}unlockAudio();goFull();picking=false;send({t:'next',map:+b.dataset.map,vis:$('eVis').value})};

@@ -190,6 +190,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
   <div class="frame"><div><canvas id="cv" width="720" height="540" role="img" aria-label="Quadro do caso"></canvas></div></div>
   <div class="stack"><div class="label" id="gLabel"></div><div id="gActs" class="row"></div></div>
  </div>
+ <div id="piscaBox"></div>
  <div class="under" id="gUnder">
   <div class="stack">
    <div class="box" id="gFound"></div>
@@ -207,6 +208,7 @@ ul.log .ln{display:flex;gap:10px;align-items:center;justify-content:space-betwee
 <div id="dlg" hidden role="dialog" aria-modal="true"><div><p id="dlgT"></p><div class="row"><button id="dlgN">Cancelar</button><button id="dlgY" class="go">Sim</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="compartilhar.js" defer></script>
 <script src="pausa.js"></script>
 <script>
 'use strict';
@@ -742,6 +744,7 @@ let lastCv='';
 function onView(v){
  const prev=V;V=v;wake();if(!host)lastBk=v.bk||null;
  if(prev&&prev.hostKey!==v.hostKey&&v.hostKey!==v.me)toast(nameOf(v.hostKey)+' agora cuida da sala.');
+ if(v.phase!=='end'&&piscaFeito){piscaFeito=false;window.PiscaShare&&PiscaShare.fechar&&PiscaShare.fechar()}
  if(v.phase==='lobby'){screen('sLobby');renderLobby();return}
  if($('sGame').hidden)screen('sGame');
  if(prev&&prev.phase==='ask'&&v.phase==='ask'){
@@ -750,6 +753,17 @@ function onView(v){
  }
  if(prev&&prev.phase!==v.phase&&v.phase==='ask'&&v.me!==v.narr)vib(70);
  renderGame();
+ piscaFim(v);
+}
+/* cartão do Pisca Pisca quando o caso é encerrado (sem a solução, para não estragar o enigma de ninguém) */
+var piscaFeito=false;
+function piscaFim(v){
+ const P=window.PiscaShare,c=v.cid?byId[v.cid]:null;
+ if(v.phase!=='end'||!c||piscaFeito||!P||!P.aoTerminar)return;piscaFeito=true;
+ const n=a=>v.log.filter(l=>l.a===a).length,eu=v.players.find(p=>p.key===v.me);
+ P.aoTerminar({em:$('piscaBox'),jogo:'Breu',tipo:'card',titulo:'Caso encerrado',destaque:c.t,apelido:v.solo?undefined:eu&&eu.name,
+  linhas:[['Descobertas',v.facts.length+' de '+c.f.length],['Perguntas',String(v.log.length)],['Sim',String(n('s'))],['Não',String(n('n'))],['Dicas',String(v.hints)],['Dificuldade',DN[c.d]]],
+  imagem:$('cv'),capa:'capa-breu.webp',cores:{fundo:'#0e0b0a',tinta:'#efe6d6',realce:'#c9a45a'},legenda:'Resolvemos o caso “'+c.t+'” no Breu'});
 }
 function renderLobby(){
  const v=V,isHost=v.me===v.hostKey;

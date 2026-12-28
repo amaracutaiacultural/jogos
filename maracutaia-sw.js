@@ -1,6 +1,6 @@
 /* Maracutaia Tycoon sem internet (principalmente para iPhone): rede primeiro, cópia guardada se falhar. */
-const C='maracutaia-v1';
-const ARQ=['maracutaia.html','comum.js','ideias.js','arte/client/vendor/firebase-app-compat.js','arte/client/vendor/firebase-auth-compat.js','arte/client/vendor/firebase-firestore-compat.js'];
+const C='maracutaia-v2';
+const ARQ=['maracutaia.html','compartilhar.js','comum.js','ideias.js','arte/client/vendor/firebase-app-compat.js','arte/client/vendor/firebase-auth-compat.js','arte/client/vendor/firebase-firestore-compat.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
