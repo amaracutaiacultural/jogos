@@ -201,6 +201,7 @@ function chegou(){
  $('#pula').hidden=false;
  G.cm=cmDe(G.vol);G.estrelas=1+(G.quedas<=(G.F.tolera??2)?1:0)+(G.F.bonus?.(G)?1:0);G.fase='mede';
  const v=SAVE.fases[G.n]||{cm:0,estrelas:0};G.recorde=G.cm>v.cm;
+ G.melhorou=G.recorde&&v.cm>0;
  SAVE.fases[G.n]={cm:Math.max(v.cm,G.cm),estrelas:Math.max(v.estrelas,G.estrelas),tempo:Math.round(G.tempo)};
  SAVE.aberto=Math.max(SAVE.aberto,Math.min(20,G.n+1));SAVE.meio=null;salva();
  /* gancho para o ranking do Salão */
@@ -250,7 +251,13 @@ function resultado(){
   c.append(el('p',null,n===20?'Ele comeu tudo. E sorriu.':'A bola rolou morro abaixo. Ele sorriu.'));
   if(n<20)bt(c,'Fase '+(n+1)+': recomeçar a subida',()=>jogar(n+1),'forte');
   else{bt(c,'Rever o final',reverFinal,'forte');bt(c,'Créditos',()=>creditos(menu))}
-  bt(c,'Repetir esta fase',()=>jogar(n));bt(c,'Escolher fase / menu',menu)})}
+  bt(c,'Repetir esta fase',()=>jogar(n));bt(c,'Escolher fase / menu',menu);cartaoFim(c)})}
+/* cartão do Pisca Pisca: a oferenda medida nesta subida */
+function cartaoFim(caixa){if(!window.PiscaShare||!PiscaShare.aoTerminar)return;const n=G.n,slot=el('div');caixa.append(slot);
+ let img=null;if(n<20)try{const sw=Math.min(cv.width,cv.height*4/3),sh=Math.min(cv.height,sw);img=document.createElement('canvas');img.width=Math.round(sw);img.height=Math.round(sh);img.getContext('2d').drawImage(cv,(cv.width-sw)/2,(cv.height-sh)/2,sw,sh,0,0,img.width,img.height)}catch(e){img=null}
+ const linhas=[['Fase',n+' de 20'],['Estrelas',G.estrelas+' de 3']];if(G.tempo>1)linhas.push(['Tempo',relogio(G.tempo)],['Quedas',G.quedas]);
+ PiscaShare.aoTerminar({jogo:'Sísifo',tipo:n===20?'vitoria':G.melhorou?'recorde':'conquista',titulo:n===20?'Sísifo feliz':G.melhorou?'Sua maior bola!':G.F.titulo,
+  destaque:G.cm+' cm',linhas,imagem:img,em:slot})}
 function reverFinal(){jogar(20,null,true);G.x=G.L+.4;G.vol=.7;G.camX=G.x;G.camY=alt(G.x);chegou()}
 
 /* ---------- telas ---------- */
@@ -258,7 +265,7 @@ const relogio=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function tela(f,cls){const capa=$('#capa'),c=$('#caixa');c.textContent='';c.className='caixa'+(cls?' '+cls:'');capa.hidden=false;f(c);capa.scrollTop=0}
 const fecha=()=>{$('#capa').hidden=true};
 function bt(pai,texto,f,cls){const b=el('button',{type:'button',className:cls||''},texto);b.onclick=()=>{ligaSom();fx('calco',.3);f()};pai.append(b);return b}
-function limpaJogo(){legenda('');solta();$('#bifurca').hidden=true;$('#pula').hidden=true;$('#dica').hidden=true;$('#aviso').hidden=true;bCal.hidden=false;rotulo('EMPURRAR')}
+function limpaJogo(){window.PiscaShare&&PiscaShare.fechar();legenda('');solta();$('#bifurca').hidden=true;$('#pula').hidden=true;$('#dica').hidden=true;$('#aviso').hidden=true;bCal.hidden=false;rotulo('EMPURRAR')}
 function menu(){
  modo='menu';pausado=false;som('pausa',false);limpaJogo();P.limpa();
  $('#hud').hidden=$('#controles').hidden=true;document.documentElement.dataset.partida='0';
