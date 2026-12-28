@@ -343,7 +343,7 @@ body.olhando #avisos{opacity:.12}
 #entradabarra{width:min(260px,70vw);height:14px;border-radius:8px;background:#0008;border:2px solid #fff3d6;overflow:hidden;flex:none}
 #entradabarra i{display:block;height:100%;width:0;background:var(--sun);transition:width .15s}
 /* relógio (anel) e vento (biruta) separados, da mesma altura dos cartões dos times.
-   Deitado: na linha dos cartões, à direita. Em pé: na linha dos botões, no meio. */
+   Ficam na linha dos botões de menu e conversa (deitado e em pé). */
 #hud{--alt:36px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:6px;row-gap:4px}
 #teams.muitos~#mid{--alt:44px}
 #hud #teams .team{height:36px}#hud #teams.muitos .team{height:44px}
@@ -352,9 +352,12 @@ body.olhando #avisos{opacity:.12}
 #hud #mid{order:3;flex:1 1 0;justify-content:center;margin:0 50px 0 0;padding:0;gap:6px;height:var(--alt,36px);min-height:0;align-self:center;background:none;text-shadow:none}
 #hud #linha2{order:2;display:flex;flex:none}
 @media (orientation:landscape){
- #hud #teams{flex:1 1 0}#hud #teams[data-n="2"]{max-width:446px}#hud #teams[data-n="3"]{max-width:672px}
- #hud #mid{order:2;flex:none;margin:0;align-self:flex-start}
- #hud #linha2{order:3;flex:0 0 calc(100% - 50px)}
+ /* os cartões ocupam a primeira linha inteira; com poucos times não esticam */
+ #hud #teams[data-n="2"]{box-sizing:border-box;padding-right:max(0px,calc(100% - 446px))}#hud #teams[data-n="3"]{box-sizing:border-box;padding-right:max(0px,calc(100% - 672px))}
+ #hud #mid{order:3;flex:none;margin:0;align-self:center}
+ #hud #linha2{order:2;flex:none}
+ /* o "voltar à ação" fica logo abaixo do mapa pequeno, sem cobri-lo */
+ #foco{top:var(--mapafim,150px)}
 }
 @media (orientation:landscape) and (max-width:900px){#hud #teams[data-n="6"] .team{padding-left:28px}#teams[data-n="6"] .cara{width:23px;height:23px;margin-top:-12px;left:2px}#hud #teams[data-n="6"] p span{gap:3px;font-size:10px}}
 @media (orientation:landscape) and (max-width:760px){#teams[data-n="5"] .cara,#teams[data-n="6"] .cara{display:none}#hud #teams[data-n="5"] .team,#hud #teams[data-n="6"] .team{padding-left:5px}}
@@ -466,7 +469,7 @@ body.olhando #avisos{opacity:.12}
 <script src="client/perfil.js?v=29"></script>
 <script src="client/falas.js?v=27"></script>
 <script src="client/fx.js?v=22"></script>
-<script src="client/game.js?v=33"></script>
+<script src="client/game.js?v=34"></script>
 <script src="client/conversa.js?v=22"></script>
 <script src="client/online.js?v=30"></script>
 <script src="client/conta.js?v=24"></script>
