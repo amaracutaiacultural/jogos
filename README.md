@@ -52,3 +52,10 @@ Cada jogo tem `capa-<nome>.webp` (600×360, ilustração própria) e a descriç�
 ## Compartilhar no Pisca Pisca
 
 Todo jogo (inclusive os novos) cria a imagem do resultado com `compartilhar.js`: `PiscaShare.aoTerminar(dados)` no fim da partida e `PiscaShare.botao(el, dados)` no ranking. Nada é enviado sem o toque da pessoa.
+
+## Login do Pisca Pisca (jogos abertos dentro do Pisca)
+
+`login-pisca.js` (carregado pelo `comum.js` só quando o jogo está embutido no Pisca) pede um passe
+(`pisca-games:login-ola`), recebe um custom token do Firebase `arte-e-caos` (`pisca-games:passe`, com
+`token`, `apelido`, `ligada`) e entra sozinho. Se `ligada` for falso, a tela inicial oferece juntar a
+conta antiga (`pisca-games:ligar` / `pisca-games:ligado`). Sem resposta do Pisca, segue como convidado.

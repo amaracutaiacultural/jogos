@@ -310,6 +310,8 @@ function trava(){
    abre()})})
   .catch(()=>{});
 }
+/* dentro do Pisca Pisca: entra com o login de lá */
+if(embutido){const s=document.createElement('script');s.src=base+'login-pisca.js';document.head.appendChild(s)}
 Object.assign(window.SALAO,{embutido,visita,temSenha,nomeDaConta,senhaLigada,recuperaLigada,abrirConta,fechaConta,fluxo:false});
 trava();
 /* veio do Mar Compartilhado sem passar pelo Salão: depois do login, volta para lá (endereço fixo) */
