@@ -258,9 +258,27 @@ function walk(S,G,sx,sy,sz,goal){
 function bfs(S,sx,sy,goal,sz=0){return walk(S,navOf(S),sx,sy,sz,goal).path||null;}
 const flood=S=>{const r=walk(S,navOf(S),9,16,0);return r.q.map(r.at)}; // tudo que se alcança pela entrada
 const reach=(S,x,y,z=0)=>!!bfs(S,9,16,(a,b,c)=>a===x&&b===y&&c===z);
-// andares com laje sem caminho até a entrada
-function semAcesso(S){if(!S.items.some(i=>Z(i)))return[];const G=navBuild(S),r=walk(S,G,9,16,0);
-  return[1,2].filter(z=>S.items.some(i=>Z(i)===z&&CAT[i.t].slab&&!G.SOL[G.key(i.x,i.y,z)]&&r.prev[G.key(i.x,i.y,z)]<0))}
+// andares com problema de acesso. Um cantinho fechado por móvel não conta: só andar inteiro, laje solta ou coisa de uso sem caminho.
+// Devolve a lista de andares; em .why vai a explicação de cada um
+function semAcesso(S){const fora=[];fora.why=[];if(!S.items.some(i=>Z(i)))return fora;const G=navBuild(S),r=walk(S,G,9,16,0);
+  const chegou=(x,y,z)=>G.dentro(x,y,z)&&r.prev[G.key(x,y,z)]>=0;
+  for(const z of [1,2]){const laje=new Map();for(const i of S.items)if(Z(i)===z&&CAT[i.t].slab)laje.set(i.x+','+i.y,i);
+    const piso=[...laje.values()].filter(i=>G.dentro(i.x,i.y,z)&&!G.SOL[G.key(i.x,i.y,z)]);if(!piso.length)continue;
+    const N=z+'º andar';let why='';
+    if(!piso.some(i=>chegou(i.x,i.y,z))){const sobe=S.items.filter(i=>CAT[i.t].link&&Z(i)===z-1);
+      why=!sobe.length?N+' sem acesso: coloque escada ou rampa (Obra › Andares)'
+        :!sobe.some(i=>chegou(i.x,i.y,z-1))?N+': libere o caminho até o pé da escada'
+        :N+': a laje não encosta onde a escada chega, ou há algo fechando a saída';}
+    else{ // pedaço de laje que não encosta em nenhuma parte alcançada
+      const visto=new Set();
+      for(const [k0,i0] of laje){if(visto.has(k0))continue;visto.add(k0);const fila=[i0];let ok=false;
+        for(let h=0;h<fila.length;h++){const {x,y}=fila[h];if(chegou(x,y,z))ok=true;
+          for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=nx+','+ny;if(chegou(nx,ny,z))ok=true;if(laje.has(k)&&!visto.has(k)){visto.add(k);fila.push(laje.get(k))}}}
+        if(!ok){why=N+': uma parte da laje não liga na escada';break}}
+      if(!why&&S.items.some(i=>{const c=CAT[i.t];return Z(i)===z&&(i.t==='counter'||c.wc||c.dj||c.food||c.fun||c.link)&&!chegou(i.x,i.y,z)&&![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>chegou(i.x+dx,i.y+dy,z))}))
+        why=N+': há balcão, banheiro ou atração sem caminho (parede ou móvel fechando)';}
+    if(why){fora.push(z);fora.why.push(why)}}
+  return fora}
 // debaixo de laje, toldo ou telhado não chove
 function covered(S,x,y,z=0){ const g=S._nav; if(g){if(g.covN!==S.items.length){g.cov=new Map();g.covN=S.items.length}const k=x+','+y+','+z;let v=g.cov.get(k);if(v===undefined)g.cov.set(k,v=coveredNow(S,x,y,z));return v} return coveredNow(S,x,y,z) }
 // tamanho no chão: coberturas ocupam uma área (o toldo é 2x2); o resto é uma casa
@@ -3283,7 +3301,7 @@ function caixaEmprestimo(){const d=dividaDe(S),v=cabeEmprestar(S),pg=Math.min(d,
   return`<h3>💳 Empréstimo</h3>`+(d?`<div class="row"><span>Falta pagar</span><b>${money(d)}</b></div>`:'')+(E?'<p><small>Com a casa fechada dá para pegar ou quitar.</small></p>':`<p>${v>0&&!S.free?btn('emp',`💳 Pegar ${money(v)} emprestado`,'go'):''} ${d?btn('quita',(pg>=d?'Quitar ':'Pagar ')+money(pg),'',!pg):''}</p>`)+`<p><small>Juros de 5%. Cada noite com lucro paga 30% dele. Limite de ${money(limiteEmp(S))}. Dá para quitar antes.</small></p>`}
 function bichoRow(){const b=sarueStatus(S),q={};for(const g of S.pragas||[])q[g.k]=(q[g.k]||0)+1;
   return `<div class="row"><span>${b.icone} Saruês na noite: <b style="color:${b.cor}">${b.n}</b> · ideal <b>${b.min} a ${b.max}</b> · pragas: <b>${b.p}</b><br><small>${b.txt}${b.p?' · '+Object.entries(q).map(([k,n])=>PRAGAS[k].toLowerCase()+': '+n).join(', '):''}</small></span></div>`}
-const avisoAcesso=()=>acesso.length?`⚠ ${acesso.map(z=>z+'º').join(' e ')} andar sem acesso: coloque escada ou rampa (Obra › Andares)`:'';
+const avisoAcesso=()=>acesso.length?'⚠ '+acesso.why.join(' · '):'';
 function showLand(){const t=terr(S);modal(`<h3>Comprar terreno</h3><p>Seu terreno: <b>${t.x1-t.x0} × ${16-t.y0}</b> casas. Cada lote soma uma faixa de 6 casas para um lado, sempre pelo mesmo preço e sem limite. A frente é a rua. Os primeiros 8 lotes também atraem mais gente.</p>`+
   Object.entries(LOTS).map(([d,n])=>{const no=canLot(S,d);return `<div class="row"><span>${n}<br><small>${no||'+6 casas'}</small></span>${btn('lot:'+d,S.free?'Grátis':money(lotPrice(S)),'go',!!no)}</div>`}).join('')+`<p>${btn('close','Voltar')}</p>`)}
 function panel(){
@@ -3531,7 +3549,7 @@ function dicasAntes(){const l=[],add=d=>d&&l.push(d),motivo=impede(S),pub=demand
   const sb=sarueStatus(S),npr=(S.pragas||[]).length;
   if(sarueSobra(S))add({p:3,t:`Saruê demais (${count(S,'sarue')}; o ideal é até ${sb.max}): espanta o público. Venda um.`,l:'🦝 Escolher um saruê',f:()=>{const i=S.items.find(i=>i.t==='sarue');irPara('ver');pick={item:i}}});
   else if(npr>pragaMax(S)/3&&sb.est==='poucos')add({p:4,t:`Há ${npr} pragas no quintal e poucos saruês chegando (ideal: ${sb.min} a ${sb.max}).`,l:'🌳 Plantar uma goiabeira',f:()=>montar('goiabeira')});
-  if(semAcesso(S).length)add({p:3,t:'Há andar sem escada nem rampa: ninguém sobe até lá.',l:'Ver escadas e rampas',f:()=>irPara('obra','Andares')});
+  const sa=semAcesso(S);if(sa.length)add({p:3,t:sa.why[0]+'.',l:'Ver escadas e rampas',f:()=>irPara('obra','Andares')});
   if(!trava&&l.filter(d=>d.p<8).length<3){const urgente=l.some(d=>d.p<8);add(dicaMissao());if(!urgente)add({p:9,t:'Tudo pronto para a noite '+S.day+'.',l:'🎉 Abrir a casa',f:()=>act('open')})}
   return l}
 function lugarToldoChuva(){const m=E.vis.filter(v=>v.paid&&!Z(v)&&!covered(S,v.x,v.y,0));let best=null,q=0;
@@ -3715,7 +3733,7 @@ function act(a){
   else if(k==='close'){$('modal').style.display='none';if(estragado){avisaEstragado();return}}
   else if(k==='novo'){estragado=null;apagaNoite();$('modal').style.display='none';flash('Casa nova começada')}
   if(k==='ladd'||k==='loff'||k==='lcor'||k==='vcor')dirtyW=true;
-  if(k==='undo'||k==='bok'||k==='sell'||k==='lot')acesso=semAcesso(S);
+  if(k==='undo'||k==='bok'||k==='sell'||k==='lot'||k==='rot')acesso=semAcesso(S);
   if(!['tab','sp','cat','drag','fl','copy','hl','follow','close','b','bx','bok','brot','bstyle','bface','cheia','girar','bh','bvh','move','bcor','vmove','pool','pclear','pclose','pok','pmove','freezer'].includes(k)){save();dirtyW=true}
   ui();
 }
