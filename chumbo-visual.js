@@ -4,7 +4,7 @@
 'use strict';
 const VIS={list:{},add(s){this.list[s.id]=s}};
 let V=null; /* estilo do quadro atual (null = clássico) */
-function visEscolha(){const id=ROSTER&&ROSTER.set&&ROSTER.set.vis;return VIS.list[id]||null}
+function visEscolha(){const id=typeof visId==='function'?visId():ROSTER&&ROSTER.set&&ROSTER.set.vis;return VIS.list[id]||null}
 const HITR=17; /* = PR+2 do chumbo.html: raio em que o chumbo acerta, desenhado sob cada boneco */
 const TAU=Math.PI*2;
 function mix(a,b,k){const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]},x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('')}
