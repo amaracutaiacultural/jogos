@@ -496,6 +496,8 @@ async function showOne(o){const n=++pedido;let src;
    const cs=scr.querySelectorAll('.qchip');cs.forEach((x,j)=>x.setAttribute('aria-pressed',String(j===i)));}};
  const row=el('div',{class:'row'}),b=(id,txt,fn)=>el('button',{class:'btn',type:'button',id,on:fn},txt);
  if(piece)row.append(b('gprint','Imprimir',()=>exportar('print',piece)),b('gsave','Salvar',()=>exportar('save',piece)),b('gshare','Compartilhar',()=>exportar('share',piece)));
+ if(src&&window.PiscaShare)PiscaShare.botao(row,()=>{const c=flat?src:compose(src,info,mi,{k:.45});
+  return{jogo:'Arte & Caos',tipo:'card',titulo:'Da minha galeria',destaque:'“'+info.title+'”',linhas:(info.list||[]).slice(0,6).map(x=>[x.nome,x.pct+'%']),imagem:c,cores:{fundo:'#24130f',tinta:'#f3ead0',realce:'#f4bc24'},legenda:'“'+info.title+'”, pintado no Arte & Caos'};},{texto:'Compartilhar cartão'});
  row.append(b('gdel','Apagar',()=>sheet('Apagar “'+o.title+'”?',el('p',{},'O quadro sai da parede e não dá para desfazer.'),el('div',{class:'row'},
    b('gdelok','Apagar',async()=>{closeSheet();await chain;await Galeria.del(o.id);if(meta&&meta.id===o.id){meta.n=0;sync();}showList();}),b('gdelno','Cancelar',closeSheet)))),
   b('gvolta','Voltar',showList));

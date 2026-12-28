@@ -109,13 +109,13 @@ function fim(e,G){
  if(pagas.has(G))return;pagas.add(G);
  // reconexão online pode repetir o fim da mesma rodada
  const agora=Date.now();if(APP.online&&ultimo&&ultimo.r===APP.round&&ultimo.w===e.winner&&agora-ultimo.t<15000)return;ultimo={r:APP.round,w:e.winner,t:agora};
- const r=daRodada(G),venceu=e.winner===e.me,champ=e.champ>=0,campeao=champ&&e.champ===e.me;
+ APP.recorde=0;const r=daRodada(G),venceu=e.winner===e.me,champ=e.champ>=0,campeao=champ&&e.champ===e.me;
  const pts=PTS.rodada+r.abates*PTS.abate+Math.min(PTS.itemMax,r.itens)*PTS.item+(venceu?PTS.venceu:0)+(campeao?PTS.campeao:0);
  ler();S.saldo+=pts;S.total+=pts;S.st.rodadas++;S.st.abates+=r.abates;if(venceu)S.st.vencidas++;
  if(!partida||APP.round<=partida.r||partida.online!==APP.online)partida={pts:0,abates:0,online:APP.online};
  partida.r=APP.round;partida.pts+=pts;partida.abates+=r.abates;
  if(champ){S.st.partidas++;if(campeao)S.st.vitorias++;const me=G.players[e.me];
-  if(me){S.top.push({pts:partida.pts,a:me.a,v:campeao?1:0,k:partida.abates,n:partida.r,d:agora});S.top.sort((a,b)=>b.pts-a.pts||b.d-a.d);S.top.length=Math.min(10,S.top.length);}partida=null;}
+  if(me){const melhor=S.top.length?S.top[0].pts:0;if(melhor&&partida.pts>melhor)APP.recorde=partida.pts;S.top.push({pts:partida.pts,a:me.a,v:campeao?1:0,k:partida.abates,n:partida.r,d:agora});S.top.sort((a,b)=>b.pts-a.pts||b.d-a.d);S.top.length=Math.min(10,S.top.length);}partida=null;}
  rodada=null;grava();
  ganho.textContent='+'+pts+' pontos'+(r.abates?' · '+r.abates+(r.abates>1?' abates':' abate'):'')+' · saldo '+S.saldo;ganho.hidden=false;}
 
@@ -163,6 +163,10 @@ function desenhaPlacar(){
  if(!C||!C.enabled)g.append(el('p',null,'Indisponível nesta versão.'));
  else if(geral&&geral.length){const o=el('ol','lj-rank');for(const r of geral){const li=el('li');li.append(el('span',null,Array.from(String(r.nome||'Artista')).slice(0,12).join('')),el('small',null,(r.partidas|0)+' part.'),el('b',null,(r.vitorias|0)+' vit.'));o.append(li);}g.append(o);}
  else{const logado=C.stats&&C.stats();g.append(el('p',null,logado?'O ranking geral conta vitórias na sua conta.':'Entre na sua conta para aparecer no ranking geral (conta vitórias, não pontos).'),botao(logado?'Ver ranking geral':'Entrar na conta',()=>C.open()));}
+ if(window.PiscaShare&&S.top.length)PiscaShare.botao(meus,()=>({jogo:'Arte & Caos',tipo:'recorde',titulo:'Minhas melhores partidas',destaque:S.top[0].pts+' pts',
+  ranking:S.top.map((r,i)=>({pos:i+1,nome:ARTISTS[r.a].nome+(r.v?' · venceu':''),valor:r.pts+' pts'})),cores:{fundo:'#24130f',tinta:'#f3ead0',realce:'#f4bc24'},legenda:'Meu recorde no Arte & Caos: '+S.top[0].pts+' pontos'}),{texto:'Compartilhar recorde'});
+ if(window.PiscaShare&&C&&C.enabled&&geral&&geral.length)PiscaShare.botao(g,()=>({jogo:'Arte & Caos',tipo:'ranking',titulo:'Ranking geral',
+  ranking:geral.slice(0,10).map((r,i)=>({pos:i+1,nome:Array.from(String(r.nome||'Artista')).slice(0,12).join(''),valor:(r.vitorias|0)+' vit.',eu:!!C.name()&&r.nome===C.name()})),cores:{fundo:'#24130f',tinta:'#f3ead0',realce:'#f4bc24'},legenda:'Ranking geral do Arte & Caos'}),{texto:'Compartilhar ranking'});
  const cols=el('div','lj-cols');cols.append(meus,g);placar.append(cabeca('Ranking'),nums,cols);}
 function openRanking(){if(APP.screen!=='loja'&&APP.screen!=='placar')volta=APP.screen||'menu';ler();geral=null;const n=++pedido;desenhaPlacar();APP.show('placar');placar.scrollTop=0;
  // lista dentro desta tela só se account.js oferecer top()

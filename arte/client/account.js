@@ -93,7 +93,9 @@ function draw(){btn.textContent=msg||(user?(me?me.nome:'Entrando…')+' · ranki
    back.rename(user.uid,n).then(()=>{me.nome=n;draw();ranking();},()=>say('Não deu para salvar o apelido'));};card.append(f);
   const s=el('div','placar');for(const[k,t]of[['vitorias','vitórias'],['partidas','partidas'],['obras','obras']]){const d=el('div');d.append(el('b',null,me[k]),el('span',null,t));s.append(d);}card.append(s);}
  card.append(el('h3',null,'Ranking geral'));
- if(rank&&rank.length){const o=el('ol','rank');for(const r of rank){const li=el('li',r.uid===user.uid?'eu':'');li.append(el('span',null,limpa(r.nome)||'Artista'),el('b',null,(r.vitorias|0)+' vit.'));o.append(li);}card.append(o);}
+ if(rank&&rank.length){const o=el('ol','rank');for(const r of rank){const li=el('li',r.uid===user.uid?'eu':'');li.append(el('span',null,limpa(r.nome)||'Artista'),el('b',null,(r.vitorias|0)+' vit.'));o.append(li);}card.append(o);
+  if(window.PiscaShare)PiscaShare.botao(card,()=>({jogo:'Arte & Caos',tipo:'ranking',titulo:'Ranking geral',apelido:me&&me.nome,
+   ranking:rank.slice(0,10).map((r,i)=>({pos:i+1,nome:limpa(r.nome)||'Artista',valor:(r.vitorias|0)+' vit.',eu:r.uid===user.uid})),cores:{fundo:'#24130f',tinta:'#f3ead0',realce:'#f4bc24'},legenda:'Ranking geral do Arte & Caos'}),{texto:'Compartilhar ranking'});}
  else card.append(el('p',null,rank===false?'Ranking indisponível sem internet.':rank?'Ainda não há ninguém.':'Carregando…'));
  if(msg)card.append(el('p',null,msg));
  const row=el('div','row'),x=el('button','btn','Fechar'),out=el('button','btn','Sair da conta');x.onclick=()=>panel.hidden=true;out.onclick=()=>{panel.hidden=true;back.out();};row.append(x,out);card.append(row);
