@@ -158,6 +158,8 @@ function passo(){
  G.tempo+=DT;
  const env={forca:1,grav:1,extra:0,drain:1,regen:1,friccao:.3,muro:null,vfixa:null,trava:false,semEmpurrar:false,semTombo:!!f.semTombo,semComer:false,semDegrau:null};
  const emp=empurrando();
+ /* fase 1: segurar anda sozinho, num passo calmo; tocar no verde dá o passo maior */
+ if(G.n===1&&emp&&G.st.u>=.75&&G.st.patina<=0&&G.x<=59){G.st.u=1;f.aperta(G,h);G.st.vel=.6/.34}
  /* segurar CALÇAR: ação da fase; se a fase não usa o gesto, ele dança */
  if(!segurando()){G.segura=0;if(f.bot==='flores')G.st.t=0}else G.segura+=DT;
  let outro=false;if(G.segura>.45&&f.segura)outro=f.segura(G,h,DT)!==false;
@@ -279,9 +281,9 @@ function jogar(n,salvo,semCartaz){
  if(semCartaz)return;
  G.estado='cartaz';const f=G.F;
  tela(c=>{c.append(el('p',{className:'sub'},'Fase '+n+' de 20 · '+f.nome),el('h2',null,f.titulo),el('q',null,f.frase),el('p',{className:'sub'},f.autor+' · '+f.nota),el('p',null,f.desafio));
-  if(n===1)c.append(el('p',{className:'sub'},'EMPURRAR à esquerda. CALÇAR à direita: toque trava a bola; segurar faz ele dançar nela e olhar adiante.'));
+  if(n===1)c.append(el('p',{className:'sub'},'Dois botões: segure EMPURRAR (esquerda) para subir; toque CALÇAR (direita) para travar a bola e descansar.'));
   bt(c,salvo?'Voltar à subida':'Abrir a cortina',()=>{jogoPedeCheia();fecha();G.estado='jogo';G.t=0;G.cortina=1;$('#controles').hidden=false;
-    if(OPC.dicas&&!SAVE.fases[n]){const d=$('#dica');d.textContent=f.dica;d.hidden=false;G.dicaT=8}
+    passoGuia=0;if(OPC.dicas&&n!==1&&!SAVE.fases[n]){const d=$('#dica');d.textContent=f.dica;d.hidden=false;G.dicaT=8}
     guardaMeio()},'forte')},'titulo')}
 function pausar(){if(modo!=='jogo'||G.estado==='fim'||G.estado==='cartaz')return;pausado=true;solta();guardaMeio();som('pausa',true);
  tela(c=>{c.append(el('h2',null,'Pausa'),el('p',{className:'sub'},'Fase '+G.n+' · '+G.F.titulo+' · progresso salvo'),el('p',{className:'sub'},G.F.dica));
@@ -292,7 +294,7 @@ function pausar(){if(modo!=='jogo'||G.estado==='fim'||G.estado==='cartaz')return
 function continuar(){pausado=false;fecha();som('pausa',false);acum=0}
 $('#bPausa').onclick=pausar;
 function comoJogar(volta){tela(c=>{c.append(el('h2',null,'Como jogar'));const l=el('ol');
- ['Segure EMPURRAR (à esquerda) para subir. Soltou, a bola volta.','Toque CALÇAR (à direita) para travar: o fôlego volta e fica um ponto de retorno.','Arranco: quando o ponto do aro entrar no verde, solte e aperte de novo. Gasta menos fôlego.','Na queda, toque CALÇAR quando o anel fechar: ele gargalha e se recupera melhor.','Segure CALÇAR para ele dançar na bola e olhar adiante. Algumas fases dão outro uso a esse gesto: o balão avisa.','Ele anda de ré e vê pouco à frente.','Passe por cima de esterco, folhas e sementes: a bola cresce, pesa mais e vale mais.','Se a bola disparar para baixo, ele cai, ela desce até o último calço e perde um pedaço. Não existe fim de jogo.','Deu errado? Ele sorri, e o sorriso devolve fôlego (até três vezes por trecho).','Estrelas: chegar; cair no máximo duas vezes; cumprir o capricho da fase.','No teclado: espaço empurra, C calça, P pausa.'].forEach(t=>l.append(el('li',null,t)));
+ ['Segure EMPURRAR (à esquerda) para subir. Soltou, a bola volta.','Toque CALÇAR (à direita) para travar: o fôlego volta e fica um ponto de retorno.','Arranco: quando o botão EMPURRAR ficar verde, solte e toque de novo. Gasta menos fôlego.','Na queda, toque CALÇAR quando o botão ficar verde: ele gargalha e se recupera melhor.','Segure CALÇAR para ele dançar na bola e olhar adiante. Algumas fases dão outro uso a esse gesto: o balão avisa.','Ele anda de ré e vê pouco à frente.','Passe por cima de esterco, folhas e sementes: a bola cresce, pesa mais e vale mais.','Se a bola disparar para baixo, ele cai, ela desce até o último calço e perde um pedaço. Não existe fim de jogo.','Deu errado? Ele sorri, e o sorriso devolve fôlego (até três vezes por trecho).','Estrelas: chegar; cair no máximo duas vezes; cumprir o capricho da fase.','No teclado: espaço empurra, C calça, P pausa.'].forEach(t=>l.append(el('li',null,t)));
  c.append(l);bt(c,'Entendi',volta,'forte')})}
 function opcoes(volta){tela(c=>{c.append(el('h2',null,'Opções'));
  const linha=(t,i)=>{const l=el('label',{className:'op'});l.append(el('span',null,t),i);c.append(l)};
@@ -441,9 +443,31 @@ function desenha(dt){
  G.F.mundo?.(G,h);atores();
  if(G.estado!=='topo'&&G.estado!=='fim')G.F.frente?.(G,h);
  P.frenteCena(G,h);P.efeito(G,h);ambiente(dt);penumbra();ctx.restore();if(G.estado!=='topo'&&G.estado!=='fim'&&G.estado!=='cartaz'&&modo==='jogo'){P.glorioso(G,h,dt);P.numero(G,h)}else P.limpa();monte();cortinas(dt);medeTopo()}
+/* o que fazer agora aparece no próprio botão: verde = toque */
+let momento='',passoGuia=0,guiaT=0;
+function agora(){if(G.estado==='tombo')return!G.riu&&G.anel>.55&&G.anel<1?'rir':'';if(G.estado!=='jogo'||G.calcado&&G.n!==14)return'';
+ if(G.n===1)return G.st.u>.45&&G.st.u<.95&&G.st.patina<=0?'passo':'';
+ if(G.n===14&&G.ovo>=0&&G.janela)return'ovo';
+ return!G.F.aperta&&empurrando()&&P.noTempo(G.bal||0)&&!(G.arrancos>5)?'arranco':''}
+function botoes(){momento=agora();bEmp.classList.toggle('agora',!!momento&&momento!=='rir');bCal.classList.toggle('agora',momento==='rir');
+ const anel=G.estado==='jogo'&&G.n===1&&!G.calcado&&G.st.u<.95;bEmp.classList.toggle('anel',anel);
+ if(anel)bEmp.style.setProperty('--k',(1+.4*(1-clamp(G.st.u/.6,0,1))).toFixed(3));
+ rotBotoes();guia()}
+function rotBotoes(){if(momento==='rir')bCal.querySelector('small').textContent='TOQUE!';
+ else if(momento)bEmp.querySelector('small').textContent=momento==='arranco'?'solte e toque!':'TOQUE!'}
+/* primeira fase: uma instrução de cada vez, em cima dos botões */
+function guia(){const d=$('#guia'),ativo=G.n===1&&G.estado==='jogo'&&!SAVE.fases[1];
+ bEmp.classList.toggle('chama',ativo&&passoGuia===0);bCal.classList.toggle('chama',ativo&&passoGuia===1);
+ if(!ativo){d.hidden=true;return}
+ if(passoGuia===0&&G.x>6){passoGuia=1;guiaT=G.tempo}
+ else if(passoGuia===1&&(G.calcado||G.tempo-guiaT>9)){passoGuia=2;guiaT=G.tempo}
+ else if(passoGuia===2&&(G.st.seg>=2||G.tempo-guiaT>12))passoGuia=3;
+ const t=['👇 SEGURE o botão EMPURRAR para subir','Agora toque CALÇAR para travar a bola e descansar 👇','Quando o EMPURRAR ficar VERDE, toque de novo: passo maior',''][passoGuia];
+ if(d.textContent!==t)d.textContent=t;d.hidden=!t||!$('#aviso').hidden}
 let hudT=0;
 function hud(dt){
  $('#placa').hidden=G.estado==='topo'&&G.fase!=='mede';
+ botoes();
  if(avisoT>0){avisoT-=dt;if(avisoT<=0)$('#aviso').hidden=true}
  if(G.dicaT>0){G.dicaT-=dt;if(G.dicaT<=0)$('#dica').hidden=true}
  hudT+=dt;if(hudT<.08)return;hudT=0;
@@ -453,8 +477,9 @@ function hud(dt){
  const m=G.F.medidor?.(G),d=$('#medidor');d.hidden=!m;
  if(m){if(d.dataset.t!==m.texto||(m.ponteiro!=null)!==!!d.querySelector('.escala')){d.dataset.t=m.texto;d.textContent=m.texto;if(m.ponteiro!=null){const e=el('div',{className:'escala'});e.append(el('b'));d.append(e)}}
   if(m.ponteiro!=null&&d.querySelector('b'))d.querySelector('b').style.left=clamp(m.ponteiro*100,0,100)+'%'}
- if(G.estado!=='topo'){bEmp.querySelector('small').textContent=G.n===1?'no compasso':G.n===14&&G.ovo>=0&&G.calcado?'no verde':'segure';
-  bCal.querySelector('small').textContent=G.n===4&&G.st.desce?'frear':G.n===7?'segure: plantar':G.n===12?'bater (eco)':G.n===14?'segure: céu':G.n===17?'segure: olhar atrás':G.n===19?'segure: abaixar':'segure: dançar'}
+ if(G.estado!=='topo'){bEmp.querySelector('small').textContent=G.n===14&&G.ovo>=0&&G.calcado?'no verde':'segure';
+  bCal.querySelector('small').textContent=G.n===4&&G.st.desce?'frear':G.n===7?'segure: plantar':G.n===12?'bater (eco)':G.n===14?'segure: céu':G.n===17?'segure: olhar atrás':G.n===19?'segure: abaixar':G.calcado&&G.x>3?'travada ✓':'travar a bola';
+  rotBotoes()}
  else bEmp.querySelector('small').textContent='';
  /* sons contínuos: pede de novo enquanto durarem */
  const j=G.estado==='jogo';

@@ -114,8 +114,7 @@ function bola(G,h,bx,cy,R){if(!SK)return false;const s=SK.bola,i=((Math.floor(G.
 function aro(G,h,bx,cy,R){const c=h.ctx;if(G.F.aperta||G.calcado||G.estado!=='jogo')return;const u=G.bal||0,a0=-Math.PI/2+.62*TAU,a1=-Math.PI/2+.95*TAU,a=-Math.PI/2+u*TAU,r=R+9;
  c.lineCap='round';c.lineWidth=7;c.strokeStyle='#1a102088';c.beginPath();c.arc(bx,cy,r,0,TAU);c.stroke();
  c.strokeStyle=noTempo(u)?'#8dff9e':'#8dff9e66';c.beginPath();c.arc(bx,cy,r,a0,a1);c.stroke();
- c.fillStyle=noTempo(u)?'#fff':'#f6d575';c.beginPath();c.arc(bx+Math.cos(a)*r,cy+Math.sin(a)*r,6,0,TAU);c.fill();
- if(noTempo(u)&&!(G.arrancos>2))h.placa(bx,cy-r-16,'solte e aperte!','#8dff9e')}
+ c.fillStyle=noTempo(u)?'#fff':'#f6d575';c.beginPath();c.arc(bx+Math.cos(a)*r,cy+Math.sin(a)*r,6,0,TAU);c.fill();}
 const quadro=(nome,n,t)=>nome+'_'+(Math.floor(t)%n);
 function besouro(G,h,bx,base,R,a){if(!SK)return false;const s=SK.besouro,{U}=h,c=h.ctx;
  const emp=h.empurrando()&&G.estado==='jogo'&&!G.calcado,passando=G.estado==='jogo'&&(G.F.aperta&&G.st.resta>0||G.n===4&&G.st.desce&&Math.abs(G.v)>.1); /* descida: anda de frente, segurando a bola com as patas de trás */
@@ -226,10 +225,10 @@ function banner(G,h,k,t){if(!G.feitos[k]){G.feitos[k]=1;h.aviso(t,3)}}
 const R1A=[['vaca',27],['vaca',33],['cavalo',30]],R1B=[['folha',25],['folha',29],['folha',33]];
 const R2A=[['semente',50],['semente',55],['cavalo',57]],R2B=[['capivara',49],['capivara',53],['capivara',57]];
 const antigo1=F[0];
-F[0]={...antigo1,desafio:'Um passo de cada vez, até a ladeira pedir passada longa.',dica:'Toque EMPURRAR quando o anel fechar: passo no tempo gasta menos fôlego.',food:'K9 F15 C19 S39 K43 F65 C69 K76',
+F[0]={...antigo1,desafio:'Um passo de cada vez, até a ladeira pedir passada longa.',dica:'Segure EMPURRAR para andar. Toque quando o botão ficar verde e o passo sai maior.',food:'K9 F15 C19 S39 K43 F65 C69 K76',
  terr:'',tolera:2,
  terreno(G){const s=G.st;return['5@0.03 7@0.09 6@0.13 4@0.04',s.v1===0?'5@0.2 4@0.12 5@0.19':'5@0.1 4@0.07 5@0.12','8@0.05 4@0.13',s.v2===1?'6@0.09 6@0.11':'6@0.17 6@0.16','4@0.06 7@0.23 5@0.18 5@0.28 4@0.02'].join(' ')},
- aperta(G,h){const s=G.st,cedo=s.u<.42;const ret=antigo1.aperta(G,h);
+ aperta(G,h){const s=G.st,cedo=s.u<.42;if(cedo&&G.x<=59)return true;const ret=antigo1.aperta(G,h);
   if(G.x>59){if(cedo){s.errou=(s.errou||0)+1;if(s.errou>=2){s.errou=0;s.patina=0;G.calcado=false;G.v=-1.5;h.aviso('Duas patinadas na última ladeira: lá vai!',3);h.tombo()}}else s.errou=0}return ret},
  inicio(G){antigo1.inicio(G);G.st.v1=null;G.st.v2=null;G.st.gal=null},
  antes(G,h,env,emp){antigo1.antes(G,h,env,emp);const s=G.st;
@@ -245,9 +244,6 @@ F[0]={...antigo1,desafio:'Um passo de cada vez, até a ladeira pedir passada lon
   h.spr('raiz',h.sx(74),h.sy(h.alt(74))+U*.12,{larg:U*(G.st.raiz?1:1.5),rot:-h.ang(74),alfa:G.st.raiz?.6:1});
   if(G.x>59){const p=['sob','os','pés'],n=clamp(Math.floor((G.x-60)/6),0,3);if(n&&G.x<80)h.placa(h.W/2,h.H>h.W?h.H*.35:h.H*.24,'…começa '+p.slice(0,n).join(' '),'#f6d575')}},
  frente(G,h){const s=G.st,c=h.ctx;
-   if(G.estado==='jogo'){const R=h.raio()*h.U*VIS,X=h.sx(G.x),Y=h.sy(h.alt(G.x))-R,k=clamp(s.u/.62,0,1),bom=s.u>.45&&s.u<.95;
-    c.lineWidth=7;c.strokeStyle='#1a102088';c.beginPath();c.arc(X,Y,R+8,0,TAU);c.stroke();c.lineWidth=4;c.strokeStyle=bom?'#8dff9e':'#ffffffaa';c.beginPath();c.arc(X,Y,R+8,0,TAU);c.stroke();
-    c.strokeStyle=bom?'#8dff9e':'#f6d575';c.beginPath();c.arc(X,Y,R+8+22*(1-k),0,TAU);c.stroke()}
    if(s.gal!=null&&s.gal>-99)h.spr('galinha_'+((h.T*6|0)%2),h.sx(s.gal),h.sy(h.alt(s.gal))+3-(Math.abs(s.gal-G.x)<1.6?h.U*1.7:0),{alt:h.U*1.7})},
  bonus:G=>G.st.passos<125};
 
@@ -274,6 +270,6 @@ F[8]={...antigo9,food:'K6 C12 F20 S23 K28 C54',terr:'',lajes:PED,
   for(const x of this.lajes){tufo(h,'pedra',h.sx(x),h.sy(h.alt(x))+U*.3,U*2.3,1,.3,-h.ang(x))}
   const d=G.desaba;if(d&&d.t<2)for(let i=0;i<7;i++){const x=59+i*1.7;h.spr('pedra',h.sx(x)+Math.sin(i*9)*d.t*U,h.sy(h.alt(x))+d.t*d.t*U*(2+i%3),{larg:U*(.9+i%3*.4),rot:d.t*(i%2?3:-3),alfa:1-d.t/2})}},
  medidor:G=>({texto:'Calços '+(3-G.st.c.length)+'/3'+(G.st.casca?' · casca '+G.st.casca:'')+(G.st.semente?' · semente':'')})};
-return{efeito,fundo,chao,temArte,FALAS,VIS,carrega,SK:()=>SK,IMG,diz,comeu,aperta,passo,inicio,calcou,caiu,toqueTombo,chegouChao,subsolo,frenteCena,rastro,bola,aro,besouro,glorioso,numero,morro,grava,tufo,
+return{noTempo,efeito,fundo,chao,temArte,FALAS,VIS,carrega,SK:()=>SK,IMG,diz,comeu,aperta,passo,inicio,calcou,caiu,toqueTombo,chegouChao,subsolo,frenteCena,rastro,bola,aro,besouro,glorioso,numero,morro,grava,tufo,
  limpa(){falaT=0;const d=document.querySelector('#gfala');if(d)d.hidden=true}};
 })();

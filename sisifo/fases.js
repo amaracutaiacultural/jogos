@@ -17,7 +17,7 @@ function salto(G,h,x,id,vmin){if(G.st.pulou[id])return;if(G.x>x-.25&&G.x<x+.3){i
 
 const F=[
 /* 1 */{nome:'Quintal ao amanhecer',titulo:'O primeiro passo',frase:'Uma viagem de mil li começa sob os pés.',autor:'Lao Tsé',nota:'Tao Te Ching, 64',
- desafio:'Um passo de cada vez: toque no ritmo das patas.',dica:'Toque EMPURRAR quando o anel fechar. Afobação faz patinar.',bot:'ritmo',rotEmp:'no compasso',
+ desafio:'Um passo de cada vez, no ritmo das patas.',dica:'Toque EMPURRAR quando o anel fechar. Afobação faz patinar.',bot:'ritmo',rotEmp:'no compasso',
  terr:sobe(14,.14),food:comida(105,7),vis:5,semTombo:1,
  inicio(G){G.st={passos:0,seg:0,u:9,resta:0,patina:0,marcas:[]}},
  antes(G,h,env){env.semEmpurrar=true;const s=G.st;s.u+=h.DT;if(s.resta>0){s.resta-=h.DT;env.vfixa=s.vel}else if(s.patina>0){s.patina-=h.DT;env.vfixa=-.9}else if(!G.calcado)env.vfixa=s.u>2.4?-.35:0},
