@@ -257,7 +257,7 @@ input:focus-visible{outline:3px solid #35d9ff;outline-offset:2px}
    voltaInicio()},
   senha(){
    const tem=temSenha(logado),minha=tem?nomeAtual():'';
-   vista_(tem?'Trocar a senha':'Crie sua senha',tem?'Sua conta já tem apelido e senha. Se esqueceu a senha, escolha uma nova.':'Daqui para a frente você entra com este apelido e senha.');
+   vista_(tem?'Trocar a senha':'Crie sua senha',tem?'Sua conta já tem apelido e senha. Se esqueceu a senha, escolha uma nova.':'O login com Google vai acabar. Crie a senha para manter seus pontos e skins: daqui para a frente você entra com este apelido e senha.');
    const x=form('Salvar',async()=>{const k=tem?minha:chaveValida(a.value),n=nomeLimpo(tem?ls('salao_apelido')||logado.displayName:a.value);if(!k||!senhaValida(s.value))return;
     window.SALAO.fluxo=true;
     if(tem)await logado.updatePassword(s.value);

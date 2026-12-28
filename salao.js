@@ -10,12 +10,14 @@ const avisoVisita=()=>{const n=window.SALAO.visita();aviso.textContent=n?'Jogand
 /* dentro do Pisca Pisca quem manda na conta é o Pisca: sem Sair, senha ou troca do Google */
 /* quem ainda entra só com Google: convite para criar a senha */
 const troca=el('div',{className:'troca',hidden:true}),trocaBt=el('button',{type:'button'},'Criar senha');
-troca.append(el('small',null,'Troque o Google por apelido e senha. Seus pontos continuam.'),trocaBt);trocaBt.onclick=()=>window.SALAO.abrirConta({vista:'senha'});
+troca.append(el('small',null,'O login com Google vai acabar. Crie uma senha para não perder seus pontos.'),trocaBt);trocaBt.onclick=()=>window.SALAO.abrirConta({vista:'senha'});
 const meuCodigo=el('button',{type:'button',className:'cv'},'Código de recuperação'),meuLogin=el('small');meuCodigo.onclick=()=>window.SALAO.abrirConta({vista:'codigo'});
 async function opcoesDaConta(u){troca.hidden=true;meuCodigo.remove();meuLogin.remove();if(!u||window.SALAO.embutido)return;
  if(window.SALAO.temSenha(u)){meuLogin.textContent='Para entrar, seu apelido é: '+String(u.email||'').split('@')[0];acoes.append(meuLogin);if(await window.SALAO.recuperaLigada()&&user===u)acoes.append(meuCodigo);return}
  if(!await window.SALAO.senhaLigada()||user!==u)return;troca.hidden=false;
- let quer='';try{quer=localStorage.getItem('salao_quer_senha')||''}catch(e){}if(quer)window.SALAO.abrirConta({vista:'senha'})}
+ /* aviso da troca: abre sozinho uma vez por dia, e na hora para quem acabou de entrar com Google pelo app */
+ let abre=false;try{const hoje=new Date().toDateString();abre=!!localStorage.getItem('salao_quer_senha')||localStorage.getItem('salao_aviso_google')!==hoje;if(abre)localStorage.setItem('salao_aviso_google',hoje)}catch(e){}
+ if(abre)window.SALAO.abrirConta({vista:'senha'})}
 function rotulo(){entrar.textContent=user?'Sair':'Entrar ou criar conta';if(!user)avisoVisita();else entrar.hidden=window.SALAO.embutido;
  if(window.SALAO.fluxo)return;
  try{user?localStorage.setItem('salao_nome',meu()):(localStorage.removeItem('salao_nome'),window.SALAO.visita()||localStorage.removeItem('salao_apelido'))}catch(e){}}
