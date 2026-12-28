@@ -23,7 +23,9 @@ const grava=()=>{try{localStorage.setItem('sisifo_morro',JSON.stringify(M))}catc
 
 /* ---------- falas do Glorioso ---------- */
 let falaT=0;
-function diz(G,k,s=2.6){const d=document.querySelector('#gfala');if(!d)return;d.textContent=FALAS[k];d.hidden=false;falaT=s;G.gPuxa=.7;try{window.SOM?.fala?.(k)?.catch?.(()=>{})}catch(e){}(G.ditas||(G.ditas=[])).push(k)}
+/* falas cujo áudio passa do tempo padrão do balão (segundos) */
+const DUR={"i4":4.47,"i5":2.86,"e6ato3":2.64,"i7":2.7,"i11":2.82,"i14":3.01,"e14chuva":2.88,"i15":3.06,"e20a2":3.37};
+function diz(G,k,s=2.6){s=Math.max(s,(DUR[k]||0)+.3);const d=document.querySelector('#gfala');if(!d)return;d.textContent=FALAS[k];d.hidden=false;falaT=s;G.gPuxa=.7;try{window.SOM?.fala?.(k)?.catch?.(()=>{})}catch(e){}(G.ditas||(G.ditas=[])).push(k)}
 
 /* ---------- efeitos das comidas ---------- */
 function comeu(G,c,h){G.grudado=G.grudado||[];if(G.grudado.length<18)G.grudado.push({t:c.tipo,a:Math.random()*TAU,d:.35+Math.random()*.55});
@@ -115,8 +117,8 @@ function aro(G,h,bx,cy,R){const c=h.ctx;if(G.F.aperta||G.calcado||G.estado!=='jo
  c.fillStyle=noTempo(u)?'#fff':'#f6d575';c.beginPath();c.arc(bx+Math.cos(a)*r,cy+Math.sin(a)*r,6,0,TAU);c.fill();
  if(noTempo(u)&&!(G.arrancos>2))h.placa(bx,cy-r-16,'solte e aperte!','#8dff9e')}
 const quadro=(nome,n,t)=>nome+'_'+(Math.floor(t)%n);
-function besouro(G,h,bx,base,R,a){if(!SK||(G.n===4&&G.st.desce))return false;const s=SK.besouro,{U}=h,c=h.ctx;
- const emp=h.empurrando()&&G.estado==='jogo'&&!G.calcado,passando=G.estado==='jogo'&&G.F.aperta&&G.st.resta>0;
+function besouro(G,h,bx,base,R,a){if(!SK)return false;const s=SK.besouro,{U}=h,c=h.ctx;
+ const emp=h.empurrando()&&G.estado==='jogo'&&!G.calcado,passando=G.estado==='jogo'&&(G.F.aperta&&G.st.resta>0||G.n===4&&G.st.desce&&Math.abs(G.v)>.1); /* descida: anda de frente, segurando a bola com as patas de trás */
  if(!(emp||passando||G.estado==='jogo'&&G.risoT<=0&&!G.ofegante&&G.folego>=.3))return false;
  let q=4,n;if(emp||passando)q=((Math.floor(G.x*s.quadros/1.1)%s.quadros)+s.quadros)%s.quadros;
  if(G.aguenta)q=(h.T*14|0)%3+6;
@@ -173,6 +175,7 @@ function cenario(n){if(n===1||n===9)return IMG['chao_'+n]?{ceu:CEUS[n],sol:n===1
   for(const k of['nuvem','longe','meio','perto','chao','ceu_extra'])pega(e[k],i=>c[k]=i);
   if(e.astro)pega(e.astro.arq,i=>c.sol={im:i,x:e.astro.x,y:e.astro.y})}
  return cenas[n].falta?null:cenas[n]}
+const ERGUE={2:.5,3:.3,5:.45,6:.7,8:.7,14:.3,16:.4,17:.35,18:.55,20:.45}; /* quanto o morro do meio sobe (em U) para o besouro não tapar */
 const temArte=G=>!!cenario(G.n)&&!(G.estado==='topo'&&G.n===20);
 function fundo(G,h,chaoY){if(!temArte(G))return false;const{U,W,H}=h,c=h.ctx,a=cenario(G.n);
  const g=c.createLinearGradient(0,0,0,chaoY);for(const[p,cor]of a.ceu)g.addColorStop(p,cor);c.fillStyle=g;c.fillRect(-60,-60,W+120,H+120);
@@ -180,7 +183,7 @@ function fundo(G,h,chaoY){if(!temArte(G))return false;const{U,W,H}=h,c=h.ctx,a=c
  if(a.sol){const s=U*3.4,x=a.sol.x==null?W*(W>H?.42:.24):W*a.sol.x/780,y=a.sol.x==null?chaoY-U*4.6:chaoY-U*clamp((1185-a.sol.y)/83,2.5,7)*(W>H?.62:1);c.drawImage(a.sol.im,x-s/2,y-s/2,s,s)}
  const nu=a.nuvem;if(nu)for(let i=0;i<3;i++){const w=U*(2.6-i*.55),X=((i*W*.43+h.T*(9-i*2)-G.camX*U*.04)%(W+w*2)+W+w*2)%(W+w*2)-w;c.drawImage(nu,X,chaoY-U*(6.4-i*1.3+(i===2?1:0)),w,w*nu.height/nu.width)}
  const kk=U*.0076;
- for(const[nome,larg,topo,par]of[['longe',1610,-4.9,.06],['meio',1400,-4.3,.14],['perto',1400,-2.7,.32]]){const im=a[nome],w=larg*kk,hh=w*im.height/im.width,y=chaoY+(topo-(nome==='meio'&&G.n!==1&&G.n!==9?.55:0))*U*(W>H?.62:1); /* marcos acima do besouro */
+ for(const[nome,larg,topo,par]of[['longe',1610,-4.9,.06],['meio',1400,-4.3,.14],['perto',1400,-2.7,.32]]){const im=a[nome],w=larg*kk,hh=w*im.height/im.width,y=chaoY+(topo-(nome==='meio'&&G.n!==1&&G.n!==9?.55:0))*U*(W>H?.62:1)-(nome==='meio'&&ERGUE[G.n]||0)*U; /* marcos acima do besouro */
   const d=G.camX*U*par;for(let i=Math.floor((d-60)/w);i*w-d<W+60;i++){const X=i*w-d;if(i&1){c.save();c.translate(X+w,y);c.scale(-1,1);c.drawImage(im,0,0,w+1,hh);c.restore()}else c.drawImage(im,X,y,w+1,hh)}}
  /* rio sob a ponte: o chão é vazado */
  if(a.ef==='nevoa_rio'){const r=c.createLinearGradient(0,chaoY-U,0,H);r.addColorStop(0,'rgba(74,140,152,0)');r.addColorStop(.3,'#3c7a8a');r.addColorStop(1,'#10303c');c.fillStyle=r;c.fillRect(-60,chaoY-U,W+120,H-chaoY+U+60);

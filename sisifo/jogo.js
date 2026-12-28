@@ -356,7 +356,6 @@ function atores(){
  else nome=(G.riso>1||SAVE.sorriso>=12)&&G.calcado?(SAVE.sorriso>=30?quadro('besouro_gargalha',4,T*10):'besouro_sorri_1'):'besouro_calca',sq=1+Math.sin(T*2.2)*.018;
  const h0=(393-240)*K,dxBola=Math.sqrt(Math.max((.35*R)**2,R*R-(h0-R)**2)),pataX=(500-300)*K*.97;
  let X=bx-dxBola-pataX,Y=null;x=G.camX+(X-sx(G.camX))/U;
- if(G.n===4&&G.st.desce&&G.estado!=='topo'){flip=true;X=bx+dxBola+pataX;x=G.x+(X-bx)/U;rot=-ang(x)}
  if(G.estado==='danca'){const k=Math.min(1,G.t*3);nome=quadro('besouro_danca',8,G.t*9);x=G.x;Y=lerp(sy(alt(x)),cy-R*.8-Math.abs(Math.sin(G.t*9))*U*.15,k);X=lerp(X,bx,k);rot=Math.sin(G.t*6)*.1}
  else if(G.estado==='tombo'){nome=quadro('besouro_cai',2,G.t*8);x=Math.max(1,G.alvo-r*VIS-.8,G.caiuDe-r*VIS-.8-G.t*1.6);X=sx(x);rot=-a-G.t*7;dh=Math.abs(Math.sin(G.t*7))*.5}
  else if(G.estado==='levanta'){nome=ri();sq=1+Math.sin(G.t*14)*.05}

@@ -98,12 +98,13 @@ monta(5,{fala:'Nem pouco, nem muito. Muito.',
 
 /* 6 Galinheiro: sombra da galinha e, no fim, a sombra do próprio Glorioso */
 monta(6,{fala:'O sol é meu também.',
- atos:['5@0.04 9@0.16 7@0.22 6@0.05',via('v1','8@0.22 9@0.2 8@0.1','8@0.13 9@0.12 8@0.1'),'10@0.21 6@0.04 9@0.25','8@0.12 10@0.19 5@0.02'],
+ atos:['5@0.04 9@0.16 7@0.22 6@0.05',via('v1','8@0.22 9@0.2 8@0.1','8@0.13 9@0.12 8@0.1'),'10@0.21 6@0.04 9@0.25','8@0.12 10@0.19','9@0.1 9@0.2 5@0.02'], /* trecho final acrescentado: nada antes muda de lugar, subida salva continua valendo */
  food:'K8 F14 K20 S26',
  esc:[esc('v1',29,[['Pelo milharal','milho e esterco; galinha mais brava'],['Pelo varal','folhas; ladeira leve']],
    [[['vaca',35],['cavalo',44],['capivara',52]],[['folha',35],['folha',43],['semente',51]]],[['esterco_vaca','milho'],['folha','varal']])],
  ev:[[55,'duas',function(G,h){h.aviso('Chegou a comadre: agora a galinha corre.',3);h.fx('galinha',1)}],
-     [84,'ato3',function(G,h){G.st.glo=1;h.fx('risos');h.aviso('O Glorioso tapou o sol! Três toques em CALÇAR.',4)},'Fiquei na frente? Que pena.']],
+     [84,'ato3',function(G,h){G.st.glo=1;h.fx('risos');h.aviso('O Glorioso tapou o sol! Três toques em CALÇAR.',4)},'Fiquei na frente? Que pena.'],
+     [99,'terreiro',function(G,h){h.aviso('O terreiro abriu: última subida.',3);junta(G,[['capivara',103],['folha',110]])}]],
  durante(G,h,env){const s=G.st;if(s.v1===0&&G.sombra)s.bicada+=h.DT*.6;if(G.x>55&&!s.fora)s.gx+=Math.sin(s.t*1.7)*.8*h.DT;
   if(s.glo===1){G.sombra=true;env.drain*=1.8;env.muro=90;G.folego=Math.max(.15,G.folego);if(s.fora>0){s.glo=2;h.feito('Ele saiu da frente do sol!')}}},
  cima(G,h){if(G.st.glo!==1)return;const c=h.ctx;c.fillStyle='#14062a88';c.fillRect(0,0,h.W,h.H);h.placa(h.W/2,h.H*.3,'"Sai da frente do meu sol" (3 toques)','#f6d575')}});
@@ -123,12 +124,12 @@ monta(7,{fala:'Andorinha não se come. Acho.',
 
 /* 8 Toca do ladrão: cabo de guerra, resgate e o teto que desaba com os dois empurrando */
 monta(8,{fala:'Ladrão é comigo mesmo.',
- atos:['5@0.04 8@0.17 8@0.2 6@0.05 9@0.18 6@0.03',via('v1','9@0.26 9@0.2','9@0.14 9@0.14'),'6@0.04 10@0.22 8@0.24 8@0.1','7@0.2 4@0.02'],
+ atos:['5@0.04 8@0.17 8@0.2 6@0.05 9@0.18 6@0.03',via('v1','9@0.26 9@0.2','9@0.14 9@0.14'),'6@0.04 10@0.22 8@0.24 8@0.1','7@0.2','9@0.1 9@0.21 4@0.02'], /* trecho final acrescentado (mesma regra da fase 6) */
  food:'K7 F13 K21 C27',
  esc:[esc('v1',42,[['Galeria das raízes','guardado do ladrão: esterco grande'],['Túnel seco','folhas: casca contra o desabamento']],
    [[['vaca',48],['cavalo',54]],[['folha',47],['folha',52],['semente',57]]],[['esterco_vaca','raízes'],['folha','seco']])],
  ev:[[62,'teto',function(G,h){G.st.teto=1;h.clarao(.3);h.treme(.6);h.fx('trovao');h.aviso('O TETO CEDE! Sem parar até a saída.',3.5)},'Não derrubem a minha.'],
-     [80,'saida',function(G,h){G.st.teto=0;junta(G,[['cavalo',85]]);h.feito('Saíram os dois.')}]],
+     [80,'saida',function(G,h){G.st.teto=0;junta(G,[['cavalo',85],['capivara',101],['folha',109]]);h.feito('Saíram os dois.')}]],
  durante(G,h,env,emp){const s=G.st;if(s.teto&&s.solto){s.par=emp?0:(s.par||0)+h.DT;if(s.par>1.6){s.par=0;h.perde(.07,16);h.treme(.3);h.fx('tombo',.6);h.aviso('Caiu terra em cima.');h.sorrir()}}},
  cima(G,h){if(!G.st.teto)return;for(let i=0;i<8;i++){const t=(h.T*.9+i/8)%1;h.spr(i%3?'esterco_capivara':'pedra',(i*97)%h.W,t*h.H*.7,{larg:h.U*.35,rot:t*5})}}});
 

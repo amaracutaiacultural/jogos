@@ -411,7 +411,7 @@
 
   function carregar(n) {
     if (!falas[n]) {
-      falas[n] = fetch(base + arquivo(n) + '.mp3')
+      falas[n] = fetch(base + arquivo(n) + '.mp3?v=3') // muda o número quando trocar algum mp3
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(function (a) { return new Promise(function (ok, erro) { ctx.decodeAudioData(a, ok, erro); }); });
       falas[n].catch(function () { delete falas[n]; });
@@ -421,7 +421,7 @@
 
   function arquivo(n) { return typeof n === 'string' ? 'g_' + n : 'fala_' + (n < 10 ? '0' : '') + n; }
   // falas curtas do balão (chaves do objeto FALAS da prova)
-  var CHAVES = /^(ini1|ini9|mais|grande|eu|sono|cheiro|exibido|galinha|ups|chao|cheira|pesa|molhada)$/;
+  var CHAVES = /^(ini1|ini9|mais|grande|eu|sono|cheiro|exibido|galinha|ups|chao|cheira|pesa|molhada|[ie]\d{1,2}[a-z0-9]*)$/; // i<fase> e e<fase><evento>: falas das fases 2-8 e 10-20
 
   function falaAto(n) {
     return new Promise(function (pronto) {

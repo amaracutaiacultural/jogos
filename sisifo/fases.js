@@ -212,7 +212,9 @@ const F=[
   if(s.quieto>.8){this.buracos.forEach((x,i)=>{if(!s.pulou[i]&&perto(G,x,0,9)&&!s.ouvi['b'+i]){s.ouvi['b'+i]=1;h.aviso('Vento… há um buraco adiante. Vá com embalo.',3)}});this.desc.forEach((x,i)=>{if(perto(G,x,0,9)&&!s.ouvi['d'+i]){s.ouvi['d'+i]=1;h.aviso('Areia correndo: vem descida.',3)}})}
   if(s.quieto>.8){const b=this.buracos.find((x,i)=>!s.pulou[i]&&perto(G,x,0,9)),d=this.desc.find(x=>perto(G,x,0,9));if(b!=null)h.fx('vento',clamp(1-(b-G.x)/10,.2,1),.8);if(d!=null)h.fx('areia',clamp(1-(d-G.x)/10,.2,1),.8)}
   this.buracos.forEach((x,i)=>salto(G,h,x,i,.55))},
- frente(G,h){const c=h.ctx,s=G.st,U=h.U,X=h.sx(G.x-.6),Y=h.sy(h.alt(G.x))-U;const g=c.createRadialGradient(X,Y,U*1,X,Y,U*(G.raioLuz||3));g.addColorStop(0,'rgba(3,2,12,0)');g.addColorStop(1,'rgba(3,2,12,.96)');c.fillStyle=g;c.fillRect(0,0,h.W,h.H);
+ frente(G,h){const c=h.ctx,s=G.st,U=h.U,X=h.sx(G.x-.8),Y=h.sy(h.alt(G.x))-U,rl=(G.raioLuz||3)+1.8;const g=c.createRadialGradient(X,Y,U*2,X,Y,U*rl);g.addColorStop(0,'rgba(12,12,38,0)');g.addColorStop(1,'rgba(12,12,38,.62)');c.fillStyle=g;c.fillRect(-60,-60,h.W+120,h.H+120);
+  /* luar sobre o besouro e a bola */
+  c.save();c.globalCompositeOperation='screen';const l=c.createRadialGradient(X,Y,0,X,Y,U*3);l.addColorStop(0,'rgba(150,170,255,.3)');l.addColorStop(.6,'rgba(120,140,230,.16)');l.addColorStop(1,'rgba(120,140,230,0)');c.fillStyle=l;c.fillRect(X-U*3,Y-U*3,U*6,U*6);c.restore();
   this.buracos.forEach((x,i)=>{if(s.ouvi['b'+i]&&!s.pulou[i]&&x>G.x-1){const px=Math.min(h.W-50,h.sx(x)),py=h.sy(h.alt(x))-U*.6;c.strokeStyle='#9fd8ff';c.lineWidth=2;for(let k=0;k<3;k++){const t=(h.T*1.2+k/3)%1;c.globalAlpha=1-t;c.beginPath();c.arc(px,py,6+t*26,0,7);c.stroke()}c.globalAlpha=1;h.placa(px,py-34,'vento','#9fd8ff');if(h.sx(x)<h.W)buraco(h,x,1,.7)}});
   this.desc.forEach((x,i)=>{if(s.ouvi['d'+i]&&G.x<x+4){const px=Math.min(h.W-50,h.sx(x));h.placa(px,h.sy(h.alt(x))-U*1.4,'areia ▾','#f6d575')}})},
  medidor:G=>({texto:G.st.quieto>.8?'Escutando…':'Silêncio'}),bonus:G=>G.quedas<=1},
