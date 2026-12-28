@@ -7,8 +7,8 @@
 'use strict';
 const CFG=window.ARTE_FIREBASE||{},LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),MOCK=LOCAL&&!!window.ARTE_AUTH_MOCK;
 const APK=/ArteCaosApp/.test(navigator.userAgent),GAP=MOCK?150:6000; // as regras exigem 5 s entre pontuações
-/* dentro do Pisca Pisca não há login */
-const EMB=(()=>{try{return window.self!==window.top&&(!!sessionStorage.getItem('salao_embutido')||/[?&]de=pisca(&|$)/.test(location.search))}catch(_){return false}})();
+/* dentro do Pisca Pisca só há conta se o Pisca já entregou o passe (login-pisca.js) */
+const EMB=(()=>{try{return window.self!==window.top&&(!!sessionStorage.getItem('salao_embutido')||/[?&]de=pisca(&|$)/.test(location.search))&&!localStorage.getItem('salao_pisca_uid')}catch(_){return false}})();
 const on=!EMB&&(MOCK||!!(CFG.apiKey&&CFG.projectId&&CFG.appId));
 let user=null,me=null,back=null,loading=null,busy=false,timer=0,msg='',rank=null;
 const le=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(_){return d;}},grava=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
