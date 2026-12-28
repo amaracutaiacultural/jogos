@@ -457,6 +457,7 @@ function minimap(){
  const mw=Math.min(112,VW*.2),k=mw/s.W,mh=RS.H*k;
  if(miniDirty){mini=document.createElement("canvas");mini.width=mw;mini.height=mh;const m=mini.getContext("2d");m.drawImage(terr,0,0,mw,mh);miniDirty=false}
  const x=VW-mw-10,y=miniY;
+ const fim=Math.round(y+mh+10);if(fim!==mapaFim){mapaFim=fim;document.documentElement.style.setProperty("--mapafim",fim+"px")}
  cx.save();if(document.body.classList.contains("olhando"))cx.globalAlpha=.12;
  cx.fillStyle="#1d163088";round(x-3,y-3,mw+6,mh+6,7);cx.fill();cx.drawImage(mini,x,y,mw,mh);
  cx.fillStyle="#35b6e0aa";cx.fillRect(x,y+s.water*k,mw,mh-s.water*k);
@@ -752,7 +753,7 @@ document.querySelectorAll(".tomenu").forEach(b=>b.onclick=()=>{if(net){net.sair(
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&s&&!paused&&!net)pause()});
 const zoomInicial=()=>VH>VW?1.05:clamp(Math.min(VH/350,VW/520),.8,1.5);
 /* onde ficam o placar e a barra de armas, para o mapa pequeno, o menu e os avisos não caírem em cima */
-let miniY=58;
+let miniY=58,mapaFim=0;
 function medidas(){if(!document.body.classList.contains("jogando"))return;const l=$("linha2").getBoundingClientRect(),b=$("barra").getBoundingClientRect(),raiz=document.documentElement.style;
  miniY=Math.round(l.bottom+6);   /* o mapa fica embaixo do botão de pausa */
  raiz.setProperty("--menu",Math.round(l.bottom+6)+"px");if(b.height)raiz.setProperty("--avisos",Math.round(innerHeight-b.top+6)+"px")}
