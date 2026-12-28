@@ -1,0 +1,494 @@
+{
+ "geometria": {
+  "unidade": "mundo do jogo (a mesma da prova)",
+  "longe": {
+   "x0": -7,
+   "x1": 13,
+   "topo": 5,
+   "base": -6
+  },
+  "meio": {
+   "x0": -7,
+   "x1": 13,
+   "topo": 5,
+   "base": -6
+  },
+  "perto": {
+   "x0": -7,
+   "x1": 13,
+   "topo": 5,
+   "base": -6
+  },
+  "chao": {
+   "x0": -7,
+   "x1": 21,
+   "topo": 1.3,
+   "base": -10,
+   "linha_z": 0
+  },
+  "tela_prova_780x1688": {
+   "longe": {
+    "x": -300,
+    "y": 528,
+    "largura": 1610
+   },
+   "meio": {
+    "x": -235,
+    "y": 610,
+    "largura": 1400
+   },
+   "perto": {
+    "x": -230,
+    "y": 830,
+    "largura": 1400
+   }
+  }
+ },
+ "fases": {
+  "01": {
+   "nome": "Quintal ao amanhecer",
+   "ceu": [
+    "#343070",
+    "#be7496",
+    "#ffd084"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f01.webp",
+   "meio": "meio_f01.webp",
+   "perto": "perto_f01.webp",
+   "chao": "chao_f01.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 635,
+    "y": 590
+   },
+   "nuvem": "nuvem_f01.webp"
+  },
+  "02": {
+   "nome": "Horta",
+   "ceu": [
+    "#3f7fb4",
+    "#9cc8d8",
+    "#f4e8bc"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f02.webp",
+   "meio": "meio_f02.webp",
+   "perto": "perto_f02.webp",
+   "chao": "chao_horta.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 600,
+    "y": 470
+   },
+   "nuvem": "nuvem_clara.webp"
+  },
+  "03": {
+   "nome": "Canteiro de obras",
+   "ceu": [
+    "#6a7096",
+    "#c4b0a8",
+    "#f6d6a0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f03.webp",
+   "meio": "meio_f03.webp",
+   "perto": "perto_f03.webp",
+   "chao": "chao_obra.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 150,
+    "y": 430
+   },
+   "nuvem": "nuvem_cinza.webp",
+   "efeito": "poeira"
+  },
+  "04": {
+   "nome": "Serra com mirante",
+   "ceu": [
+    "#2f6190",
+    "#7aaec4",
+    "#d8e8e0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f04.webp",
+   "meio": "meio_f04.webp",
+   "perto": "perto_f04.webp",
+   "chao": "chao_grama.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 620,
+    "y": 400
+   },
+   "nuvem": "nuvem_clara.webp"
+  },
+  "05": {
+   "nome": "Curral",
+   "ceu": [
+    "#5478a8",
+    "#b8bcc8",
+    "#ffdca0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f05.webp",
+   "meio": "meio_f05.webp",
+   "perto": "perto_f05.webp",
+   "chao": "chao_grama.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 140,
+    "y": 480
+   },
+   "nuvem": "nuvem_clara.webp"
+  },
+  "06": {
+   "nome": "Galinheiro ao meio-dia",
+   "ceu": [
+    "#4a98cc",
+    "#a8d8dc",
+    "#fff0b0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f06.webp",
+   "meio": "meio_f06.webp",
+   "perto": "perto_f06.webp",
+   "chao": "chao_palha.webp",
+   "astro": {
+    "arq": "sol_forte.webp",
+    "x": 430,
+    "y": 300
+   },
+   "nuvem": "nuvem_clara.webp"
+  },
+  "07": {
+   "nome": "Campo florido",
+   "ceu": [
+    "#5a6ec0",
+    "#a8b8ec",
+    "#ffe0dc"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f07.webp",
+   "meio": "meio_f07.webp",
+   "perto": "perto_f07.webp",
+   "chao": "chao_grama.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 130,
+    "y": 420
+   },
+   "nuvem": "nuvem_rosa.webp",
+   "efeito": "petalas"
+  },
+  "08": {
+   "nome": "Toca do ladrão",
+   "ceu": [
+    "#3a2226",
+    "#6a4034",
+    "#a8704a"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f08.webp",
+   "meio": "meio_f08.webp",
+   "perto": "perto_f08.webp",
+   "chao": "chao_toca.webp",
+   "efeito": "escuro_bordas"
+  },
+  "09": {
+   "nome": "Brejo na chuva",
+   "ceu": [
+    "#1c2444",
+    "#46587c",
+    "#8ca0b0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f09.webp",
+   "meio": "meio_f09.webp",
+   "perto": "perto_f09.webp",
+   "chao": "chao_f09.webp",
+   "nuvem": "nuvem_f09.webp",
+   "efeito": "chuva"
+  },
+  "10": {
+   "nome": "Pedreira",
+   "ceu": [
+    "#586488",
+    "#a8a8bc",
+    "#ecd8c0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f10.webp",
+   "meio": "meio_f10.webp",
+   "perto": "perto_f10.webp",
+   "chao": "chao_pedra.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 640,
+    "y": 380
+   },
+   "nuvem": "nuvem_cinza.webp",
+   "efeito": "poeira"
+  },
+  "11": {
+   "nome": "Cânion",
+   "ceu": [
+    "#44508c",
+    "#d0806c",
+    "#ffc47c"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f11.webp",
+   "meio": "meio_f11.webp",
+   "perto": "perto_f11.webp",
+   "chao": "chao_canion.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 160,
+    "y": 440
+   },
+   "nuvem": "nuvem_rosa.webp"
+  },
+  "12": {
+   "nome": "Mata na neblina",
+   "ceu": [
+    "#6c8890",
+    "#a8bcb8",
+    "#dce2d4"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f12.webp",
+   "meio": "meio_f12.webp",
+   "perto": "perto_f12.webp",
+   "chao": "chao_bruma.webp",
+   "nuvem": "nuvem_clara.webp",
+   "efeito": "neblina"
+  },
+  "13": {
+   "nome": "Deserto à noite",
+   "ceu": [
+    "#0a0c28",
+    "#1c2250",
+    "#4a4478"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f13.webp",
+   "meio": "meio_f13.webp",
+   "perto": "perto_f13.webp",
+   "chao": "chao_areia_noite.webp",
+   "astro": {
+    "arq": "lua.webp",
+    "x": 590,
+    "y": 400
+   },
+   "ceu_extra": "estrelas.webp"
+  },
+  "14": {
+   "nome": "Morro sob as estrelas",
+   "ceu": [
+    "#0c1238",
+    "#22366c",
+    "#4c6c94"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f14.webp",
+   "meio": "meio_f14.webp",
+   "perto": "perto_f14.webp",
+   "chao": "chao_noite.webp",
+   "ceu_extra": "constelacoes.webp"
+  },
+  "15": {
+   "nome": "Ruínas do templo",
+   "ceu": [
+    "#6878a4",
+    "#d0b4ac",
+    "#fae0b0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f15.webp",
+   "meio": "meio_f15.webp",
+   "perto": "perto_f15.webp",
+   "chao": "chao_templo.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 620,
+    "y": 450
+   },
+   "nuvem": "nuvem_clara.webp"
+  },
+  "16": {
+   "nome": "Ponte de cordas",
+   "ceu": [
+    "#386488",
+    "#80b4bc",
+    "#d4e4d0"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f16.webp",
+   "meio": "meio_f16.webp",
+   "perto": "perto_f16.webp",
+   "chao": "chao_ponte.webp",
+   "astro": {
+    "arq": "sol.webp",
+    "x": 150,
+    "y": 380
+   },
+   "nuvem": "nuvem_clara.webp",
+   "efeito": "nevoa_rio"
+  },
+  "17": {
+   "nome": "Cemitério de bolas",
+   "ceu": [
+    "#261c48",
+    "#784c80",
+    "#e09078"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f17.webp",
+   "meio": "meio_f17.webp",
+   "perto": "perto_f17.webp",
+   "chao": "chao_tarde.webp",
+   "astro": {
+    "arq": "sol_poente.webp",
+    "x": 430,
+    "y": 620
+   },
+   "nuvem": "nuvem_escura.webp",
+   "efeito": "vagalumes"
+  },
+  "18": {
+   "nome": "Festa junina",
+   "ceu": [
+    "#101238",
+    "#342a68",
+    "#8c4c78"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f18.webp",
+   "meio": "meio_f18.webp",
+   "perto": "perto_f18.webp",
+   "chao": "chao_festa.webp",
+   "astro": {
+    "arq": "lua.webp",
+    "x": 120,
+    "y": 340
+   },
+   "ceu_extra": "estrelas.webp",
+   "efeito": "confete"
+  },
+  "19": {
+   "nome": "Penhasco na tempestade",
+   "ceu": [
+    "#10142c",
+    "#2c3456",
+    "#66708c"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f19.webp",
+   "meio": "meio_f19.webp",
+   "perto": "perto_f19.webp",
+   "chao": "chao_penhasco.webp",
+   "nuvem": "nuvem_escura.webp",
+   "efeito": "chuva_raios"
+  },
+  "20": {
+   "nome": "Altar do Glorioso",
+   "ceu": [
+    "#3c1c4c",
+    "#b4506c",
+    "#ffc468"
+   ],
+   "ceu_paradas": [
+    0,
+    0.33,
+    0.62
+   ],
+   "longe": "longe_f20.webp",
+   "meio": "meio_f20.webp",
+   "perto": "perto_f20.webp",
+   "chao": "chao_altar.webp",
+   "astro": {
+    "arq": "sol_forte.webp",
+    "x": 390,
+    "y": 620
+   },
+   "nuvem": "nuvem_rosa.webp",
+   "efeito": "raios_dourados"
+  }
+ }
+}
