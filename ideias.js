@@ -2,24 +2,50 @@
 (()=>{
 const eu=document.currentScript;
 const el=(t,p,txt)=>{const e=document.createElement(t);Object.assign(e,p||{});if(txt!=null)e.textContent=txt;return e};
-const css=el('style',null,'.ij-b{position:fixed;left:0;top:38%;z-index:99990;font:20px/1 system-ui;padding:10px 7px;border:0;border-radius:0 10px 10px 0;background:#ffe14d;opacity:.85}.ij-f{position:fixed;inset:0;z-index:99999;background:#000b;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}.ij-c{width:100%;max-width:420px;background:#1b0b3a;color:#fff;border:3px solid #ffe14d;padding:16px;font:16px/1.4 system-ui;-webkit-user-select:text;user-select:text}.ij-c textarea{box-sizing:border-box;width:100%;height:120px;margin:10px 0;font:16px system-ui;padding:8px;-webkit-user-select:text;user-select:text}.ij-c button{font:16px system-ui;min-height:44px;padding:0 16px;margin-right:8px;border:0;background:#35d9ff;color:#12062b}');
+const css=el('style',null,'.ij-b{position:fixed;left:0;top:38%;z-index:99990;font:20px/1 system-ui;padding:10px 7px;border:0;border-radius:0 10px 10px 0;background:#ffe14d;opacity:.85}.ij-f{position:fixed;inset:0;z-index:99999;background:#000b;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}.ij-c{width:100%;max-width:420px;background:#1b0b3a;color:#fff;border:3px solid #ffe14d;padding:16px;font:16px/1.4 system-ui;-webkit-user-select:text;user-select:text}.ij-c textarea{box-sizing:border-box;width:100%;height:120px;margin:10px 0;font:16px system-ui;padding:8px;-webkit-user-select:text;user-select:text}.ij-c button{font:16px system-ui;min-height:44px;padding:0 16px;margin-right:8px;border:0;background:#35d9ff;color:#12062b}.ij-c textarea{height:90px}.ij-c ol{padding-left:22px;margin:10px 0}.ij-c li{margin:6px 0}.ij-c li span{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.ij-c li button{min-height:36px;padding:0 12px;margin-top:4px;background:#3a2360;color:#fff}.ij-c .ij-mais{background:#ffe14d}.ij-c button:disabled{opacity:.5}.ij-pe{margin-top:6px}');
 /* só com login: usa a conta do Salão (comum.js) */
-async function enviar(jogo,texto){
+async function enviar(jogo,textos){
  let nome='';try{nome=localStorage.getItem('salao_nome')||''}catch(e){}
  if(!window.SALAO||!nome)throw 0;
  const fb=await SALAO.firebase(),auth=fb.auth();
  await new Promise(ok=>{const p=auth.onAuthStateChanged(()=>{setTimeout(()=>p&&p(),0);ok()})});
  if(!auth.currentUser)throw 0;
- await fb.firestore().collection('salao_ideias').add({jogo:jogo.slice(0,40),texto:texto.slice(0,600),nome:nome.slice(0,24),em:fb.firestore.FieldValue.serverTimestamp()});
+ const db=fb.firestore(),lote=db.batch();
+ textos.forEach(texto=>lote.set(db.collection('salao_ideias').doc(),{jogo:jogo.slice(0,40),texto:texto.slice(0,600),nome:nome.slice(0,24),em:fb.firestore.FieldValue.serverTimestamp()}));
+ await lote.commit();
 }
+/* junta os itens no menor número de recados de até 600 letras */
+function juntar(itens){const r=[];for(const i of itens){const l='• '+i,u=r.length-1;if(u>=0&&r[u].length+l.length<600)r[u]+='\n'+l;else r.push(l)}return r}
+/* a lista fica guardada no aparelho, uma por jogo, até ser enviada */
+const chave=j=>'salao_ideias_lista:'+j;
+function ler(j){try{const d=JSON.parse(localStorage.getItem(chave(j)))||{};return{itens:(Array.isArray(d.itens)?d.itens:[]).filter(x=>typeof x==='string'),rascunho:String(d.rascunho||'')}}catch(e){return{itens:[],rascunho:''}}}
+function guardar(j,d){try{d.itens.length||d.rascunho?localStorage.setItem(chave(j),JSON.stringify(d)):localStorage.removeItem(chave(j));return true}catch(e){return false}}
 function abrir(jogo){
- const f=el('div',{className:'ij-f'}),c=el('form',{className:'ij-c'}),t=el('textarea',{maxLength:600,placeholder:'Sua ideia ou sugestão'}),m=el('p'),ok=el('button',{type:'submit'},'Enviar'),x=el('button',{type:'button'},'Fechar');
- c.append(el('strong',null,'💡 Ideia para '+(jogo==='Capivara'?'Caipivara':jogo)),t,ok,x,m);f.append(c);document.body.append(f);
+ if(document.querySelector('.ij-f'))return;
+ const d=ler(jogo),f=el('div',{className:'ij-f'}),c=el('form',{className:'ij-c'}),t=el('textarea',{maxLength:590,placeholder:'Escreva uma ideia ou correção e toque em Adicionar'}),lista=el('ol'),m=el('p'),
+  mais=el('button',{type:'button',className:'ij-mais'},'➕ Adicionar'),ok=el('button',{type:'submit'}),x=el('button',{type:'button'},'Fechar');
+ t.value=d.rascunho;m.setAttribute('role','status');
+ const salvar=()=>{d.rascunho=t.value;if(!guardar(jogo,d))m.textContent='Este aparelho não deixou guardar: envie antes de fechar.'};
+ const total=()=>d.itens.length+(t.value.trim().length>=3?1:0);
+ const rotulo=()=>{const n=total();ok.textContent=n>1?'Enviar tudo ('+n+')':'Enviar'};
+ function desenhar(){lista.textContent='';d.itens.forEach((txt,i)=>{const li=el('li'),s=el('span',null,txt),ed=el('button',{type:'button',title:'Editar'},'✏️'),ap=el('button',{type:'button',title:'Apagar'},'🗑');
+   ed.setAttribute('aria-label','Editar item');ap.setAttribute('aria-label','Apagar item');
+   ed.onclick=()=>{const v=t.value.trim();d.itens.splice(i,1);if(v.length>=3)d.itens.push(v);t.value=txt;salvar();desenhar();t.focus()};
+   ap.onclick=()=>{if(ap.dataset.certeza){d.itens.splice(i,1);salvar();desenhar()}else{ap.dataset.certeza='1';ap.textContent='Apagar?';setTimeout(()=>{delete ap.dataset.certeza;ap.textContent='🗑'},3000)}};
+   li.append(s,ed,ap);lista.append(li)});rotulo()}
+ const adicionar=()=>{const v=t.value.trim();if(v.length<3){m.textContent='Escreva um pouco mais.';return}
+  if(d.itens.length>=30){m.textContent='A lista está cheia: envie antes de continuar.';return}
+  d.itens.push(v);t.value='';m.textContent='Guardado. Pode escrever o próximo ou enviar depois.';salvar();desenhar()};
+ mais.onclick=adicionar;t.oninput=()=>{m.textContent='';salvar();rotulo()};
+ const pe=el('div',{className:'ij-pe'});pe.append(ok,x);
+ c.append(el('strong',null,'💡 Ideias para '+(jogo==='Capivara'?'Caipivara':jogo)),t,mais,lista,m,pe);f.append(c);document.body.append(f);
  ['keydown','keyup','keypress','pointerdown','pointerup','touchstart','touchend','mousedown','click'].forEach(n=>f.addEventListener(n,e=>e.stopPropagation()));
  x.onclick=()=>f.remove();
- c.onsubmit=async e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){m.textContent='Escreva um pouco mais.';return}ok.disabled=true;m.textContent='Enviando…';
-  try{await enviar(jogo,v);m.textContent='Recebido. Obrigado!';t.value='';setTimeout(()=>f.remove(),1400)}catch(e){m.textContent='Não foi. Entre pelo Pisca Games e tente de novo.'}ok.disabled=false};
- t.focus();
+ c.onsubmit=async e=>{e.preventDefault();const v=t.value.trim(),itens=d.itens.concat(v.length>=3?[v]:[]);if(!itens.length){m.textContent='Escreva um pouco mais.';return}
+  ok.disabled=mais.disabled=t.disabled=true;lista.inert=true;m.textContent='Enviando…';
+  try{await enviar(jogo,juntar(itens));d.itens=[];t.value='';salvar();desenhar();m.textContent='Recebido. Obrigado!';setTimeout(()=>f.remove(),1400)}
+  catch(e){m.textContent='Não foi. Sua lista continua guardada: entre pelo Pisca Games e tente de novo.'}ok.disabled=mais.disabled=t.disabled=false;lista.inert=false};
+ desenhar();if(!d.itens.length)t.focus();
 }
 window.salaoIdeia=abrir;
 /* 💡 e ❓ somem enquanto a partida está rolando e voltam no menu */
