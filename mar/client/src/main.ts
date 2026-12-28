@@ -39,6 +39,7 @@ function click(sel: string, fn: (el: HTMLElement) => void, root: ParentNode = do
   root.querySelectorAll<HTMLElement>(sel).forEach(el => el.onclick = () => { sound('select'); fn(el); });
 }
 function show(name: string, html: string) {
+  if (name !== 'results') (window as any).PiscaShare?.fechar?.();
   screen = name; ui.className = name; ui.innerHTML = html; boardEl.classList.toggle('on', name === 'game');
 }
 function modal(html: string, wire?: () => void) {
@@ -86,6 +87,10 @@ function home() {
     modal(`<h2>Estatísticas</h2><p class="muted">Guardadas neste aparelho.</p><dl>${([['Partidas', s.games], ['Vitórias', s.wins], ['Derrotas', s.losses], ['Pontos somados', s.points], ['Maior pontuação', s.best],
       ['Navios destruídos', s.sunk], ['Disparos', s.shots], ['Acertos', s.shots ? Math.round(100 * s.hits / s.shots) + '%' : '—'], ['Poderes usados', s.powers], ['Partidas em equipe', s.team], ['Tempo de jogo', Math.round(s.seconds / 60) + ' min']] as const)
       .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><h3>Conquistas</h3><ul class="ach">${Object.entries(ACH).map(([n, d]) => `<li class="${s.ach.includes(n) ? 'got' : ''}"><b>${n}</b><span>${d}</span></li>`).join('')}</ul>`);
+    const P = (window as any).PiscaShare, caixa = overlay.querySelector('.card');
+    if (P && caixa && s.games) P.botao(caixa, () => ({ jogo: 'Mar Compartilhado', tipo: s.ach.length ? 'conquista' : 'recorde', titulo: s.ach.length ? 'Minhas conquistas' : 'Minhas marcas',
+      destaque: s.ach.length + ' de ' + Object.keys(ACH).length + ' conquistas', linhas: [['Partidas', String(s.games)], ['Vitórias', String(s.wins)], ['Maior pontuação', String(s.best)], ['Navios destruídos', String(s.sunk)], ...s.ach.slice(-2).map((a: string) => ['Conquista', a])],
+      capa: 'capa-mar.webp', cores: PISCA_CORES, legenda: 'Minhas marcas no Mar Compartilhado' }), { texto: 'Compartilhar' });
   });
   click('#install', () => {
     if (deferred) { deferred.prompt(); deferred = null; }
@@ -352,10 +357,13 @@ async function onGame(v: View, evs: any[]) {
   });
   if (v.phase === 'over' && !finished) { finished = true; setTimeout(results, evs.length ? 2600 : 200); }
 }
+const PISCA_CORES = { fundo: '#06131f', tinta: '#ffffff', realce: '#ffd34d' };
 function results() {
   if (!view || view.phase !== 'over') return;
   const v = view, me = meP(), won = v.winners.includes(v.you);
-  const got = training || room?.members.some((m: any) => m.bot) ? [] : record(v, radarUses, subsSunk);
+  const antes = loadStats(), contou = !(training || room?.members.some((m: any) => m.bot));
+  const got = contou ? record(v, radarUses, subsSunk) : [];
+  const recorde = contou && antes.games > 0 && me.score > antes.best;
   sound(won ? 'win' : 'lose'); setTrack(false); ocean.intensity = 0;
   /* ranking do Salão: como nas estatísticas, treino e partida com bot não contam */
   (window as any).MAR_FIM = training || room?.members.some((m: any) => m.bot) ? null : { v: won };
@@ -364,6 +372,7 @@ function results() {
   const top = (f: (p: (typeof rank)[number]) => number) => rank.reduce((a, b) => f(b) > f(a) ? b : a);
   const winners = v.players.filter(p => v.winners.includes(p.id)).map(p => p.name).join(' e ');
   show('results', `<div class="scroll"><header class="logo ${won ? 'won' : ''}"><small>${won ? 'VITÓRIA' : 'DERROTA'}</small><b>${esc(winners)}</b><small>${v.cfg.teamSize > 1 ? 'equipe vencedora' : 'vence a batalha'} · ${Math.floor(v.duration / 60000)} min ${Math.round(v.duration / 1000) % 60} s</small></header>
+    <div id="pisca-box"></div>
     <ol class="final card">${rank.map(p => `<li style="--c:${HEX[p.color]}"><div class="row between"><b>${esc(p.name)}${p.id === v.you ? ' (você)' : ''}</b><strong>${p.score} pts</strong></div>
       <small>${p.sunk} navio(s) destruído(s) · ${p.stats!.shots} tiros · ${Math.round(acc(p) * 100)}% de acerto · ${p.stats!.powers} poderes · ${p.left} navio(s) de pé</small></li>`).join('')}</ol>
     <div class="grid2 card">${[['Maior pontuação', top(p => p.score)], ['Maior precisão', top(acc)], ['Mais navios destruídos', top(p => p.sunk)], ['Maior sobrevivência', top(p => p.stats!.intact)]].map(([l, p]: any) => `<div><small>${l}</small><b>${esc(p.name)}</b></div>`).join('')}</div>
@@ -371,6 +380,14 @@ function results() {
     </div><footer><button class="primary big" id="again">${room?.host === v.you ? 'Revanche' : 'Pedir revanche'}</button><div class="row"><button id="share">Compartilhar</button><button id="menu">Menu</button></div></footer>`);
   click('#again', () => { send('rematch'); if (room?.host !== v.you) toast('Pedido enviado ao anfitrião'); });
   click('#menu', quit);
+  /* cartão do Pisca Pisca: results() roda uma vez por partida */
+  const linhas: [string, string][] = [['Meus pontos', String(me.score)], ['Acerto', Math.round(acc(me) * 100) + '% em ' + me.stats!.shots + ' tiros'], ['Navios destruídos', String(me.sunk)], ['Navios de pé', String(me.left)],
+    ...got.slice(0, 2).map(a => ['Conquista', a] as [string, string])];
+  if (!contou) linhas.push(['Partida', 'com robôs']);
+  (window as any).PiscaShare?.aoTerminar?.({ em: ui.querySelector('#pisca-box'), jogo: 'Mar Compartilhado', tipo: recorde ? 'recorde' : got.length ? 'conquista' : won ? 'vitoria' : 'ranking',
+    titulo: recorde ? 'Novo recorde!' : won ? 'Vitória!' : winners + ' venceu', destaque: got[0] || (rank.findIndex(p => p.id === v.you) + 1) + 'º lugar', apelido: me.name,
+    ...(won || got.length || recorde ? { linhas: linhas.slice(0, 6) } : { ranking: rank.slice(0, 10).map((p, i) => ({ pos: i + 1, nome: p.name, valor: p.score + ' pts', eu: p.id === v.you })) }),
+    capa: 'capa-mar.webp', cores: PISCA_CORES, legenda: won ? 'Venci no Mar Compartilhado com ' + me.score + ' pontos' : 'Fim de batalha no Mar Compartilhado' });
   click('#share', () => { const text = `Mar Compartilhado: ${winners} venceu! Fiz ${me.score} pontos.`; navigator.share ? navigator.share({ text, url: location.origin + location.pathname }).catch(() => {}) : navigator.clipboard?.writeText(text + ' ' + location.origin).then(() => toast('Resultado copiado')); });
 }
 
