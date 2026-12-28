@@ -14,3 +14,7 @@ Composição e síntese próprias, geradas por código no navegador (baião com 
 Nenhuma gravação, amostra ou melodia de terceiros.
 - Frases: copiadas de aprovacao/mecanicas.md.
 - Medições: ferramentas_som/medir.py.
+
+## Falas curtas g_*.mp3 e efeitos (v2)
+- Falas g_*.mp3: Piper pt_BR "cadu" (medium), https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/cadu/medium . Conjunto de dados CC0 (https://github.com/OHF-Voice/voice-datasets), ajuste fino sobre nl_BE "rdh", CC0.
+- Efeitos e ronco: síntese própria por código, sem amostras de terceiros.
