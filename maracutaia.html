@@ -2429,7 +2429,7 @@ function ground(){ const g=new T.Group(),m=MAP,base=m.base||'cimento';
   M.p(G.box(TW,7,TD),'#5a4a5c',TX,-4.45,TZ);for(let y=-2;y>-7.5;y-=1.3)for(let k=.9;k<17.5;k+=1.5){M.p(G.box(.7,.75,.04),r()<.4?'#ffdc8c':'#3a3050',k,y,18.62);M.p(G.box(.04,.75,.7),r()<.4?'#ffdc8c':'#3a3050',18.02,y,k)}}
  if(PT.size&&!m.agua)antipalco(g,M);
  g.add(M.build());
- const sign=new T.Mesh(new T.BoxGeometry(3.2,.55,.1),once('placa',()=>[0,1,2,3,4,5].map(i=>lam(i>3?{map:textTex('MARACUTAIA','#50324d','#f6bd69')}:{color:'#50324d'}))));sign.position.set(9.5,2.6,15.5);sign.castShadow=true;g.add(sign);
+ const sign=new T.Mesh(new T.BoxGeometry(3.2,.55,.1),once('placa:'+MAP.placa,()=>[0,1,2,3,4,5].map(i=>lam(i>3?{map:textTex(MAP.placa,'#50324d','#f6bd69',512,96,Math.min(58,Math.floor(760/Math.max(1,MAP.placa.length))))}:{color:'#50324d'}))));sign.position.set(9.5,2.6,15.5);sign.castShadow=true;g.add(sign);
  return g;}
 function antipalco(g,M){const K=['#e85a9c','#46d5c5','#f6bd69','#8179ea','#d9534a','#ffd94d'],bs=[...bordas()];let q=11;const r=()=>(q=(q*16807)%2147483647)/2147483647;
  const mural=once('antimural',()=>lam({map:tex(128,128,(c,w,h)=>{let z=5;const a=()=>(z=(z*16807)%2147483647)/2147483647;c.fillStyle='#50324d';c.fillRect(0,0,w,h);
@@ -2468,6 +2468,10 @@ function pickFixo(x,y){if(VF)return null;setRay(x,y);
  return best}
 let sunBig=false,sunAt=[9,9];
 function sombra(cx,cz,half){const c=sun.shadow.camera;sunAt=[cx,cz];sun.position.set(cx+13,22,cz+5);sun.target.position.set(cx,0,cz);sun.target.updateMatrixWorld();c.left=c.bottom=-half;c.right=c.top=half;c.updateProjectionMatrix();shadowDirty=true}
+// nome do projeto: o que aparece no letreiro da entrada (na visita, o da casa visitada)
+function nomeLetreiro(){let n='';try{if(visita)n=visita.casa}catch(e){}
+ if(!n){n=S&&S.casa||'';if(!n)try{n=localStorage.getItem('mt-casa')||''}catch(e){}}
+ return (n.trim()||'Maracutaia').slice(0,28).toUpperCase()}
 function setMap(m){const key=JSON.stringify(m);if(key===mapKey)return;mapKey=key;MAP=m;PT=new Set(m.piscina);
  {const t=m.terr,half=Math.max(15,(t.x1-t.x0+18-t.y0)*.42);sunBig=half>30;sombra((t.x0+t.x1)/2,(t.y0+18)/2,Math.min(30,half))}
  if(mapG){scene.remove(mapG);mapG.traverse(o=>{if(o.isMesh&&o.parent&&o.parent.userData.merged)o.geometry.dispose()})}mapG=new T.Group();
@@ -2551,7 +2555,7 @@ function animaGlobos(now,night){if(!globos.length)return;const quieto=calmo(),gi
 function place(obj,x,z,rot=0,y){obj.position.set(x,y??yAt(x,z),z);obj.rotation.y=-rot*Math.PI/2;return obj}
 let floorItems={},attObjs=[],itemObjs=[],lampPos=[];
 function sync(S){
- setMap({...S.map,terr:terr(S),agua:poolFull(S),piscina:[...poolSet(S)],escada:escadas(S)[0]||null});
+ setMap({...S.map,terr:terr(S),agua:poolFull(S),piscina:[...poolSet(S)],escada:escadas(S)[0]||null,placa:nomeLetreiro()});
  montaFixos(S);
  if(!tendaG){tendaG=new T.Group();scene.add(tendaG)}solta(tendaG);tendaG.clear();
  staticG.clear(); wallMeshes=[];attObjs=[];itemObjs=[];lampPos=[];
@@ -3346,7 +3350,7 @@ function panel(){
   }
   if(tab==='obra'){const card=([k,c])=>{const est=S.des&&DES.trava(S,k)?DES.estrelaDe(k):0;const lock=!!est||(c.need==='night1'&&S.day<2&&!S.liberado)||(E&&!c.cover);return `<button data-a="b:${k}" class="${build&&build.t===k?'on':''}"${lock?' disabled':''}><img src="${W3.thumb(k)}" alt=""><span>${c.n.replace('Piso: ','').replace('Parede de ','').replace('Parede ','')}</span><small>${est?`🔒 ${est}★ · `:''}${S.free?'livre':money(c.c)}</small></button>`};
     const cats=[...new Set(Object.values(CAT).map(c=>c.cat))];
-    return (VF?`<p>${btn('laje',`⬜ Colocar laje no ${VF}º andar · ${S.free?'livre':money(CAT.laje.c)}<br><small style="color:inherit">a laje é o chão: coloque antes do piso</small>`,'go',!!E)}${S.items.some(i=>Z(i)===VF&&CAT[i.t].slab)?' '+btn('tiralaje','🧹 Tirar laje','',!!E):''}</p>`:'')+`<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('laje','⬜ Laje (chão de cima)',build&&build.t==='laje'?'on':'',!!E)}${btn('land','🏞 Terreno','',!!E)}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>!c.hidden&&(c.cat===cat||(cat==='Bichos'&&c.fruta)||(cat==='Luz e som'&&(c.att&&c.som||c.luz)))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
+    return (VF?`<p>${btn('laje',`⬜ Colocar laje no ${VF}º andar · ${S.free?'livre':money(CAT.laje.c)}<br><small style="color:inherit">a laje é o chão: coloque antes do piso</small>`,'go',!!E)}${S.items.some(i=>Z(i)===VF&&CAT[i.t].slab)?' '+btn('tiralaje','🧹 Tirar laje','',!!E):''}</p>`:'')+`<div class="seg">${btn('drag','✋ Arrastar',moveMode?'on':'')}${btn('laje','⬜ Laje (chão de cima)',build&&build.t==='laje'?'on':'',!!E)}${btn('land','🏞 Terreno','',!!E)}${btn('letreiro','🪧 Letreiro')}${btn('pool:add',hasPool(S)?'🏊 Ampliar piscina':'🏊 Construir piscina','',!!E)}${hasPool(S)?btn('pool:rem','➖ Reduzir piscina','',!!E)+btn('agua',poolFull(S)?'⬇ Esvaziar piscina':'💧 Encher piscina','',!!E):''}${btn('b:remove','🗑 Vender')}${btn('undo','↶ Desfazer')}</div><div class="cats">${cats.map(c=>btn('cat:'+c,c,cat===c?'on':'')).join('')}</div><div class="grid">${Object.entries(CAT).filter(([k,c])=>!c.hidden&&(c.cat===cat||(cat==='Bichos'&&c.fruta)||(cat==='Luz e som'&&(c.att&&c.som||c.luz)))).sort((a,b)=>cat==='Luz e som'?(b[1].luz==='varal')-(a[1].luz==='varal'):0).map(card).join('')}</div>`;}
   if(tab==='estoque')return `<h3>Estoque · cabe ${storage(S)}</h3>`+Object.entries(PROD).map(([p,P_])=>{const ok=p==='beer'?count(S,'freezer'):p==='snack'?count(S,'snack'):true;
       return `<div class="row"><span>${P_.n} <b>${S.stock[p]}</b><br><small>${ok?`custa ${money(P_.cost)} a unidade`:p==='beer'?(E?'compre o freezer com a casa fechada':'primeiro o freezer'):'compre a estante'}</small></span>${p==='beer'&&!ok?btn('freezer','Comprar freezer · '+(S.free?'livre':money(CAT.freezer.c)),'go',!!E):btn('buy:'+p,`+${P_.pack} · ${money(P_.cost*P_.pack)}`,'',!ok)}</div>`+(ok?step_('pr_'+p,'Preço de venda',money(S.price[p])):'')}).join('')+(count(S,'estacao_drinks')?drinksHTML():'<p><small>Para servir os sete drinks da casa, monte a Estação de drinks (Obra › Mesas e balcão). Água e refrigerante já saem no balcão.</small></p>')+discoHTML()+(S.items.some(i=>CAT[i.t].artk)?arteHTML():'<p><small>Para vender os kits das 19 artes, monte a Mesa de arte (Obra › Mesas e balcão).</small></p>');
   if(tab==='povo'){ if(!E)return `<h3>O que o público pensa</h3><small>Abra a casa para ouvir as pessoas.</small>`+(report?report.top.map(t=>`<div class="row"><span>${TH[t.k][0]}</span><b>${t.n}</b></div>`).join(''):'');
@@ -3715,6 +3719,8 @@ function act(a){
   else if(k==='vmove'){const l=(S.luzes||[]).find(l=>l.id===pick.varal);if(l){build={t:l.t,move:l.id,cor:l.c,h:l.h||0,at:null};andar(l.z||0);tab=null;flash('Toque no 1º ponto novo')}}
   else if(k==='lcor'||k==='loff'||k==='ladd'){if(E)return;const campo=k==='ladd'?w2:v,alvo=campo==='ledPiscina'?S:pick.item;snapshot();
     if(k==='loff')tirarLuz(S,alvo,campo);else{const t=k==='ladd'?v:alvo[campo].k==='led'?'fita_led':'pisca_pisca',err=porLuz(S,alvo,campo,t,k==='ladd'?CAT[t].cor:(alvo[campo].c+1)%LUZ_CORES.length,E);if(err){undos.pop();flash(err)}}}
+  else if(k==='letreiro'){modal(`<div class="vform"><h2>🪧 Letreiro da entrada</h2><p>Qual é o nome do seu projeto?</p><input type="text" id="vletreiro" maxlength="28" autocomplete="off" placeholder="Maracutaia" value="${vesc(S.casa||vls('mt-casa'))}"><p><small>Quem visitar a sua casa também vê este nome.</small></p><p>${btn('letsalvar','Salvar','go')} ${btn('close','Cancelar')}</p></div>`);return}
+  else if(k==='letsalvar'){const n=$('vletreiro').value.replace(/\s+/g,' ').trim().slice(0,28);S.casa=n;vls('mt-casa',n||null);$('modal').style.display='none';W3.sync(S);SND.fx('put');flash(n?'Letreiro novo na entrada':'O letreiro voltou a ser Maracutaia')}
   else if(k==='tiralaje'){andar(Math.max(1,VF));moveMode=false;build={t:'remove',laje:true,rot:0,style:0,at:null};hi=null;tab=null;pick=null;flash(`Toque na laje do ${VF}º andar que quer tirar`)}
   else if(k==='laje'){andar(Math.max(1,VF));moveMode=false;build={t:'laje',rot:0,style:0,at:null};hi=null;tab=null;pick=null;flash(`Laje do ${VF}º andar: toque ou arraste perto de uma parede ou pilar`)}
   else if(k==='pilar'){andar(Math.max(0,VF-1));build={t:'pilar',rot:0,style:0,at:null};flash('Ponha o pilar aqui embaixo e depois volte à laje')}
@@ -3892,7 +3898,7 @@ let vlista=[],vmeu='';
 function perfilHtml(){const ap=vls('mt-apelido')||apelidoOk(vls('salao_apelido'));
   return `<div class="vform"><label class="row"><span>Deixar visitarem minha casa</span><input type="checkbox" id="vliga" ${visitasLigadas()?'checked':''}></label>
   <input type="text" id="vapel" maxlength="24" autocomplete="off" placeholder="Seu apelido no jogo (obrigatório)" value="${vesc(ap)}">
-  <input type="text" id="vcasa" maxlength="40" autocomplete="off" placeholder="Nome da casa (opcional)" value="${vesc(vls('mt-casa'))}">
+  <input type="text" id="vcasa" maxlength="40" autocomplete="off" placeholder="Nome do projeto (vai no letreiro)" value="${vesc(vls('mt-casa'))}">
   <small>Só o apelido e o nome da casa aparecem para os outros. Não use seu nome completo.</small>
   <p>${btn('vsalvar',apelidoOk(vls('mt-apelido'))?'Salvar':'Salvar e publicar minha casa','go')}</p><p id="vaviso"></p></div>`}
 function abreVisitas(){
@@ -3913,7 +3919,7 @@ async function salvaPerfil(){
   const liga=$('vliga').checked,bruto=$('vapel').value,ap=apelidoOk(bruto);
   if(bruto.trim()&&!ap)return aviso('O apelido não pode ter @ (nada de e-mail).');
   if(liga&&!ap)return aviso('Escolha um apelido para publicar a casa.');
-  vls('mt-visitas',liga?'1':'0');if(ap)vls('mt-apelido',ap);vls('mt-casa',$('vcasa').value.replace(/\s+/g,' ').trim().slice(0,40));
+  vls('mt-visitas',liga?'1':'0');if(ap)vls('mt-apelido',ap);vls('mt-casa',$('vcasa').value.replace(/\s+/g,' ').trim().slice(0,40));if(S&&!visita){S.casa=vls('mt-casa');save();W3.sync(S)}
   aviso('Salvando…');
   try{if(!liga){await retirar();abreVisitas();aviso('Pronto: sua casa saiu da lista.')}
     else{vls('mt-apagar',null);await publicar(true);abreVisitas();aviso('Pronto: sua casa está na lista.')}}
